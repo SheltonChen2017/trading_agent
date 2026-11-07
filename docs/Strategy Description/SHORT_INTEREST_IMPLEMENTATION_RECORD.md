@@ -7,7 +7,11 @@ WITH ONE DENIED SUBPROCESS ATTEMPT, BEFORE MAIN. A VERIFIED LEGACY MATCHING-
 REF ADAPTER MISMATCH WAS CORRECTED IN V2 (SECTION 164). THE SINGLE ACTUAL V2
 CLOSED THE ARCHIVE/BASIS STAGES, THEN REFUSED A GIT OPERATION IN MAIN PREFLIGHT
 (SECTION 165). THE VERIFIED MAIN-GUARD FIX AND COMPLETE COMMAND-PATH
-FABRICATED COVERAGE ARE REGISTERED IN V3 (SECTION 166), NOT YET INVOKED.
+FABRICATED COVERAGE WERE REGISTERED IN V3 (SECTION 166). THE SINGLE ACTUAL
+V3 REACHED THE REAL MAIN ORIGINAL-EVIDENCE CHECK AND REFUSED main_original
+WITH NO DENIED SEAM ATTEMPT (SECTION 167). THE AUTHENTIC ORIGINAL RECEIPT
+BASELINE HAS BEEN RECOVERED. THE MAIN-ONLY FIELD-NAME DIAGNOSTIC IS
+REGISTERED/VALIDATED IN SECTION 168, NOT YET INVOKED; NO BASELINE IS REPLACED.
 NO CURRENT SOURCE-FILE DRIFT OR MAIN
 CUSTODY FAILURE IS ESTABLISHED BY THAT RESULT. THE ORIGINAL
 USB ROW OBSERVATION CLOSED WITH ACTUAL EXIT 0 AT 00fe2c93feefd6d9c43032dd656210d01ae8ae5c
@@ -16,7 +20,7 @@ THE LOCAL LICENSE-DOCUMENT HOLD (SECTION 160); NO LICENSE/ENTITLEMENT/
 PURCHASE/DOWNLOAD RECEIPT IS REQUIRED FOR THIS LOCAL ROUND.
 ROW/PAIR DISPOSITIONS REMAIN PRIVATE; NATIVE COMPOSITION IS STILL PENDING.
 NO SOURCE/NATIVE/CLASS/DENOMINATOR/ACTUAL-INPUT OR BACKTEST ADMISSION.
-NEXT: ONE CLEAN GUARDED V3 READ-ONLY PREREQUISITE, THEN SAFE CONTINUATION.
+NEXT: ONE GUARDED BOUNDED MAIN-ONLY INSPECTION AGAINST THE ORIGINAL BASELINE.
 052 AND THE DURABLE-COUNT DISPATCH HOLD REMAIN; OLD DATA, CLAIMS, NEGATIVES
 AND PERMANENT UNKNOWN DEBITS STAY IMMUTABLE. COUNT 84,005 STARTS / 4 GiB
 AND SEPARATE DAILY BUDGETS ARE UNCHANGED. NOT PRE-QC READY.
@@ -34653,3 +34657,183 @@ zero pushes in this continuation; continue safely to the declared endpoint.
 
 Main final active-document/counter-review record checks passed 89/1.09 s;
 whitespace passed. All authors/tests are frozen before the clean checkpoint.
+
+## 167. Actual Main original-evidence hold; authentic baseline recovered (2026-11-07)
+
+Main committed the section-165/166 result and correction as
+c2f604120ad5f98a5b0f1ae18348c5d5209789ab. After exact clean lane/root/branch/
+HEAD/driver and matching actual/tracking 9aec69ddc05737aea32501e7efda1b7b3db7fbb7
+checks, the separately registered v3 coordinator was invoked ONCE. All
+authors/tests remained frozen under the same readonly OS and internal rules.
+
+Known exec 18367 actually terminated exit 2. The original worker's exit 2,
+both EOFs, empty stderr and cleanup_failed=false were authenticated. Main
+independently verified the complete original canonical worker hash, expected
+runtime/protocol/remote, typed terminal fields and all-zero counters, then
+rechecked the clean matching lane. No edit/test/commit/push, signal, duplicate
+invocation or policy/window extension occurred while active.
+
+| Actual v3 field | Observation |
+| --- | --- |
+| Protocol | 20225a0c2555965e4e6f9eeaebe8718b5a174a0dcb1b630b2cca13c91964dcad |
+| Owned status / phase | refused_readonly_prerequisite / Main_preflight |
+| Original Main stage / category / contract | loader / local_contract_refusal / main_original |
+| Errno / native contract / upstream contract / mismatch fields | null / null / null / empty |
+| Independent first denied rule / all seam counters | null / all 0 |
+| Original worker packet SHA256 including LF | 6580004da332abc1dc4cea94a2c14bdf4eb752156e22e711a8d9f74ef003558b |
+| Original outer terminal line SHA256 including LF | 70a84911ef137bf2205491d8b80ea249422c1cd7b617461c56ee099aa520999d |
+| New provider HTTP / credentials / claims / STARTs / charged bytes / outcomes / QC | 0 / 0 / 0 / 0 / 0 / 0 / 0 |
+
+Unlike v1/v2, this is an original Main contract refusal with no wrapper
+operation denied. The archive/basis stages returned before Main_preflight;
+no closed Main/preflight observation, source lease or budget release was
+issued. The exact failed main_original predicate is not in this v3 packet.
+It does not establish file-body corruption, actor identity, a missing mount,
+reboot/remount, or a particular changed field. No original stamp or protection
+is adopted, reset, weakened or replaced to turn the result positive.
+
+The public audit catalogued every reachable main_original site. The first
+_Loaded constructor conjunction compares current named receipt stat9 and
+held-directory stat9 DIGESTS with independently committed originals, before
+opening the receipt body. Later sites compare protected descriptors, Root
+projection, inventory or configuration identities. Captured genuine failed
+frames can identify the precise predicate without a new stat becoming the
+baseline. Stamp hashes alone cannot identify individual differing fields.
+
+The original Main public packet explicitly exported its original receipt and
+directory stat9 arrays. Main located that known operation's receipt in THIS
+chat's exact original local rollout, identified by the current chat ID. The
+app history API exposed summaries only, so it was not substituted for raw
+evidence. No other chat/lane, broad secret or market-row search was performed.
+Only a candidate with exactly 1,690 canonical bytes including LF and SHA
+027dcdf095446930770777a537868896467bfd7d9f6608d2eec6c83ee3d20f41,
+matching the committed independent anchor, was retained.
+
+An O_EXCL/no-follow 0600 copy was preserved at
+artifacts/short_interest/private/custody_attribution/retained_main_receipt/outer-027dcdf095446930.private.json.
+This is an authenticated BYTE CARRIER of historical comparison values, not
+the original physical Main file, a current custody seal, a reconstructed
+Popen wait or an AuthenticatedDurableMainReceipt. Its current file stamp is
+never the original baseline. Neither the original rollout nor any Main/source
+control/data/claim was modified; no current Main control was reread in this
+recovery step. Raw arrays and OS metadata values remain private.
+
+Independent public wire audit found no verified producer/consumer schema or
+arithmetic mismatch. Two relevant original fabricated Main handoff/loader
+compositions passed (2/.63 s, 81 deselected) with real evidence denied. That
+proves fixture compatibility, not actual metadata stability. Do not rerun the
+full archive merely to obtain a broader generic refusal.
+
+Next prepare a MINIMAL separately frozen Main-ONLY readonly diagnostic using
+the existing standalone load API and original 300-second Main window, with
+its own finite enclosing bound, committed code/runtime checks and genuine
+failure-frame/predicate projection. Compare captured snapshots only with the
+authenticated ORIGINAL arrays and output fixed predicate/field NAMES, never
+values, paths, arbitrary exception text or types. Existing Main checks stay
+unchanged. No protected actual call occurs before focused causal/peer/Main
+checks and a clean checkpoint; no probe namespace, source/archive replay,
+claim, adoption, rebaseline or authority release is inferred.
+
+Five local commits remain unpublished, through c2f604120ad5f98a5b0f1ae18348c5d5209789ab;
+zero pushes in this continuation. The native-composition draft is still
+preserved/uninvoked. Count/DAILY budgets, permanent unknown debits and the
+owner's removed local document hold are unchanged. No QC/Safari/Mia,
+purchase/new terms/credentials, outcomes/backtest, other lane/chat messaging,
+operator/broker/deployment/order or automation action. Not pre-QC ready;
+continue safe diagnosis/building without inventing readiness or an actor.
+
+## 168. Minimal Main-only original-predicate diagnostic registered (2026-11-07)
+
+SI-DEC-20261107-05 continues SI-AUTH-20261107-01. New
+scripts/inspect_short_interest_native_main_custody.py and its focused test
+add ONLY a Main-only readonly diagnostic. They do not change original Main,
+count preflight/source/custody code, anchors, storage, baseline, budget or
+permissions. No archive/basis replay, new coordinator, capture, namespace,
+probe publication or provider/credential operation is added.
+
+One original 600-second enclosing boundary covers bootstrap through final
+serialization/flush; the genuine Main loader's 300-second bound stays exact.
+Git/hdiutil retain their original finite waits. This does not claim a hard
+interrupt of a blocking filesystem syscall. Actual outer tool termination
+and complete output remain external evidence; the packet cannot attest its
+own eventual exit. The diagnostic exports no live/reusable Main capability;
+an internal genuine temporary holder, if obtained, must end with its context.
+
+The driver holds its original new self and unchanged helper bytes and proves
+working==exact committed HEAD before execution. It reuses the existing fixed
+interpreter/93-code/public-anchor holder, canonical verified-byte import graph
+and safe operation denials. Only Main's reachable imports execute; no outer
+count/archive factory is called. Git-fetched execution bodies must match the
+original held 93 mapping before import. The new self is held separately;
+count-helper policy/catalogue globals are not altered to add its path.
+
+The existing original stdout CARRIER is opened readonly/no-follow, owner-only,
+single-link with exact 1,690-byte size checked before reading, fixed
+027dcdf095446930770777a537868896467bfd7d9f6608d2eec6c83ee3d20f41
+and canonical schema. Its original arrays/individual hashes/protocol/flags
+must bind to the independently committed anchor. Carrier metadata is only
+this read's custody window, never the old Main inode or original baseline.
+The original arrays are comparison input to the projector, not fed into the
+loader as an adopted seal or reconstructed AuthenticatedDurableMainReceipt.
+
+The pure no-I/O projector accepts only the genuine exact Main error/require
+frame, an immediately coupled original caller code/globals and a registered
+AST require-call span. It identifies the five reachable predicate sites.
+Receipt/directory names come from comparing captured immutable failed stat
+tuples with authenticated ORIGINAL arrays; artifact checks use captured
+stat/descriptor observations. No new stat supplies a missing baseline, and
+no receipt body is opened after an upfront seal failure just to make it pass.
+Other supported sites expose fixed descriptor/predicate labels. Foreign,
+inconsistent or unsupported frames stay explicit unknown; no arbitrary
+values, paths, exception formatting or dynamic types are emitted.
+
+Pre-release corrections retained here are software-only:
+
+| ID | Priority | Correction and verification |
+| --- | --- | --- |
+| SI-MAININSPECT-20261107-001 | P2 | Executed Graph bodies are checked against the original held mapping; genuine site and immediate original require frames are coupled, rather than independently finding unrelated matching frames. Focused foreign-frame/body-substitution regressions refuse. |
+| SI-MAININSPECT-20261107-002 | P2 | Main primary errors survive projection, late code/FD/clock/denial and stdout-flush failures; negative postchecks cannot yield a positive. Constructor close failures preserve the first error and mark cleanup failure. Final same-HEAD/remote guard follows ALL contexts, with original self/carrier/93 names and clock checked again. |
+| SI-MAININSPECT-20261107-003 | P3 | Exact-own/helper fixed refusal classification preserves useful controlled bootstrap/carrier diagnostics without passing them through an unrelated generic Main classifier. Captured projection objects are exact-type checked before property access. |
+
+| Frozen binding | Value |
+| --- | --- |
+| Protocol SHA256 | fa56959e81da2d5963414359b7c16f27cd99547b581a306805e8e6901395a45a |
+| Driver bytes / SHA256 | 22,384 / 658151209ae4b6d5024cf9432e5af09c85dd29545c7db967190ce9a2bd35581b |
+| Test bytes / SHA256 | 17,443 / 0d9c2444c56f8c3efb80b45bb1a112484c1666f897067e978a5ad3c754fde2df |
+| 94-code list SHA256 | 4c3996203cda4b2a982550c890388ca312b40f8a615c1884bee993fd388701b4 |
+| 94-code current-byte mapping SHA256 | 6f3a0943c193ed18c9b332c8c42785617fa0395962a5891085f28ece075db168 |
+
+Author fabricated selection passed 41/1.55 s; missing-field-name RAM mutant
+was causally red (1 expected failure/.60 s), restored 1 pass/.04 s.
+Independent peer accepted 41/.97 s; Main independently passed 50/1.18 s
+including import boundary. Final source/test RAM compile and whitespace
+passed. Tests deny real network/USB/current proof/carrier/artifact reads and
+include an isolated real canonical Main registration smoke. Peer's first
+sandbox command had a syntax typo before Python dispatch; corrected profile
+then ran the reported checks, not a production failure or weakened test.
+
+Separately, Main exercised ONLY the pure baseline parser on the authenticated
+copy plus public committed anchor, while OS-denying current Main controls and
+all other artifact data. Original schema/authority/receipt9/directory9 digest
+bindings passed. This was not a live Main call, custody proof or admission.
+
+After final active-document/whitespace/status checks, commit this preparation
+and section-167 actual result. Reverify designated physical/Git roots, branch,
+exact clean new HEAD/driver and matching tracking/actual
+9aec69ddc05737aea32501e7efda1b7b3db7fbb7, then invoke the new Main-only driver
+ONCE. All authors/tests stay frozen; no edits/tests/commits/pushes while
+active. Use its known exec handle, actual termination and complete typed
+packet; a late/nonzero/unknown exit vetoes positives. The expected original
+refusal may supply a safe predicate/field observation, never a pass or
+budget release. No blind repeat or current-stamp adoption follows any result.
+
+Actual diagnostic remains PENDING. All existing data/claims/negative evidence,
+unknown reservations, count 84,005 START/4 GiB and separate DAILY budgets stay
+unchanged. No local license-document hold, QC/Safari/Mia, purchase/new terms/
+credentials, source request/claim/START/byte, actual outcome/backtest, other
+lane/chat messaging, operator/broker/deployment/order or automation action.
+The native-composition draft remains preserved and uninvoked. Not pre-QC
+ready; zero pushes this continuation. Continue safe work after actual closure.
+
+Main final active-document/counter-review record checks passed 89/.62 s;
+whitespace passed. All authors/test handles are idle before commit.

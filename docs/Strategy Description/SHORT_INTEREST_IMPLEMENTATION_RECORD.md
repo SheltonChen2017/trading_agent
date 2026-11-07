@@ -22,8 +22,8 @@ THE LOCAL LICENSE-DOCUMENT HOLD (SECTION 160); NO LICENSE/ENTITLEMENT/
 PURCHASE/DOWNLOAD RECEIPT IS REQUIRED FOR THIS LOCAL ROUND.
 ROW/PAIR DISPOSITIONS REMAIN PRIVATE; NATIVE COMPOSITION IS STILL PENDING.
 NO SOURCE/NATIVE/CLASS/DENOMINATOR/ACTUAL-INPUT OR BACKTEST ADMISSION.
-NEXT: ONE REGISTERED FRESH CURRENT-DEVICE PROOF, PRESERVING V1 (170),
-THEN THE SEPARATE FRESH USB/NATIVE OBSERVATION (171). BOTH ACTUALS PENDING.
+THE FRESH CURRENT-DEVICE PROOF CLOSED WITH ACTUAL EXIT0 AND ORIGINAL SEALS
+VERIFIED (173); V1 IS PRESERVED. NEXT: ONE FRESH USB/NATIVE OBSERVATION (171).
 052 AND THE DURABLE-COUNT DISPATCH HOLD REMAIN; OLD DATA, CLAIMS, NEGATIVES
 AND PERMANENT UNKNOWN DEBITS STAY IMMUTABLE. COUNT 84,005 STARTS / 4 GiB
 AND SEPARATE DAILY BUDGETS ARE UNCHANGED. NOT PRE-QC READY.
@@ -35118,3 +35118,65 @@ seal adoption or a guessed new namespace. Any actual creator/lifecycle
 refusal remains final for its invocation; preserve it and diagnose first.
 All limits, false-authority gates, old evidence and exclusions in 170/171
 remain exact. No push yet and no pre-QC readiness claim.
+
+## 173. Fresh current-device Root/Main custody epoch actually closed (2026-11-07)
+
+At clean a9dd0f27e14c052af444be0d0f88304ddf935994, after exact physical/Git
+root, branch, clean HEAD and matching tracking/actual origin9aec checks,
+Main confirmed V2 base/anchor absent and invoked the corrected registered
+module form ONCE. Known exec77549 actually terminated EXIT0. The original
+canonical si-native-main-observation-v2 packet reports
+closed_candidate_requires_outer_actual_exit_and_committed_anchor,
+local-main-current-v2, original owned Root exit0, exact creator/remote,
+frozen Main/native protocols and all authority false/zero except the
+declared custody-only observation. No signal, duplicate, edit/test/commit/
+push or policy/window extension occurred while active.
+
+The original code completed creator/flags/FD/name/bytes/association, native
+kernel and child wait/EOF, Root export, Main handoff and final closure checks.
+After actual outer exit Main independently verified the exact outer schema,
+canonical bytes, typed Root exit, authority, runtime/remote/policy and both
+reported stat9 digest arrays. Original Main receipt and Root projection were
+opened no-follow and verified against those ORIGINAL seals, flags, hashes
+and sizes, including before/after FD/name stamps. The receipt directory also
+matches its original digest. No current value replaces an old baseline.
+
+| Actual binding | Value |
+| --- | --- |
+| Creator HEAD | a9dd0f27e14c052af444be0d0f88304ddf935994 |
+| Actual/tracking remote | 9aec69ddc05737aea32501e7efda1b7b3db7fbb7 |
+| Main protocol SHA256 | 2df5fbb207e89329ad783ee57905021ef2a26c6ccc9b4aee8c453e702e53f2e2 |
+| Native policy SHA256 | 99d308ab9b9b3d6c8c3f6b76a9a2d42fd6c7ac86eb9b1d4beb2645299f450053 |
+| Original outer stdout bytes / SHA256 | 1,732 / cc0fd955312d64a3f37fe84fe8c84e62125821d27d740503578062927cffa695 |
+| New anchor bytes / SHA256 | 983 / 34d6af542bc7c625e4f98579b1450c778a568b327b9a2d0db5f61dccf8405e54 |
+| Actual outer exit / extra stderr observed | 0 / 0 bytes |
+| Conservative observed outer window | 68,324,000,000 ns |
+| New provider/key/claim/START/source-byte/outcome/QC activity | All 0 |
+
+Outer output was retained directly from the original tool-owned process,
+not reconstructed from files. Its complete canonical packet had no extra
+diagnostic/stderr output. The observed outer-window bound uses this chat's
+original dispatch event at 2026-11-07T21:54:23.712Z and terminal-exit report
+at 21:55:32.034Z, plus two milliseconds for timestamp quantization. It covers
+prelaunch guards and postexit reporting overhead; it is not exact kernel
+runtime. Both original independent Root/Main monotonic 300-second limits
+remained enforced. No timer or pending process was reconstructed. The first
+failed script-form launch remains section172.
+
+The protected O_EXCL0600 outer-current-main-v2-20261107.private.json copy in
+retained_main_receipt is only an original stdout byte carrier, not a Popen
+wait or Main capability. Separate new
+research/short_interest_etf/specs/native_main_receipt_anchor_20261107_v2.json
+is derived from this actual observation, original hashes/flags and actual
+termination. It contains public hashes/bounds, not raw stat arrays. V1's
+anchor/seals remain untouched and still refuse V1's dev mismatch.
+
+Commit this anchor and actual record before any subsequent loader uses it.
+This finite epoch does not resolve the old writer, make device IDs reboot-
+stable, close source admission/052, authorize a 3,600-second Main or admit
+count/DAILY/denominator/input/backtest authority. All prior reservations,
+negatives, data and separate budgets remain exact. Proceed with section171's
+ONE fresh offline native/USB observation from the next clean checkpoint,
+all authors/tests frozen and no edits/tests/commits/pushes while active.
+No QC/Safari/Mia, purchases/new terms/credentials, outcomes/backtests, other
+lanes/chats or deployment/order access. Zero pushes; not pre-QC ready.

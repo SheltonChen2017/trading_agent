@@ -1,15 +1,19 @@
 # Short Interest ETF Strategy — implementation and session record
 
 Status: **THE PURE DATED NATIVE CANDIDATE BINDER AND OWNED SOURCE-FREE
-ACCOUNTING/CUSTODY PREREQUISITE ARE VALIDATED AND REGISTERED (SECTION 162);
-THE ACTUAL PREREQUISITE HAS NOT STARTED AT THIS CHECKPOINT. THE ORIGINAL
+ACCOUNTING/CUSTODY PREREQUISITE WERE REGISTERED (SECTION 162). THE SINGLE
+ACTUAL PREREQUISITE REFUSED DURING ARCHIVE SAVED-CACHE LOADING (SECTION 163),
+WITH ONE DENIED SUBPROCESS ATTEMPT, BEFORE MAIN. A VERIFIED LEGACY MATCHING-
+REF ADAPTER MISMATCH IS CORRECTED IN THE REGISTERED V2 SUCCESSOR (SECTION 164);
+V2 HAS NOT BEEN INVOKED AT THIS CHECKPOINT. NO CURRENT SOURCE-FILE DRIFT OR MAIN
+CUSTODY FAILURE IS ESTABLISHED BY THAT RESULT. THE ORIGINAL
 USB ROW OBSERVATION CLOSED WITH ACTUAL EXIT 0 AT 00fe2c93feefd6d9c43032dd656210d01ae8ae5c
 (SECTION 161). NO SOURCE DOWNLOAD OR BUDGET WAS CONSUMED. THE OWNER REMOVED
 THE LOCAL LICENSE-DOCUMENT HOLD (SECTION 160); NO LICENSE/ENTITLEMENT/
 PURCHASE/DOWNLOAD RECEIPT IS REQUIRED FOR THIS LOCAL ROUND.
 ROW/PAIR DISPOSITIONS REMAIN PRIVATE; NATIVE COMPOSITION IS STILL PENDING.
 NO SOURCE/NATIVE/CLASS/DENOMINATOR/ACTUAL-INPUT OR BACKTEST ADMISSION.
-NEXT: ONE GUARDED READ-ONLY PREREQUISITE, THEN THE NEXT TECHNICAL COMPOSITION.
+NEXT: ONE CLEAN, GUARDED V2 READ-ONLY PREREQUISITE, THEN SAFE CONTINUATION.
 052 AND THE DURABLE-COUNT DISPATCH HOLD REMAIN; OLD DATA, CLAIMS, NEGATIVES
 AND PERMANENT UNKNOWN DEBITS STAY IMMUTABLE. COUNT 84,005 STARTS / 4 GiB
 AND SEPARATE DAILY BUDGETS ARE UNCHANGED. NOT PRE-QC READY.
@@ -34370,3 +34374,140 @@ broker/operator DB, deployment or automation changes. Canonical looks 0/0,
 exploratory 0, alpha 0, permanent IDs none, current QC attempts 0. One final
 matching-lane push remains pending the pre-QC endpoint or a concrete
 irreducible owner/external blocker; no interim push.
+
+## 163. Actual source-free prerequisite refused before Main (2026-11-07)
+
+After the final section-162 checks, Main committed the five-file checkpoint
+976336553de21c0f2f69da64ab5ced0ddbaa7cf7 from the designated lane. Physical/Git
+roots, branch, exact clean HEAD and matching tracking/actual origin
+9aec69ddc05737aea32501e7efda1b7b3db7fbb7 were reverified before invoking the
+new default coordinator ONCE. No partial push occurred. All agents/tests were
+frozen. The OS profile denied persistent writes, USB and personal Keychain
+data; the original internal runtime denial catalogue remained active.
+
+Known exec 48525 actually TERMINATED with exit 2. Its owned terminal receipt
+attests the original worker's actual exit 2, both pipe EOFs, empty stderr and
+cleanup_failed=false. The coordinator's final code/runtime/clock/cleanup
+boundary returned this negative, not a provisional positive. Main independently
+recomputed the original worker packet hash and verified its runtime/remote/
+protocol and exact seam counters, then reverified the clean matching lane.
+
+| Actual terminal field | Observation |
+| --- | --- |
+| Protocol | 75401562e401a6e36aaa2f0ce051d31a391f7fbf41330cb3edff20090cddc672 |
+| Owned status | refused_readonly_prerequisite |
+| Entered phase / original nested stage | archive / saved_cache_loading |
+| Original diagnostic | unknown_local_error; contract/errno/held-field observation null |
+| Denied subprocess attempts | 1 |
+| Other network/credential/capture/publication/persistent-mutation/unrelated-read attempts | All 0 |
+| Worker packet SHA256, canonical JSON plus original LF | 086f450db7cd0d7e5f22262168af7ef35478bc43f4521585b763031f76e12dd0 |
+| Original outer terminal line SHA256, including LF | 890e0b43f5f2ab34657b2ce970a9173ca05fb14a9d9e94d515cc9b1e8f9a5cff |
+| Provider HTTP / credentials / claims / STARTs / charged bytes / outcomes / QC | 0 / 0 / 0 / 0 / 0 / 0 / 0 |
+
+Main custody was NOT reached. The original archive did not return a closed
+token; no conservative basis, closed preflight observation or source permit
+was issued. A recorded denied subprocess is a concrete wrapper observation;
+its precise command predicate and causal relationship still require verified
+public-code/fabricated diagnosis. Neither file drift, a missing mount,
+provider/Keychain failure nor an external actor is inferred from this result.
+No source/custody check is weakened to convert the refusal into a pass.
+
+No edit/test/commit/push or second invocation occurred while 48525 was active.
+Actual owned termination and EOFs establish closure of this operation; an
+absent handle was never substituted. Its original negative and all historical
+data/claims/debits remain preserved. No source namespace, file publication,
+mount/attachment, retry or budget reservation/refund was performed.
+
+The next action is OFFLINE public-code and fabricated command-catalogue
+diagnosis, with actual private/source/proof/USB reads denied. Any successor
+requires a verified causal correction, focused regression, updated frozen
+profile and a new clean checkpoint first; do not rerun this command to guess.
+The source-only native composition draft remains preserved and uninvoked.
+Continue safe work toward the pre-QC endpoint; this programming diagnosis is
+not an irreducible owner blocker and does not authorize an interim push.
+
+The owner's local document waiver, separate existing source budgets and all
+QC/Safari/purchase/outcome prohibitions remain in force. The three local
+commits 00fe2c93feefd6d9c43032dd656210d01ae8ae5c,
+bf6250f3a13ef9043749b6680ed1370c259b8827 and
+976336553de21c0f2f69da64ab5ced0ddbaa7cf7 are unpublished; zero pushes in this
+continuation. Source/input/backtest readiness remains false.
+
+## 164. Verified legacy guard compatibility; frozen source-free v2 (2026-11-07)
+
+SI-DEC-20261107-03, under continuing SI-AUTH-20261107-01, freezes a causally
+corrected source-free successor. It is not an automatic retry, source claim,
+old-run resume, new probe namespace or permission to release budget. The
+section-163 original negative remains unchanged and dominates that v1 attempt.
+
+The exact existing readonly matrix path calls qualify_sharadar_companion._guard,
+whose original _guard_remote delegates to unmodified finra._git with
+`git ls-remote origin refs/heads/codex/strategy-short-interest`. The v1 wrapper
+accepted only matching forms containing --exit-code. A genuine original-guard
+fabricated call, with fake Popen and protected sources/network denied,
+reproduced the denial BEFORE any subprocess launch. The original loader's
+stage wrapper then reproduced saved_cache_loading/unknown_local_error,
+held-field observation null, subprocess counter 1 and every other counter 0.
+
+This proves a real adapter defect sufficient to refuse that public path, and
+is consistent with the actual v1 stage/counters. The actual v1 packet did not
+record its first predicate; it is not retrospectively rewritten as forensic
+proof of which command was denied, or as a cause for any historical source
+custody failure. Independent signature tests accepted the other cache/matrix/
+legacy argv and env shapes, while cache catalogue tests covered its two
+ancestry, 46 historical creator and 50 current-code calls without private I/O.
+
+| ID | Priority | Verified correction |
+| --- | --- | --- |
+| SI-PREFLIGHTDRIVER-20261107-009 | P2 | Admit ONLY that exact no-option origin/matching-ref form, through the same safe Git argv/environment seam. Original remote return-code/output/head checks remain unchanged. Other origins/refs, broad ls-remote and check-ignore remain denied. The genuine original guard is green with v2; a RAM-only v1-rule reversal is causally red. |
+| SI-PREFLIGHTDRIVER-20261107-010 | P2 | Record a first_denied_rule from a closed literal catalogue BEFORE throwing. The closure-held first rule is independent of, and does not replace, the original primary diagnostic; later cleanup or other denials cannot overwrite it. No arguments, paths, values, arbitrary exception text or dynamic type is exposed. Strict packets require the field to agree with denied-attempt counters; success requires null and all zeros. |
+
+The new schema is si-conservative-count-custody-prerequisite-v2. Only the
+new wrapper and its tests change. Original source/custody/guard/protocol
+files, first negative, Main anchor and original 052 source-dispatch holds
+are untouched. Whole 2,400 seconds, five-second cleanup reserve and original
+1,800/300-second internal windows are unchanged. There is no new credential,
+claim, storage, reservation, source or actual-input authority.
+
+| Final v2 binding | Value |
+| --- | --- |
+| Protocol SHA256 | c13bc21c20988127af83c0ecc4747c0e06cda39e8bbeed8c09cf1f0f1e99272e |
+| Driver bytes / SHA256 | 43,574 / 51e54fdba67e87105c62349563b08bff6c77ee2c65eee7575157ccc667df034c |
+| Test bytes / SHA256 | 32,225 / b9a74ae298809ec301f85b82b74c274d6b5f5a5f91c890f5164e4e39eeda1429 |
+| Unchanged 93-path list SHA256 | 39db2b72f8f1eea5340d62a319f06d29005fbac6db81b047f7a1232374442f83 |
+| New current-byte mapping SHA256 | c590bdb1554757bd3952070424e6a2dd8f2e05ba73557d3117cfad4393b8035f |
+
+Author focused fabricated checks: 51 passed/3.39 s; memory-only original-rule
+reversal 1 expected failure/.63 s, restored v2 1 pass/.35 s. Independent peer
+accepted: 51 passed/3.04 s, original final bytes and in-memory compile matched.
+Main wrapper/import-boundary selection passed 60/3.51 s. Main also reran the
+fresh genuine canonical 93-code registration smoke under the actual v2
+import/denial rules: every seam counter zero and first_denied_rule null.
+All such tests denied actual protected source/proof/USB/network reads. No
+full lane/repository suite, actual provider or outcome operation was run.
+The author's initial pytest scan hit the same overly broad artifact metadata
+denial as Main's earlier harness; explicit test root/confcutdir corrected
+collection without changing production or weakening a valid check.
+
+After final active-document/whitespace/status checks, commit this corrected
+checkpoint with the section-163 actual result. Only after a fresh exact clean
+root/Git/branch/HEAD and tracking/actual 9aec69ddc05737aea32501e7efda1b7b3db7fbb7
+guard, invoke the separately frozen v2 coordinator ONCE. All agents/tests
+must be idle and remain frozen. No edit/test/commit/push while it runs.
+Require actual owned terminal exit, both EOFs, empty stderr and all original
+context/code/runtime/clock/cleanup checks. A negative or unknown result vetoes
+positives; inspect the exact safe first rule before any further correction,
+never reinvoke merely to guess or relax source/clock/branch protection.
+
+Actual v2 result remains PENDING at this checkpoint. The ignored native
+composition draft remains preserved and uninvoked until terminal closure.
+Count 84,005 STARTs/4 GiB, permanent unknown eight full reservations and
+separate DAILY residual limits remain unchanged; all source/key/claim/START/
+byte/outcome/QC counters remain zero in this software-only correction.
+No license-document hold, QC/Safari/Mia, purchase/new terms/credentials,
+email, other lane, operator/broker/deployment/order or automation action.
+Not pre-QC ready; zero pushes in this continuation. The one final matching-
+lane push remains reserved for the endpoint or an actual irreducible gate.
+
+Main final active-document/counter-review record checks passed 89/.60 s;
+whitespace passed. All development/test agents are frozen before commit.

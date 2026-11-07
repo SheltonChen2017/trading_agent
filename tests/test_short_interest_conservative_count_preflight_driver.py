@@ -44,7 +44,7 @@ def packet(mapping):
         'protocol_sha256': d.PROTOCOL_SHA256, 'code_mapping_sha256': d.digest(d.canonical(mapping)),
         'closed_observation_sha256': d.digest(d.canonical(closed)), 'closed_observation': closed,
         'seam_attempts': dict.fromkeys(('network', 'credentials', 'capture', 'publication',
-            'persistent_mutation', 'subprocess', 'unrelated_read'), 0), 'authority': d.authority()}
+            'persistent_mutation', 'subprocess', 'unrelated_read'), 0), 'first_denied_rule': None, 'authority': d.authority()}
 
 
 def test_registration_exact_repository_and_runtime_catalogue():
@@ -127,6 +127,8 @@ def test_closed_result_rejects_typed_alias_extra_or_wrong_closure(mutate):
     lambda value: value.__setitem__('unknown', '/private/source'),
     lambda value: value.__setitem__('code_mapping_sha256', 'f' * 64),
     lambda value: value['closed_observation'].__setitem__('unknown', True),
+    lambda value: value.__setitem__('first_denied_rule', 'Git_operation'),
+    lambda value: value.__setitem__('first_denied_rule', '/private/arbitrary'),
 ])
 def test_owned_packet_exact_schema_and_parent_mapping(mutate):
     mapping = {'one.py': '1' * 64, d.DRIVER: '2' * 64}; value = packet(mapping)
@@ -149,13 +151,137 @@ def test_original_real_Main_anchor_command_shapes_are_finitely_allowed():
     assert not d._git_allowed(('show', REMOTE + ':' + d.ANCHOR_PATH), heads, HEAD)
     assert not d._git_allowed(('show', HEAD + ':research/short_interest_etf/specs/other.json'), heads, HEAD)
     assert not d._git_allowed(('ls-remote', 'origin'), heads, HEAD)
+    assert d._git_allowed(('ls-remote', 'origin', d.REF), heads, HEAD)
+    assert not d._git_allowed(('ls-remote', 'origin', 'refs/heads/other'), heads, HEAD)
+    assert not d._git_allowed(('ls-remote', 'another-origin', d.REF), heads, HEAD)
+    assert not d._git_allowed(('check-ignore', '/unregistered'), heads, HEAD)
+
+
+def fabricated_command_seam(monkeypatch):
+    """Original functions, fake process only; no Git/OS source command is run."""
+    hooks, calls = [], []
+    monkeypatch.setattr(sys, 'addaudithook', hooks.append)
+    class Process:
+        def __init__(self, command, **kwargs):
+            for hook in hooks: hook('subprocess.Popen', (command[0], command, kwargs.get('cwd'), kwargs.get('env')))
+            calls.append(command)
+            self.args, self.returncode, self.kwargs = command, 0, kwargs
+        def __enter__(self): return self
+        def __exit__(self, *args): pass
+        def poll(self): return self.returncode
+        def communicate(self, input=None, timeout=None):
+            raw = (REMOTE + '\t' + d.REF + '\n') if 'ls-remote' in self.args else ''
+            return (raw, '') if self.kwargs.get('text') else (raw.encode(), b'')
+    monkeypatch.setattr(d.subprocess, 'Popen', Process)
+    bodies = {name: (d.ROOT / name).read_bytes() for name in d.CODE_FILES}
+    counters, denied, first_rule = d._install_denials(d._historical_heads(bodies, HEAD, REMOTE), HEAD)
+    return counters, denied, first_rule, calls, hooks
+
+
+def test_genuine_original_optionless_matching_remote_guard_is_accepted(monkeypatch):
+    from scripts import qualify_sharadar_companion as sharadar
+    counters, unused, first_rule, calls, unused_hooks = fabricated_command_seam(monkeypatch)
+    assert sharadar.REMOTE_REF == d.REF
+    sharadar._guard_remote(d.ROOT, REMOTE)  # Unmodified original function and finra._git.
+    assert calls[-1][-3:] == ['ls-remote', 'origin', d.REF]
+    assert calls[-1][:7] == ['/usr/bin/git', '-c', 'credential.helper=', '-c', 'core.fsmonitor=false', '-c', 'core.hooksPath=/dev/null']
+    assert first_rule() is None and not any(counters.values())
+
+
+def test_v1_reversal_reproduces_original_unknown_primary_and_subprocess_only_denial(monkeypatch):
+    from scripts import qualify_sharadar_companion as sharadar
+    from scripts import load_short_interest_count_epoch_ledger as loader
+    from scripts import capture_short_interest_durable_counts as outer
+    original_rule = d._git_denied_rule
+    def old_rule(args, heads, head):
+        if tuple(args) == ('ls-remote', 'origin', d.REF): return 'Git_operation'
+        return original_rule(args, heads, head)
+    monkeypatch.setattr(d, '_git_denied_rule', old_rule)
+    counters, unused, first_rule, calls, hooks = fabricated_command_seam(monkeypatch)
+    with pytest.raises(d.PreflightRefusal) as failure:
+        sharadar._guard_remote(d.ROOT, REMOTE)
+    assert calls == [] and counters['subprocess'] == 1
+    assert all(value == 0 for name, value in counters.items() if name != 'subprocess')
+    wrapped = loader._StageFailure('saved_cache_loading', failure.value, seal=loader._SEAL)
+    original = loader.failure_summary(wrapped)
+    assert original['stage'] == 'saved_cache_loading' and original['category'] == 'unknown_local_error'
+    assert original['held_field_observation'] is None
+    diagnostic = d._failure(wrapped, {'stage': 'archive'}, outer)
+    assert diagnostic['fixed_diagnostic'] == original
+    assert first_rule() == 'Git_operation'
+    # A later unrelated failure never replaces the independent first predicate.
+    with pytest.raises(d.PreflightRefusal): hooks[0]('os.utime', ('UNUSED', None, None, -1))
+    assert first_rule() == 'Git_operation'
+    value = {'schema': d.SCHEMA, 'status': 'refused_readonly_prerequisite', 'head': HEAD, 'remote': REMOTE,
+        'protocol_sha256': d.PROTOCOL_SHA256, 'diagnostic': diagnostic, 'cleanup_failed': False,
+        'seam_attempts': counters, 'first_denied_rule': first_rule(), 'authority': d.authority()}
+    assert d._packet(d.canonical(value) + b'\n', HEAD, REMOTE, {})['first_denied_rule'] == 'Git_operation'
+
+
+@pytest.mark.parametrize('case,expected', [('show_head', 'show_head'), ('show_path', 'show_path'),
+    ('ancestry_head', 'ancestry_head'), ('cwd', 'cwd'), ('audit_environment', 'audit_environment')])
+def test_fixed_first_denied_rule_identifies_predicate_without_command_values(monkeypatch, case, expected):
+    counters, unused, first_rule, calls, hooks = fabricated_command_seam(monkeypatch)
+    with pytest.raises(d.PreflightRefusal):
+        if case == 'show_head': d.subprocess.Popen(['git', 'show', 'f' * 40 + ':data/hashing.py'], cwd=d.ROOT)
+        elif case == 'show_path': d.subprocess.Popen(['git', 'show', HEAD + ':arbitrary/path.py'], cwd=d.ROOT)
+        elif case == 'ancestry_head': d.subprocess.Popen(['git', 'merge-base', '--is-ancestor', 'f' * 40, HEAD], cwd=d.ROOT)
+        elif case == 'cwd': d.subprocess.Popen(['git', 'rev-parse', 'HEAD'], cwd='/')
+        else:
+            command = ['/usr/bin/git', '-c', 'credential.helper=', '-c', 'core.fsmonitor=false',
+                '-c', 'core.hooksPath=/dev/null', 'rev-parse', 'HEAD']
+            hooks[0]('subprocess.Popen', (command[0], command, d.ROOT, {}))
+    assert calls == [] and counters['subprocess'] == 1 and first_rule() == expected
+    with pytest.raises(d.PreflightRefusal): hooks[0]('socket.connect', (None, None))
+    assert first_rule() == expected
+    assert d.canonical({'first_denied_rule': first_rule()}) == ('{"first_denied_rule":"' + expected + '"}').encode()
+
+
+@pytest.mark.parametrize('rule', [None, 0, '/arbitrary/private/path'])
+def test_negative_packet_refuses_missing_nonliteral_or_aliased_denial_rule(rule):
+    value = {'schema': d.SCHEMA, 'status': 'refused_readonly_prerequisite', 'head': HEAD, 'remote': REMOTE,
+        'protocol_sha256': d.PROTOCOL_SHA256, 'diagnostic': {'stage': 'archive', 'fixed_diagnostic':
+            {'category': 'unknown_local_error', 'contract_code': None, 'errno_name': None}}, 'cleanup_failed': False,
+        'seam_attempts': {'subprocess': 1}, 'first_denied_rule': rule, 'authority': d.authority()}
+    with pytest.raises(d.PreflightRefusal, match='packet'):
+        d._packet(d.canonical(value) + b'\n', HEAD, REMOTE, {})
+
+
+def test_original_cache_prefix_stops_before_protected_custody_and_catalogue_commands_match(monkeypatch):
+    from scripts import capture_short_interest_native_anchor_cache as cache
+    counters, unused, first_rule, calls, unused_hooks = fabricated_command_seam(monkeypatch)
+    events = []
+    class Guard:
+        def __init__(self, *a, **kw): pass
+        def refresh(self): events.append('refresh')
+        def check(self): events.append('check')
+    class StopBeforeProtectedCustody(Exception): pass
+    def stop(*args, **kwargs): raise StopBeforeProtectedCustody()
+    monkeypatch.setattr(cache, '_require_capture_platform', lambda: None)
+    monkeypatch.setattr(cache.lane, 'LaneGuard', Guard)
+    monkeypatch.setattr(cache.capture, '_OwnedOutput', stop)
+    with pytest.raises(StopBeforeProtectedCustody):
+        with cache.load_registered_cache(d.ROOT, runtime_head=HEAD, actual_remote=REMOTE, for_counts=True):
+            pytest.fail('private custody must not be entered')
+    ancestors = (cache.contract.KNOWN['identity_capture_head'], cache.REGISTERED_CREATOR_HEAD)
+    assert [command[7:] for command in calls] == [['merge-base', '--is-ancestor', old, HEAD] for old in ancestors]
+    guard = Guard()
+    for name in cache.WRITER_CODE_FILES:
+        cache._git(d.ROOT, ['show', cache.REGISTERED_CREATOR_HEAD + ':' + name], guard)
+    for name in cache.COUNT_CODE_FILES:
+        cache._git(d.ROOT, ['show', HEAD + ':' + name], guard)
+    assert set(cache.WRITER_CODE_FILES) <= set(d.CODE_FILES)
+    assert set(cache.COUNT_CODE_FILES) <= set(d.CODE_FILES)
+    assert all(name.endswith('.py') for name in cache.WRITER_CODE_FILES)
+    assert len(calls) == 2 + len(cache.WRITER_CODE_FILES) + len(cache.COUNT_CODE_FILES)
+    assert first_rule() is None and not any(counters.values())
 
 
 def test_audit_denies_mutations_sources_credentials_and_enforces_safe_legacy_Git(monkeypatch):
     hooks, spawned = [], []
     monkeypatch.setattr(sys, 'addaudithook', hooks.append)
     monkeypatch.setattr(d.subprocess, 'Popen', lambda command, **kw: spawned.append((command, kw)))
-    counters, denied = d._install_denials(frozenset((HEAD, REMOTE, d.ANCHOR_HEAD)), HEAD)
+    counters, denied, first_rule = d._install_denials(frozenset((HEAD, REMOTE, d.ANCHOR_HEAD)), HEAD)
     d.subprocess.Popen(['git', 'show', HEAD + ':' + d.ANCHOR_PATH], cwd=d.ROOT,
         env={'PATH': '/usr/bin:/bin', 'PYTHONPATH': str(d.ROOT)})
     command, kw = spawned[0]
@@ -164,11 +290,13 @@ def test_audit_denies_mutations_sources_credentials_and_enforces_safe_legacy_Git
     hooks[0]('subprocess.Popen', (command[0], command, d.ROOT, kw['env']))
     hooks[0]('open', (d.PROOF_ROOT + '/domain/mount/proof/run.completed.provisional.json', 'r', 0))
     assert not any(counters.values())
+    assert first_rule() is None
     for event, args in [('open', ('/tmp/owned-diagnostic', 'w', 1)), ('os.utime', ('/tmp/owned-diagnostic', None, None, -1)),
             ('socket.connect', (None, None)), ('open', ('/Users/test/Library/Keychains/login.keychain-db', 'r', 0)),
             ('open', ('/Volumes/SANDISK/archive.zip', 'r', 0))]:
         with pytest.raises(d.PreflightRefusal, match='denied'): hooks[0](event, args)
     assert counters['persistent_mutation'] == 2 and counters['network'] == counters['credentials'] == counters['unrelated_read'] == 1
+    assert first_rule() == 'write_open'  # Later independent refusals cannot overwrite the first rule.
     with pytest.raises(d.PreflightRefusal): d.subprocess.Popen(['/usr/bin/hdiutil', 'attach', 'x'], cwd=d.ROOT)
 
 
@@ -182,7 +310,7 @@ def test_credential_aliases_and_publication_denied_readonly_constructor_preserve
         'scripts.short_interest_count_response_volume': SimpleNamespace(prepare_registered_volume=lambda: None),
         'scripts.short_interest_count_durable_budget': SimpleNamespace(open_durable_count_budget=lambda: None),
     }
-    def denied(kind): events.append(kind); raise d.PreflightRefusal('denied')
+    def denied(kind, rule): events.append(kind); raise d.PreflightRefusal('denied')
     d._block_calls(denied, modules)
     item = owner()
     for fn in (item.publish, modules['scripts.qualify_finra_short_interest']._read_credentials,
@@ -213,7 +341,7 @@ def test_genuine_native_projector_negative_survives_packet_roundtrip():
     assert all(diagnostic['fixed_diagnostic'][key] == value for key, value in original.items())
     value = {'schema': d.SCHEMA, 'status': 'refused_readonly_prerequisite', 'head': HEAD, 'remote': REMOTE,
         'protocol_sha256': d.PROTOCOL_SHA256, 'diagnostic': diagnostic, 'cleanup_failed': False,
-        'seam_attempts': {}, 'authority': d.authority()}
+        'seam_attempts': {}, 'first_denied_rule': None, 'authority': d.authority()}
     result = d._packet(d.canonical(value) + b'\n', HEAD, REMOTE, {})
     assert result['diagnostic']['fixed_diagnostic']['contract_code'] == 'supervision_original'
 
@@ -238,7 +366,7 @@ def test_fabricated_worker_zero_seams_and_primary_failure_preserved(monkeypatch,
     monkeypatch.setattr(d, '_Code', Code)
     monkeypatch.setattr(d, '_Graph', lambda bodies: object())
     monkeypatch.setattr(sys, 'meta_path', [])
-    monkeypatch.setattr(d, '_install_denials', lambda *a: (dict.fromkeys(packet(mapping)['seam_attempts'], 0), lambda *a: None))
+    monkeypatch.setattr(d, '_install_denials', lambda *a: (dict.fromkeys(packet(mapping)['seam_attempts'], 0), lambda *a: None, lambda: None))
     monkeypatch.setattr(d, '_block_calls', lambda *a: events.append('source_seams_denied'))
     import builtins
     original_import = builtins.__import__

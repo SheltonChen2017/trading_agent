@@ -50,8 +50,8 @@ MAIN_CODE_FILES = ('data/__init__.py', 'data/hashing.py', 'scripts/short_interes
     'scripts/short_interest_native_main_receipt.py')
 OUTER = 'scripts.capture_short_interest_durable_counts'
 MAX_SECONDS, CLEANUP_SECONDS, MAX_CODE, MAX_PACKET = 2400, 5, 8 * 1024 ** 2, 65536
-SCHEMA = 'si-conservative-count-custody-prerequisite-v1'
-PROTOCOL_SHA256 = '75401562e401a6e36aaa2f0ce051d31a391f7fbf41330cb3edff20090cddc672'
+SCHEMA = 'si-conservative-count-custody-prerequisite-v2'
+PROTOCOL_SHA256 = 'c13bc21c20988127af83c0ecc4747c0e06cda39e8bbeed8c09cf1f0f1e99272e'
 CODE_FILES = (
     'data/__init__.py',
     'data/exchange_calendar.py',
@@ -148,6 +148,10 @@ CODE_FILES = (
     'scripts/verify_short_interest_native_identity_continuation.py',
 )
 _CODES = frozenset('arguments registration root lane Git code imports clock deadline denied packet exit stderr EOF cleanup timeout runtime upstream'.split())
+_DENIED_RULES = frozenset(('command_shape', 'command_options', 'cwd', 'Git_operation', 'show_head',
+    'show_path', 'ancestry_head', 'audit_argv', 'audit_executable', 'audit_environment', 'direct_spawn',
+    'network', 'credential_path', 'credential_reader', 'unrelated_read', 'write_open', 'metadata',
+    'capture_entrypoint', 'publication_entrypoint', 'command_operation'))
 _ERRNOS = {getattr(errno, name): name for name in ('EACCES', 'EPERM', 'ENOENT', 'EIO', 'EBADF', 'ENOSPC', 'EROFS', 'ELOOP', 'EINTR', 'EEXIST')}
 _USED = False
 _OWNED = [None]
@@ -217,6 +221,9 @@ def policy():
         'child': 'one_fixed_command_original_owned_session_wait0_both_EOF_stderr0',
         'cleanup': 'only_original_still_live_verified_group_no_arbitrary_descendant_absence_claim',
         'seams': 'provider_DNS_credentials_capture_publication_and_persistent_mutations_denied',
+        'first_denial': 'closed_literal_first_rule_latched_independently_of_untouched_original_failure',
+        'denied_rule_catalogue': sorted(_DENIED_RULES),
+        'optionless_remote': ['ls-remote', 'origin', REF],
         'authority': authority()}
 
 
@@ -357,71 +364,90 @@ def _historical_heads(bodies, head, remote):
 
 
 def _git_allowed(args, heads, current_head):
+    return _git_denied_rule(args, heads, current_head) is None
+
+
+def _git_denied_rule(args, heads, current_head):
     args = tuple(args)
     fixed = {('rev-parse', '--show-toplevel'), ('branch', '--show-current'), ('rev-parse', 'HEAD'),
         ('rev-parse', 'refs/remotes/origin/' + BRANCH), ('status', '--porcelain'),
         ('status', '--porcelain=v1', '--untracked-files=all'),
         ('status', '--porcelain=v2', '--branch', '--no-ahead-behind', '--untracked-files=all'),
-        ('ls-remote', '--exit-code', '--refs', 'origin', REF), ('ls-remote', '--exit-code', 'origin', REF)}
-    if args in fixed: return True
+        ('ls-remote', '--exit-code', '--refs', 'origin', REF), ('ls-remote', '--exit-code', 'origin', REF),
+        ('ls-remote', 'origin', REF)}
+    if args in fixed: return None
     if len(args) == 2 and args[0] == 'show':
         commit, separator, path = args[1].partition(':')
-        if commit == ANCHOR_HEAD: return bool(separator and path in MAIN_CODE_FILES)
-        return bool(separator and commit in heads and path in CODE_FILES
-            or separator and commit == current_head and path == ANCHOR_PATH)
-    return len(args) == 4 and args[:2] == ('merge-base', '--is-ancestor') and args[2] in heads and args[3] in heads
+        if not separator: return 'show_path'
+        if commit == ANCHOR_HEAD: return None if path in MAIN_CODE_FILES else 'show_path'
+        if path == ANCHOR_PATH: return None if commit == current_head else 'show_head'
+        if commit not in heads: return 'show_head'
+        return None if path in CODE_FILES else 'show_path'
+    if len(args) == 4 and args[:2] == ('merge-base', '--is-ancestor'):
+        return None if args[2] in heads and args[3] in heads else 'ancestry_head'
+    return 'Git_operation'
 
 
 def _install_denials(heads, current_head):
     counters = {name: 0 for name in ('network', 'credentials', 'capture', 'publication', 'persistent_mutation', 'subprocess', 'unrelated_read')}
-    def denied(kind):
+    first_rule = None
+    def first_denied_rule(): return first_rule
+    def denied(kind, rule):
+        nonlocal first_rule
+        require(type(rule) is str and rule in _DENIED_RULES, 'registration')
+        if first_rule is None: first_rule = rule
         counters[kind] += 1
         raise PreflightRefusal('denied')
     def command_policy(command, cwd):
-        if type(command) not in (list, tuple) or not command or not all(type(x) is str for x in command): denied('subprocess')
+        if type(command) not in (list, tuple) or not command or not all(type(x) is str for x in command): denied('subprocess', 'command_shape')
         values = list(command)
         while len(values) > 2 and values[1] == '-c' and values[2] in ('credential.helper=', 'core.fsmonitor=false', 'core.hooksPath=/dev/null'):
             del values[1:3]
-        if cwd not in (ROOT, str(ROOT)): denied('subprocess')
-        if values[0] in ('git', '/usr/bin/git') and _git_allowed(values[1:], heads, current_head):
+        if cwd not in (ROOT, str(ROOT)): denied('subprocess', 'cwd')
+        if values[0] in ('git', '/usr/bin/git'):
+            rule = _git_denied_rule(values[1:], heads, current_head)
+            if rule is not None: denied('subprocess', rule)
             return ['/usr/bin/git', '-c', 'credential.helper=', '-c', 'core.fsmonitor=false',
                 '-c', 'core.hooksPath=/dev/null', *values[1:]]
         if values == ['/usr/bin/hdiutil', 'info', '-plist']: return values
-        denied('subprocess')
+        denied('subprocess', 'command_operation')
     original_popen = subprocess.Popen
     def guarded_popen(command, *args, **kwargs):
-        if args or kwargs.get('shell', False) or kwargs.get('executable') is not None: denied('subprocess')
+        if args or kwargs.get('shell', False) or kwargs.get('executable') is not None: denied('subprocess', 'command_options')
         approved = command_policy(command, kwargs.get('cwd'))
         # This replaces explicit legacy environments too; no config file is edited.
         kwargs['env'] = _environment()
         return original_popen(approved, **kwargs)
     def hook(event, args):
-        if event.startswith('socket.') and event not in ('socket.gethostname',): denied('network')
+        if event.startswith('socket.') and event not in ('socket.gethostname',): denied('network', 'network')
         if event == 'open':
             path, mode, flags = args
-            if type(path) is str and '/Library/Keychains/' in path: denied('credentials')
+            if type(path) is str and '/Library/Keychains/' in path: denied('credentials', 'credential_path')
             # The registered Main mount is beneath PROOF_ROOT, never a USB root.
-            if type(path) is str and path.startswith('/Volumes/'): denied('unrelated_read')
+            if type(path) is str and path.startswith('/Volumes/'): denied('unrelated_read', 'unrelated_read')
             if (type(flags) is int and flags & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND)
                     or type(mode) is str and any(x in mode for x in 'wax+')) and path != os.devnull:
-                denied('persistent_mutation')
+                denied('persistent_mutation', 'write_open')
         if event in {'os.remove', 'os.rename', 'os.rmdir', 'os.mkdir', 'os.chmod', 'os.chown', 'os.chflags',
-                'os.utime', 'os.truncate', 'os.link', 'os.symlink', 'os.setxattr', 'os.removexattr'}: denied('persistent_mutation')
-        if event in {'os.system', 'os.exec', 'os.posix_spawn', 'pty.spawn'}: denied('subprocess')
+                'os.utime', 'os.truncate', 'os.link', 'os.symlink', 'os.setxattr', 'os.removexattr'}: denied('persistent_mutation', 'metadata')
+        if event in {'os.system', 'os.exec', 'os.posix_spawn', 'pty.spawn'}: denied('subprocess', 'direct_spawn')
         if event == 'subprocess.Popen':
             executable, command, cwd, env = args
             approved = command_policy(command, cwd)
-            if command != approved or executable != approved[0] or not _exact(env, _environment()): denied('subprocess')
+            if command != approved: denied('subprocess', 'audit_argv')
+            if executable != approved[0]: denied('subprocess', 'audit_executable')
+            if not _exact(env, _environment()): denied('subprocess', 'audit_environment')
     subprocess.Popen = guarded_popen
     sys.addaudithook(hook)
-    return counters, denied
+    return counters, denied, first_denied_rule
 
 
 def _block_calls(denied, modules=None):
     """No original readonly constructor or custody reader is replaced."""
     modules = sys.modules if modules is None else modules
     def block(kind):
-        return lambda *args, **kwargs: denied(kind)
+        rule = {'credentials': 'credential_reader', 'capture': 'capture_entrypoint', 'publication': 'publication_entrypoint'}[kind]
+        return lambda *args, **kwargs: denied(kind, rule)
     for name, module in tuple(modules.items()):
         if not name.startswith(('scripts.', 'research.short_interest_etf.')): continue
         for attr in ('read_named_keychain', '_validate_keychain', '_read_credentials', 'read_credentials', '_read_key'):
@@ -501,6 +527,7 @@ def worker(head, remote):
     require(not _USED, 'arguments'); _USED = True
     state, code, outer, graph = {'stage': 'registration'}, None, None, None
     counters = {}
+    first_denied_rule = lambda: None
     clock = _Clock()
     _PUBLICATION_CLOCK[0] = clock
     try:
@@ -508,7 +535,7 @@ def worker(head, remote):
         state['stage'] = 'committed_code'
         code = _Code(head, clock); bodies = {name: row[2] for name, row in code.rows.items() if name in CODE_FILES}
         mapping = {name: digest(raw) for name, raw in bodies.items()}
-        counters, denied = _install_denials(_historical_heads(bodies, head, remote), head)
+        counters, denied, first_denied_rule = _install_denials(_historical_heads(bodies, head, remote), head)
         graph = _Graph(bodies); sys.meta_path.insert(0, graph)
         state['stage'] = 'canonical_imports'
         outer = __import__(OUTER, fromlist=['_unused'])
@@ -518,11 +545,11 @@ def worker(head, remote):
         state['stage'] = 'terminal_code'
         code.audit(); _guard(head, remote, clock)
         code.close(); code.after_close(); code = None
-        clock.check(); require(all(x == 0 for x in counters.values()), 'denied')
+        clock.check(); require(all(x == 0 for x in counters.values()) and first_denied_rule() is None, 'denied')
         return {'schema': SCHEMA, 'status': 'closed_readonly_prerequisite', 'head': head, 'remote': remote,
             'protocol_sha256': PROTOCOL_SHA256, 'code_mapping_sha256': digest(canonical(mapping)),
             'closed_observation_sha256': digest(canonical(summary)), 'closed_observation': summary,
-            'seam_attempts': counters, 'authority': authority()}
+            'seam_attempts': counters, 'first_denied_rule': first_denied_rule(), 'authority': authority()}
     except BaseException as error:
         diagnostic = _failure(error, state, outer)
         # Preserve the primary fixed cause even if local FD cleanup also refuses.
@@ -532,7 +559,8 @@ def worker(head, remote):
             except BaseException: cleanup = True
         value = {'schema': SCHEMA, 'status': 'refused_readonly_prerequisite', 'head': head, 'remote': remote,
             'protocol_sha256': PROTOCOL_SHA256, 'diagnostic': diagnostic,
-            'cleanup_failed': cleanup, 'seam_attempts': counters, 'authority': authority()}
+            'cleanup_failed': cleanup, 'seam_attempts': counters,
+            'first_denied_rule': first_denied_rule(), 'authority': authority()}
         _WORKER_NEGATIVE[0] = value
         return value
 
@@ -612,13 +640,16 @@ def _packet(raw, head, remote, mapping):
         and value.get('head') == head and value.get('remote') == remote
         and value.get('protocol_sha256') == PROTOCOL_SHA256 and _exact(value.get('authority'), authority()), 'packet')
     require(value.get('status') in ('closed_readonly_prerequisite', 'refused_readonly_prerequisite'), 'packet')
-    base = {'schema', 'status', 'head', 'remote', 'protocol_sha256', 'seam_attempts', 'authority'}
+    base = {'schema', 'status', 'head', 'remote', 'protocol_sha256', 'seam_attempts', 'first_denied_rule', 'authority'}
+    require(value.get('first_denied_rule') is None or type(value.get('first_denied_rule')) is str
+        and value['first_denied_rule'] in _DENIED_RULES, 'packet')
     seams = {name: 0 for name in ('network', 'credentials', 'capture', 'publication', 'persistent_mutation', 'subprocess', 'unrelated_read')}
     require(type(value['seam_attempts']) is dict and set(value['seam_attempts']) <= set(seams)
         and all(type(v) is int and 0 <= v <= 2 ** 31 for v in value['seam_attempts'].values()), 'packet')
     if value['status'] == 'closed_readonly_prerequisite':
         require(set(value) == base | {'code_mapping_sha256', 'closed_observation_sha256', 'closed_observation'}
             and _exact(value['seam_attempts'], seams)
+            and value['first_denied_rule'] is None
             and value['code_mapping_sha256'] == digest(canonical(mapping))
             and value['closed_observation_sha256'] == digest(canonical(value['closed_observation'])), 'packet')
         _closed_summary(value['closed_observation'], head, remote)
@@ -628,6 +659,7 @@ def _packet(raw, head, remote, mapping):
                 'files': [{'path': n, 'sha256': s} for n, s in preflight]})), 'packet')
     else:
         require(set(value) == base | {'diagnostic', 'cleanup_failed'} and type(value['cleanup_failed']) is bool, 'packet')
+        require((value['first_denied_rule'] is None) == (not any(value['seam_attempts'].values())), 'packet')
         _diagnostic_shape(value['diagnostic'])
     return value
 

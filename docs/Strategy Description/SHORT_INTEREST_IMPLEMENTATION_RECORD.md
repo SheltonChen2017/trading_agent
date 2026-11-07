@@ -35083,3 +35083,38 @@ gates before QC/Safari. No fixture or source-only closure is pre-QC readiness.
 Main final active-document/counter-review record checks passed 89/.89 s on
 this final record; whitespace passed. All author/peer/Main test handles are
 terminal and all writers are frozen before the preparation commit.
+
+## 172. Outer launch import failure before proof creation (2026-11-07)
+
+The preparation checkpoint is 6d8d93ebcb43d197ade72a85d8f846edaab8f73e.
+Main reverified the designated physical/Git roots, branch, clean exact HEAD,
+matching actual/tracking origin9aec and unused V2 base/anchor, then launched
+the exact script-form command described in 170 once. The outer process
+actually exited 1 before any Main protocol packet. Its initial `from
+data.hashing` failed with ModuleNotFoundError for data because direct script
+execution did not establish the repository package import root. Main owns
+this invocation mistake; it is not a custody, source, OS permission or
+provider failure. No positive or proof termination is inferred from it.
+
+Guarded read-only observation after actual exit confirmed the V2 base and
+anchor are still absent. The failure occurs before the initial scripts/p
+import and any call into coordinate, storage, launchd or source seams. It did
+not enter the registered proof, spend a source claim or change source debits.
+Keep this failed outer launch distinct from a registered proof result.
+
+SI-DEC-20261107-08 corrects ONLY the outer invocation to the canonical module
+form: exact venv Python -B -m scripts.short_interest_native_main_receipt
+coordinate --profile current-main-v2 --head <clean-checkpoint> --remote
+<matching-origin>. The module's original Root argv/wrapper and frozen V1/V2
+protocol/code are unchanged. Main exercised this exact module import/parser
+with --help under OS-denied network, Volumes, both proof bases and artifact
+data; actual exit0 confirmed the corrected package import. No actual proof
+or source was touched by that check.
+
+After this record-only commit and the original clean/remote/unused-namespace
+guards, authorize one causally corrected module-form invocation of the still
+uncreated V2 epoch. This is not an old-output reuse, spent-claim reset,
+seal adoption or a guessed new namespace. Any actual creator/lifecycle
+refusal remains final for its invocation; preserve it and diagnose first.
+All limits, false-authority gates, old evidence and exclusions in 170/171
+remain exact. No push yet and no pre-QC readiness claim.

@@ -43,6 +43,9 @@ def receipt_failure(current=FILE9, directory=DIR9, function=None):
     base = baseline(); role = SimpleNamespace(fd=123, close=lambda: None)
     closed = SimpleNamespace(close=lambda: None, named=lambda: None, failed=False)
     clock = SimpleNamespace(check=lambda: 300, failed=False)
+    # The fabricated clock must carry the original V1 birth profile, just as
+    # the genuine loader clock does; no current proof or seal is adopted.
+    m.p._bind_profile(clock, m.p.LOCAL_MAIN_V1)
     original = m._Loaded.__init__ if function is None else function
     value = object.__new__(m._Loaded)
     with patch.object(m, '_directory', lambda name: role), patch.object(m.os, 'stat', lambda *a, **kw: info(current)), \

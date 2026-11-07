@@ -61,8 +61,10 @@ def no_actual_external_operations(monkeypatch):
 
 
 @pytest.fixture
-def kernel(tmp_path, monkeypatch):
+def kernel(tmp_path, monkeypatch, request):
+    profile = getattr(request, "param", p.LOCAL_MAIN_V1)
     """Named fabricated immutable flags; real original publication and RO FDs."""
+    kernel_profile = profile
     flags, offsets, events, directories, directory_paths, links = {}, {}, [], [], {}, {}
     actual_fstat, actual_stat, actual_lstat = os.fstat, os.stat, os.lstat
     def overlay(info):
@@ -86,7 +88,7 @@ def kernel(tmp_path, monkeypatch):
     class Directory:
         """Explicit temporary-host ancestry seam, not a real local profile."""
         def __init__(self, kind, *, create=False, profile=None):
-            assert create is False and profile is p.LOCAL_MAIN_V1
+            assert create is False and profile is kernel_profile
             self.path = tmp_path / kind; self.path.mkdir(mode=0o700, exist_ok=True)
             self.fd = os.open(self.path, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
             self.parent = os.open(tmp_path, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
@@ -102,14 +104,14 @@ def kernel(tmp_path, monkeypatch):
             if not self.closed:
                 os.close(self.fd); os.close(self.parent); self.closed = True
     monkeypatch.setattr(p, "_Directory", Directory)
-    clock = SimpleNamespace(check=lambda: 290.0)
+    clock = SimpleNamespace(check=lambda: 290.0); p._bind_profile(clock, profile)
     def publication(kind="root-export", name=m.ROOT_PROJECTION, raw=b'{"fixed":"fabricated"}'):
-        directory = Directory(kind, profile=p.LOCAL_MAIN_V1)
+        directory = Directory(kind, profile=profile)
         initial = p._stamp(os.fstat(directory.fd))
         value = m._Publication(directory, initial, clock, name); value.write(raw)
         return value, directory
     try: yield SimpleNamespace(root=tmp_path, flags=flags, offsets=offsets, events=events,
-        directories=directories, links=links, clock=clock, publication=publication)
+        directories=directories, links=links, clock=clock, publication=publication, profile=profile)
     finally:
         for directory in directories: directory.close()
 
@@ -345,9 +347,9 @@ def test_failure_diagnostics_never_emit_exception_text_or_dynamic_type():
 
 def _fabricated_body(kernel, manifest):
     def native9(size): return [1, 2, os.getuid(), os.getgid(), 384, 1, size, 1762000000000000001, 1762000000000000002]
-    dirs = {name: m._directory(name) for name in ("root-export", "main-receipt")}
-    return {"schema": "si-native-root-closure-projection-v1", "storage_profile": "local-main-v1",
-        "runtime_head": HEAD, "actual_remote": REMOTE, "policy_sha256": p._policy_sha(p.LOCAL_MAIN_V1),
+    dirs = {name: m._directory(name, profile=kernel.profile) for name in ("root-export", "main-receipt")}
+    return {"schema": "si-native-root-closure-projection-v1", "storage_profile": p._profile_id(kernel.profile),
+        "runtime_head": HEAD, "actual_remote": REMOTE, "policy_sha256": p._policy_sha(kernel.profile),
         "spec_sha256": "1" * 64, "nonce": "2" * 32, "producer_pid": 4321,
         "actual_kernel_exit": 0, "actual_child_exit": 0,
         "marker": {"sha256": "3" * 64, "native_full9": native9(500), "original_flags": 2},
@@ -410,12 +412,12 @@ def composition(kernel, process_boundary, monkeypatch):
         def close(self): self.closed = True
         def named(self): pass
     code = Code(); clock = kernel.clock
-    binding = m._binding(HEAD, REMOTE, OPERATION); body = _fabricated_body(kernel, manifest)
+    binding = m._binding(HEAD, REMOTE, OPERATION, profile=kernel.profile); body = _fabricated_body(kernel, manifest)
     pub, root_dir = kernel.publication(raw=canonical_json(body).encode()); descriptor = pub.descriptor()
-    monkeypatch.setattr(m, "_entry", lambda *args: (clock, binding, code))
+    monkeypatch.setattr(m, "_entry", lambda *args, **kwargs: (clock, binding, code))
     sources, configs = [], []
     def originals(*args): value = Source(); sources.append(value); return value
-    def config(*args): value = Source(); configs.append(value); return m._directory("bootstrap"), value
+    def config(*args, **kwargs): value = Source(); configs.append(value); return m._directory("bootstrap", profile=kernel.profile), value
     monkeypatch.setattr(m, "_originals", originals); monkeypatch.setattr(m, "_config", config)
     Child = process_boundary.Child
     ready = {**binding, "event": "projection_ready", "root_pid": 7654, "projection": descriptor}
@@ -521,10 +523,12 @@ def test_caller_fabricated_registry_row_is_not_an_authenticated_factory_receipt(
     with pytest.raises(m.NativeMainReceiptRefusal, match="main_factory"): value.public_summary()
 
 
+@pytest.mark.parametrize("kernel", [p.LOCAL_MAIN_V1, p.LOCAL_MAIN_CURRENT_V2], indirect=True)
 @pytest.mark.parametrize("late_error", [False, True])
 @_POSIX_CAPTURE_ONLY
 def test_root_exports_ready_then_same_original_closed_only_after_ack_and_all_exits(kernel, monkeypatch,
         no_actual_external_operations, late_error):
+    profile = kernel.profile
     manifest = {name: hash_bytes(("FABRICATED " + name).encode()) for name in m.code_paths()}
     body = _fabricated_body(kernel, manifest); raw = canonical_json(body).encode(); frames = []
     class Code:
@@ -534,10 +538,10 @@ def test_root_exports_ready_then_same_original_closed_only_after_ack_and_all_exi
         def close(self):
             if late_error: raise m.NativeMainReceiptRefusal("REFUSED: main_code")
     code = Code(); code.manifest = manifest
-    monkeypatch.setattr(m, "_entry", lambda *args: (kernel.clock, m._binding(HEAD, REMOTE, OPERATION), code))
+    monkeypatch.setattr(m, "_entry", lambda *args, **kwargs: (kernel.clock, m._binding(HEAD, REMOTE, OPERATION, profile=profile), code))
     root_value = object()
     def coordinate(*args, profile):
-        assert args == (HEAD, REMOTE) and profile is p.LOCAL_MAIN_V1
+        assert args == (HEAD, REMOTE) and profile is kernel.profile
         return root_value
     class Projection:
         def canonical_bytes(self): return raw
@@ -545,18 +549,21 @@ def test_root_exports_ready_then_same_original_closed_only_after_ack_and_all_exi
     def project(value):
         assert value is root_value  # Explicit LIVE Root factory boundary, never JSON reconstruction.
         return Projection()
+    original_project = project
+    def project(value):
+        result = original_project(value); p._bind_profile(result, profile); return result
     monkeypatch.setattr(p, "coordinate_registered", coordinate); monkeypatch.setattr(p, "project_root_closure", project)
     monkeypatch.setattr(m, "_wire", lambda value, fd=1: frames.append(value))
-    ack = {**m._binding(HEAD, REMOTE, OPERATION), "event": "main_original_projection_open",
+    ack = {**m._binding(HEAD, REMOTE, OPERATION, profile=profile), "event": "main_original_projection_open",
         "root_pid": os.getpid(), "main_pid": os.getppid(), "projection_sha256": hash_bytes(raw)}
     r, w = os.pipe(); os.write(w, (canonical_json(ack) + "\n").encode()); os.close(w)
     try:
         if late_error:
-            with pytest.raises(no_actual_external_operations.HoldObserved): m.root_export(HEAD, REMOTE, OPERATION, input_fd=r)
+            with pytest.raises(no_actual_external_operations.HoldObserved): m.root_export(HEAD, REMOTE, OPERATION, input_fd=r, profile=profile)
             assert [frame["event"] for frame in frames] == ["projection_ready"]
             assert no_actual_external_operations.holds[0]["projection"] is not None
         else:
-            m.root_export(HEAD, REMOTE, OPERATION, input_fd=r)
+            m.root_export(HEAD, REMOTE, OPERATION, input_fd=r, profile=profile)
             assert [frame["event"] for frame in frames] == ["projection_ready", "projection_closed"]
             assert frames[0]["projection"] == frames[1]["projection"]
             assert frames[0]["projection"]["native_full9"][6] == len(raw)
@@ -570,24 +577,26 @@ def durable(composition, monkeypatch):
     The anchor pins the original published receipt seal. This fixture never
     supplies a Root capability or a caller-selected Popen wait to the loader.
     """
-    public = m.coordinate_registered(HEAD, REMOTE, OPERATION).public_summary()
-    anchor = {"schema": "si-native-main-committed-anchor-v1", "runtime_head": HEAD,
-        "native_policy_sha256": p._policy_sha(p.LOCAL_MAIN_V1), "protocol_sha256": m.PROTOCOL_SHA256,
+    profile = composition.kernel.profile
+    public = m.coordinate_registered(HEAD, REMOTE, OPERATION, profile=profile).public_summary()
+    anchor = {"schema": m._schema("si-native-main-committed-anchor-v1", profile), "runtime_head": HEAD,
+        "native_policy_sha256": p._policy_sha(profile), "protocol_sha256": m._protocol(profile),
         **{name: public[name] for name in ("receipt_sha256", "receipt_native_full9_sha256",
             "receipt_directory_full9_sha256", "receipt_original_flags", "projection_sha256", "projection_native_full9_sha256")},
         "outer_stdout_sha256": hash_bytes((canonical_json(public) + "\n").encode()),
         "outer_actual_exit": 0, "outer_stderr_bytes": 0, "outer_elapsed_ns": 1000000000}
     monkeypatch.setattr(m, "ROOT", composition.kernel.root)
-    path = m.ROOT / m.ANCHOR; path.parent.mkdir(parents=True); path.write_bytes((canonical_json(anchor) + "\n").encode()); path.chmod(0o600)
+    anchor = m._tag(anchor, profile)
+    path = m.ROOT / m._anchor_path(profile); path.parent.mkdir(parents=True); path.write_bytes((canonical_json(anchor) + "\n").encode()); path.chmod(0o600)
     anchor_raw = path.read_bytes()
     def git(arguments):
         assert arguments[0] == "show"
         head, name = arguments[1].split(":", 1)
         assert head == HEAD
-        if name == m.ANCHOR.as_posix(): return anchor_raw
+        if name == m._anchor_path(profile).as_posix(): return anchor_raw
         assert name in m.code_paths()
         return ("FABRICATED " + name).encode()
-    monkeypatch.setattr(p, "_git", git); monkeypatch.setattr(m, "registered", lambda: None)
+    monkeypatch.setattr(p, "_git", git); monkeypatch.setattr(m, "registered", lambda **kwargs: None)
     monkeypatch.setattr(p, "_guard", lambda *args: None)
     monkeypatch.setattr(p, "_Code7", lambda *args: composition.Code())
     monkeypatch.setattr(m.subprocess, "run", lambda *args, **kw: SimpleNamespace(returncode=0))
@@ -790,4 +799,139 @@ def test_failed_construction_keeps_its_primary_when_cleanup_also_fails(monkeypat
     def secondary(self): raise m.NativeMainReceiptRefusal("REFUSED: main_cleanup")
     monkeypatch.setattr(m, "_directory", primary); monkeypatch.setattr(m._Loaded, "close", secondary)
     with pytest.raises(m.NativeMainReceiptRefusal, match="main_primary"):
-        m._Loaded(HEAD, REMOTE, object(), object(), {}, object())
+        clock = SimpleNamespace(check=lambda: 290); p._bind_profile(clock, p.LOCAL_MAIN_V1)
+        m._Loaded(HEAD, REMOTE, clock, object(), {}, object())
+
+
+def test_current_main_profile_has_new_fixed_protocol_and_absent_anchor_keeps_v1_exact():
+    profile = p.LOCAL_MAIN_CURRENT_V2
+    assert m._profile() is p.LOCAL_MAIN_V1
+    assert m._anchor_path(profile) == Path("research/short_interest_etf/specs/native_main_receipt_anchor_20261107_v2.json")
+    assert m._anchor_path(profile) != m.ANCHOR
+    assert hash_payload(m.policy()) == "8e99009d217b81aa6720e8b313d495943831679cdb7948d21cf11be590ead4c0"
+    assert hash_payload(m.policy(profile)) == m.CURRENT_PROTOCOL_SHA256
+    assert m.policy(profile)["maximum_seconds"] == m.policy()["maximum_seconds"] == 300
+    assert m.policy(profile)["authority"] == m.authority()
+    old = [p.worker.PYTHON, "-B", "-m", m.MODULE, "root-export", "--head", HEAD, "--remote", REMOTE, "--operation", OPERATION]
+    assert m._command(HEAD, REMOTE, OPERATION) == old
+    assert m._command(HEAD, REMOTE, OPERATION, profile=profile) == old + ["--profile", "current-main-v2"]
+
+
+def test_current_main_pending_anchor_refuses_before_private_code_or_source_open(tmp_path, monkeypatch):
+    profile = p.LOCAL_MAIN_CURRENT_V2; opened = []
+    monkeypatch.setattr(m, "ROOT", tmp_path)
+    monkeypatch.setattr(m, "registered", lambda **kwargs: None)
+    monkeypatch.setattr(p, "_guard", lambda *args: None)
+    def denied(*args, **kwargs): opened.append(True); raise AssertionError("No private/code open before new independent anchor")
+    monkeypatch.setattr(p, "_Code7", denied); monkeypatch.setattr(m, "_directory", denied)
+    with pytest.raises(m.NativeMainReceiptRefusal, match="main_anchor_pending"):
+        with m.load_registered(HEAD, REMOTE, profile=profile): pass
+    assert opened == []
+
+
+@pytest.mark.parametrize("kernel", [p.LOCAL_MAIN_CURRENT_V2], indirect=True)
+def test_current_main_genuine_publication_profile_tag_rejects_old_identical_stat_descriptor(kernel):
+    pub, directory = kernel.publication(); descriptor = pub.descriptor()
+    assert descriptor["storage_profile"] == p._profile_id(kernel.profile)
+    assert m._descriptor(descriptor, m.ROOT_PROJECTION, profile=kernel.profile) == descriptor
+    with pytest.raises(m.NativeMainReceiptRefusal, match="main_shape"):
+        m._descriptor(descriptor, m.ROOT_PROJECTION)
+    old = {k: value for k, value in descriptor.items() if k != "storage_profile"}
+    with pytest.raises(m.NativeMainReceiptRefusal, match="main_shape"):
+        m._HeldArtifact(directory, old, m.ROOT_PROJECTION, kernel.clock)
+    reader = m._HeldArtifact(directory, descriptor, m.ROOT_PROJECTION, kernel.clock)
+    assert reader.raw == pub.files.originals[m.ROOT_PROJECTION][3]
+    reader.close(); pub.close()
+
+
+def test_current_main_wire_rejects_cross_profile_even_when_head_remote_nonce_match():
+    old = m._binding(HEAD, REMOTE, OPERATION)
+    new = m._binding(HEAD, REMOTE, OPERATION, profile=p.LOCAL_MAIN_CURRENT_V2)
+    for actual, expected in ((old, new), (new, old)):
+        raw = (canonical_json({**actual, "event": "fixed"}) + "\n").encode()
+        with pytest.raises(m.NativeMainReceiptRefusal, match="main_binding"):
+            m._packet(raw, expected, "fixed", ())
+
+
+@pytest.mark.parametrize("kernel", [p.LOCAL_MAIN_CURRENT_V2], indirect=True)
+def test_current_main_full_original_handoff_actual_wait_and_distinct_receipt(composition):
+    profile = composition.kernel.profile
+    value = m.coordinate_registered(HEAD, REMOTE, OPERATION, profile=profile)
+    public = value.public_summary(); child = composition.Child
+    assert public["schema"] == "si-native-main-observation-v2"
+    assert public["storage_profile"] == p._profile_id(profile)
+    assert public["protocol_sha256"] == m.CURRENT_PROTOCOL_SHA256
+    assert public["actual_root_exit"] == 0 and public["authority"] == m.authority()
+    assert p._profile_of(value) is profile
+    record = m._OBSERVED[id(value)]
+    assert p._profile_of(record[2]) is p._profile_of(record[4]) is profile
+    receipt = json.loads((composition.kernel.root / "main-receipt" / m.MAIN_RECEIPT).read_bytes())
+    assert receipt["schema"] == "si-native-main-counter-receipt-v2"
+    assert receipt["storage_profile"] == receipt["root_projection"]["storage_profile"] == p._profile_id(profile)
+    assert m._WAITS[record[2]][1] == 0
+    assert not public["authority"]["source_dispatch_authority"]
+
+
+@pytest.mark.parametrize("kernel", [p.LOCAL_MAIN_CURRENT_V2], indirect=True)
+def test_current_main_durable_reader_uses_only_new_independent_anchor_and_closed_originals(durable):
+    profile = durable.composition.kernel.profile
+    with m.load_registered(HEAD, REMOTE, profile=profile) as value:
+        public = value.public_summary()
+        assert public["storage_profile"] == p._profile_id(profile)
+        assert p._profile_of(value) is profile
+    with pytest.raises(m.NativeMainReceiptRefusal, match="main_anchor_pending"):
+        with m.load_registered(HEAD, REMOTE): pass
+
+
+@pytest.mark.parametrize("kernel", [p.LOCAL_MAIN_V1, p.LOCAL_MAIN_CURRENT_V2], indirect=True)
+def test_device_drift_still_refuses_original_upfront_seal_without_reading_receipt_body(durable, monkeypatch):
+    profile = durable.composition.kernel.profile
+    path = durable.composition.kernel.root / "main-receipt" / m.MAIN_RECEIPT
+    inode = path.stat().st_ino; original_stamp = p._stamp; opened = []
+    def changed(info):
+        value = original_stamp(info)
+        return (value[0] + 1, *value[1:]) if info.st_ino == inode else value
+    monkeypatch.setattr(p, "_stamp", changed)
+    def forbidden(*args): opened.append(True); raise AssertionError("No receipt body after original device seal mismatch")
+    monkeypatch.setattr(m, "_HeldArtifact", forbidden)
+    with pytest.raises(m.NativeMainReceiptRefusal, match="main_original"):
+        with m.load_registered(HEAD, REMOTE, profile=profile): pass
+    assert opened == []
+
+
+@pytest.mark.parametrize("kernel", [p.LOCAL_MAIN_CURRENT_V2], indirect=True)
+@pytest.mark.parametrize("case", ["nonzero", "missing_EOF", "late_close"])
+def test_current_main_original_negative_wait_eof_or_final_close_vetoes_receipt(composition, monkeypatch, case, no_actual_external_operations):
+    profile = composition.kernel.profile
+    if case == "nonzero": composition.Child.status = 2
+    elif case == "missing_EOF":
+        def incomplete(child): child.finish_writes()
+        composition.Child.on_ack = staticmethod(incomplete)
+    else: composition.code.fail_close = True
+    with pytest.raises(BaseException) as caught: m.coordinate_registered(HEAD, REMOTE, OPERATION, profile=profile)
+    primary = no_actual_external_operations.holds[-1]["error"] if no_actual_external_operations.holds else caught.value
+    assert type(primary) is m.NativeMainReceiptRefusal
+    assert m.failure_summary(primary)["contract_code"] == {"nonzero": "main_exit", "missing_EOF": "main_wire", "late_close": "main_code"}[case]
+    assert not m._OBSERVED
+
+
+def test_current_main_cli_routes_explicit_profile_without_mutating_default(monkeypatch, capsys):
+    calls = []
+    def coordinate(head, remote, operation, *, profile):
+        calls.append(profile); return SimpleNamespace(public_summary=lambda: {"authority": m.authority()})
+    monkeypatch.setattr(m, "coordinate_registered", coordinate)
+    assert m.main(["coordinate", "--head", HEAD, "--remote", REMOTE, "--operation", OPERATION,
+        "--profile", "current-main-v2"]) == 0
+    assert calls == [p.LOCAL_MAIN_CURRENT_V2] and m._profile() is p.LOCAL_MAIN_V1
+    capsys.readouterr()
+
+
+
+def test_current_main_cli_refusal_retains_its_exact_birth_profile_and_primary(monkeypatch, capfd):
+    def refused(*args, **kwargs): raise m.NativeMainReceiptRefusal("REFUSED: main_original")
+    monkeypatch.setattr(m, "coordinate_registered", refused)
+    assert m.main(["coordinate", "--head", HEAD, "--remote", REMOTE, "--profile", "current-main-v2"]) == 2
+    packet = json.loads(capfd.readouterr().out)
+    assert packet["schema"] == "si-native-main-process-refusal-v2"
+    assert packet["storage_profile"] == p._profile_id(p.LOCAL_MAIN_CURRENT_V2)
+    assert packet["failure"]["contract_code"] == "main_original" and packet["authority"] == m.authority()

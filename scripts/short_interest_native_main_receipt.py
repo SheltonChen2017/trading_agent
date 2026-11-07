@@ -29,6 +29,8 @@ DRIVER = "scripts/short_interest_native_main_receipt.py"
 MODULE = "scripts.short_interest_native_main_receipt"
 ANCHOR = Path("research/short_interest_etf/specs/native_main_receipt_anchor_20261103_v1.json")
 PROTOCOL_SHA256 = "8e99009d217b81aa6720e8b313d495943831679cdb7948d21cf11be590ead4c0"
+CURRENT_ANCHOR = Path("research/short_interest_etf/specs/native_main_receipt_anchor_20261107_v2.json")
+CURRENT_PROTOCOL_SHA256 = "2df5fbb207e89329ad783ee57905021ef2a26c6ccc9b4aee8c453e702e53f2e2"
 ROOT_PROJECTION = "root.projection.private.json"
 MAIN_RECEIPT = "main.receipt.private.json"
 MAXIMUM_SECONDS, MAXIMUM_FILE_BYTES, MAXIMUM_WIRE_BYTES, MAXIMUM_PIPE_BYTES = 300, 4096, 4096, 65536
@@ -56,10 +58,36 @@ def _phase(stage):
     _STAGE = stage
 
 
-def _profile():
-    value = getattr(p, "LOCAL_MAIN_V1", None)
-    require(value is not None and p._profile(value) is value, "main_unregistered")
-    return value
+def _profile(value=None):
+    value = p.LOCAL_MAIN_V1 if value is None else value
+    require(value is p.LOCAL_MAIN_V1 or value is p.LOCAL_MAIN_CURRENT_V2, "main_unregistered")
+    return p._profile(value)
+
+
+def _of(value):
+    return _profile(p._profile_of(value))
+
+
+def _selected(function, *args, profile, **kwargs):
+    """Keep V1 invocation shapes intact; V2 carries its explicit birth token."""
+    profile = _profile(profile)
+    return function(*args, **kwargs) if profile is p.LOCAL_MAIN_V1 else function(*args, profile=profile, **kwargs)
+
+
+def _protocol(profile):
+    return PROTOCOL_SHA256 if _profile(profile) is p.LOCAL_MAIN_V1 else CURRENT_PROTOCOL_SHA256
+
+
+def _anchor_path(profile):
+    return ANCHOR if _profile(profile) is p.LOCAL_MAIN_V1 else CURRENT_ANCHOR
+
+
+def _schema(value, profile):
+    return value if _profile(profile) is p.LOCAL_MAIN_V1 else value.removesuffix("v1") + "v2"
+
+
+def _tag(value, profile):
+    return value if _profile(profile) is p.LOCAL_MAIN_V1 else {**value, "storage_profile": p._profile_id(profile)}
 
 
 def code_paths():
@@ -77,16 +105,16 @@ def authority():
         "QC_or_Safari": False, "qc_attempts": 0}
 
 
-def policy():
-    profile = _profile()
-    return {"schema": "si-native-main-receipt-policy-v1", "root": str(ROOT),
+def policy(profile=None):
+    profile = _profile(profile)
+    return {"schema": _schema("si-native-main-receipt-policy-v1", profile), "root": str(ROOT),
         "native_profile": p._profile_id(profile), "native_policy_sha256": p._policy_sha(profile),
         "code_files": list(code_paths()), "driver_module": MODULE,
         "root_projection": ROOT_PROJECTION, "main_receipt": MAIN_RECEIPT,
         "root_directory": "root-export", "main_directory": "main-receipt",
         "maximum_seconds": MAXIMUM_SECONDS, "maximum_file_bytes": MAXIMUM_FILE_BYTES,
         "maximum_wire_bytes": MAXIMUM_WIRE_BYTES, "maximum_pipe_bytes": MAXIMUM_PIPE_BYTES,
-        "stamp_schema": STAMP_SCHEMA, "anchor": ANCHOR.as_posix(),
+        "stamp_schema": STAMP_SCHEMA, "anchor": _anchor_path(profile).as_posix(),
         "projection": "only_exact_live_Root_factory_original_marker_flags_manifest_native_config_context_clock_no_JSON_Root_reconstruction",
         "handoff": "Root_ready_original_publisher_held_Main_original_RO_open_ACK_then_Root_closed_same_seal_actual_own_Popen_wait0_EOF_no_stderr",
         "wait": "original_launch_frame_process_args_env_binding_and_original_controller_wait_never_caller_exit_flags",
@@ -97,12 +125,13 @@ def policy():
         "authority": authority()}
 
 
-def registered():
-    require(type(PROTOCOL_SHA256) is str and re.fullmatch(r"[0-9a-f]{64}", PROTOCOL_SHA256)
-        and hash_payload(policy()) == PROTOCOL_SHA256, "main_unregistered")
-    require(tuple(p.policy(_profile())["code_files"]) == code_paths()
+def registered(profile=None):
+    profile = _profile(profile); protocol = _protocol(profile)
+    require(type(protocol) is str and re.fullmatch(r"[0-9a-f]{64}", protocol)
+        and hash_payload(policy(profile)) == protocol, "main_unregistered")
+    require(tuple(p.policy(profile)["code_files"]) == code_paths()
         and len(code_paths()) == len(set(code_paths())) == 8, "main_code")
-    p.registered(_profile())
+    p.registered(profile)
 
 
 def failure_summary(error):
@@ -187,10 +216,10 @@ class _Latched:
 
 
 class _Deadline(_Latched):
-    def __init__(self):
+    def __init__(self, *, profile=None):
         super().__init__()
         self.begin = self.last = time.monotonic()
-        p._bind_profile(self, _profile())
+        p._bind_profile(self, _profile(profile))
         self.check()
     def check(self):
         def action():
@@ -206,17 +235,20 @@ class _Deadline(_Latched):
 class _RootDeadline:
     def __init__(self, clock, projection):
         self.clock, self.projection = clock, projection
-        p._bind_profile(self, _profile())
+        profile = _of(clock); p._same_profile(profile, projection)
+        p._bind_profile(self, profile)
     def check(self):
+        p._same_profile(_of(self), self.clock, self.projection)
         return min(self.clock.check(), self.projection.remaining_seconds())
 
 
-def _binding(head, remote, operation):
+def _binding(head, remote, operation, *, profile=None):
+    profile = _profile(profile)
     require(_head(head) and _head(remote) and type(operation) is str
         and re.fullmatch(r"[0-9a-f]{32}", operation), "main_arguments")
-    return {"schema": "si-native-main-bridge-wire-v1", "runtime_head": head,
-        "actual_remote": remote, "operation": operation, "protocol_sha256": PROTOCOL_SHA256,
-        "native_policy_sha256": p._policy_sha(_profile()), "authority": authority()}
+    return _tag({"schema": _schema("si-native-main-bridge-wire-v1", profile), "runtime_head": head,
+        "actual_remote": remote, "operation": operation, "protocol_sha256": _protocol(profile),
+        "native_policy_sha256": p._policy_sha(profile), "authority": authority()}, profile)
 
 
 def _packet(raw, binding, event, fields):
@@ -227,8 +259,11 @@ def _packet(raw, binding, event, fields):
     return value
 
 
-def _descriptor(value, name):
-    require(type(value) is dict and set(value) == {"schema", "name", "bytes", "sha256", "native_full9", "original_flags", "directory_native_full9"}
+def _descriptor(value, name, *, profile=None):
+    profile = _profile(profile)
+    keys = {"schema", "name", "bytes", "sha256", "native_full9", "original_flags", "directory_native_full9"}
+    require(type(value) is dict and set(value) == set(_tag(dict.fromkeys(keys), profile))
+        and (profile is p.LOCAL_MAIN_V1 or value["storage_profile"] == p._profile_id(profile))
         and value["schema"] == STAMP_SCHEMA and value["name"] == name
         and type(value["bytes"]) is int and 0 < value["bytes"] <= MAXIMUM_FILE_BYTES
         and _digest(value["sha256"]), "main_shape")
@@ -237,13 +272,14 @@ def _descriptor(value, name):
     return value
 
 
-def _projection(raw, head, remote):
+def _projection(raw, head, remote, *, profile=None):
+    profile = _profile(profile)
     value = _json(raw)
     keys = {"schema", "storage_profile", "runtime_head", "actual_remote", "policy_sha256", "spec_sha256", "nonce", "producer_pid", "actual_kernel_exit", "actual_child_exit", "marker", "inventory", "code_manifest_sha256", "native_inventory_sha256", "config_identity7_sha256", "load_window9_sha256", "root_context_snapshot_sha256", "host_directory_originals", "authority"}
     require(set(value) == keys and value["schema"] == "si-native-root-closure-projection-v1"
-        and value["storage_profile"] == p._profile_id(_profile())
+        and value["storage_profile"] == p._profile_id(profile)
         and value["runtime_head"] == head and value["actual_remote"] == remote
-        and value["policy_sha256"] == p._policy_sha(_profile())
+        and value["policy_sha256"] == p._policy_sha(profile)
         and _exact(value["authority"], p.authority()), "main_binding")
     require(type(value["producer_pid"]) is int and 0 < value["producer_pid"] < 2 ** 31
         and type(value["actual_kernel_exit"]) is int and value["actual_kernel_exit"] == 0
@@ -265,14 +301,17 @@ class _Publication(_Latched):
     """Keep initial empty observation separate from one new publication seal."""
     def __init__(self, directory, initial, clock, name):
         super().__init__()
-        require(type(directory) is p._Directory and p._profile_of(directory) is _profile()
+        profile = _of(clock)
+        require(type(directory) is p._Directory and p._profile_of(directory) is profile
             and name in {ROOT_PROJECTION, MAIN_RECEIPT}, "main_factory")
+        p._bind_profile(self, profile)
         self.directory, self.initial, self.clock, self.name = directory, _stamp(initial), clock, name
         self.files, self.directory_seal, self.closed = None, None, False
         self.check()
         self.files = p._Files(directory.fd, directory.parent, directory.path, self.check, (name,))
     def check(self):
         def action():
+            p._same_profile(_of(self), self.clock, self.directory)
             self.clock.check(); self.directory.check()
             require(not self.closed, "main_closed")
             names = set(self.files.originals) if self.files is not None else set()
@@ -295,10 +334,10 @@ class _Publication(_Latched):
     def descriptor(self):
         self.audit()
         row = self.files.originals[self.name]
-        return {"schema": STAMP_SCHEMA, "name": self.name, "bytes": len(row[3]),
+        return _tag({"schema": STAMP_SCHEMA, "name": self.name, "bytes": len(row[3]),
             "sha256": hash_bytes(row[3]), "native_full9": list(row[2]),
             "original_flags": p._creator(self.files.creators[self.name])["frozen_flags"],
-            "directory_native_full9": list(self.directory_seal)}
+            "directory_native_full9": list(self.directory_seal)}, _of(self))
     def audit(self):
         return self._run(lambda: (self.check(), self.files.audit()))
     def close(self):
@@ -320,8 +359,9 @@ class _Publication(_Latched):
 class _HeldArtifact(_Latched):
     def __init__(self, directory, descriptor, name, clock):
         super().__init__()
+        profile = _of(clock); p._same_profile(profile, directory); p._bind_profile(self, profile)
         self.directory, self.clock = directory, clock
-        self._descriptor_raw = canonical_json(_descriptor(descriptor, name))
+        self._descriptor_raw = canonical_json(_descriptor(descriptor, name, profile=profile))
         self._descriptor_value = json.loads(self._descriptor_raw)
         self.path, self.fd, self.raw, self.closed = directory.path / name, None, None, False
         try:
@@ -341,6 +381,7 @@ class _HeldArtifact(_Latched):
             and p._file_flags(info) == self.descriptor["original_flags"], "main_original")
     def audit(self):
         def action():
+            p._same_profile(_of(self), self.clock, self.directory)
             self.clock.check(); self.directory.check()
             require(not self.closed and set(os.listdir(self.directory.fd)) == {self.descriptor["name"]}
                 and p._stamp(os.fstat(self.directory.fd)) == p._stamp(self.directory.path.lstat()) == tuple(self.descriptor["directory_native_full9"]), "main_directory")
@@ -399,17 +440,18 @@ class _Lines(_Latched):
         return self._run(action)
 
 
-def _entry(head, remote, operation):
+def _entry(head, remote, operation, *, profile=None):
+    profile = _profile(profile)
     global _USED
     require(not _USED, "main_latched"); _USED = True
-    clock = _Deadline(); binding = _binding(head, remote, operation)
-    registered(); p._guard(head, remote); code = p._Code7(head, remote, clock)
+    clock = _selected(_Deadline, profile=profile); binding = _binding(head, remote, operation, profile=profile)
+    _selected(registered, profile=profile); p._guard(head, remote); code = p._Code7(head, remote, clock)
     require(set(code.manifest) == set(code_paths()), "main_code")
     return clock, binding, code
 
 
-def _directory(kind):
-    return p._Directory(kind, create=False, profile=_profile())
+def _directory(kind, *, profile=None):
+    return p._Directory(kind, create=False, profile=_profile(profile))
 
 
 def _hold(state):
@@ -418,18 +460,19 @@ def _hold(state):
     while True: time.sleep(1)
 
 
-def root_export(head, remote, operation, *, input_fd=0, output_fd=1):
-    _phase("registration"); clock, binding, code = _entry(head, remote, operation)
+def root_export(head, remote, operation, *, input_fd=0, output_fd=1, profile=None):
+    profile = _profile(profile)
+    _phase("registration"); clock, binding, code = _selected(_entry, head, remote, operation, profile=profile)
     directory = publication = projection = None; failure = None; held = False
     try:
         with p._source_denied():
             _phase("root_coordinate")
-            root = p.coordinate_registered(head, remote, profile=_profile())
+            root = p.coordinate_registered(head, remote, profile=profile)
             projection = p.project_root_closure(root)
-            raw = projection.canonical_bytes(); body = _projection(raw, head, remote)
+            raw = projection.canonical_bytes(); body = _selected(_projection, raw, head, remote, profile=profile)
             require(body["code_manifest_sha256"] == hash_payload(code.manifest), "main_code")
             coupled = _RootDeadline(clock, projection)
-            _phase("root_export"); directory = _directory("root-export")
+            _phase("root_export"); directory = _selected(_directory, "root-export", profile=profile)
             publication = _Publication(directory, body["host_directory_originals"]["root-export"], coupled, ROOT_PROJECTION)
             publication.write(raw); descriptor = publication.descriptor(); code.audit(); publication.audit()
             ready = {**binding, "event": "projection_ready", "root_pid": os.getpid(), "projection": descriptor}
@@ -459,18 +502,20 @@ def root_export(head, remote, operation, *, input_fd=0, output_fd=1):
             if failure is None and first is not None: raise first
 
 
-def _command(head, remote, operation):
-    return [p.worker.PYTHON, "-B", "-m", MODULE, "root-export", "--head", head, "--remote", remote, "--operation", operation]
+def _command(head, remote, operation, *, profile=None):
+    value = [p.worker.PYTHON, "-B", "-m", MODULE, "root-export", "--head", head, "--remote", remote, "--operation", operation]
+    return value if _profile(profile) is p.LOCAL_MAIN_V1 else [*value, "--profile", "current-main-v2"]
 
 
-def _launch_root(head, remote, operation):
-    arguments = _command(head, remote, operation); environment = p.worker._environment()
+def _launch_root(head, remote, operation, *, profile=None):
+    profile = _profile(profile)
+    arguments = _command(head, remote, operation, profile=profile); environment = p.worker._environment()
     process = subprocess.Popen(arguments, cwd=ROOT, env=environment, stdin=subprocess.PIPE,
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, shell=False, close_fds=True)
     require(type(process) is subprocess.Popen and type(process.pid) is int and process.pid > 0
         and process.stdin is not None and process.stdout is not None and process.stderr is not None, "main_factory")
     row = process, tuple(arguments), hash_payload(environment), sys._getframe(), object()
-    _CHILDREN[process] = row
+    p._bind_profile(process, profile); _CHILDREN[process] = row
     return process
 
 
@@ -482,7 +527,7 @@ def _origin(process):
     frame = row[3]
     require(type(frame) is FrameType and frame.f_code is _launch_root.__code__ and frame.f_globals is globals()
         and frame.f_locals.get("process") is process
-        and frame.f_locals.get("row") is row
+        and frame.f_locals.get("row") is row and frame.f_locals.get("profile") is _of(process)
         and tuple(frame.f_locals.get("arguments", ())) == row[1]
         and hash_payload(frame.f_locals.get("environment")) == row[2], "main_factory")
     return row
@@ -490,7 +535,7 @@ def _origin(process):
 
 class _Pump(_Latched):
     def __init__(self, process, clock):
-        super().__init__(); _origin(process)
+        super().__init__(); _origin(process); p._bind_profile(self, _of(process))
         self.process, self.clock = process, clock
         self.stdout, self.stderr, self.pending, self.blocks = bytearray(), bytearray(), bytearray(), []
         self.open = {process.stdout.fileno(): "stdout", process.stderr.fileno(): "stderr"}
@@ -556,16 +601,17 @@ def _close_all(items, primary=None):
     if first is not None and primary is None: raise first
 
 
-def _config(head, remote, body, code):
-    directory = _directory("bootstrap"); inputs = None
+def _config(head, remote, body, code, *, profile=None):
+    profile = _profile(profile)
+    directory = _selected(_directory, "bootstrap", profile=profile); inputs = None
     try:
         inputs = p._Inputs(directory)
         raw = inputs.read("launch.spec.json")
         require(hash_bytes(raw) == body["spec_sha256"], "main_code")
         spec = _json(raw)
-        require(raw == canonical_json(p._payload(head, remote, code.manifest, spec["observer"], profile=_profile())).encode(), "main_code")
+        require(raw == canonical_json(p._payload(head, remote, code.manifest, spec["observer"], profile=profile)).encode(), "main_code")
         import plistlib
-        require(inputs.read("job.plist") == plistlib.dumps(p.build_launchd_plist(head, remote, hash_bytes(raw), spec["observer"], profile=_profile()), sort_keys=True), "main_code")
+        require(inputs.read("job.plist") == plistlib.dumps(p.build_launchd_plist(head, remote, hash_bytes(raw), spec["observer"], profile=profile), sort_keys=True), "main_code")
         require(p.config_identity7_sha256(inputs) == body["config_identity7_sha256"], "main_original")
         return directory, inputs
     except BaseException as error:
@@ -573,9 +619,10 @@ def _config(head, remote, body, code):
 
 
 def _originals(head, remote, body, code, clock):
+    profile = _of(clock)
     marker = body["marker"]
     reader = p._OriginalRead(head, remote, body["spec_sha256"], {"nonce": body["nonce"]}, body["producer_pid"],
-        {"sha256": marker["sha256"], "stamp": marker["native_full9"], "original_flags": marker["original_flags"]}, profile=_profile())
+        {"sha256": marker["sha256"], "stamp": marker["native_full9"], "original_flags": marker["original_flags"]}, profile=profile)
     try:
         require(hash_payload(reader.inventory["code_manifest"]) == body["code_manifest_sha256"]
             and _exact(reader.inventory["code_manifest"], code.manifest)
@@ -603,7 +650,8 @@ class MainReceiptObservation:
             require(type(frame) is FrameType and frame.f_code is _COORDINATE_CODE and frame.f_globals is globals()
                 and frame.f_locals.get("value") is self and frame.f_locals.get("row") is row
                 and frame.f_locals.get("process") is row[2] and frame.f_locals.get("pump") is row[3]
-                and frame.f_locals.get("clock") is row[4], "main_factory")
+                and frame.f_locals.get("clock") is row[4]
+                and _of(self) is _of(row[4]), "main_factory")
             _wait(row[2], row[3]); row[4].check()
             return json.loads(row[1])
         except BaseException:
@@ -612,8 +660,10 @@ class MainReceiptObservation:
 
 
 def _public_packet(receipt, descriptor):
+    require(receipt["storage_profile"] in {p._profile_id(p.LOCAL_MAIN_V1), p._profile_id(p.LOCAL_MAIN_CURRENT_V2)}, "main_binding")
+    profile = _profile(p.LOCAL_MAIN_CURRENT_V2 if receipt["storage_profile"] == p._profile_id(p.LOCAL_MAIN_CURRENT_V2) else p.LOCAL_MAIN_V1)
     projection = receipt["root_projection"]
-    return {"schema": "si-native-main-observation-v1", "status": "closed_candidate_requires_outer_actual_exit_and_committed_anchor",
+    return _tag({"schema": _schema("si-native-main-observation-v1", profile), "status": "closed_candidate_requires_outer_actual_exit_and_committed_anchor",
         "runtime_head": receipt["runtime_head"], "actual_remote": receipt["actual_remote"], "operation": receipt["operation"],
         "protocol_sha256": receipt["protocol_sha256"], "native_policy_sha256": receipt["native_policy_sha256"],
         "receipt_sha256": descriptor["sha256"], "receipt_native_full9_json": canonical_json(descriptor["native_full9"]),
@@ -622,24 +672,27 @@ def _public_packet(receipt, descriptor):
         "receipt_directory_full9_sha256": hash_payload(descriptor["directory_native_full9"]),
         "receipt_original_flags": descriptor["original_flags"], "receipt_bytes": descriptor["bytes"],
         "projection_sha256": projection["sha256"], "projection_native_full9_sha256": hash_payload(projection["native_full9"]),
-        "actual_root_exit": 0, "authority": authority()}
+        "actual_root_exit": 0, "authority": authority()}, profile)
 
 
-def coordinate_registered(head, remote, operation=None):
+def coordinate_registered(head, remote, operation=None, *, profile=None):
+    profile = _profile(profile)
     operation = secrets.token_hex(16) if operation is None else operation
-    _phase("registration"); clock, binding, code = _entry(head, remote, operation)
+    _phase("registration"); clock, binding, code = _selected(_entry, head, remote, operation, profile=profile)
+    p._same_profile(profile, clock)
     process = pump = root_directory = root_file = reader = config_directory = config = main_directory = publication = None
     failure = None; held = False
     try:
         with p._source_denied():
-            _phase("main_spawn"); process = _launch_root(head, remote, operation); pump = _Pump(process, clock)
+            _phase("main_spawn"); process = _selected(_launch_root, head, remote, operation, profile=profile)
+            p._same_profile(profile, process, clock); pump = _Pump(process, clock)
             _phase("main_receive"); ready_raw = pump.read()
             ready = _packet(ready_raw, binding, "projection_ready", ("root_pid", "projection"))
             require(type(ready["root_pid"]) is int and ready["root_pid"] == process.pid, "main_binding")
-            descriptor = _descriptor(ready["projection"], ROOT_PROJECTION)
-            root_directory = _directory("root-export"); root_file = _HeldArtifact(root_directory, descriptor, ROOT_PROJECTION, clock)
-            body = _projection(root_file.raw, head, remote)
-            reader = _originals(head, remote, body, code, clock); config_directory, config = _config(head, remote, body, code)
+            descriptor = _descriptor(ready["projection"], ROOT_PROJECTION, profile=profile)
+            root_directory = _selected(_directory, "root-export", profile=profile); root_file = _HeldArtifact(root_directory, descriptor, ROOT_PROJECTION, clock)
+            body = _selected(_projection, root_file.raw, head, remote, profile=profile)
+            reader = _originals(head, remote, body, code, clock); config_directory, config = _selected(_config, head, remote, body, code, profile=profile)
             root_file.audit(); reader.audit(); config.audit(); clock.check()
             ack = {**binding, "event": "main_original_projection_open", "root_pid": process.pid,
                 "main_pid": os.getpid(), "projection_sha256": descriptor["sha256"]}
@@ -648,11 +701,11 @@ def coordinate_registered(head, remote, operation=None):
             require(_exact(closed, {**ready, "event": "projection_closed"}), "main_binding")
             _phase("main_wait"); pump.finish(); wait = _wait(process, pump)
             code.audit(); config.audit(); reader.current_association(clock); reader.audit(); root_file.audit(); clock.check()
-            _phase("main_publish"); main_directory = _directory("main-receipt")
+            _phase("main_publish"); main_directory = _selected(_directory, "main-receipt", profile=profile)
             publication = _Publication(main_directory, body["host_directory_originals"]["main-receipt"], clock, MAIN_RECEIPT)
-            receipt = {"schema": "si-native-main-counter-receipt-v1", "runtime_head": head, "actual_remote": remote,
-                "operation": operation, "protocol_sha256": PROTOCOL_SHA256, "native_policy_sha256": p._policy_sha(_profile()),
-                "storage_profile": p._profile_id(_profile()), "root_projection": descriptor,
+            receipt = {"schema": _schema("si-native-main-counter-receipt-v1", profile), "runtime_head": head, "actual_remote": remote,
+                "operation": operation, "protocol_sha256": _protocol(profile), "native_policy_sha256": p._policy_sha(profile),
+                "storage_profile": p._profile_id(profile), "root_projection": descriptor,
                 "root_pid": process.pid, "actual_root_exit": wait[1], "root_stdout_sha256": wait[2],
                 "root_stderr_sha256": wait[3], "root_ready_sha256": hash_bytes(ready_raw), "root_closed_sha256": hash_bytes(closed_raw),
                 "command_sha256": hash_payload(list(_origin(process)[1])), "environment_sha256": _origin(process)[2],
@@ -686,13 +739,14 @@ def coordinate_registered(head, remote, operation=None):
     clock.check(); _wait(process, pump)
     value = object.__new__(MainReceiptObservation)
     row = value, canonical_json(public), process, pump, clock, sys._getframe()
-    value._anchor = row; _OBSERVED[id(value)] = row
+    p._bind_profile(value, profile); value._anchor = row; _OBSERVED[id(value)] = row
     return value
 
 
 class _Anchor(_Latched):
-    def __init__(self, head):
-        super().__init__(); self.path, self.fd, self.closed = ROOT / ANCHOR, None, False
+    def __init__(self, head, *, profile=None):
+        profile = _profile(profile); p._bind_profile(self, profile)
+        super().__init__(); self.path, self.fd, self.closed = ROOT / _anchor_path(profile), None, False
         require(self.path.is_file() and not self.path.is_symlink() and self.path.resolve() == self.path, "main_anchor_pending")
         try:
             self.fd = os.open(self.path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
@@ -700,7 +754,7 @@ class _Anchor(_Latched):
             require(stat.S_ISREG(info.st_mode) and info.st_uid == os.getuid() and info.st_nlink == 1
                 and not stat.S_IMODE(info.st_mode) & 0o022 and 0 < info.st_size <= MAXIMUM_FILE_BYTES, "main_anchor_changed")
             self.original = p._stamp(info); self.raw = os.read(self.fd, MAXIMUM_FILE_BYTES + 1)
-            require(len(self.raw) == info.st_size and self.raw == p._git(["show", head + ":" + ANCHOR.as_posix()]), "main_anchor_changed")
+            require(len(self.raw) == info.st_size and self.raw == p._git(["show", head + ":" + _anchor_path(profile).as_posix()]), "main_anchor_changed")
             self.audit()
         except BaseException:
             self.failed = True; self.close(); raise
@@ -723,11 +777,13 @@ class _Anchor(_Latched):
             and p._stamp(self.path.lstat()) == self.original, "main_anchor_changed"))
 
 
-def _anchor_value(value, head):
+def _anchor_value(value, head, *, profile=None):
+    profile = _profile(profile)
     keys = {"schema", "runtime_head", "native_policy_sha256", "protocol_sha256", "receipt_sha256", "receipt_native_full9_sha256", "receipt_directory_full9_sha256", "receipt_original_flags", "projection_sha256", "projection_native_full9_sha256", "outer_stdout_sha256", "outer_actual_exit", "outer_stderr_bytes", "outer_elapsed_ns"}
-    require(set(value) == keys and value["schema"] == "si-native-main-committed-anchor-v1"
-        and _head(value["runtime_head"]) and value["native_policy_sha256"] == p._policy_sha(_profile())
-        and value["protocol_sha256"] == PROTOCOL_SHA256
+    require(set(value) == set(_tag(dict.fromkeys(keys), profile)) and value["schema"] == _schema("si-native-main-committed-anchor-v1", profile)
+        and (profile is p.LOCAL_MAIN_V1 or value["storage_profile"] == p._profile_id(profile))
+        and _head(value["runtime_head"]) and value["native_policy_sha256"] == p._policy_sha(profile)
+        and value["protocol_sha256"] == _protocol(profile)
         and type(value["outer_actual_exit"]) is int and value["outer_actual_exit"] == 0
         and type(value["outer_stderr_bytes"]) is int and value["outer_stderr_bytes"] == 0
         and type(value["outer_elapsed_ns"]) is int and 0 <= value["outer_elapsed_ns"] <= MAXIMUM_SECONDS * 10 ** 9,
@@ -745,14 +801,15 @@ def _anchor_value(value, head):
     return value
 
 
-def _anchor(head):
-    path = ROOT / ANCHOR
+def _anchor(head, *, profile=None):
+    profile = _profile(profile)
+    path = ROOT / _anchor_path(profile)
     require(path.is_file() and not path.is_symlink(), "main_anchor_pending")
-    held = _Anchor(head)
+    held = _selected(_Anchor, head, profile=profile)
     try:
         raw = held.raw
         value = _json(raw[:-1] if raw.endswith(b"\n") else raw)
-        _anchor_value(value, head); held.audit()
+        _selected(_anchor_value, value, head, profile=profile); held.audit()
         return value, held
     except BaseException:
         held.close(); raise
@@ -770,7 +827,8 @@ class AuthenticatedDurableMainReceipt:
             frame = row[3]
             require(type(frame) is FrameType and frame.f_code is _LOAD_CODE and frame.f_globals is globals()
                 and frame.f_locals.get("value") is self and frame.f_locals.get("row") is row
-                and frame.f_locals.get("loaded") is row[2], "main_factory")
+                and frame.f_locals.get("loaded") is row[2]
+                and _of(self) is _of(row[2]), "main_factory")
             return row[2].validate()
         except BaseException:
             if type(self) is AuthenticatedDurableMainReceipt and id(self) in _AUTHENTICATED: _AUTHENTICATED_FAILED.add(id(self))
@@ -781,11 +839,12 @@ class AuthenticatedDurableMainReceipt:
 
 class _Loaded(_Latched):
     def __init__(self, head, remote, clock, code, anchor, anchor_holder):
+        profile = _of(clock); p._bind_profile(self, profile)
         super().__init__(); self.head, self.remote, self.clock, self.code = head, remote, clock, code
         self.anchor, self.anchor_holder, self.closed = anchor, anchor_holder, False
         self.main_directory = self.main_file = self.root_directory = self.root_file = self.reader = self.config_directory = self.config = None
         try:
-            self.main_directory = _directory("main-receipt")
+            self.main_directory = _selected(_directory, "main-receipt", profile=profile)
             info = os.stat(MAIN_RECEIPT, dir_fd=self.main_directory.fd, follow_symlinks=False)
             original = p._stamp(info); directory_original = p._stamp(os.fstat(self.main_directory.fd))
             # These are comparisons with INDEPENDENT committed original digests,
@@ -794,12 +853,13 @@ class _Loaded(_Latched):
                 and hash_payload(list(directory_original)) == anchor["receipt_directory_full9_sha256"], "main_original")
             desc = {"schema": STAMP_SCHEMA, "name": MAIN_RECEIPT, "bytes": original[6], "sha256": anchor["receipt_sha256"],
                 "native_full9": list(original), "original_flags": anchor["receipt_original_flags"], "directory_native_full9": list(directory_original)}
+            desc = _tag(desc, profile)
             self.main_file = _HeldArtifact(self.main_directory, desc, MAIN_RECEIPT, clock)
             self.receipt = _json(self.main_file.raw)
             self._receipt()
-            self.root_directory = _directory("root-export")
+            self.root_directory = _selected(_directory, "root-export", profile=profile)
             self.root_file = _HeldArtifact(self.root_directory, self.receipt["root_projection"], ROOT_PROJECTION, clock)
-            body = _projection(self.root_file.raw, anchor["runtime_head"], self.receipt["actual_remote"])
+            body = _selected(_projection, self.root_file.raw, anchor["runtime_head"], self.receipt["actual_remote"], profile=profile)
             require(hash_bytes(self.root_file.raw) == anchor["projection_sha256"]
                 and hash_payload(self.receipt["root_projection"]["native_full9"]) == anchor["projection_native_full9_sha256"], "main_original")
             historical = self.receipt["code_manifest"]
@@ -811,7 +871,7 @@ class _Loaded(_Latched):
             # not and cannot mint the vanished Root closure capability.
             historical_code = SimpleNamespace(manifest=historical)
             self.reader = _originals(anchor["runtime_head"], self.receipt["actual_remote"], body, historical_code, clock)
-            self.config_directory, self.config = _config(anchor["runtime_head"], self.receipt["actual_remote"], body, historical_code)
+            self.config_directory, self.config = _selected(_config, anchor["runtime_head"], self.receipt["actual_remote"], body, historical_code, profile=profile)
             self.body = body
             public = _public_packet(self.receipt, self.main_file.descriptor)
             require(hash_bytes((canonical_json(public) + "\n").encode()) == anchor["outer_stdout_sha256"], "main_anchor_changed")
@@ -823,17 +883,17 @@ class _Loaded(_Latched):
             except BaseException: pass
             raise
     def _receipt(self):
-        r = self.receipt
+        profile = _of(self); r = self.receipt
         keys = {"schema", "runtime_head", "actual_remote", "operation", "protocol_sha256", "native_policy_sha256", "storage_profile", "root_projection", "root_pid", "actual_root_exit", "root_stdout_sha256", "root_stderr_sha256", "root_ready_sha256", "root_closed_sha256", "command_sha256", "environment_sha256", "code_manifest", "root_context_snapshot_sha256", "native_inventory_sha256", "status", "authority"}
-        require(set(r) == keys and r["schema"] == "si-native-main-counter-receipt-v1"
+        require(set(r) == keys and r["schema"] == _schema("si-native-main-counter-receipt-v1", profile)
             and r["runtime_head"] == self.anchor["runtime_head"] and _head(r["actual_remote"])
-            and r["protocol_sha256"] == PROTOCOL_SHA256 and r["native_policy_sha256"] == p._policy_sha(_profile())
-            and r["storage_profile"] == p._profile_id(_profile()) and _exact(r["authority"], authority())
+            and r["protocol_sha256"] == _protocol(profile) and r["native_policy_sha256"] == p._policy_sha(profile)
+            and r["storage_profile"] == p._profile_id(profile) and _exact(r["authority"], authority())
             and r["status"] == "candidate_requires_independent_outer_actual_exit_and_committed_anchor"
             and type(r["root_pid"]) is int and r["root_pid"] > 0
             and type(r["actual_root_exit"]) is int and r["actual_root_exit"] == 0
             and r["root_stderr_sha256"] == hash_bytes(b""), "main_shape")
-        _descriptor(r["root_projection"], ROOT_PROJECTION)
+        _descriptor(r["root_projection"], ROOT_PROJECTION, profile=profile)
         require(type(r["operation"]) is str and re.fullmatch(r"[0-9a-f]{32}", r["operation"]), "main_shape")
         for key in ("root_stdout_sha256", "root_stderr_sha256", "root_ready_sha256", "root_closed_sha256", "command_sha256", "environment_sha256", "root_context_snapshot_sha256", "native_inventory_sha256"):
             require(_digest(r[key]), "main_shape")
@@ -880,20 +940,21 @@ class _Loaded(_Latched):
 
 
 @contextmanager
-def load_registered(head, remote):
+def load_registered(head, remote, *, profile=None):
     """Held custody-only receipt; pending anchor refuses before private I/O."""
-    _phase("loader"); clock = _Deadline(); registered(); p._guard(head, remote)
-    anchor, anchor_holder = _anchor(head)
+    profile = _profile(profile)
+    _phase("loader"); clock = _selected(_Deadline, profile=profile); _selected(registered, profile=profile); p._guard(head, remote)
+    anchor, anchor_holder = _selected(_anchor, head, profile=profile)
     code = loaded = primary = None
     try:
         code = p._Code7(head, remote, clock)
         with p._source_denied():
             loaded = _Loaded(head, remote, clock, code, anchor, anchor_holder)
             value = object.__new__(AuthenticatedDurableMainReceipt)
-            summary = {"status": "authenticated_durable_main_custody_observation", "runtime_head": anchor["runtime_head"],
-                "receipt_sha256": anchor["receipt_sha256"], "projection_sha256": anchor["projection_sha256"], "authority": authority()}
+            summary = _tag({"status": "authenticated_durable_main_custody_observation", "runtime_head": anchor["runtime_head"],
+                "receipt_sha256": anchor["receipt_sha256"], "projection_sha256": anchor["projection_sha256"], "authority": authority()}, profile)
             row = value, canonical_json(summary), loaded, sys._getframe()
-            value._anchor = row; _AUTHENTICATED[id(value)] = row
+            p._bind_profile(value, profile); value._anchor = row; _AUTHENTICATED[id(value)] = row
             yield value
             loaded.validate()
     except BaseException as error:
@@ -912,17 +973,19 @@ def main(argv=None):
     parser.add_argument("role", choices=("root-export", "coordinate", "load"))
     parser.add_argument("--head", required=True); parser.add_argument("--remote", required=True)
     parser.add_argument("--operation")
+    parser.add_argument("--profile", choices=("current-main-v2",))
     args = parser.parse_args(argv)
+    profile = p.LOCAL_MAIN_V1 if args.profile is None else p.LOCAL_MAIN_CURRENT_V2
     try:
         if args.role == "root-export":
-            root_export(args.head, args.remote, args.operation)
+            _selected(root_export, args.head, args.remote, args.operation, profile=profile)
         elif args.role == "coordinate":
-            print(canonical_json(coordinate_registered(args.head, args.remote, args.operation).public_summary()))
+            print(canonical_json(_selected(coordinate_registered, args.head, args.remote, args.operation, profile=profile).public_summary()))
         else:
-            with load_registered(args.head, args.remote) as receipt: print(canonical_json(receipt.public_summary()))
+            with _selected(load_registered, args.head, args.remote, profile=profile) as receipt: print(canonical_json(receipt.public_summary()))
     except BaseException as error:
-        _wire({"schema": "si-native-main-process-refusal-v1", "status": "refused", "role": args.role,
-            "failure": failure_summary(error), "authority": authority()})
+        _wire(_tag({"schema": _schema("si-native-main-process-refusal-v1", profile), "status": "refused", "role": args.role,
+            "failure": failure_summary(error), "authority": authority()}, profile))
         return 2
     return 0
 

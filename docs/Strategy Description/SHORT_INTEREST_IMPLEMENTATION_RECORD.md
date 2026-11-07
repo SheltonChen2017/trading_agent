@@ -11,16 +11,19 @@ FABRICATED COVERAGE WERE REGISTERED IN V3 (SECTION 166). THE SINGLE ACTUAL
 V3 REACHED THE REAL MAIN ORIGINAL-EVIDENCE CHECK AND REFUSED main_original
 WITH NO DENIED SEAM ATTEMPT (SECTION 167). THE AUTHENTIC ORIGINAL RECEIPT
 BASELINE HAS BEEN RECOVERED. THE MAIN-ONLY FIELD-NAME DIAGNOSTIC IS
-REGISTERED/VALIDATED IN SECTION 168, NOT YET INVOKED; NO BASELINE IS REPLACED.
-NO CURRENT SOURCE-FILE DRIFT OR MAIN
-CUSTODY FAILURE IS ESTABLISHED BY THAT RESULT. THE ORIGINAL
+REGISTERED/VALIDATED IN SECTION 168. ITS SINGLE ACTUAL INSPECTION FOUND ONLY
+THE DEVICE-ID FIELD DIFFERENT FOR BOTH RECEIPT AND DIRECTORY (SECTION 169);
+ALL OTHER RECORDED STAT9 FIELDS MATCH. NO OLD BASELINE IS REPLACED.
+NO CURRENT SOURCE-FILE DRIFT OR HISTORICAL METADATA WRITER IS ESTABLISHED
+BY THAT RESULT. THE UPFRONT MAIN DEVICE-SEAL HOLD REMAINS. THE ORIGINAL
 USB ROW OBSERVATION CLOSED WITH ACTUAL EXIT 0 AT 00fe2c93feefd6d9c43032dd656210d01ae8ae5c
 (SECTION 161). NO SOURCE DOWNLOAD OR BUDGET WAS CONSUMED. THE OWNER REMOVED
 THE LOCAL LICENSE-DOCUMENT HOLD (SECTION 160); NO LICENSE/ENTITLEMENT/
 PURCHASE/DOWNLOAD RECEIPT IS REQUIRED FOR THIS LOCAL ROUND.
 ROW/PAIR DISPOSITIONS REMAIN PRIVATE; NATIVE COMPOSITION IS STILL PENDING.
 NO SOURCE/NATIVE/CLASS/DENOMINATOR/ACTUAL-INPUT OR BACKTEST ADMISSION.
-NEXT: ONE GUARDED BOUNDED MAIN-ONLY INSPECTION AGAINST THE ORIGINAL BASELINE.
+NEXT: ONE REGISTERED FRESH CURRENT-DEVICE PROOF, PRESERVING V1 (170),
+THEN THE SEPARATE FRESH USB/NATIVE OBSERVATION (171). BOTH ACTUALS PENDING.
 052 AND THE DURABLE-COUNT DISPATCH HOLD REMAIN; OLD DATA, CLAIMS, NEGATIVES
 AND PERMANENT UNKNOWN DEBITS STAY IMMUTABLE. COUNT 84,005 STARTS / 4 GiB
 AND SEPARATE DAILY BUDGETS ARE UNCHANGED. NOT PRE-QC READY.
@@ -34837,3 +34840,246 @@ ready; zero pushes this continuation. Continue safe work after actual closure.
 
 Main final active-document/counter-review record checks passed 89/.62 s;
 whitespace passed. All authors/test handles are idle before commit.
+
+## 169. Exact device-identity mismatch observed; preserve old epoch (2026-11-07)
+
+Main committed section-167/168 as 205defbbcc4db848a71ec176e456ec7f4c9cb58c,
+reverified physical/Git roots, branch, clean exact HEAD/driver and matching
+actual/tracking 9aec69ddc05737aea32501e7efda1b7b3db7fbb7, and invoked the
+new Main-ONLY diagnostic ONCE. Known exec 41204 actually terminated exit 2
+with a complete canonical diagnostic_refused packet. This negative is the
+original Main refusal; the fields-only observation is not Main admission.
+
+Main independently verified protocol, runtime/remote, code94 mapping and
+retained-original baseline pins, exact projection and all-zero counters.
+postcheck_failed=false; first_denied_rule=null. Original Main/source/93-code/
+runtime/self/carrier/context and final guards completed without a postcheck
+failure. No edit/test/commit/push, policy extension, duplicate or signal
+occurred while active; the operation is actually terminal, not inferred
+terminal from an absent handle.
+
+| Actual observation | Value |
+| --- | --- |
+| Protocol SHA256 | fa56959e81da2d5963414359b7c16f27cd99547b581a306805e8e6901395a45a |
+| Original failure | loader / local_contract_refusal / main_original |
+| Exact genuine failed site | receipt_seals |
+| Failed predicates | receipt_stat9_digest; receipt_directory_stat9_digest |
+| Receipt changed field NAMES vs authenticated original | dev ONLY |
+| Receipt-directory changed field NAMES vs authenticated original | dev ONLY |
+| All other eight recorded fields in each comparison | Match original, including mtime_ns and ctime_ns |
+| Terminal stdout SHA256 including LF | 4131a412e489859cc0e70b46c05fd7425a4b6c6ceff2e6dc4e3614da8aea802f |
+| New provider/key/claim/START/charged-byte/outcome/QC activity | All 0 |
+
+This locates the CURRENT hold at the upfront named receipt/directory stat9
+comparisons, before _HeldArtifact opens the Main receipt body. It does not
+assert a current body hash, flag comparison, Root projection/config/mount
+qualification, historical actor or reason for device re-enumeration. No raw
+device/UID/inode/time value is published. Prior timestamp/flag failures and
+unresolved actors remain their own historical observations; this is not
+retroactive attribution or proof of their repair.
+
+The original independently anchored seals correctly refuse a different
+filesystem device identity. Do not overwrite/adopt current dev, patch away a
+field, update V1's anchor or reopen its old output for publication. A separate
+prospectively registered current-device proof epoch with fresh absent paths,
+image/mount, GUI label/profile and anchor must prove its own original
+creation/FD/association/wait/EOF/Main handoff and final closure. Preserve V1's
+bytes, image, metadata, negative evidence and all source budgets unchanged.
+Fresh proof is a current finite observation, not reboot-stable identity or
+long-lived production/source-dispatch authority; old Main 300 seconds cannot
+be stretched into a 3,600-second source lease.
+
+Public lifecycle audit clarified that Root means the coordinating AGENT/
+PROCESS role, not a sudo/root-UID requirement. Existing GUI-domain bootstrap,
+never-started verification, one kickstart -p and original wait lifecycle can
+be reused within a newly registered epoch. Do not introduce system-domain
+jobs, kickstart -k, detach/cleanup or privileged bypass by inference. Ask the
+owner only for a precise actual OS permission if macOS blocks the fully
+prepared operation. No such new request is established at this checkpoint.
+
+After terminal closure, Main restored ONLY the previously authored code draft
+to scripts/qualify_short_interest_usb_native_candidates.py, verifying its exact
+original 32,287 bytes/e0abae45aaf3290d5c61853ff70b5311753457661815ce9bcd156b6eac0ef30e
+before author continuation. No source/data/proof/claim was moved. That author
+now finishes its own new driver/test pair using fabricated checks; no actual
+USB/native operation has started. Existing row/candidate code remains frozen.
+
+Next complete minimal fresh-proof profile/code/test registration and safe
+native composition in parallel, then serialize their actual operations from
+clean pinned snapshots. No guessed repeated Main load, seal adoption,
+additional source request or source permission follows this diagnosis.
+The owner's local document waiver, separate count/DAILY limits and permanent
+unknown reservations remain exact. No QC/Safari/Mia, purchase/new terms/
+credential, actual outcomes/backtest, other lane/chat messaging, operator/
+broker/deployment/order or automation action. Six local commits through
+205defbbcc4db848a71ec176e456ec7f4c9cb58c remain unpublished; zero pushes.
+Not pre-QC ready. Continue implementable work without inventing readiness.
+
+## 170. Separate current-device Main proof registration (2026-11-07)
+
+SI-DEC-20261107-06 continues SI-AUTH-20261107-01. The owner's local
+license-document hold remains removed. Section 169's original dev-only
+refusal is preserved; V1's anchor, original seals and evidence are not
+replaced. The new opaque LOCAL_MAIN_CURRENT_V2 profile uses a separate,
+absent-only owner0700 base CodexShortInterestCustodyEpoch20261107V2 under
+the existing Application Support parent, run native-supervision-main-20261107-v2
+and GUI label com.openai.codex.short-interest-native-supervision-main-20261107-v2.
+An existing base, even empty, refuses. No existing inode is adopted.
+
+The original three native profiles' canonical policies, paths, labels,
+memberships, code catalogues, targets, Main binding and argv remain exact.
+The default Main loader remains V1 and still refuses V1's dev mismatch.
+Explicit V2 birth-profile identity is retained through clocks, directories,
+creation, original flags, wire messages, Root projection, handoff, readers
+and closure tokens; a V1/V2 substitution permanently refuses. All nine
+original stamp fields, original flags, bytes, FD/name associations and final
+checks remain enforced. No rebaseline or postseal drift allowance is added.
+
+One future `short_interest_native_main_receipt.py coordinate --profile
+current-main-v2 --head <clean-checkpoint> --remote <matching-origin>` owns
+the complete fresh Root/GUI/Main lifecycle. Do not prepare and then invoke a
+second coordinate attempt. Preserve the original 300-second global proof,
+never-started check, one bootstrap and kickstart -p, kernel result, actual
+owned child wait, both pipe EOFs, Main handoff and final original audits.
+Root means the coordinating process, not sudo/root UID. No system-domain job,
+kickstart -k, detach, retry, namespace reuse or inferred cleanup is allowed.
+The virtual sparse APFS image is 8 GiB; its existing creator requires at
+least 9 GiB host free. This is source-free local capacity, not a source debit.
+
+The new native_main_receipt_anchor_20261107_v2.json remains ABSENT/PENDING.
+Only genuine successful outer process termination and independently checked
+original packet/seals can supply that separate anchor. A source-free pass
+would prove only this finite current-device epoch, not reboot-stable device
+identity, historical actor attribution, source qualification, budget release
+or a long-lived production Main. In particular, do not stretch 300 seconds
+to the 3,600-second source lease or open count gate 052 alone. A later finite
+count registration must explicitly bind V2's creator and committed anchor;
+the existing V1 selection is not silently redirected.
+
+| Frozen binding | Value |
+| --- | --- |
+| V2 native policy SHA256 | 99d308ab9b9b3d6c8c3f6b76a9a2d42fd6c7ac86eb9b1d4beb2645299f450053 |
+| V2 Main protocol SHA256 | 2df5fbb207e89329ad783ee57905021ef2a26c6ccc9b4aee8c453e702e53f2e2 |
+| Native driver bytes / SHA256 | 201,110 / 79dc51747165f1dce4984e6d8d1193e95d2eaba4b668062ee96e726e75b659ae |
+| Main driver bytes / SHA256 | 57,676 / 5f03dc646b5c5ac5c27c45b28785ec2a43a86b21a5603ff3d54b0464d2b0ad13 |
+| Native test bytes / SHA256 | 193,790 / 9353a80c3be77a3c2778e9cd8d5b430a45169fc7b4afe696e07390f13b1d29ec |
+| Main test bytes / SHA256 | 53,106 / 815261b677085c8622a9d3d55eab1258255765b965df732fc0a7a99397dd87c7 |
+| Eight-code list SHA256 | c8133170595c450e8e4ba0e197d422ff474ef579344037597dee340a7e8a998a |
+| Eight-code current-byte mapping SHA256 | 4e91a4fdb840878b36865d4236a4858f9b7558c177fcda0c1dabe89abba9ef2c |
+
+Author final fabricated checks passed 381/32.90 s. An earlier test run lost
+its handle and has UNKNOWN outcome; absence of that process is not a pass.
+Fresh retained-handle validations were 354/27.86 s, V2-targeted 22/7.12 s,
+380/32.78 s and the final 381 above. An initial new CLI test used capsys for
+the existing os.write seam; its harness was corrected to capfd, not a
+production change. RAM-only profile-substitution bypass produced one
+expected failure/1.97 s and was restored. Independent peer source audit plus
+69 focused/312 deselected passed 12.25 s with both EXACT proof bases,
+Volumes, all artifact data and network denied. Its earlier 69/12.44 s run
+used a guessed V2 sandbox path and is not the acceptance evidence.
+
+Main corrected only the original Main-diagnostic synthetic clock fixture to
+bind V1 explicitly, matching the genuine clock's birth-profile contract;
+production projector/custody checks were not weakened. Main independently
+passed 110 focused/5.13 s across that diagnostic, conservative preflight
+driver and import boundary. All seven changed source/test files compile in
+RAM; all three new protocol registrations pass under actual-data denial.
+These are fabricated software checks and advisory peer work, not Claude
+review, real proof or source readiness.
+
+After recording the companion preparation below and final active-document/
+diff/status checks, commit a clean checkpoint. Reverify designated physical/
+Git roots, branch, exact clean HEAD and matching tracking/actual
+9aec69ddc05737aea32501e7efda1b7b3db7fbb7 immediately before the ONE new V2
+coordinate invocation. All authors/tests remain frozen; do not edit/test/
+commit/push while it is active. Preserve the actual exit and original stdout
+without exposing raw metadata. No success, anchor or cleanup is inferred
+from an absent handle. If it refuses, preserve the exact negative and
+diagnose before any further operation; do not guess another namespace.
+
+Actual V2 proof is PENDING. The permanent eight unknown START reservations,
+16,777,216 bytes and all old claims/negatives remain unchanged. Count stays
+84,005 cumulative STARTs/4 GiB; DAILY remains separately 36,837 attempts /
+3,327,988,047 bytes / 71,468,572 rows. No QC/Safari/Mia, purchases/new terms/
+credentials, provider/key/claim/START/charged-byte activity, actual outcomes,
+backtests, operator/broker/deployment/orders or automation action. No push
+yet; continue to the last step before QC/Safari or a concrete owner gate.
+
+## 171. Fresh original USB/native candidate composition preparation (2026-11-07)
+
+SI-DEC-20261107-07 continues the same authority without a local license-
+document hold. New qualify_short_interest_usb_native_candidates.py composes
+fresh original four USB blobs, genuine canonical row inventory and all 112
+dated native identity qualifications from the existing batched held reader.
+It verifies the original native index binding before bounded collection,
+then retains that native context, original USB reads and committed code
+through full exhaustion, conservation, all context exits, postclose original
+audits, final code/Git/runtime checks and deadline. It never casts the spent
+row-inventory alias or caller-complete flag into canonical source authority.
+
+The binder uses class_reference=None. Every original row/quarantine/origin,
+full/year comparison and per-role count/chain remains accounted. Exact
+date/label candidates are private observations, not vendor identity proof,
+class/denominator admission, historical PIT, compact inputs or SI division.
+No S1/prices/outcomes/backtest result is calculated. Installed calendar/
+pandas paths and versions are disclosed, not claimed as a complete binary
+attestation. Package initializers are included in the 46-code held graph;
+only the fixed historical creator/path catalogue and matching origin lane
+metadata are allowed. No capture/key/mutation/publication seam is enabled.
+
+The separately frozen worker/controller bounds are 7,200/7,230 seconds,
+prospective to invocation. The earlier 10,000 positive synthetic rows took
+4,714 ms, native factories 148 ms and maximum live row one; extrapolation at
+the six-million declared bound was 2,829 seconds before native/Git work.
+That calibration is not an actual-data duration guarantee or permission to
+extend a running window. One original owned worker, actual wait, both EOFs,
+stderr0 and all terminal checks are required. Only its original still-live
+session group may be cleaned up; incomplete/unknown descendants remain a
+refusal, not a universal absence claim.
+
+| Finding | Status and causal verification |
+| --- | --- |
+| SI-USBNC-20261107-001 / P2 | Corrected before commit: retain the original invocation-name lstat and resolved target, checking immediately before/after Popen and at closure. Previously pinning only the original base binary could miss PYTHON symlink substitution. Separate RAM-only name/target drift reversals failed as expected and were restored. Original USB _Read is unchanged. |
+| SI-USBNC-20261107-002 / P2 | Corrected before commit: latch ONLY a typed validated original worker negative after owned exit2/bothEOF, with its raw packet SHA, before later runtime/cleanup guards. A later controller error is reported separately and cannot erase that negative or issue a positive. RAM-only negative-loss reversal failed as expected and was restored. Wrong-exit/untrusted payloads are not latched. |
+
+| Frozen binding | Value |
+| --- | --- |
+| Protocol SHA256 | 20f01f0e58f27eb84645ee5c020faac0a1e5ffe31b887bd58e250ceea875adc5 |
+| Driver bytes / SHA256 | 44,231 / f1cec5574af9c85e72e6a7d0efbe6ca5af6f858d1fb8c98775399192e8948314 |
+| Test bytes / SHA256 | 31,892 / 16cb4980991d6fb0da4efb98a4f4f3e2987b4f6d2635ca7d81e78ccde5413d19 |
+| 46-code list SHA256 | 5ea851876a316e643073a499290e4ae3ec853ae998eff91065a77d9365406cd2 |
+| 46-code current-byte mapping SHA256 | 9a2ad59baaaa6f90f1fe9af20450b06f0448fd91c327800bbfbdaa5d333f341f |
+
+Original fabricated integration initially failed when lazy standard-library
+encodings.cp437 import hit unrelated_read. Exact cp437/UTF8-sig preloading
+before the import seal fixed that adapter; the causal RAM reversal remained
+red. The installed dependency's legitimate meta_path initialization is also
+sealed before source access; post-seal changes still refuse. Genuine legacy
+_GuardedSourcePath supports only its original type/callback, not arbitrary
+PathLike. None of these changes weakens original source custody.
+
+After the two P2 corrections, independent peer's source-free selection passed
+47/.89 s. In a separately coordinated quiet window with all other authors,
+tests and Root filesystem work idle, peer then passed the ENTIRE final file:
+48/1.77 s, including genuine original _Read/OwnedReads, canonical factories,
+112 fabricated dated identities/original index, class_reference=None,
+conservation and full close/postclose. Actual USB, proof bases, artifact data
+and network remained denied. Prior author genuine integration 1/1.15 s was
+on the preceding profile and is not substituted for this final result.
+Main independently verified final hashes, registration and RAM compilation.
+No full lane/repository suite, actual USB/native replay or Claude review was
+run here. All agents and test handles are terminal/frozen.
+
+This preparation and section 169 actual result join the six unpublished
+commits through 205defbbcc4db848a71ec176e456ec7f4c9cb58c. Zero pushes this
+continuation. Serialize the actual source-free V2 proof first, then the one
+fresh committed USB/native observation after its own exact guards. No code
+edits/tests/commits/pushes during either operation. Private results stay
+private; record only authenticated operational closure and false-authority
+gates, never source-usability conclusions. Keep building through the remaining
+dated class/count, denominator, daily, eligibility, action/cash and input
+gates before QC/Safari. No fixture or source-only closure is pre-QC readiness.
+
+Main final active-document/counter-review record checks passed 89/.89 s on
+this final record; whitespace passed. All author/peer/Main test handles are
+terminal and all writers are frozen before the preparation commit.

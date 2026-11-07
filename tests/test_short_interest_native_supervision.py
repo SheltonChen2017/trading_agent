@@ -2870,11 +2870,8 @@ def main_profile_domain(local_profile_domain, monkeypatch):
     return h
 
 
-@pytest.fixture
-def main_profile_coordinator(main_profile_domain, monkeypatch):
-    h = main_profile_domain
+def _main_profile_coordinator(h, monkeypatch, main):
     h.main_loaded = h.main_started = False; h.main_writer = None
-    main = proof.LOCAL_MAIN_V1
     def launch(role, *, profile=proof.LEGACY_V4):
         assert profile is main
         if role == "query":
@@ -2899,6 +2896,32 @@ def main_profile_coordinator(main_profile_domain, monkeypatch):
     try: yield h
     finally:
         if h.main_writer is not None: os.close(h.main_writer)
+
+
+@pytest.fixture
+def main_profile_coordinator(main_profile_domain, monkeypatch):
+    yield from _main_profile_coordinator(main_profile_domain, monkeypatch, proof.LOCAL_MAIN_V1)
+
+
+@pytest.fixture
+def current_main_domain(main_profile_domain, monkeypatch):
+    """Independent ABSENT temporary base; original creator/reader logic, fake APFS."""
+    h = main_profile_domain
+    base = h.local_base.parent / "CodexShortInterestCustodyEpoch20261107V2"
+    run = base / "native-supervision-main-20261107-v2"
+    monkeypatch.setattr(proof, "CURRENT_MAIN_BASE", base)
+    monkeypatch.setattr(proof, "CURRENT_MAIN_RUN", run)
+    monkeypatch.setattr(proof, "CURRENT_MAIN_POLICY_SHA256", hash_payload(proof.policy(proof.LOCAL_MAIN_CURRENT_V2)))
+    h.current_base, h.main_run = base, run
+    h.domain_path = run / "domain"; h.mount_path = h.domain_path / "mount"; h.image_path = h.domain_path / "backing.sparseimage"
+    h.prepare_main = lambda: proof.prepare_bootstrap(HEAD, REMOTE, h.observer, profile=proof.LOCAL_MAIN_CURRENT_V2)["spec_sha256"]
+    h.produce_main = lambda digest: proof.run_registered(HEAD, REMOTE, digest, h.observer, profile=proof.LOCAL_MAIN_CURRENT_V2)
+    return h
+
+
+@pytest.fixture
+def current_main_coordinator(current_main_domain, monkeypatch):
+    yield from _main_profile_coordinator(current_main_domain, monkeypatch, proof.LOCAL_MAIN_CURRENT_V2)
 
 
 def test_main_profile_fixed_third_profile_keeps_old_contracts_and_eight_code_files():
@@ -3109,3 +3132,89 @@ def test_main_profile_cli_uses_only_third_sealed_profile(command, fabricated, mo
         "--observer", canonical_json(h.observer)]) == 0
     assert calls and all(profile is proof.LOCAL_MAIN_V1 for name, profile in calls)
     capsys.readouterr()
+
+
+
+def test_current_main_profile_fixed_disjoint_namespace_preserves_frozen_legacy_policy():
+    v2 = proof.LOCAL_MAIN_CURRENT_V2; value = proof.policy(v2)
+    assert value["schema"] == "si-native-supervision-Main-policy-v2"
+    assert value["storage_profile"] == "local-main-current-v2"
+    assert proof.CURRENT_MAIN_BASE == Path("/Users/sheltonchen/Library/Application Support/CodexShortInterestCustodyEpoch20261107V2")
+    assert proof.CURRENT_MAIN_RUN.parent == proof.CURRENT_MAIN_BASE != proof.LOCAL_BASE
+    assert proof._base_children(v2, before_creation=True) == set()
+    assert proof._base_children(v2) == {"native-supervision-main-20261107-v2"}
+    assert proof._code_files(v2) == proof._code_files(proof.LOCAL_MAIN_V1)
+    assert value["maximum_seconds"] == 300 and value["authority"] == proof.authority()
+    assert hash_payload(proof.policy()) == "848ceb48bc42aa02a4974d95da2ba113c172a26aed31d5d0827a4a8fa62c3a94"
+    assert hash_payload(proof.policy(proof.LOCAL_NATIVE_V1)) == "3451e95b0073165067b95b2c98eaada1b82cda035bc22c966a317ec57ce98e5f"
+    assert hash_payload(proof.policy(proof.LOCAL_MAIN_V1)) == "a05247ff9f4203caea24cbc8e78aaa5c5abf97797c16bdf19d1b6532eb469526"
+    assert hash_payload(value) == proof.CURRENT_MAIN_POLICY_SHA256
+
+
+def test_current_main_absent_base_creator_preserves_old_membership_and_cannot_retry(current_main_domain):
+    h = current_main_domain; old = set(os.listdir(h.local_base))
+    assert not h.current_base.exists()
+    h.prepare_main()
+    assert stat.S_IMODE(h.current_base.stat().st_mode) == 0o700
+    assert set(os.listdir(h.current_base)) == {h.main_run.name}
+    assert set(os.listdir(h.local_base)) == old
+    job = plistlib.loads((h.main_run / "bootstrap" / "job.plist").read_bytes())
+    assert job["Label"] == proof.CURRENT_MAIN_LABEL and job["ProgramArguments"][4] == "run-main-proof-v2"
+    with pytest.raises(proof.SupervisionRefusal, match="native_proof_exists"): h.prepare_main()
+
+
+@pytest.mark.parametrize("kind", ["empty", "foreign", "symlink"])
+def test_current_main_never_adopts_an_existing_base(current_main_domain, kind):
+    h = current_main_domain
+    if kind == "symlink": h.current_base.symlink_to(h.local_base, target_is_directory=True)
+    else:
+        h.current_base.mkdir(mode=0o700)
+        if kind == "foreign": (h.current_base / "foreign").write_bytes(b"retained")
+    with pytest.raises(proof.SupervisionRefusal, match="native_proof_exists"): h.prepare_main()
+    assert not h.main_run.exists()
+    if kind == "foreign": assert (h.current_base / "foreign").read_bytes() == b"retained"
+
+
+def test_current_main_full_original_coordinator_flags_projection_and_birth_profile(current_main_coordinator):
+    h = current_main_coordinator; value = h.coordinate_main(); projection = proof.project_root_closure(value)
+    body = json.loads(projection.canonical_bytes()); profile = proof.LOCAL_MAIN_CURRENT_V2
+    assert body["storage_profile"] == proof._profile_id(profile) and body["policy_sha256"] == proof._policy_sha(profile)
+    assert body["actual_kernel_exit"] == body["actual_child_exit"] == 0
+    assert body["marker"]["original_flags"] == body["inventory"]["original_flags"] == 2
+    reader, code, config, load = proof._ROOT_RECEIPTS[value._anchor[2]][3]
+    assert all(proof._profile_of(obj) is profile for obj in (value, projection, reader, code, config, load))
+    assert len(code.manifest) == 8 and 0 < projection.remaining_seconds() <= 300
+    with pytest.raises(proof.SupervisionRefusal): proof._same_profile(proof.LOCAL_MAIN_V1, value)
+    with pytest.raises(proof.SupervisionRefusal): proof._bind_profile(value, proof.LOCAL_MAIN_V1)
+    assert body["authority"] == proof.authority()
+
+
+@pytest.mark.parametrize("role", [proof.MARKER_ROLE, proof.INVENTORY_ROLE, "run.started.json"])
+def test_current_main_original_flags_remain_mandatory_after_closed_contexts(current_main_coordinator, fabricated_kernel_file_flags, role):
+    h = current_main_coordinator; value = h.coordinate_main()
+    path = h.mount_path / "proof" / role
+    fd = os.open(path, os.O_RDONLY)
+    try: info = fabricated_kernel_file_flags.actual_fstat(fd)
+    finally: os.close(fd)
+    fabricated_kernel_file_flags.flags[info.st_dev, info.st_ino] = 66
+    with pytest.raises(proof.SupervisionRefusal, match="supervision_original"): proof.project_root_closure(value)
+
+
+@pytest.mark.parametrize("case", ["child_wait", "kernel", "late_close"])
+def test_current_main_negative_child_kernel_and_final_close_never_issue_positive(current_main_coordinator, monkeypatch, case):
+    h = current_main_coordinator; _bounded_test_hold(monkeypatch)
+    if case == "child_wait": _collection_fault(h, monkeypatch, "nonzero")
+    elif case == "kernel":
+        original = proof._launch_service
+        def launch(role, *, profile):
+            result = original(role, profile=profile)
+            if role == "query" and h.main_started:
+                return subprocess.CompletedProcess(result.args, 0, _local_profile_kernel_raw(profile, exit_code=2), b"")
+            return result
+        monkeypatch.setattr(proof, "_launch_service", launch)
+    else:
+        original = proof._OriginalRead.close
+        def close(self): original(self); raise proof.SupervisionRefusal("REFUSED: supervision_original")
+        monkeypatch.setattr(proof._OriginalRead, "close", close)
+    with pytest.raises(BaseException): h.coordinate_main()
+    assert proof._CLOSED == {}

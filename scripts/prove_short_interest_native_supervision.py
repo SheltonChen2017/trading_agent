@@ -45,6 +45,10 @@ MAIN_RUN = LOCAL_BASE / "native-supervision-main-20261103-v1"
 MAIN_LABEL = "com.openai.codex.short-interest-native-supervision-main-v1"
 MAIN_DRIVER = "scripts/short_interest_native_main_receipt.py"
 MAIN_POLICY_SHA256 = "a05247ff9f4203caea24cbc8e78aaa5c5abf97797c16bdf19d1b6532eb469526"
+CURRENT_MAIN_BASE = Path("/Users/sheltonchen/Library/Application Support/CodexShortInterestCustodyEpoch20261107V2")
+CURRENT_MAIN_RUN = CURRENT_MAIN_BASE / "native-supervision-main-20261107-v2"
+CURRENT_MAIN_LABEL = "com.openai.codex.short-interest-native-supervision-main-20261107-v2"
+CURRENT_MAIN_POLICY_SHA256 = "99d308ab9b9b3d6c8c3f6b76a9a2d42fd6c7ac86eb9b1d4beb2645299f450053"
 CODE_FILES = (*old.CODE_FILES, startup.DRIVER, DRIVER)
 MAXIMUM_SECONDS, COMMAND_SECONDS, VIRTUAL_BYTES = 300, 120, 8 * 1024 ** 3
 MAXIMUM_NATIVE_BYTES, MAXIMUM_CONTROL_BYTES, MAX_CONFIG, MAX_WIRE = 4194304, 4096, 4096, 1024
@@ -102,17 +106,27 @@ class _StorageProfile:
     def __init__(self): raise SupervisionRefusal("REFUSED: supervision_arguments")
 
 
-LEGACY_V4, LOCAL_NATIVE_V1, LOCAL_MAIN_V1 = (object.__new__(_StorageProfile) for unused in range(3))
+LEGACY_V4, LOCAL_NATIVE_V1, LOCAL_MAIN_V1, LOCAL_MAIN_CURRENT_V2 = (object.__new__(_StorageProfile) for unused in range(4))
 
 
 def _profile(value):
-    require(value is LEGACY_V4 or value is LOCAL_NATIVE_V1 or value is LOCAL_MAIN_V1, "supervision_arguments")
+    require(value is LEGACY_V4 or value is LOCAL_NATIVE_V1 or value is LOCAL_MAIN_V1
+        or value is LOCAL_MAIN_CURRENT_V2, "supervision_arguments")
     return value
 
 
 def _profile_id(value):
     value = _profile(value)
-    return "legacy-v4" if value is LEGACY_V4 else "local-native-v1" if value is LOCAL_NATIVE_V1 else "local-main-v1"
+    return ("legacy-v4" if value is LEGACY_V4 else "local-native-v1" if value is LOCAL_NATIVE_V1
+        else "local-main-v1" if value is LOCAL_MAIN_V1 else "local-main-current-v2")
+
+
+def _is_main_profile(value):
+    return _profile(value) is LOCAL_MAIN_V1 or value is LOCAL_MAIN_CURRENT_V2
+
+
+def _local_base(profile):
+    return CURRENT_MAIN_BASE if _profile(profile) is LOCAL_MAIN_CURRENT_V2 else LOCAL_BASE
 
 
 def _bind_profile(value, profile):
@@ -135,24 +149,27 @@ def _same_profile(profile, *values):
 
 def _policy_sha(profile):
     profile = _profile(profile)
-    return POLICY_SHA256 if profile is LEGACY_V4 else LOCAL_POLICY_SHA256 if profile is LOCAL_NATIVE_V1 else MAIN_POLICY_SHA256
+    return (POLICY_SHA256 if profile is LEGACY_V4 else LOCAL_POLICY_SHA256 if profile is LOCAL_NATIVE_V1
+        else MAIN_POLICY_SHA256 if profile is LOCAL_MAIN_V1 else CURRENT_MAIN_POLICY_SHA256)
 
 
 def _code_files(profile):
-    return CODE_FILES if _profile(profile) is not LOCAL_MAIN_V1 else (*CODE_FILES, MAIN_DRIVER)
+    return (*CODE_FILES, MAIN_DRIVER) if _is_main_profile(profile) else CODE_FILES
 
 
 def _local_run(profile):
     require(_profile(profile) is not LEGACY_V4, "supervision_arguments")
-    return MAIN_RUN if profile is LOCAL_MAIN_V1 else LOCAL_RUN
+    return CURRENT_MAIN_RUN if profile is LOCAL_MAIN_CURRENT_V2 else MAIN_RUN if profile is LOCAL_MAIN_V1 else LOCAL_RUN
 
 
 def _local_children(profile):
-    return {"bootstrap", "domain", "root-export", "main-receipt"} if _profile(profile) is LOCAL_MAIN_V1 else {"bootstrap", "domain"}
+    return {"bootstrap", "domain", "root-export", "main-receipt"} if _is_main_profile(profile) else {"bootstrap", "domain"}
 
 
 def _base_children(profile, *, before_creation=False):
     profile = _profile(profile)
+    if profile is LOCAL_MAIN_CURRENT_V2:
+        return set() if before_creation else {CURRENT_MAIN_RUN.name}
     values = {"local-metadata-20261103-v1"}
     if profile is LOCAL_MAIN_V1 or not before_creation: values.add(LOCAL_RUN.name)
     if profile is LOCAL_MAIN_V1 and not before_creation: values.add(MAIN_RUN.name)
@@ -177,7 +194,8 @@ def _domain_path(profile):
 
 def _label(profile):
     profile = _profile(profile)
-    return LABEL if profile is LEGACY_V4 else LOCAL_LABEL if profile is LOCAL_NATIVE_V1 else MAIN_LABEL
+    return (LABEL if profile is LEGACY_V4 else LOCAL_LABEL if profile is LOCAL_NATIVE_V1
+        else MAIN_LABEL if profile is LOCAL_MAIN_V1 else CURRENT_MAIN_LABEL)
 
 
 def _prepared_key(head, remote, digest, observer, profile):
@@ -293,14 +311,15 @@ def policy(profile=LEGACY_V4):
         "authority": authority()}
     if profile is LEGACY_V4: return value
     local = {**value, "schema": "si-native-supervision-local-policy-v1", "storage_profile": _profile_id(profile),
-        "base": str(LOCAL_BASE), "run": str(_local_run(profile)), "bootstrap": str(_bootstrap_path(profile)),
+        "base": str(_local_base(profile)), "run": str(_local_run(profile)), "bootstrap": str(_bootstrap_path(profile)),
         "domain": str(_domain_path(profile)), "label": _label(profile),
-        "local_ancestry": "nofollow_root_or_owner_nonwritable_ancestors_owner0700_private_base_exact_old_metadata_sibling_one_new_run_no_old_adoption",
+        "local_ancestry": ("nofollow_original_owner0700_absent_only_exclusive_independent_base_then_one_fixed_new_run_no_existing_base_adoption" if profile is LOCAL_MAIN_CURRENT_V2 else "nofollow_root_or_owner_nonwritable_ancestors_owner0700_private_base_exact_old_metadata_sibling_one_new_run_no_old_adoption"),
         "local_host": "local_writable_APFS_ownership_enabled_then_unchanged_separate_native_APFS_mount_contract",
         "coordination": "unchanged_full_automated_coordinate_kernel_child_original_context_closure_Main_owned_wait_and_global300_required",
         "wrapper_body_sha256": hash_bytes(_wrapper_body(profile).encode()), "wrapper_inline_sha256": hash_bytes(_wrapper(profile).encode())}
     if profile is LOCAL_NATIVE_V1: return local
-    return {**local, "schema": "si-native-supervision-Main-policy-v1", "code_files": list(_code_files(profile)),
+    return {**local, "schema": "si-native-supervision-Main-policy-v1" if profile is LOCAL_MAIN_V1 else "si-native-supervision-Main-policy-v2",
+        "code_files": list(_code_files(profile)),
         "host_directories": ["root-export", "main-receipt"], "projection_bytes": MAXIMUM_CONTROL_BYTES,
         "host_originals": "empty_prepublication_native_full9_before_load_retained_separately_from_later_own_publication_seal",
         "flags": "original_genuine_publisher_frozen_flags_in_producer_wire_marker_inventory_and_Root_original_reader_no_current_flag_adoption",
@@ -707,13 +726,13 @@ def _local_host(fd):
 def _prepare_local_container(clock):
     """One new integrated domain; the spent metadata sibling is never reopened."""
     profile = _profile_of(clock)
-    require(profile is LOCAL_NATIVE_V1 or profile is LOCAL_MAIN_V1, "supervision_arguments")
+    require(profile is LOCAL_NATIVE_V1 or _is_main_profile(profile), "supervision_arguments")
     directory = _Directory("container", create=True, profile=profile)
     hosts, originals = [], []
     try:
         clock.check(); directory.check()
         require(not os.listdir(directory.fd), "native_proof_membership")
-        if profile is LOCAL_MAIN_V1:
+        if _is_main_profile(profile):
             for name in ("root-export", "main-receipt"):
                 child = _Directory(name, create=True, profile=profile); hosts.append(child)
             for name, child in zip(("root-export", "main-receipt"), hosts):
@@ -767,7 +786,7 @@ class _Directory:
             except BaseException: pass
             raise
     def _local(self, name, *, create):
-        profile = _profile_of(self); run = _local_run(profile)
+        profile = _profile_of(self); run = _local_run(profile); base = _local_base(profile)
         require(name in {"container", *_local_children(profile)}, "supervision_arguments")
         self.path = run if name == "container" else run / name
         try:
@@ -776,20 +795,20 @@ class _Directory:
             path = Path("/"); self.nodes.append((path, parent, _local_dir(os.fstat(parent))))
             for part in self.path.parts[1:]:
                 path /= part
-                if path == self.path and create:
-                    if name == "container":
+                if create and (path == self.path or profile is LOCAL_MAIN_CURRENT_V2 and name == "container" and path == base):
+                    if path == self.path and name == "container":
                         require(set(os.listdir(parent)) == _base_children(profile, before_creation=True), "native_proof_membership")
                     try: os.stat(part, dir_fd=parent, follow_symlinks=False)
                     except FileNotFoundError: pass
                     else: raise SupervisionRefusal("REFUSED: native_proof_exists")
                     before = os.fstat(parent); os.mkdir(part, 0o700, dir_fd=parent); os.fsync(parent)
                     after = os.fstat(parent)
-                    require(_local_dir(before, path.parent in {LOCAL_BASE.parent, LOCAL_BASE, run})
-                        == _local_dir(after, path.parent in {LOCAL_BASE.parent, LOCAL_BASE, run})
+                    require(_local_dir(before, path.parent in {base.parent, base, run})
+                        == _local_dir(after, path.parent in {base.parent, base, run})
                         and after.st_nlink == before.st_nlink + 1, "native_proof_protection")
                 fd = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=parent)
                 self.fds.append(fd)
-                private = path in {LOCAL_BASE.parent, LOCAL_BASE, run, self.path}
+                private = path in {base.parent, base, run, self.path}
                 self.nodes.append((path, fd, _local_dir(os.fstat(fd), private))); parent = fd
             self.fd, self.parent = self.fds[-1], self.fds[-2]
             self.host = _local_host(self.fd); self.check()
@@ -803,21 +822,21 @@ class _Directory:
             private = path == self.path
             operation = _dir
             if _profile_of(self) is not LEGACY_V4:
-                operation = _local_dir; private = path in {LOCAL_BASE.parent, LOCAL_BASE, _local_run(_profile_of(self)), self.path}
+                operation = _local_dir; private = path in {_local_base(_profile_of(self)).parent, _local_base(_profile_of(self)), _local_run(_profile_of(self)), self.path}
             require(path.resolve() == path and operation(path.lstat(), private)
                 == operation(os.fstat(fd), private) == pin, "native_proof_path")
         if _profile_of(self) is not LEGACY_V4:
-            require(set(os.listdir(LOCAL_BASE)) == _base_children(_profile_of(self))
+            require(set(os.listdir(_local_base(_profile_of(self)))) == _base_children(_profile_of(self))
                 and set(os.listdir(_local_run(_profile_of(self)))) <= _local_children(_profile_of(self))
                 and _local_host(self.fd) == self.host, "native_proof_membership")
     def named(self):
         for path, unused, pin in self.nodes:
             operation = _dir; private = path == self.path
             if _profile_of(self) is not LEGACY_V4:
-                operation = _local_dir; private = path in {LOCAL_BASE.parent, LOCAL_BASE, _local_run(_profile_of(self)), self.path}
+                operation = _local_dir; private = path in {_local_base(_profile_of(self)).parent, _local_base(_profile_of(self)), _local_run(_profile_of(self)), self.path}
             require(path.resolve() == path and operation(path.lstat(), private) == pin, "native_proof_path")
         if _profile_of(self) is not LEGACY_V4:
-            require(set(os.listdir(LOCAL_BASE)) == _base_children(_profile_of(self))
+            require(set(os.listdir(_local_base(_profile_of(self)))) == _base_children(_profile_of(self))
                 and set(os.listdir(_local_run(_profile_of(self)))) <= _local_children(_profile_of(self)), "native_proof_membership")
             fd = os.open(self.path, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
             try:
@@ -1540,7 +1559,8 @@ def _payload(head, remote, manifest, observer, *, profile=LEGACY_V4):
 
 def _wrapper_body(profile=LEGACY_V4):
     profile = _profile(profile)
-    action = "run-proof" if profile is LEGACY_V4 else "run-local-proof" if profile is LOCAL_NATIVE_V1 else "run-main-proof"
+    action = ("run-proof" if profile is LEGACY_V4 else "run-local-proof" if profile is LOCAL_NATIVE_V1
+        else "run-main-proof" if profile is LOCAL_MAIN_V1 else "run-main-proof-v2")
     body = startup._import_body().replace(startup.MODULE, MODULE).replace("run-readonly", action)
     body = body.replace("si-startup-PTY-observation-v7", "si-native-supervision-observation-v1")
     body = body.replace(hash_payload(startup.authority()), hash_payload(authority()))
@@ -1557,7 +1577,8 @@ def _wrapper(profile=LEGACY_V4):
 def build_launchd_plist(head, remote, digest, observer, *, profile=LEGACY_V4):
     require(worker._hash(head) and worker._hash(remote) and re.fullmatch(r"[0-9a-f]{64}", digest), "supervision_arguments")
     observer = startup._observer_config(observer)
-    action = "run-proof" if profile is LEGACY_V4 else "run-local-proof" if profile is LOCAL_NATIVE_V1 else "run-main-proof"
+    action = ("run-proof" if profile is LEGACY_V4 else "run-local-proof" if profile is LOCAL_NATIVE_V1
+        else "run-main-proof" if profile is LOCAL_MAIN_V1 else "run-main-proof-v2")
     return {"Label": _label(profile), "ProgramArguments": [worker.PYTHON, "-B", "-c", _wrapper(profile), action, "--head", head,
         "--remote", remote, "--spec-sha256", digest, "--observer", canonical_json(observer)],
         "WorkingDirectory": str(ROOT), "EnvironmentVariables": worker._environment(), "RunAtLoad": False, "KeepAlive": False,
@@ -1589,7 +1610,7 @@ def prepare_bootstrap(head, remote, observer, *, profile=LEGACY_V4):
         if error is None and first is not None: raise first
     code.named(); inputs.audit(named=True); clock.check()
     _PREPARED[_prepared_key(head, remote, digest, observer, profile)] = tuple((name, *inputs.rows[name]) for name in inputs.ROLES)
-    if profile is LOCAL_MAIN_V1:
+    if _is_main_profile(profile):
         key = _prepared_key(head, remote, digest, observer, profile)
         require(tuple(name for name, unused in hosts) == ("root-export", "main-receipt"), "supervision_original")
         _MAIN_HOST_ORIGINS[key] = profile, hosts, clock, head, remote, digest, hash_payload(code.manifest), object()
@@ -1625,7 +1646,7 @@ def _audit_local(outputs):
 
 def _control_inventory(outputs, profile):
     values = outputs.inventory()
-    if _profile(profile) is not LOCAL_MAIN_V1: return values
+    if not _is_main_profile(profile): return values
     _same_profile(profile, outputs)
     return [{**row, "original_flags": _creator(outputs.creators[row["name"]])["frozen_flags"]} for row in values]
 
@@ -2035,7 +2056,7 @@ def _produce(head, remote, digest, observer, *, profile=LEGACY_V4):
         marker = {**report, "schema": "si-native-supervision-marker-v1", "inventory_sha256": hash_bytes(inventory_raw),
             "inventory_bytes": len(inventory_raw), "inventory_original_stamp": list(inventory_stamp), "code_manifest_sha256": hash_payload(code.manifest),
             "durable_Main_receipt": False}
-        if profile is LOCAL_MAIN_V1:
+        if _is_main_profile(profile):
             marker["inventory_original_flags"] = _creator(outputs.creators[INVENTORY_ROLE])["frozen_flags"]
         marker_raw = canonical_json(marker).encode(); outputs.write(MARKER_ROLE, marker_raw)
         marker_pin = tuple(outputs.originals[MARKER_ROLE][2]); marker_sha = hash_bytes(marker_raw)
@@ -2171,7 +2192,7 @@ def _produce(head, remote, digest, observer, *, profile=LEGACY_V4):
     require(set(os.listdir(outputs.path)) == POSITIVE_ROLES, "supervision_negative")
     public = {"status": "producer_checks_complete_provisional", "marker": {"sha256": marker_sha, "stamp": list(marker_pin)},
         "actual_child_exit": 0, "kernel_exit_attested": False, "durable_Main_receipt": False, "authority": authority()}
-    if profile is LOCAL_MAIN_V1:
+    if _is_main_profile(profile):
         public["marker"]["original_flags"] = _creator(outputs.creators[MARKER_ROLE])["frozen_flags"]
     value = object.__new__(ProducerObservation); row = (value, canonical_json(public), wait, origin, object())
     _bind_profile(value, profile); _bind_profile(wait, profile); _bind_profile(origin, profile)
@@ -2226,13 +2247,13 @@ def _validated_observation(raw, observer, digest, pid, *, profile=LEGACY_V4):
         require(value["marker"] is None, "supervision_original"); _checked_failure(value["failure"]); return value
     require(value["status"] == "producer_complete_provisional" and value["failure"] is None, "supervision_original")
     marker = value["marker"]
-    marker_keys = {"sha256", "stamp"} | ({"original_flags"} if _profile(profile) is LOCAL_MAIN_V1 else set())
+    marker_keys = {"sha256", "stamp"} | ({"original_flags"} if _is_main_profile(profile) else set())
     require(type(marker) is dict and set(marker) == marker_keys and type(marker["sha256"]) is str
         and re.fullmatch(r"[0-9a-f]{64}", marker["sha256"]) and type(marker["stamp"]) is list and len(marker["stamp"]) == 9
         and all(type(v) is int and 0 <= v <= 2 ** 64 for v in marker["stamp"])
         and marker["stamp"][2] == os.getuid() and tuple(marker["stamp"][4:6]) == (0o600, 1)
         and 0 < marker["stamp"][6] <= MAXIMUM_CONTROL_BYTES, "supervision_marker")
-    if profile is LOCAL_MAIN_V1: _original_flags(marker["original_flags"])
+    if _is_main_profile(profile): _original_flags(marker["original_flags"])
     return value
 
 
@@ -2336,7 +2357,7 @@ def _original_flags(value):
 
 def _read_profile_control(reader, name, seal, digest, maximum, flags=None):
     """The original reader stays unchanged; only Main adds declared flags."""
-    if _profile_of(reader) is not LOCAL_MAIN_V1: return reader.read(name, seal, digest, maximum)
+    if not _is_main_profile(_profile_of(reader)): return reader.read(name, seal, digest, maximum)
     expected = _original_flags(flags)
     require(_file_flags(os.stat(name, dir_fd=reader.proof_fd, follow_symlinks=False)) == expected, "supervision_original")
     raw = reader.read(name, seal, digest, maximum)
@@ -2351,7 +2372,7 @@ def _read_profile_control(reader, name, seal, digest, maximum, flags=None):
 
 
 def _audit_profile_flags(reader, *, named=False):
-    if _profile_of(reader) is not LOCAL_MAIN_V1: return
+    if not _is_main_profile(_profile_of(reader)): return
     issued = _ORIGINAL_READ_FLAGS.get(id(reader))
     require(type(issued) is tuple and len(issued) == 3 and issued[0] is reader
         and set(issued[1]) == {row[0] for row in reader.files}, "supervision_factory")
@@ -2367,7 +2388,7 @@ class _OriginalRead:
     """Independent reads compare reported ORIGINAL seals, never a new baseline."""
     def __init__(self, head, remote, digest, observer, producer_pid, marker, *, profile=LEGACY_V4):
         _bind_profile(self, profile)
-        if profile is LOCAL_MAIN_V1: _ORIGINAL_READ_FLAGS[id(self)] = self, {}, object()
+        if _is_main_profile(profile): _ORIGINAL_READ_FLAGS[id(self)] = self, {}, object()
         self.head, self.remote, self.digest, self.observer, self.producer_pid = head, remote, digest, observer, producer_pid
         self.directory = None; self.fds, self.files, self.anchors = [], [], []
         try:
@@ -2381,7 +2402,7 @@ class _OriginalRead:
             expected_keys = {"schema", "runtime_head", "actual_remote", "policy_sha256", "spec_sha256", "nonce", "producer_pid", "authority",
                 "child_pid", "actual_child_exit", "stdout_sha256", "kernel_exit_attested", "status", "inventory_sha256", "inventory_bytes",
                 "inventory_original_stamp", "code_manifest_sha256", "durable_Main_receipt"}
-            if profile is LOCAL_MAIN_V1: expected_keys.add("inventory_original_flags")
+            if _is_main_profile(profile): expected_keys.add("inventory_original_flags")
             require(type(m) is dict and set(m) == _keys(expected_keys, profile) and marker_raw == canonical_json(m).encode()
                 and m["schema"] == "si-native-supervision-marker-v1" and m["runtime_head"] == head and m["actual_remote"] == remote
                 and m["policy_sha256"] == _policy_sha(profile) and m.get("storage_profile") == (None if profile is LEGACY_V4 else _profile_id(profile))
@@ -2404,7 +2425,7 @@ class _OriginalRead:
             require(type(controls) is list and len(controls) == len(POSITIVE_ROLES) - 2, "supervision_original")
             names = set(); self.raw_controls = {}
             for row in controls:
-                required = {"name", "sha256", "bytes", "original_stamp"} | ({"original_flags"} if profile is LOCAL_MAIN_V1 else set())
+                required = {"name", "sha256", "bytes", "original_stamp"} | ({"original_flags"} if _is_main_profile(profile) else set())
                 require(type(row) is dict and set(row) == required
                     and row["name"] in POSITIVE_ROLES - {MARKER_ROLE, INVENTORY_ROLE} and row["name"] not in names, "supervision_original")
                 names.add(row["name"]); limit = MAXIMUM_NATIVE_BYTES if row["name"] in RAW_ROLES else MAXIMUM_CONTROL_BYTES
@@ -2567,7 +2588,7 @@ def _root_context_snapshot(reader, code, config, load):
         "config": {name: [pin, hash_bytes(raw), len(raw), digest] for name, (pin, raw, digest) in config.rows.items()},
         "load": {"rows": [[name, fd, seal, hash_bytes(raw), len(raw)] for name, fd, seal, raw in load.rows],
             "nodes": [[str(path), fd, seal] for path, fd, seal in load.nodes]}}
-    if profile is LOCAL_MAIN_V1:
+    if _is_main_profile(profile):
         flags = _ORIGINAL_READ_FLAGS.get(id(reader))
         require(type(flags) is tuple and flags[0] is reader and set(flags[1]) == {row[0] for row in reader.files}, "supervision_factory")
         value["reader"]["original_flags"] = dict(flags[1])
@@ -2753,7 +2774,7 @@ def _coordinate(head, remote, *, profile=LEGACY_V4):
         require(_terminal(kernel), "supervision_unknown")
         raw = _drain_private(master, raw); startup._tty_check(slave, observer)
         try:
-            observed = (_validated_observation(raw, observer, digest, producer_pid) if profile is not LOCAL_MAIN_V1
+            observed = (_validated_observation(raw, observer, digest, producer_pid) if not _is_main_profile(profile)
                 else _validated_observation(raw, observer, digest, producer_pid, profile=profile))
         except BaseException: observed = {"status": "observer_unavailable", "failure": None}
         if kernel["exit"] != 0 or observed["status"] != "producer_complete_provisional":
@@ -2761,7 +2782,7 @@ def _coordinate(head, remote, *, profile=LEGACY_V4):
             advisory = {"status": "negative_source_free_native_supervision", "target_pid": producer_pid, "actual_kernel_exit": kernel["exit"],
                 "producer_observation": {"status": observed["status"], "failure": observed["failure"]}, "authority": authority()}
             _ADVISORIES[id(negative)] = negative, canonical_json(advisory); raise negative
-        original_marker = (_filtered_observation(raw, observer, digest, producer_pid) if profile is not LOCAL_MAIN_V1
+        original_marker = (_filtered_observation(raw, observer, digest, producer_pid) if not _is_main_profile(profile)
             else _filtered_observation(raw, observer, digest, producer_pid, profile=profile))
         _phase("root_verification")
         root_read = (_OriginalRead(head, remote, digest, observer, producer_pid, original_marker) if profile is LEGACY_V4
@@ -2807,7 +2828,7 @@ def _coordinate(head, remote, *, profile=LEGACY_V4):
     receipt = object.__new__(_RootReceipt); _ROOT_RECEIPTS[receipt] = (scope, canonical_json(public), original_kernel, contexts, context_snapshot, object())
     value = object.__new__(ClosedNativeSupervision); row = (value, canonical_json(public), receipt, scope)
     _bind_profile(receipt, profile); _bind_profile(value, profile)
-    if profile is LOCAL_MAIN_V1:
+    if _is_main_profile(profile):
         _ROOT_CLOSURE_CLOCKS[receipt] = receipt, clock, clock.clock, clock.begin, scope, object()
     value._anchor = row; _CLOSED[id(value)] = row; return value
 
@@ -2829,7 +2850,8 @@ def _load_window9_sha256(load):
 
 
 def _projection_source(value):
-    require(type(value) is ClosedNativeSupervision and _profile_of(value) is LOCAL_MAIN_V1, "supervision_factory")
+    require(type(value) is ClosedNativeSupervision and _is_main_profile(_profile_of(value)), "supervision_factory")
+    profile = _profile_of(value)
     public = value.public_summary(); original = _CLOSED.get(id(value))
     require(type(original) is tuple and original[0] is value and value._anchor is original, "supervision_factory")
     receipt = original[2]; record = _ROOT_RECEIPTS.get(receipt)
@@ -2839,15 +2861,15 @@ def _projection_source(value):
         and type(clocks[1]) is _Clock and clocks[1].clock is clocks[2] and clocks[1].begin == clocks[3]
         and clocks[4] is record[0], "supervision_factory")
     reader, code, config, load = record[3]
-    _same_profile(LOCAL_MAIN_V1, receipt, clocks[1], reader, code, config, load)
+    _same_profile(profile, receipt, clocks[1], reader, code, config, load)
     _audit_profile_flags(reader, named=True)
-    require(public["storage_profile"] == "local-main-v1" and public["policy_sha256"] == MAIN_POLICY_SHA256
+    require(public["storage_profile"] == _profile_id(profile) and public["policy_sha256"] == _policy_sha(profile)
         and type(public["actual_kernel_exit"]) is int and public["actual_kernel_exit"] == 0
         and type(public["actual_child_exit"]) is int and public["actual_child_exit"] == 0,
         "supervision_factory")
-    key = _prepared_key(reader.head, reader.remote, reader.digest, reader.observer, LOCAL_MAIN_V1)
+    key = _prepared_key(reader.head, reader.remote, reader.digest, reader.observer, profile)
     hosts = _MAIN_HOST_ORIGINS.get(key)
-    require(type(hosts) is tuple and len(hosts) == 8 and hosts[0] is LOCAL_MAIN_V1
+    require(type(hosts) is tuple and len(hosts) == 8 and hosts[0] is profile
         and hosts[3:6] == (reader.head, reader.remote, reader.digest)
         and hosts[6] == hash_payload(code.manifest)
         and tuple(name for name, unused in hosts[1]) == ("root-export", "main-receipt"), "supervision_factory")
@@ -2859,8 +2881,8 @@ def _projection_source(value):
         and hash_bytes(inventory_raw) == reader.marker["inventory_sha256"]
         and tuple(reader.marker["inventory_original_stamp"]) == inventory9
         and flags[1][INVENTORY_ROLE] == reader.marker["inventory_original_flags"], "supervision_original")
-    body = {"schema": "si-native-root-closure-projection-v1", "storage_profile": "local-main-v1",
-        "runtime_head": reader.head, "actual_remote": reader.remote, "policy_sha256": MAIN_POLICY_SHA256,
+    body = {"schema": "si-native-root-closure-projection-v1", "storage_profile": _profile_id(profile),
+        "runtime_head": reader.head, "actual_remote": reader.remote, "policy_sha256": _policy_sha(profile),
         "spec_sha256": reader.digest, "nonce": reader.observer["nonce"], "producer_pid": reader.producer_pid,
         "actual_kernel_exit": 0, "actual_child_exit": 0,
         "marker": {"sha256": hash_bytes(marker_raw), "native_full9": list(marker9), "original_flags": _original_flags(flags[1][MARKER_ROLE])},
@@ -2900,28 +2922,29 @@ class RootClosureProjection:
 
 def project_root_closure(value):
     receipt, record, clocks, hosts, raw = _projection_source(value)
+    profile = _profile_of(value)
     require(not any(row[1] is value for row in _ROOT_PROJECTIONS.values()), "supervision_factory")
     for name, original in hosts[1]:
-        path = MAIN_RUN / name
+        path = _local_run(profile) / name
         require(not os.listdir(path), "supervision_original")
         _same(_stamp(path.lstat()), original)
     remaining = clocks[1].check(); require(remaining > 0, "native_proof_deadline")
     result = object.__new__(RootClosureProjection)
     row = result, value, receipt, record, clocks, hosts, raw, hash_bytes(raw), [clocks[1].last], object()
-    result._anchor = row; _ROOT_PROJECTIONS[id(result)] = row; _bind_profile(result, LOCAL_MAIN_V1)
+    result._anchor = row; _ROOT_PROJECTIONS[id(result)] = row; _bind_profile(result, profile)
     result.canonical_bytes(); return result
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="One registered source-free typed native-supervision proof")
-    parser.add_argument("command", choices=("prepare-proof", "run-proof", "coordinate-proof", "prepare-local-proof", "run-local-proof", "coordinate-local-proof", "prepare-main-proof", "run-main-proof", "coordinate-main-proof", "capture"))
+    parser.add_argument("command", choices=("prepare-proof", "run-proof", "coordinate-proof", "prepare-local-proof", "run-local-proof", "coordinate-local-proof", "prepare-main-proof", "run-main-proof", "coordinate-main-proof", "run-main-proof-v2", "capture"))
     parser.add_argument("--head"); parser.add_argument("--remote"); parser.add_argument("--spec-sha256"); parser.add_argument("--observer")
     args = parser.parse_args(argv); observer = None
-    profile = (LOCAL_MAIN_V1 if args.command in {"prepare-main-proof", "run-main-proof", "coordinate-main-proof"}
+    profile = (LOCAL_MAIN_CURRENT_V2 if args.command == "run-main-proof-v2" else LOCAL_MAIN_V1 if args.command in {"prepare-main-proof", "run-main-proof", "coordinate-main-proof"}
         else LOCAL_NATIVE_V1 if args.command in {"prepare-local-proof", "run-local-proof", "coordinate-local-proof"} else LEGACY_V4)
     try:
         if args.command == "capture": raise SupervisionRefusal("REFUSED: supervision_source_refused")
-        if args.command in {"run-proof", "run-local-proof", "run-main-proof"}:
+        if args.command in {"run-proof", "run-local-proof", "run-main-proof", "run-main-proof-v2"}:
             observer = _Observer(json.loads(args.observer), args.spec_sha256)
             _bind_profile(observer, profile)
             result = (run_registered(args.head, args.remote, args.spec_sha256, observer.config) if profile is LEGACY_V4
@@ -2940,7 +2963,7 @@ def main(argv=None):
         if observer is not None:
             try: observer.emit(error=error)
             except BaseException: pass
-        elif args.command not in {"run-proof", "run-local-proof", "run-main-proof"}: print(canonical_json(_tag({"status": "refused", "failure": failure_summary(error), "producer_diagnostic": advisory_summary(error), "authority": authority()}, profile)))
+        elif args.command not in {"run-proof", "run-local-proof", "run-main-proof", "run-main-proof-v2"}: print(canonical_json(_tag({"status": "refused", "failure": failure_summary(error), "producer_diagnostic": advisory_summary(error), "authority": authority()}, profile)))
         return 2
 
 

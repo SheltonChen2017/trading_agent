@@ -1,30 +1,21 @@
 # Short Interest ETF Strategy — implementation and session record
 
-Status: **CODEX COUNTER-REVIEW OF ALL FOUR CLAUDE COMMITS THROUGH
-f17b68d30e25d1960bc9ae41108b947d87ec1566 IS COMPLETE (SECTION 159), ACCEPTED
-AFTER TWO APPENDED P3 RECORD QUALIFICATIONS. NO ADDITIONAL PRODUCTION DEFECT
-WAS CONFIRMED. THE CHANGED COUNT/RECEIPT CONTRACTS NOW HAVE 451 FOCUSED MACOS
-PASSES FROM A READ-ONLY REVIEWER; MAIN'S TRACE/IMPORT/RECORD SELECTION PASSED
-269 PLUS TWO SEPARATE REAL-SANDBOX CASES. FABRICATED CHECKS DO NOT ADMIT SOURCE
-DATA. THE ONE BOUNDED HISTORICAL WORKER-CLEANUP FIELD AUTHENTICATION DID NOT
-QUALIFY; ITS NEGATIVE AND UNKNOWN CAUSE ARE PRESERVED, NOT RETRIED OR
-REBASELINED. THE OWNER'S EXISTING FIRSTRATE RIGHTS/PROVENANCE DOCUMENT-LOCATION
-QUESTION REMAINS PENDING. SOURCE-ROW EXTRACTION/ADMISSION, PROVIDER RECOVERY
-AND EMPIRICAL RUNS STAY STOPPED; RETAINED USB EVIDENCE IS HISTORICAL METADATA
-ONLY. SI-BUILD-20261028-052 AND THE NINE-PART OPERATIONAL WIRING/CATALOGUE GATE
-REMAIN OPEN; EVERY DURABLE SOURCE-DISPATCH ROUTE STILL REFUSES IN CODE.
-COUNT 84,005 CUMULATIVE STARTS / 4 GiB, INCLUDING PERMANENT UNKNOWN 8 START /
-16,777,216 BYTES, AND SEPARATE DAILY RESIDUAL BUDGETS REMAIN FIXED. HISTORICAL
-BALANCES ARE NOT A CURRENT SOURCE-BUDGET AUDIT. ALL OLD DATA, CLAIMS, NEGATIVES,
-RECEIPTS AND CHARGES STAY IMMUTABLE; NO OLD FILE IS ADOPTED. LOCAL BACKTEST
-READINESS FALSE; NOT PRE-QC READY. QUANTCONNECT PAUSED BY OWNER INCLUDING
-CAPACITY/METADATA. NO QC/SAFARI/MIA, PURCHASE, NEW TERMS OR
-CREDENTIAL, BROKER/OPERATOR DATABASE, DEPLOYMENT, PAPER/LIVE OR ORDER ACTION.
-NO OUTCOME JOIN OR BACKTEST. CANONICAL ACTUAL LOOKS 0/0,
-EXPLORATORY ACTUAL LOOKS 0, ALPHA 0,
-PERMANENT LOOK IDS NONE, CURRENT QC LAUNCH ATTEMPTS0; TWO HISTORICAL QC
-METADATA REQUESTS REMAIN SEPARATELY ACCOUNTED FOR. NEXT: AUTHENTICATE THE
-OWNER'S IDENTIFIED EXISTING RIGHTS/PROVENANCE EVIDENCE BEFORE SOURCE ADMISSION.**
+Status: **OWNER-DIRECTED LOCAL USB ROW QUALIFICATION IS IN PREPARATION
+(SECTION 160). THE OWNER EXPLICITLY REMOVED THE LICENSE-DOCUMENT HOLD;
+NO LICENSE/ENTITLEMENT/PURCHASE/DOWNLOAD RECEIPT IS REQUIRED FOR THIS LOCAL
+ROUND. SECTIONS 156-159 RETAIN THEIR HISTORICAL STATE BUT THEIR DOCUMENT
+QUESTION IS NO LONGER PENDING. A NEW STREAMING ROW INVENTORY AND FRESH
+ORIGINAL-BYTE DRIVER ARE BEING BUILT WITH DATA/CUSTODY CHECKS INTACT.
+NO ROW/NATIVE/CLASS/DENOMINATOR/ACTUAL-INPUT OR BACKTEST READINESS IS CLAIMED.
+052 AND THE DURABLE-COUNT DISPATCH HOLD REMAIN; OLD CLAIMS/DATA/NEGATIVES
+AND PERMANENT UNKNOWN DEBITS REMAIN IMMUTABLE. COUNT 84,005 STARTS / 4 GiB
+AND SEPARATE DAILY BUDGETS ARE UNCHANGED. QUANTCONNECT PAUSED BY OWNER
+INCLUDING CAPACITY/METADATA. NO QC/SAFARI/MIA, PURCHASE OR NEW TERMS/CREDENTIALS.
+NO OUTCOME JOIN, STRATEGY EVALUATION, BACKTEST OR ORDER. TWO HISTORICAL QC
+METADATA REQUESTS REMAIN ACCOUNTED FOR. CANONICAL ACTUAL LOOKS 0/0,
+EXPLORATORY ACTUAL LOOKS 0, ALPHA 0, PERMANENT LOOK IDS NONE,
+QC LAUNCH ATTEMPTS0. NEXT: FINISH AND VALIDATE THE LOCAL-ONLY ROW TRANCHE,
+THEN QUALIFY THE EXACT USB BYTES UNDER ITS NEW FROZEN ORIGINAL CONTEXT.**
 
 Current publication rule (owner direction, 2026-10-05): finish each completed
 bounded lane round with **one combined push** to
@@ -33905,3 +33896,220 @@ historical-body check also caught one inserted blank before the new index row;
 it was removed without changing any historical row or assertion. Final
 post-record active-document/counter-review selection: 89 passed in .87 s.
 Historical-body comparison and whitespace passed; no software bytes changed.
+
+## 160. Owner removes the local license-document hold; fresh USB row tranche (2026-11-07)
+
+### 160.1 Exercised owner decision
+
+The owner's latest instruction is verbatim: **"NO NEED FOR THE LICENSE."**
+SI-AUTH-20261107-01 / SI-DEC-20261107-01 record that exercised decision together
+with the standing instruction to continue building offline to the last step
+before QC/Safari, preserve data/custody and existing budgets, and push once
+when the round is finished.
+
+The document-location question and local license/entitlement/acquisition-
+receipt hold in 156-159 are therefore SUPERSEDED for this owner-directed LOCAL
+USB work. No license, purchase, entitlement, download receipt or contractual
+provenance document is required to continue this local round. This is the
+owner's processing direction, not a fabricated assertion that vendor terms
+were independently verified. The old recorded observations and frozen
+protocols keep their historical factual flags; a new local-only profile
+does not rewrite them or grant QC processing.
+
+No QC/Safari/Mia, purchase, new terms/credential, provider request, actual
+outcome join, strategy evaluation/backtest or order is authorized here.
+Count 84,005 cumulative STARTs/4 GiB, permanent unknown 8 START/16,777,216-byte
+charge, and separate DAILY 36,837 attempts/3,327,988,047 bytes/71,468,572 rows
+remain exact. No spent claim is resumed, reset, refunded or adopted. 052 and
+the durable-count source-dispatch gate remain unchanged; the USB path is
+a separate original-byte local source-only purpose.
+
+### 160.2 Bounded implementation under preparation
+
+The existing supplied-byte inspector and retained qualification deliberately
+contain aggregates, not a source-row iterator. They cannot be relabelled as a
+native count corpus or compiler input. The next bounded implementation is a
+NEW streaming FirstRate row inventory and a NEW registered original-byte
+driver, leaving every old spent inspector/trace/capture/anchor byte intact.
+
+The new inventory will preserve every lexical row and cryptographic origin,
+exact rational candidates and all-peer duplicate/malformed quarantines. The
+full archive supplies primary rows; the 2026 copy is comparison-only, never
+additional economic population. Filename labels are not native/security or
+share-class identity, settlement is not availability, and reported DTC is not
+recalculated or substituted. No S1, return, ranking or outcome is computed.
+One CSV member is bounded in memory; partial iteration or any late failure
+cannot produce a completed inventory.
+
+The separately frozen driver must observe the exact four original USB byte
+pins anew, with unchanged original read-only descriptors, full ten-field
+file/path comparisons, byte digests and terminal close checks. It will use
+committed initial/terminal code observations and an exact held RAM graph,
+fixed matching-lane Git calls only, explicit whole-operation deadlines and no
+retry. Its owned-process coordinator must authenticate actual child exit,
+both EOFs, packet and final checks before a safe hash-only closed projection.
+It does not depend on the old failed historical cleanup-field read or turn
+historical reports into live custody.
+
+All results remain source-only/local. Dated native/class/CIK/USD/own-class
+denominator, companion market/corporate-action/cash coverage and actual-input
+composition remain technical gates to implement and qualify. They must not be
+replaced by a caller complete flag, a license checkbox or a cast into the
+Massive-specific existing page/registry types. Missing original vintages alone
+do not veto the separate descriptive latest-revised route; no historical-PIT
+claim is introduced.
+
+Preparation is not actual USB access. Implementation tests are fabricated and
+OS-network-denied. The exact final policy/code hashes, validation, review and
+registered single actual operation are PENDING the clean committed checkpoint;
+no new invocation has started in this section.
+
+### 160.3 Pre-release findings, corrected before any new USB read
+
+These are software defects found on fabricated inputs during preparation, not
+evidence about the supplied archive or a cause assigned to an old failure.
+
+| ID | Priority | Finding and verified correction |
+| --- | --- | --- |
+| SI-USBROWS-20261107-001 | P2 | Rebinding the row module's global validator/reject path could disable namespace checks and change completed authority. The author reproduced both cases before correction (2 expected failures/.54 s). Public entry boundaries now retain the original closed validator/reject class and permanently latch failures. |
+| SI-USBROWS-20261107-002 | P2 | The old numeric helper's code identity alone did not fix its globals: a fabricated probe replacing its Fraction binding changed all three numeric candidates while registration passed. Original parser/numeric dependencies and their relevant code/constants are now pinned; original source helper bytes remain untouched. |
+| SI-USBROWS-20261107-003 | P2 | Python 3.13 write-through frame locals allowed a partial iterator to forge its completion flags/state. Completion now requires the actual original generator's exhaustion plus a separate original terminal issuer, not caller flags. |
+| SI-USBROWS-20261107-004 | P3 | Calling the private row factory from a foreign frame minted the row type without an original inventory. Row minting now requires the running original iterator at mint time. No strong per-row factory frame is retained; weak-reference tests keep streaming memory bounded. No actual-input authority was ever granted. |
+| SI-USBROWS-20261107-005 | P2 | A stronger global completion-mirror plus dead-frame rewrite could replace a finished summary, including authority. The author reproduced two expected failures/.31 s before correction. Authoritative issuance is now retained in a closed registry with birth-frozen typed false authority, so global mirrors cannot replace it. |
+| SI-USBROWS-20261107-006 | P2 | The draft worker and controller closed original non-idempotent reader handles twice. Original readers stay unchanged; a separate close-attempt ownership ledger preserves each original and attempts its close exactly once. |
+| SI-USBROWS-20261107-007 | P2 | A first code-window close error could prevent remaining handles from closing and hide the primary error. Cleanup now attempts every original close and preserves an in-flight primary. |
+| SI-USBROWS-20261107-008 | P2 | The draft deadline did not cover final stdout flush. The same original worker/controller deadline is checked after serialization and flush; a late exit cannot be accepted merely because a packet was written. |
+| SI-USBROWS-20261107-009 | P2 | The draft closed-observation issuer accepted a foreign caller/fake clock, and the packet wrapper did not independently reject an inner schema/authority alias. Original terminal issuer provenance and strict inner schema/policy/typed false authority are being verified before release. |
+
+The first four driver regressions reproduced the two double-close paths,
+missing post-flush clock and close-all failure BEFORE their corrections:
+4 failures/.58 s. Four further issuer/inner-packet cases were red/.30 s before
+their corrections. Final driver validation and independent disposition are
+recorded at the release checkpoint below, not inferred from these red tests.
+
+The final row unit is 23,546 bytes/SHA256
+85c2b128e5c2053dd46c564c631214833e706df894f9556f264db9eafcd6923f;
+its test is 17,284 bytes/SHA256
+9acf9f3b01c45c76555351af13232506ed1071472dd430ba99f10185bf60f23b.
+Its pure policy SHA256 is
+59abb633398008b68033542843b41bc7a285a385563ead4029a2c7cf86ef19a7.
+Author final selection: 30 passed/.77 s. Independent final delta: 7 passed,
+23 deselected/.33 s; the earlier 28/.48 s was a prior candidate, not a new
+Main execution. No remaining confirmed material issue was reported in this
+bounded row unit.
+
+A prospective contract choice retains the original full/year match OR
+discordance privately. This inventory grants no admission, so a disagreement
+in the comparison copy does not erase the full archive's primary row origins.
+Both streams and exact pair facts remain, with no economic double-counting.
+The obsolete NEW-DRAFT pair-refusal test was replaced by stronger discordance
+conservation/false-authority cases before any actual data was read. No old
+inspector, retained policy, pin or historical result changed.
+
+Synthetic timing informed the NEW profile before its first invocation:
+10,000 total toy rows took .136 s construction plus 1.111 s iteration in the
+peer probe; the author's separate 6,000-row probe took .096 s plus .669 s.
+These are not real source counts or timing estimates. The declared bound is
+up to 3 million rows per archive, so a 300 s whole-operation budget is not
+defensible at that bound. The fresh row purpose will instead freeze 1,800 s
+worker/1,830 s controller, with no retry and unchanged source/budget caps.
+This does not extend any old or spent window. The model retains its original
+dependency checks per row; the driver's additional RAM-graph sweep is bounded
+every 1,024 rows and at terminal barriers, with all original file/byte checks
+intact. A genuine six-file fabricated composition is required before release.
+
+The only existing test-source change is adding stdlib weakref to the lane
+import allowlist for bounded weak row retention. No execution/provider/outcome
+import is introduced. All development remains in the designated worktree.
+
+### 160.4 Frozen release checkpoint for the new local-only operation
+
+The final NEW-purpose limits are **3,600 seconds worker / 3,630 seconds
+controller**, frozen BEFORE the first actual invocation. The genuine
+six-file fabricated graph processed 10,000 toy rows in 3,239 ms; linear scaling
+alone at the declared six-million-row ceiling is about 1,943 s, before
+headroom. This supersedes the earlier unexecuted 300 s and 1,800 s drafts.
+It is a prospective computation bound, not an actual archive timing promise,
+not a source-budget increase and not an extension/retry of any spent run.
+The calibration wrapper's first failure did not retain a stage/cause; a later
+physical-root recipe succeeded, but no forensic cause is invented for that
+earlier fabricated setup failure.
+
+| Final binding | Value |
+| --- | --- |
+| Registered driver protocol SHA256 | 32f0f2a2101720df913057030f7c3d26adad69c3d66500e99d0b711f5359ada6 |
+| Pure row policy SHA256 | 59abb633398008b68033542843b41bc7a285a385563ead4029a2c7cf86ef19a7 |
+| Six-code path-list SHA256 | 25171a57641f2e8eae6bca2a42819a5ba3d820caab70af2a234860f95e77b04b |
+| Six-code current-byte mapping SHA256 | d6caf12c88723528ad9bfba9a74d232b774bd2c9045ff9fb99bdf2d1956d9bf3 |
+| New row model | 23,546 bytes / 85c2b128e5c2053dd46c564c631214833e706df894f9556f264db9eafcd6923f |
+| New driver | 44,344 bytes / 4a83f104cdfe6776a3d572f1078422b84975ca7bf755d18cd781bfbc947727b9 |
+| New row test | 17,284 bytes / 9acf9f3b01c45c76555351af13232506ed1071472dd430ba99f10185bf60f23b |
+| New driver test | 26,219 bytes / aa3988bff3a2724319ebb847da0d1c2c9ee49e713fa3a96bfc7b7f68dcfe9cc0 |
+| Updated weakref import allowlist test | 7,939 bytes / ff5cc53b0c6841762dbd8d201a31fa67dc041534b9bc826619c70403cb7a5ea5 |
+
+The exact six-code order is data/__init__.py, data/hashing.py, the unchanged
+firstrate_short_interest_inspection.py, unchanged
+scripts/inspect_short_interest_usb_archive.py, new
+firstrate_short_interest_rows.py and new
+scripts/qualify_short_interest_usb_rows.py. Their mappings are recomputed
+against committed HEAD at actual entry; the record/source manifest does not
+recursively include itself. The first four source files above remain exact
+original code, with no adoption or mutation of old evidence.
+
+Further pre-release corrections are closed:
+
+| ID | Priority | Correction and verification |
+| --- | --- | --- |
+| SI-USBROWS-20261107-009 (final) | P2 | Original terminal issuer identity and strict private schema/typed false authority now reject foreign minting and inner aliases. Mutable issuer-code aliases were additionally shown to mint false closure; birth-captured genuine issuer functions/codes replace them as authority. Independent final source review accepted the correction. |
+| SI-USBROWS-20261107-010 | P2 | Metadata/path mutations are denied BEFORE action, permanently counted, alongside write/network/process denials. Fabricated hook tests cover the fixed catalogue; original full10 checks were not relaxed. |
+| SI-USBROWS-20261107-011 | P2 | Timeout cleanup owns the fresh original worker session/group and never signals after observing leader exit. Unknown descendant/drain closure is incomplete, not a universal process-absence claim. Normal success proves the original owned worker's wait/EOF and bounded explicit Git calls only. |
+| SI-USBROWS-20261107-012 | P2 | A positive could otherwise be minted before a failing finally cleanup. The worker/controller mint occurs after every owned cleanup boundary; the causal late-cleanup regression first failed 1/.58 s, then passed with no issued positive. |
+| SI-USBROWS-20261107-013 | P3 | Real read-only Git/Popen audit used the original ROOT Path as cwd, while the draft seam expected only its string. Genuine source-free integration caught this before release; exact original-ROOT identity or exact string is accepted without arbitrary path coercion. |
+| SI-USBROWS-20261107-014 | P2 | A coordinator exit-only refusal discarded the original worker's safe custody diagnostic. One causal regression was red/.54 s. The original reader's genuine field-name/role/code evidence is captured before graph disposal and strictly forwarded through a bounded child-refusal schema, with no values, paths or exception formatting. |
+
+Author driver validation on the reviewed implementation: 37 passed/3.93 s.
+Its source hash 6bb69a4b... and test a43f8bd2... preceded ONLY Main's final
+deadline/protocol literal refinement; they are not substituted for the final
+hashes in the table. Peer accepted the final implementation delta, including
+issuer birth capture, mutation denial, owned-group timeout scope and safe
+diagnostics; no remaining confirmed material issue was reported. The final
+literal refinement is Main's own change, not a new independent Claude review.
+
+Main's seven-file combined fabricated selection had 292 passes/1 failure in
+5.39 s: the genuine original-reader row composition refused
+original_directory_changed while another synthetic calibration was creating
+temporary directories. Exact actor/field was not retained, so concurrency is
+a suspected explanation, not an attributed cause. All writers then stopped;
+the unchanged strict source-reader composition passed in Main's serialized
+final driver selection. That selection gave 36 passes/1 failure in 4.17 s,
+solely because Main initially left the policy test's copied 1,800/1,830
+expectation after refining the unexecuted profile. Updating that explicit test
+expectation to 3,600/3,630 gave 1 pass/.36 s. No production check or valid
+failure assertion was removed to make either result pass. No actual USB
+attempt occurred in any of these validations. All final source and changed
+test files parsed/compiled in memory; whitespace passed. Final record checks
+follow before commit.
+
+Actual dispatch is authorized only AFTER this checkpoint is committed clean,
+the designated physical/Git roots/branch/exact HEAD/status and matching actual/
+tracking 9aec69ddc05737aea32501e7efda1b7b3db7fbb7 are reverified, and every
+development/test agent is idle. Invoke the new default coordinator ONCE with
+that actual committed HEAD, matching remote and exact final driver SHA.
+It owns one fixed Python 3.13.15 worker, whose original communicate/wait proves
+both EOFs and actual exit; no raw private worker packet is printed.
+
+No edit/test/commit/push is permitted while that operation is active. Quiet
+processing is not a blocker; use its known exec handle read-only after lane
+guards. Success requires the actual coordinator's exit 0 and its canonical
+closed safe projection after all original worker/source/code/clock/cleanup
+barriers. A negative/nonzero/unknown termination dominates any claimed
+positive. No automatic retry, second namespace, old-claim resume or new source
+budget is authorized by that result. Preserve all original USB files and
+existing claims/data; no private row or source-usability disposition enters
+chat or Git. Continue the next technical source-composition step only after
+trustworthy actual closure; no local license-document stop is reinstated.
+
+Main final active-document/counter-review record selection passed 89/.90 s;
+all development/test agents are idle for the registered actual operation.
+The new private row/profile code and five final source/test bindings above
+remain frozen; no actual source operation preceded this checkpoint.

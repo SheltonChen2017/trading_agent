@@ -1,21 +1,21 @@
 # Short Interest ETF Strategy — implementation and session record
 
-Status: **OWNER-DIRECTED LOCAL USB ROW QUALIFICATION IS IN PREPARATION
-(SECTION 160). THE OWNER EXPLICITLY REMOVED THE LICENSE-DOCUMENT HOLD;
+Status: **THE NEW OFFLINE ORIGINAL-BYTE USB ROW OBSERVATION CLOSED WITH
+ACTUAL EXIT 0 AT 00fe2c93feefd6d9c43032dd656210d01ae8ae5c (SECTION 161).
+ORIGINAL CUSTODY/CODE/PROCESS CHECKS PASSED; NO SOURCE DOWNLOAD OR BUDGET
+WAS CONSUMED. THE OWNER REMOVED THE LOCAL LICENSE-DOCUMENT HOLD (SECTION 160);
 NO LICENSE/ENTITLEMENT/PURCHASE/DOWNLOAD RECEIPT IS REQUIRED FOR THIS LOCAL
-ROUND. SECTIONS 156-159 RETAIN THEIR HISTORICAL STATE BUT THEIR DOCUMENT
-QUESTION IS NO LONGER PENDING. A NEW STREAMING ROW INVENTORY AND FRESH
-ORIGINAL-BYTE DRIVER ARE BEING BUILT WITH DATA/CUSTODY CHECKS INTACT.
-NO ROW/NATIVE/CLASS/DENOMINATOR/ACTUAL-INPUT OR BACKTEST READINESS IS CLAIMED.
-052 AND THE DURABLE-COUNT DISPATCH HOLD REMAIN; OLD CLAIMS/DATA/NEGATIVES
-AND PERMANENT UNKNOWN DEBITS REMAIN IMMUTABLE. COUNT 84,005 STARTS / 4 GiB
-AND SEPARATE DAILY BUDGETS ARE UNCHANGED. QUANTCONNECT PAUSED BY OWNER
-INCLUDING CAPACITY/METADATA. NO QC/SAFARI/MIA, PURCHASE OR NEW TERMS/CREDENTIALS.
-NO OUTCOME JOIN, STRATEGY EVALUATION, BACKTEST OR ORDER. TWO HISTORICAL QC
-METADATA REQUESTS REMAIN ACCOUNTED FOR. CANONICAL ACTUAL LOOKS 0/0,
-EXPLORATORY ACTUAL LOOKS 0, ALPHA 0, PERMANENT LOOK IDS NONE,
-QC LAUNCH ATTEMPTS0. NEXT: FINISH AND VALIDATE THE LOCAL-ONLY ROW TRANCHE,
-THEN QUALIFY THE EXACT USB BYTES UNDER ITS NEW FROZEN ORIGINAL CONTEXT.**
+ROUND. ROW/PAIR DISPOSITIONS REMAIN PRIVATE. THIS IS FINITE SOURCE-ONLY
+OBSERVATION, NOT NATIVE/CLASS/DENOMINATOR/ACTUAL-INPUT OR BACKTEST ADMISSION.
+NEXT: DATED NATIVE CANDIDATE BINDING WITH ORIGINAL REFERENCE PROVENANCE.
+052 AND THE DURABLE-COUNT DISPATCH HOLD REMAIN; OLD DATA, CLAIMS, NEGATIVES
+AND PERMANENT UNKNOWN DEBITS STAY IMMUTABLE. COUNT 84,005 STARTS / 4 GiB
+AND SEPARATE DAILY BUDGETS ARE UNCHANGED. NOT PRE-QC READY.
+QUANTCONNECT PAUSED BY OWNER INCLUDING CAPACITY/METADATA. NO QC/SAFARI/MIA,
+PURCHASE OR NEW TERMS/CREDENTIALS; NO OUTCOME JOIN, STRATEGY EVALUATION,
+BACKTEST OR ORDER. TWO HISTORICAL QC METADATA REQUESTS REMAIN ACCOUNTED FOR.
+CANONICAL ACTUAL LOOKS 0/0, EXPLORATORY ACTUAL LOOKS 0, ALPHA 0,
+PERMANENT LOOK IDS NONE, QC LAUNCH ATTEMPTS0.**
 
 Current publication rule (owner direction, 2026-10-05): finish each completed
 bounded lane round with **one combined push** to
@@ -34113,3 +34113,73 @@ Main final active-document/counter-review record selection passed 89/.90 s;
 all development/test agents are idle for the registered actual operation.
 The new private row/profile code and five final source/test bindings above
 remain frozen; no actual source operation preceded this checkpoint.
+
+## 161. Actual original-byte USB row observation closed (2026-11-07)
+
+The separately registered operation was invoked ONCE from clean
+00fe2c93feefd6d9c43032dd656210d01ae8ae5c with matching tracking/actual origin
+9aec69ddc05737aea32501e7efda1b7b3db7fbb7 and exact final driver SHA
+4a83f104cdfe6776a3d572f1078422b84975ca7bf755d18cd781bfbc947727b9.
+Known exec 89158 actually terminated with exit 0 and a complete canonical safe
+projection. This is a terminal receipt, not an inference from an absent handle.
+
+The committed coordinator owned the original fixed worker, verified its actual
+successful wait and both EOFs, required empty worker stderr, and authenticated
+the complete private packet. All original source/code/clock/cleanup barriers
+completed before issuance; the same original deadline also covered final
+serialization/flush. Main separately checked the safe receipt's schema/status,
+runtime/remote/protocol/code bindings, digest shapes and false/zero authority,
+then reverified the clean local lane and unchanged matching origin.
+
+| Actual binding | Value |
+| --- | --- |
+| Status | closed_offline_original_row_inventory_only |
+| Protocol SHA256 | 32f0f2a2101720df913057030f7c3d26adad69c3d66500e99d0b711f5359ada6 |
+| Six-code mapping SHA256 | d6caf12c88723528ad9bfba9a74d232b774bd2c9045ff9fb99bdf2d1956d9bf3 |
+| Private row inventory SHA256 | 7fb196af124f9c773be5588b18cc55e9f2aece305dac1786568b0916aa457720 |
+| Private worker packet SHA256 | 387acc0c6d624947304e3578317ccf4b548a7dcaeb2bd9b7f8eb4a7d56f87491 |
+| New provider HTTP / credentials / claims / STARTs / charged bytes | 0 / 0 / 0 / 0 / 0 |
+| Source/native/class/denominator/actual-input/backtest/QC/trading authority | All false |
+
+This establishes the stated finite original-byte ROW OBSERVATION only. It does
+not assert immutable/protected source custody, original availability, vendor
+authentication, whole-universe fitness, a correct security/share-class join,
+a denominator, actual inputs or backtest readiness. Row values, quarantine/
+pair dispositions and source-usability conclusions stay private. No row count,
+ticker, value or licensed representation is published here. The private
+packet is an in-process observation, not a reusable live source capability;
+the original four USB blobs remain the retained source. A later binder must
+qualify its own fresh original context, not reconstruct rows from these hashes.
+
+The read-only resource snapshot during execution showed the original profile's
+worker actively using CPU; it was explicitly NOT terminal-closure evidence.
+An earlier process-name filter returned an empty resource view, which was
+never interpreted as termination. No signal, restart, duplicate invocation,
+file mutation or policy extension occurred. No edit, test, commit or push was
+performed while 89158 was active.
+
+The owner's license-document waiver in 160 remains in force. The old document
+question is resolved for this local work and is not reinstated under another
+name. Source format/numeric/identity/custody checks remain distinct technical
+requirements. The next bounded work is a source-only dated native candidate
+binder using original inventory and native reference provenance, preserving
+exact-date conflicts and all refusals; no Massive-specific page/registry cast,
+current-ticker backdating or market-cap-as-class-shares substitution.
+
+Count 84,005 cumulative STARTs/4 GiB, permanent unknown 8 START/16,777,216 bytes
+and separate DAILY residual budgets are unchanged. Count 052 and its genuine
+accounting/custody/source-union requirements remain independent of this USB
+observation. No source download, actual outcome join/S1/rank/order/strategy
+evaluation/backtest, QC/Safari/Mia, purchase/new terms/credential, email, other
+lane, broker/operator DB, deployment/paper/live/real order or automation change.
+Canonical looks 0/0, exploratory 0, alpha 0, permanent IDs none, QC attempts 0.
+
+One implementation checkpoint is local-only; ZERO pushes in this continuation.
+Record this actual result durably before the next code tranche. Continue
+technical work toward the owner's pre-QC endpoint; publish exactly once when
+that endpoint or a genuine irreducible owner/external blocker is reached,
+after the usual original-root/branch/exactHEAD/status/matching-origin guards.
+
+Main post-result active-document/counter-review checks: 89 passed/.89 s.
+Whitespace and clean unchanged code/source bindings passed. No operation or
+test remains active before this result-record commit.

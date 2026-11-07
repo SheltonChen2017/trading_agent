@@ -53,7 +53,7 @@ def fresh_outer_registries(monkeypatch, tmp_path_factory):
     monkeypatch.setattr(outer, "_CONTRIBUTION_ORIGINS", {})
     for name, value in (("_CONSERVATIVE_ARCHIVES", {}), ("_CONSERVATIVE_ATTEMPTED", set()),
         ("_CONSERVATIVE_FAILED", set()), ("_PREFLIGHTS", {}), ("_PREFLIGHT_FAILED", set()),
-        ("_PREFLIGHT_ATTEMPTED", set()), ("_PREFLIGHT_ENDED", set()), ("_PREFLIGHT_CLOCKS", {})):
+        ("_PREFLIGHT_ATTEMPTED", set()), ("_PREFLIGHT_ENDED", set()), ("_PREFLIGHT_CLOCKS", {}), ("_PREFLIGHT_PROFILES", {})):
         monkeypatch.setattr(outer, name, value)
     for name, value in (("_PREFLIGHT_TERMINALS", {}), ("_PREFLIGHT_TERMINAL_ISSUERS", {}),
         ("_CLOSED_PREFLIGHTS", {}), ("_CLOSED_PREFLIGHT_BY_CANDIDATE", {}),
@@ -154,6 +154,7 @@ def fabricated_current_code_lease(monkeypatch, tmp_path):
     monkeypatch.setattr(outer, "ROOT", tmp_path); monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(outer, "code_paths", lambda: ("fabricated-current-code.py",))
     h.manifest = {"fabricated-current-code.py": "a" * 64}
+    monkeypatch.setattr(outer, "CURRENT_CONSERVATIVE_PREFLIGHT_SHA256", hash_payload(outer.conservative_preflight_policy(outer.CURRENT_MAIN_V2)))
     monkeypatch.setattr(outer.time, "monotonic", lambda: h.tick)
     monkeypatch.setattr(outer.transport, "_clock", lambda: "2026-10-27T00:00:00Z")
     class Guard:
@@ -1187,19 +1188,21 @@ def test_conservative_archive_failed_registration_permanently_precedes_all_mints
 
 
 @pytest.fixture
-def conservative_preflight(conservative_archive, monkeypatch, tmp_path):
+def conservative_preflight(conservative_archive, monkeypatch, tmp_path, request):
     """Genuine held Main factory/type, real code inode, explicit I/O seams.
 
     Main anchor/native readers and lane Git facts are fabricated. No actual
     private archive, native operation, namespace, key, budget or source is used.
     """
-    h = conservative_archive; h.tick = 100.; h.expired = h.fail_main_close = False
+    h = conservative_archive; h.main_profile = getattr(request, "param", outer.ORIGINAL_MAIN_V1)
+    h.tick = 100.; h.expired = h.fail_main_close = False
     h.root = tmp_path.resolve(); monkeypatch.chdir(h.root); monkeypatch.setattr(outer, "ROOT", h.root)
     name = "fabricated-preflight-code.py"; h.code_path = h.root / name
     h.code_raw = b"# explicit fabricated committed preflight code\n"; h.code_path.write_bytes(h.code_raw)
     h.manifest = {name: hash_bytes(h.code_raw)}
     monkeypatch.setattr(outer, "conservative_preflight_code_paths", lambda: (name,))
     monkeypatch.setattr(outer, "CONSERVATIVE_PREFLIGHT_SHA256", hash_payload(outer.conservative_preflight_policy()))
+    monkeypatch.setattr(outer, "CURRENT_CONSERVATIVE_PREFLIGHT_SHA256", hash_payload(outer.conservative_preflight_policy(outer.CURRENT_MAIN_V2)))
     monkeypatch.setattr(outer.time, "monotonic", lambda: h.tick)
     class Guard:
         def __init__(self, root, *, expected_head, expected_remote):
@@ -1218,9 +1221,21 @@ def conservative_preflight(conservative_archive, monkeypatch, tmp_path):
     for key, value in (("_AUTHENTICATED", {}), ("_AUTHENTICATED_FAILED", set())): monkeypatch.setattr(m, key, value)
     class Anchor:
         def close(self): h.events.append("Main_anchor_close")
-    def anchor(head):
+    def anchor(head, *, profile=None):
         assert head == "c" * 40; h.events.append("Main_open")
-        return {"runtime_head": head, "receipt_sha256": "a" * 64, "projection_sha256": "b" * 64}, Anchor()
+        if h.main_profile is outer.ORIGINAL_MAIN_V1:
+            assert profile is None
+            return {"runtime_head": head, "receipt_sha256": "a" * 64, "projection_sha256": "b" * 64}, Anchor()
+        assert profile is m.p.LOCAL_MAIN_CURRENT_V2
+        # Public committed antecedent bytes only; current native/receipt I/O is a named fabricated boundary.
+        value = Anchor(); value.raw = (m.ROOT / m.CURRENT_ANCHOR).read_bytes()
+        assert len(value.raw) == outer.CURRENT_MAIN_ANCHOR_BYTES
+        assert hash_bytes(value.raw) == outer.CURRENT_MAIN_ANCHOR_SHA256
+        report = json.loads(value.raw)
+        if getattr(h, "Main_mutation", None) == "anchor_raw": value.raw += b"\n"
+        elif getattr(h, "Main_mutation", None) is not None:
+            report[{"creator": "runtime_head", "receipt": "receipt_sha256", "projection": "projection_sha256"}[h.Main_mutation]] = "e" * (40 if h.Main_mutation == "creator" else 64)
+        return report, value
     monkeypatch.setattr(m, "_anchor", anchor)
     class Code:
         def __init__(self, *args): pass
@@ -1231,6 +1246,7 @@ def conservative_preflight(conservative_archive, monkeypatch, tmp_path):
     class Loaded(m._Latched):
         def __init__(self, head, remote, clock, *args):
             super().__init__(); self.closed = False; self.clock = clock; h.loaded = self
+            self.anchor_holder = args[-1]; m.p._bind_profile(self, m._of(clock))
         def validate(self):
             def action():
                 m.require(not self.closed and not h.expired, "main_closed"); self.clock.check(); return True
@@ -1249,10 +1265,11 @@ def conservative_preflight(conservative_archive, monkeypatch, tmp_path):
     h.basis = outer.freeze_conservative_recovery_from_archive(h.token)
     h.context = lambda **kw: outer.prepare_conservative_count_preflight(h.token, h.basis,
         root=h.root, runtime_head="c" * 40, actual_remote="b" * 40,
-        complete_code_manifest=kw.pop("manifest", h.manifest), **kw)
+        complete_code_manifest=kw.pop("manifest", h.manifest), main_profile=kw.pop("main_profile", h.main_profile), **kw)
     return h
 
 
+@pytest.mark.parametrize("conservative_preflight", [outer.ORIGINAL_MAIN_V1, outer.CURRENT_MAIN_V2], indirect=True)
 def test_conservative_preflight_original_live_Main_code_and_archive_are_bound(conservative_preflight):
     h = conservative_preflight
     with h.context() as value:
@@ -1328,6 +1345,7 @@ def test_conservative_preflight_copied_generator_frame_cannot_mint(conservative_
 
 
 @pytest.mark.parametrize("barrier", ["Main_close", "fresh_code"])
+@pytest.mark.parametrize("conservative_preflight", [outer.ORIGINAL_MAIN_V1, outer.CURRENT_MAIN_V2], indirect=True)
 def test_conservative_preflight_final_failures_veto_released_candidate(conservative_preflight, monkeypatch, barrier):
     h = conservative_preflight
     if barrier == "Main_close": h.fail_main_close = True
@@ -1393,6 +1411,7 @@ def test_conservative_preflight_returned_report_cannot_release_source(conservati
         assert not h.forbidden and not outer._LEASES
 
 
+@pytest.mark.parametrize("conservative_preflight", [outer.ORIGINAL_MAIN_V1, outer.CURRENT_MAIN_V2], indirect=True)
 def test_conservative_preflight_original_code_context_exit_failure_is_terminal(conservative_preflight, monkeypatch):
     h = conservative_preflight; old = outer.archive_loader.count.old.cache.HeldFiles.__exit__
     def close(self, *args):
@@ -1408,6 +1427,7 @@ def test_conservative_preflight_original_code_context_exit_failure_is_terminal(c
     with pytest.raises(outer.DurableCountCaptureRefusal, match="preflight_failed"): value.public_summary()
 
 
+@pytest.mark.parametrize("conservative_preflight", [outer.ORIGINAL_MAIN_V1, outer.CURRENT_MAIN_V2], indirect=True)
 def test_conservative_preflight_postMain_clock_and_registry_reset_cannot_extend_window(conservative_preflight, monkeypatch):
     h = conservative_preflight; candidate = None
     with pytest.raises(outer.DurableCountCaptureRefusal, match="clock_refused"):
@@ -1437,6 +1457,8 @@ def closed_conservative_preflight(conservative_preflight, monkeypatch):
     h = conservative_preflight
     monkeypatch.setattr(outer, "CLOSED_CONSERVATIVE_PREFLIGHT_SHA256",
         hash_payload(outer.closed_conservative_preflight_policy()))
+    monkeypatch.setattr(outer, "CURRENT_CLOSED_CONSERVATIVE_PREFLIGHT_SHA256",
+        hash_payload(outer.closed_conservative_preflight_policy(outer.CURRENT_MAIN_V2)))
     return h
 
 
@@ -1454,6 +1476,7 @@ def test_closed_preflight_has_distinct_policy_and_no_operational_authority():
     with pytest.raises(outer.source_scope.CountSourceAuthorityRefusal): outer.source_scope.require_dispatch_allowed()
 
 
+@pytest.mark.parametrize("conservative_preflight", [outer.ORIGINAL_MAIN_V1, outer.CURRENT_MAIN_V2], indirect=True)
 def test_closed_preflight_retains_original_finite_lineage_after_Main_expiry(closed_conservative_preflight):
     h = closed_conservative_preflight
     with h.context() as candidate:
@@ -1477,7 +1500,9 @@ def test_closed_preflight_retains_original_finite_lineage_after_Main_expiry(clos
     assert report["status"] == "closed_finite_source_free_observation"
     assert report["context_closure"] == "Main_and_code_contexts_closed"
     assert report["basis_sha256"] == h.basis.sha256 and report["plan_sha256"] == bound[3][2].sha256
-    assert report["Main_receipt_sha256"] == "a" * 64 and report["Main_projection_sha256"] == "b" * 64
+    expected_receipt, expected_projection = (("a" * 64, "b" * 64) if h.main_profile is outer.ORIGINAL_MAIN_V1
+        else (outer.CURRENT_MAIN_RECEIPT, outer.CURRENT_MAIN_PROJECTION))
+    assert report["Main_receipt_sha256"] == expected_receipt and report["Main_projection_sha256"] == expected_projection
     assert report["runtime_head"] == "c" * 40 and report["actual_remote"] == "b" * 40
     assert report["authority"] == outer.closed_conservative_preflight_authority()
     assert h.events == before and not outer.native_main._AUTHENTICATED_FAILED
@@ -1496,6 +1521,7 @@ def test_closed_preflight_before_context_end_refuses_and_latches_only_closed_nam
 
 
 @pytest.mark.parametrize("barrier", ["yield", "Main_close", "code_close", "fresh_code", "final_clock"])
+@pytest.mark.parametrize("conservative_preflight", [outer.ORIGINAL_MAIN_V1, outer.CURRENT_MAIN_V2], indirect=True)
 def test_closed_preflight_all_original_exit_and_final_barriers_veto_terminal(closed_conservative_preflight, monkeypatch, barrier):
     h = closed_conservative_preflight; candidate = None
     if barrier == "Main_close": h.fail_main_close = True
@@ -1554,6 +1580,7 @@ def test_closed_preflight_observation_and_witness_have_no_public_constructor(cls
     with pytest.raises(outer.DurableCountCaptureRefusal, match="factory_required"): cls()
 
 
+@pytest.mark.parametrize("conservative_preflight", [outer.ORIGINAL_MAIN_V1, outer.CURRENT_MAIN_V2], indirect=True)
 def test_closed_preflight_matching_payload_and_copied_candidate_cannot_replace_issuer(closed_conservative_preflight):
     h = closed_conservative_preflight
     with h.context() as candidate: pass
@@ -2287,3 +2314,71 @@ def test_outer_batched_failure_drains_both_wire_outcomes_before_negative_marker_
     assert h.final_marker and h.preservation.fd_open and not outer._requires_process_hold()
     assert h.failed_source_checks == 0 and outer._TERMINALS == {}
     assert outer.accounting.settled_chunk_accounting(h.budget)[3] == ()
+
+
+
+def test_current_Main_preflight_new_bindings_preserve_every_legacy_policy_and_dispatch_hold():
+    assert hash_payload(outer.conservative_preflight_policy()) == "4edb2b0f6e04c3d2c99d43c84494dbe5c2c9039bd9d522ea8184272f9edf1829"
+    assert hash_payload(outer.closed_conservative_preflight_policy()) == "18994544eb253291b7b273a87f421139b4f1cf9af478caba293062ab6b9f8189"
+    assert hash_payload(outer.protocol()) == "0eb57c3e1b7461df5e111709373215b51e913ebafd617da351d199df0b3c1815"
+    profile = outer.CURRENT_MAIN_V2
+    outer._closed_preflight_registered(profile)
+    assert outer.conservative_preflight_policy(profile)["Main_binding"]["creator_head"] == outer.CURRENT_MAIN_CREATOR
+    assert outer.closed_conservative_preflight_policy(profile)["maximum_seconds"] == 300
+    assert hash_payload(outer.conservative_preflight_policy(profile)) == outer.CURRENT_CONSERVATIVE_PREFLIGHT_SHA256
+    assert hash_payload(outer.closed_conservative_preflight_policy(profile)) == outer.CURRENT_CLOSED_CONSERVATIVE_PREFLIGHT_SHA256
+    with pytest.raises(outer.source_scope.CountSourceAuthorityRefusal, match="prior_run_unresolved"):
+        outer.source_scope.require_dispatch_allowed()
+
+
+@pytest.mark.parametrize("conservative_preflight", [outer.CURRENT_MAIN_V2], indirect=True)
+def test_current_Main_preflight_exact_birth_original_nine_basis_and_closed_finite_lineage(closed_conservative_preflight):
+    h = closed_conservative_preflight
+    with h.context() as candidate:
+        record = outer.conservative_count_preflight_binding(candidate)
+        assert outer._preflight_birth(record) is outer.CURRENT_MAIN_V2
+        assert outer.native_main.p._profile_of(record[5]) is outer.native_main.p.LOCAL_MAIN_CURRENT_V2
+        assert len(record) == 16 and len(record[4]) == len(record[4][4]._parts) == 9
+        live = candidate.public_summary()
+        assert live["Main_profile"] == "current-main-v2" and live["Main_creator_head"] == outer.CURRENT_MAIN_CREATOR
+        assert live["Main_anchor_sha256"] == outer.CURRENT_MAIN_ANCHOR_SHA256
+    observation = outer.freeze_closed_conservative_count_observation(candidate)
+    report = observation.public_summary(); h.tick += 3601; h.expired = True
+    assert observation.public_summary() == report
+    assert report["Main_receipt_sha256"] == outer.CURRENT_MAIN_RECEIPT
+    assert report["Main_projection_sha256"] == outer.CURRENT_MAIN_PROJECTION
+    assert report["schema"] == "si-closed-conservative-count-preflight-observation-v2"
+    assert report["authority"] == outer.closed_conservative_preflight_authority()
+    assert not h.forbidden and not outer._LEASES
+
+
+@pytest.mark.parametrize("conservative_preflight", [outer.CURRENT_MAIN_V2], indirect=True)
+@pytest.mark.parametrize("mutation", ["creator", "receipt", "projection", "anchor_raw"])
+def test_current_Main_preflight_rejects_wrong_actual_public_lineage_before_yield(conservative_preflight, mutation):
+    h = conservative_preflight; h.Main_mutation = mutation
+    with pytest.raises(outer.DurableCountCaptureRefusal, match="Main_changed"):
+        with h.context(): pytest.fail("wrong Main epoch lineage admitted")
+    assert not outer._PREFLIGHT_TERMINALS and not outer._CLOSED_PREFLIGHTS and not h.forbidden
+    with pytest.raises(outer.DurableCountCaptureRefusal, match="attempt_spent"):
+        with h.context(): pytest.fail("failed epoch was retried")
+
+
+@pytest.mark.parametrize("conservative_preflight", [outer.CURRENT_MAIN_V2], indirect=True)
+def test_current_Main_preflight_selector_cannot_be_relabelled_or_restored(conservative_preflight):
+    h = conservative_preflight
+    with pytest.raises(outer.DurableCountCaptureRefusal):
+        with h.context() as candidate:
+            record = candidate._anchor; original = outer._PREFLIGHT_PROFILES[record[14]]
+            outer._PREFLIGHT_PROFILES[record[14]] = (*original[:2], outer.ORIGINAL_MAIN_V1, *original[3:])
+            with pytest.raises(outer.DurableCountCaptureRefusal, match="binding_changed"): candidate.public_summary()
+            outer._PREFLIGHT_PROFILES[record[14]] = original
+            with pytest.raises(outer.DurableCountCaptureRefusal, match="preflight_failed"): candidate.public_summary()
+    assert not outer._PREFLIGHT_TERMINALS and not outer._LEASES
+
+
+@pytest.mark.parametrize("supplied", [True, {}, "current-main-v2", object.__new__(outer._PreflightMainProfile)])
+def test_current_Main_selector_is_opaque_and_not_a_permission_flag(conservative_preflight, supplied):
+    h = conservative_preflight
+    with pytest.raises(outer.DurableCountCaptureRefusal, match="binding_changed"):
+        with h.context(main_profile=supplied): pytest.fail("caller label selected a source epoch")
+    assert "Main_open" not in h.events and not h.forbidden

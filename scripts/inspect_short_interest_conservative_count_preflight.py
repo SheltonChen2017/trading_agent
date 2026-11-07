@@ -44,6 +44,17 @@ CLOSED_POLICY = '18994544eb253291b7b273a87f421139b4f1cf9af478caba293062ab6b9f818
 LIVE_POLICY = '4edb2b0f6e04c3d2c99d43c84494dbe5c2c9039bd9d522ea8184272f9edf1829'
 MAIN_RECEIPT = '6295752e10b58d533ca7d69ad8b8a2598042d18365768f46d90ce939ab94849e'
 MAIN_PROJECTION = '57e5e7bd8d32353be625b348f6f7a75fb12db18c6b4e2b157d71de9a6b639c4a'
+CURRENT_PROOF_ROOT = '/Users/sheltonchen/Library/Application Support/CodexShortInterestCustodyEpoch20261107V2/native-supervision-main-20261107-v2'
+CURRENT_ANCHOR_PATH = 'research/short_interest_etf/specs/native_main_receipt_anchor_20261107_v2.json'
+CURRENT_ANCHOR_BYTES = 983
+CURRENT_ANCHOR_SHA256 = '34d6af542bc7c625e4f98579b1450c778a568b327b9a2d0db5f61dccf8405e54'
+CURRENT_ANCHOR_HEAD = 'a9dd0f27e14c052af444be0d0f88304ddf935994'
+CURRENT_CLOSED_POLICY = 'edd46248e7a1e519aacdd42b02d051c1b8909f2d56689c431d1fdf97198a0c9f'
+CURRENT_LIVE_POLICY = 'd3feeebb6faefb7fd3edb26451465c49ef251e88b3da5453b3ac06a045ff66f8'
+CURRENT_MAIN_RECEIPT = '61277ebbf211090c2d25ab1bfe2442e70f317c9026f03f9ee1aca3f93a2868ba'
+CURRENT_MAIN_PROJECTION = '498285dfb0f5bb970d8f38233f320356b7bc25307c1cc4e8c8dbff485d82f49e'
+CURRENT_SCHEMA = 'si-conservative-count-custody-prerequisite-v4-current-main-v2'
+CURRENT_PROTOCOL_SHA256 = 'be17dce427fb800778a79c26ce3933279bda0a1201fd601e344849f81a340700'
 MAIN_CODE_FILES = ('data/__init__.py', 'data/hashing.py', 'scripts/short_interest_count_native_supervisor.py',
     'scripts/short_interest_count_process_supervisor.py', 'scripts/short_interest_isolated_custody_volume.py',
     'scripts/diagnose_short_interest_native_supervisor_startup.py', 'scripts/prove_short_interest_native_supervision.py',
@@ -170,6 +181,39 @@ def require(condition, code):
         raise PreflightRefusal(code)
 
 
+class _PrerequisiteProfile:
+    __slots__ = ()
+    def __init__(self): raise PreflightRefusal('arguments')
+
+
+ORIGINAL_MAIN_V1, CURRENT_MAIN_V2 = (object.__new__(_PrerequisiteProfile) for unused in range(2))
+
+
+def _profile(profile=None):
+    profile = ORIGINAL_MAIN_V1 if profile is None else profile
+    require(profile is ORIGINAL_MAIN_V1 or profile is CURRENT_MAIN_V2, 'arguments')
+    return profile
+
+
+def _selected(function, *args, profile, **kwargs):
+    return function(*args, **kwargs) if _profile(profile) is ORIGINAL_MAIN_V1 else function(*args, profile=profile, **kwargs)
+
+
+def _binding(profile):
+    if _profile(profile) is ORIGINAL_MAIN_V1:
+        return (PROOF_ROOT, ANCHOR_PATH, ANCHOR_BYTES, ANCHOR_SHA256, ANCHOR_HEAD,
+            MAIN_RECEIPT, MAIN_PROJECTION, LIVE_POLICY, CLOSED_POLICY)
+    return (CURRENT_PROOF_ROOT, CURRENT_ANCHOR_PATH, CURRENT_ANCHOR_BYTES, CURRENT_ANCHOR_SHA256,
+        CURRENT_ANCHOR_HEAD, CURRENT_MAIN_RECEIPT, CURRENT_MAIN_PROJECTION, CURRENT_LIVE_POLICY, CURRENT_CLOSED_POLICY)
+
+
+def _schema(profile): return SCHEMA if _profile(profile) is ORIGINAL_MAIN_V1 else CURRENT_SCHEMA
+
+
+def _protocol(profile): return PROTOCOL_SHA256 if _profile(profile) is ORIGINAL_MAIN_V1 else CURRENT_PROTOCOL_SHA256
+
+
+
 def canonical(value):
     return json.dumps(value, sort_keys=True, separators=(',', ':'), ensure_ascii=False, allow_nan=False).encode()
 
@@ -206,8 +250,9 @@ def _closed_authority():
         'new_charged_bytes': 0, 'outcome_looks': 0, 'qc_attempts': 0, 'QC_or_Safari': False}
 
 
-def policy():
-    return {'schema': SCHEMA, 'root': str(ROOT), 'branch': BRANCH, 'ref': REF,
+def policy(profile=None):
+    profile = _profile(profile)
+    value = {'schema': SCHEMA, 'root': str(ROOT), 'branch': BRANCH, 'ref': REF,
         'code_files': list(CODE_FILES), 'python': PYTHON,
         'base_runtime': [RUNTIME_REAL, RUNTIME_BYTES, RUNTIME_SHA256, [3, 13, 15]], 'maximum_seconds': MAX_SECONDS,
         'cleanup_seconds': CLEANUP_SECONDS, 'maximum_packet_bytes': MAX_PACKET,
@@ -227,11 +272,16 @@ def policy():
         'optionless_remote': ['ls-remote', 'origin', REF],
         'native_guard_remote': ['ls-remote', '--refs', 'origin', REF],
         'authority': authority()}
+    if profile is ORIGINAL_MAIN_V1: return value
+    selected = _binding(profile)
+    return {**value, 'schema': _schema(profile), 'Main_profile': 'current-main-v2',
+        'Main_read_root': selected[0], 'Main_anchor': [*selected[1:5], list(MAIN_CODE_FILES)],
+        'original_bindings': [selected[8], selected[7], selected[5], selected[6]]}
 
 
-def registered():
+def registered(profile=None):
     require(CODE_FILES == tuple(sorted(set(CODE_FILES))) and DRIVER in CODE_FILES
-        and len(CODE_FILES) == 93 and digest(canonical(policy())) == PROTOCOL_SHA256, 'registration')
+        and len(CODE_FILES) == 93 and digest(canonical(policy(profile))) == _protocol(profile), 'registration')
 
 
 class _Clock:
@@ -282,10 +332,11 @@ def _stamp(info):
 
 class _Code:
     """Original nofollow code descriptors; all working bytes must equal Git."""
-    def __init__(self, head, clock):
+    def __init__(self, head, clock, *, profile=None):
+        self.profile = _profile(profile); binding = _binding(self.profile)
         self.rows, self.head, self.clock, self.closed = {}, head, clock, False
         try:
-            for name in (*CODE_FILES, ANCHOR_PATH):
+            for name in (*CODE_FILES, binding[1]):
                 path = ROOT / name
                 require(path.resolve() == path, 'code')
                 fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
@@ -296,9 +347,9 @@ class _Code:
                     and 0 <= info.st_size <= MAX_CODE, 'code')
                 raw = os.read(fd, MAX_CODE + 1)
                 require(raw == _git(['show', head + ':' + name], clock), 'code')
-                if name == ANCHOR_PATH:
-                    require(len(raw) == ANCHOR_BYTES and digest(raw) == ANCHOR_SHA256
-                        and json.loads(raw)['runtime_head'] == ANCHOR_HEAD, 'code')
+                if name == binding[1]:
+                    require(len(raw) == binding[2] and digest(raw) == binding[3]
+                        and json.loads(raw)['runtime_head'] == binding[4], 'code')
                 self.rows[name] = fd, _stamp(info), raw
             self.audit()
         except BaseException:
@@ -356,8 +407,8 @@ class _Graph(importlib.abc.MetaPathFinder, importlib.abc.Loader):
         exec(compile(self.bodies[name], module.__file__, 'exec', dont_inherit=True), module.__dict__)
 
 
-def _historical_heads(bodies, head, remote):
-    heads = {head, remote, ANCHOR_HEAD}
+def _historical_heads(bodies, head, remote, *, profile=None):
+    heads = {head, remote, _binding(profile)[4]}
     for raw in bodies.values():
         for node in ast.walk(ast.parse(raw)):
             if isinstance(node, ast.Constant) and type(node.value) is str and re.fullmatch('[0-9a-f]{40}', node.value):
@@ -365,11 +416,12 @@ def _historical_heads(bodies, head, remote):
     return frozenset(heads)
 
 
-def _git_allowed(args, heads, current_head):
-    return _git_denied_rule(args, heads, current_head) is None
+def _git_allowed(args, heads, current_head, *, profile=None):
+    return _git_denied_rule(args, heads, current_head, profile=profile) is None
 
 
-def _git_denied_rule(args, heads, current_head):
+def _git_denied_rule(args, heads, current_head, *, profile=None):
+    profile = _profile(profile); selected = _binding(profile)
     args = tuple(args)
     fixed = {('rev-parse', '--show-toplevel'), ('branch', '--show-current'), ('rev-parse', 'HEAD'),
         ('rev-parse', 'refs/remotes/origin/' + BRANCH), ('status', '--porcelain'),
@@ -383,7 +435,11 @@ def _git_denied_rule(args, heads, current_head):
         commit, separator, path = args[1].partition(':')
         if not separator: return 'show_path'
         if commit == ANCHOR_HEAD: return None if path in MAIN_CODE_FILES else 'show_path'
-        if path == ANCHOR_PATH: return None if commit == current_head else 'show_head'
+        if commit == CURRENT_ANCHOR_HEAD:
+            return None if profile is CURRENT_MAIN_V2 and path in MAIN_CODE_FILES else 'show_head'
+        if path in {ANCHOR_PATH, CURRENT_ANCHOR_PATH}:
+            if path != selected[1]: return 'show_path'
+            return None if commit == current_head else 'show_head'
         if commit not in heads: return 'show_head'
         return None if path in CODE_FILES else 'show_path'
     if len(args) == 4 and args[:2] == ('merge-base', '--is-ancestor'):
@@ -394,7 +450,8 @@ def _git_denied_rule(args, heads, current_head):
     return 'Git_operation'
 
 
-def _install_denials(heads, current_head):
+def _install_denials(heads, current_head, *, profile=None):
+    profile = _profile(profile)
     counters = {name: 0 for name in ('network', 'credentials', 'capture', 'publication', 'persistent_mutation', 'subprocess', 'unrelated_read')}
     first_rule = None
     def first_denied_rule(): return first_rule
@@ -411,7 +468,7 @@ def _install_denials(heads, current_head):
             del values[1:3]
         if cwd not in (ROOT, str(ROOT)): denied('subprocess', 'cwd')
         if values[0] in ('git', '/usr/bin/git'):
-            rule = _git_denied_rule(values[1:], heads, current_head)
+            rule = _selected(_git_denied_rule, values[1:], heads, current_head, profile=profile)
             if rule is not None: denied('subprocess', rule)
             return ['/usr/bin/git', '-c', 'credential.helper=', '-c', 'core.fsmonitor=false',
                 '-c', 'core.hooksPath=/dev/null', *values[1:]]
@@ -467,14 +524,16 @@ def _block_calls(denied, modules=None):
     modules['scripts.short_interest_count_durable_budget'].open_durable_count_budget = block('capture')
 
 
-def _compose(outer, head, remote, manifest, state):
+def _compose(outer, head, remote, manifest, state, *, profile=None):
+    profile = _profile(profile)
     state['stage'] = 'archive'
     token = outer.load_registered_closed_archive(ROOT, runtime_head=head, actual_remote=remote,
         complete_code_manifest={name: manifest[name] for name in outer.archive_loader.code_paths()})
     state['stage'] = 'basis'
     basis = outer.freeze_conservative_recovery_from_archive(token)
     state['stage'] = 'Main_preflight'
-    with outer.prepare_conservative_count_preflight(token, basis, root=ROOT,
+    selection = {} if profile is ORIGINAL_MAIN_V1 else {'main_profile': outer.CURRENT_MAIN_V2}
+    with outer.prepare_conservative_count_preflight(token, basis, **selection, root=ROOT,
             runtime_head=head, actual_remote=remote,
             complete_code_manifest={name: manifest[name] for name in outer.conservative_preflight_code_paths()}) as candidate:
         candidate.public_summary()
@@ -482,21 +541,25 @@ def _compose(outer, head, remote, manifest, state):
     closed = outer.freeze_closed_conservative_count_observation(candidate)
     summary = closed.public_summary()
     require(_exact(outer.closed_conservative_preflight_authority(), _closed_authority()), 'registration')
-    _closed_summary(summary, head, remote)
+    _closed_summary(summary, head, remote, profile=profile)
     return summary
 
 
-def _closed_summary(summary, head, remote):
+def _closed_summary(summary, head, remote, *, profile=None):
+    profile = _profile(profile); selected = _binding(profile)
+    tags = set() if profile is ORIGINAL_MAIN_V1 else {'Main_profile', 'Main_creator_head', 'Main_anchor_sha256'}
     hashes = {'policy_sha256', 'live_preflight_policy_sha256', 'basis_sha256', 'plan_sha256',
         'Main_receipt_sha256', 'Main_projection_sha256', 'Main_report_sha256', 'code_identity_sha256', 'code_manifest_sha256'}
-    require(type(summary) is dict and set(summary) == hashes | {'schema', 'status', 'context_closure', 'runtime_head', 'actual_remote', 'authority'}
+    require(type(summary) is dict and set(summary) == hashes | tags | {'schema', 'status', 'context_closure', 'runtime_head', 'actual_remote', 'authority'}
         and all(type(summary[name]) is str and re.fullmatch('[0-9a-f]{64}', summary[name]) for name in hashes)
-        and summary['schema'] == 'si-closed-conservative-count-preflight-observation-v1'
+        and summary['schema'] == ('si-closed-conservative-count-preflight-observation-v1' if profile is ORIGINAL_MAIN_V1 else 'si-closed-conservative-count-preflight-observation-v2')
         and summary['status'] == 'closed_finite_source_free_observation'
         and summary['context_closure'] == 'Main_and_code_contexts_closed'
         and summary['runtime_head'] == head and summary['actual_remote'] == remote
-        and summary['policy_sha256'] == CLOSED_POLICY and summary['live_preflight_policy_sha256'] == LIVE_POLICY
-        and summary['Main_receipt_sha256'] == MAIN_RECEIPT and summary['Main_projection_sha256'] == MAIN_PROJECTION
+        and summary['policy_sha256'] == selected[8] and summary['live_preflight_policy_sha256'] == selected[7]
+        and summary['Main_receipt_sha256'] == selected[5] and summary['Main_projection_sha256'] == selected[6]
+        and (profile is ORIGINAL_MAIN_V1 or summary['Main_profile'] == 'current-main-v2'
+            and summary['Main_creator_head'] == selected[4] and summary['Main_anchor_sha256'] == selected[3])
         and _exact(summary['authority'], _closed_authority()), 'packet')
 
 
@@ -528,8 +591,9 @@ def _failure(error, state, outer=None):
     return {'stage': state['stage'], 'fixed_diagnostic': fixed}
 
 
-def worker(head, remote):
+def worker(head, remote, *, profile=None):
     global _USED
+    profile = _profile(profile)
     require(not _USED, 'arguments'); _USED = True
     state, code, outer, graph = {'stage': 'registration'}, None, None, None
     counters = {}
@@ -537,23 +601,23 @@ def worker(head, remote):
     clock = _Clock()
     _PUBLICATION_CLOCK[0] = clock
     try:
-        registered(); _guard(head, remote, clock)
+        _selected(registered, profile=profile); _guard(head, remote, clock)
         state['stage'] = 'committed_code'
-        code = _Code(head, clock); bodies = {name: row[2] for name, row in code.rows.items() if name in CODE_FILES}
+        code = _selected(_Code, head, clock, profile=profile); bodies = {name: row[2] for name, row in code.rows.items() if name in CODE_FILES}
         mapping = {name: digest(raw) for name, raw in bodies.items()}
-        counters, denied, first_denied_rule = _install_denials(_historical_heads(bodies, head, remote), head)
+        counters, denied, first_denied_rule = _selected(_install_denials, _historical_heads(bodies, head, remote, profile=profile), head, profile=profile)
         graph = _Graph(bodies); sys.meta_path.insert(0, graph)
         state['stage'] = 'canonical_imports'
         outer = __import__(OUTER, fromlist=['_unused'])
         require(set(outer.conservative_preflight_code_paths()) == set(CODE_FILES) - {DRIVER}, 'imports')
         _block_calls(denied)
-        summary = _compose(outer, head, remote, mapping, state)
+        summary = _selected(_compose, outer, head, remote, mapping, state, profile=profile)
         state['stage'] = 'terminal_code'
         code.audit(); _guard(head, remote, clock)
         code.close(); code.after_close(); code = None
         clock.check(); require(all(x == 0 for x in counters.values()) and first_denied_rule() is None, 'denied')
-        return {'schema': SCHEMA, 'status': 'closed_readonly_prerequisite', 'head': head, 'remote': remote,
-            'protocol_sha256': PROTOCOL_SHA256, 'code_mapping_sha256': digest(canonical(mapping)),
+        return {'schema': _schema(profile), 'status': 'closed_readonly_prerequisite', 'head': head, 'remote': remote,
+            'protocol_sha256': _protocol(profile), 'code_mapping_sha256': digest(canonical(mapping)),
             'closed_observation_sha256': digest(canonical(summary)), 'closed_observation': summary,
             'seam_attempts': counters, 'first_denied_rule': first_denied_rule(), 'authority': authority()}
     except BaseException as error:
@@ -563,8 +627,8 @@ def worker(head, remote):
         if code is not None:
             try: code.close()
             except BaseException: cleanup = True
-        value = {'schema': SCHEMA, 'status': 'refused_readonly_prerequisite', 'head': head, 'remote': remote,
-            'protocol_sha256': PROTOCOL_SHA256, 'diagnostic': diagnostic,
+        value = {'schema': _schema(profile), 'status': 'refused_readonly_prerequisite', 'head': head, 'remote': remote,
+            'protocol_sha256': _protocol(profile), 'diagnostic': diagnostic,
             'cleanup_failed': cleanup, 'seam_attempts': counters,
             'first_denied_rule': first_denied_rule(), 'authority': authority()}
         _WORKER_NEGATIVE[0] = value
@@ -638,13 +702,14 @@ def _diagnostic_shape(value):
             require(type(item) is str and re.fullmatch('[A-Za-z0-9_]{1,128}', item), 'packet')
 
 
-def _packet(raw, head, remote, mapping):
+def _packet(raw, head, remote, mapping, *, profile=None):
+    profile = _profile(profile)
     require(type(raw) is bytes and 0 < len(raw) <= MAX_PACKET and raw.endswith(b'\n'), 'packet')
     try: value = json.loads(raw)
     except (ValueError, UnicodeError): raise PreflightRefusal('packet') from None
-    require(type(value) is dict and canonical(value) + b'\n' == raw and value.get('schema') == SCHEMA
+    require(type(value) is dict and canonical(value) + b'\n' == raw and value.get('schema') == _schema(profile)
         and value.get('head') == head and value.get('remote') == remote
-        and value.get('protocol_sha256') == PROTOCOL_SHA256 and _exact(value.get('authority'), authority()), 'packet')
+        and value.get('protocol_sha256') == _protocol(profile) and _exact(value.get('authority'), authority()), 'packet')
     require(value.get('status') in ('closed_readonly_prerequisite', 'refused_readonly_prerequisite'), 'packet')
     base = {'schema', 'status', 'head', 'remote', 'protocol_sha256', 'seam_attempts', 'first_denied_rule', 'authority'}
     require(value.get('first_denied_rule') is None or type(value.get('first_denied_rule')) is str
@@ -658,7 +723,7 @@ def _packet(raw, head, remote, mapping):
             and value['first_denied_rule'] is None
             and value['code_mapping_sha256'] == digest(canonical(mapping))
             and value['closed_observation_sha256'] == digest(canonical(value['closed_observation'])), 'packet')
-        _closed_summary(value['closed_observation'], head, remote)
+        _closed_summary(value['closed_observation'], head, remote, profile=profile)
         preflight = tuple(sorted((name, sha) for name, sha in mapping.items() if name != DRIVER))
         require(value['closed_observation']['code_manifest_sha256'] == digest(canonical(preflight))
             and value['closed_observation']['code_identity_sha256'] == digest(canonical({'git_commit': head,
@@ -670,26 +735,28 @@ def _packet(raw, head, remote, mapping):
     return value
 
 
-def coordinate(head, remote):
+def coordinate(head, remote, *, profile=None):
     global _USED
+    profile = _profile(profile)
     require(not _USED, 'arguments'); _USED = True
     clock = _Clock(); process = None
     _PUBLICATION_CLOCK[0] = clock
-    registered(); _guard(head, remote, clock)
-    with _driver_context(head, clock) as mapping:
+    _selected(registered, profile=profile); _guard(head, remote, clock)
+    with _selected(_driver_context, head, clock, profile=profile) as mapping:
         try:
             command = [PYTHON, '-I', '-B', str(ROOT / DRIVER), '--worker', head, remote]
+            if profile is CURRENT_MAIN_V2: command += ['--profile', 'current-main-v2']
             process = subprocess.Popen(command, cwd=ROOT, env=_environment(), stdin=subprocess.DEVNULL,
                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True, close_fds=True)
             _OWNED[0] = process, sys._getframe(), command, object()
             stdout, stderr = _collect(process, clock)
             require(stderr == b'', 'stderr')
             require(process.stdout.closed and process.stderr.closed, 'EOF')
-            packet = _packet(stdout, head, remote, mapping)
+            packet = _packet(stdout, head, remote, mapping, profile=profile)
             require(type(process.returncode) is int and process.returncode == (0 if packet['status'] == 'closed_readonly_prerequisite' else 2), 'exit')
             if packet['status'] == 'refused_readonly_prerequisite': _WORKER_NEGATIVE[0] = packet
             _guard(head, remote, clock); clock.check()
-            result = {'schema': SCHEMA + '-owned-terminal', 'status': packet['status'],
+            result = {'schema': _schema(profile) + '-owned-terminal', 'status': packet['status'],
                 'actual_child_exit': process.returncode, 'both_pipe_EOF': True, 'stderr_bytes': 0,
                 'original_worker_packet_sha256': digest(stdout), 'worker': packet, 'authority': authority()}
         finally:
@@ -711,8 +778,8 @@ def coordinate(head, remote):
 
 
 @contextmanager
-def _driver_context(head, clock):
-    code = _Code(head, clock)
+def _driver_context(head, clock, *, profile=None):
+    code = _selected(_Code, head, clock, profile=_profile(profile))
     primary, fd = None, None
     try:
         require(sys.version_info[:3] == (3, 13, 15) and sys.executable == PYTHON, 'runtime')
@@ -747,10 +814,12 @@ def _driver_context(head, clock):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--worker', action='store_true')
+    parser.add_argument('--profile', choices=('current-main-v2',))
     parser.add_argument('head'); parser.add_argument('remote')
     args = parser.parse_args(argv)
+    profile = ORIGINAL_MAIN_V1 if args.profile is None else CURRENT_MAIN_V2
     try:
-        value = worker(args.head, args.remote) if args.worker else coordinate(args.head, args.remote)
+        value = _selected(worker if args.worker else coordinate, args.head, args.remote, profile=profile)
         raw = canonical(value)
         clock = _PUBLICATION_CLOCK[0]
         require(type(clock) is _Clock, 'clock'); clock.check()
@@ -758,7 +827,7 @@ def main(argv=None):
         clock.check()  # Nonzero terminal exit vetoes any packet whose flush exceeded the window.
         return 0 if value['status'] == 'closed_readonly_prerequisite' else 2
     except BaseException as error:
-        value = {'schema': SCHEMA + '-owned-terminal', 'status': 'incomplete',
+        value = {'schema': _schema(profile) + '-owned-terminal', 'status': 'incomplete',
             'diagnostic': _failure(error, {'stage': 'coordinator'}),
             'termination_unknown': _TERMINATION_UNKNOWN[0], 'authority': authority()}
         if _WORKER_NEGATIVE[0] is not None: value['prior_original_worker_refusal'] = _WORKER_NEGATIVE[0]

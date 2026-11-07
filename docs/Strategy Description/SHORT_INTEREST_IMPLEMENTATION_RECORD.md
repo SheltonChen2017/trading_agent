@@ -15,15 +15,17 @@ REGISTERED/VALIDATED IN SECTION 168. ITS SINGLE ACTUAL INSPECTION FOUND ONLY
 THE DEVICE-ID FIELD DIFFERENT FOR BOTH RECEIPT AND DIRECTORY (SECTION 169);
 ALL OTHER RECORDED STAT9 FIELDS MATCH. NO OLD BASELINE IS REPLACED.
 NO CURRENT SOURCE-FILE DRIFT OR HISTORICAL METADATA WRITER IS ESTABLISHED
-BY THAT RESULT. THE UPFRONT MAIN DEVICE-SEAL HOLD REMAINS. THE ORIGINAL
+BY THAT RESULT. V1'S UPFRONT MAIN DEVICE-SEAL HOLD REMAINS. THE ORIGINAL
 USB ROW OBSERVATION CLOSED WITH ACTUAL EXIT 0 AT 00fe2c93feefd6d9c43032dd656210d01ae8ae5c
 (SECTION 161). NO SOURCE DOWNLOAD OR BUDGET WAS CONSUMED. THE OWNER REMOVED
 THE LOCAL LICENSE-DOCUMENT HOLD (SECTION 160); NO LICENSE/ENTITLEMENT/
 PURCHASE/DOWNLOAD RECEIPT IS REQUIRED FOR THIS LOCAL ROUND.
-ROW/PAIR DISPOSITIONS REMAIN PRIVATE; NATIVE COMPOSITION IS STILL PENDING.
+ROW/PAIR DISPOSITIONS REMAIN PRIVATE; NATIVE COMPOSITION REFUSED AT ITS
+READ BOUNDARY (174). NO POSITIVE NATIVE/USB CLOSURE IS ESTABLISHED.
 NO SOURCE/NATIVE/CLASS/DENOMINATOR/ACTUAL-INPUT OR BACKTEST ADMISSION.
 THE FRESH CURRENT-DEVICE PROOF CLOSED WITH ACTUAL EXIT0 AND ORIGINAL SEALS
-VERIFIED (173); V1 IS PRESERVED. NEXT: ONE FRESH USB/NATIVE OBSERVATION (171).
+VERIFIED (173); V1 IS PRESERVED. BOTH BOUNDED CORRECTIONS ARE VALIDATED
+(175/176). NEXT: SERIALIZED V2 NATIVE/USB AND SOURCE-FREE COUNT CHECKS.
 052 AND THE DURABLE-COUNT DISPATCH HOLD REMAIN; OLD DATA, CLAIMS, NEGATIVES
 AND PERMANENT UNKNOWN DEBITS STAY IMMUTABLE. COUNT 84,005 STARTS / 4 GiB
 AND SEPARATE DAILY BUDGETS ARE UNCHANGED. NOT PRE-QC READY.
@@ -35180,3 +35182,263 @@ ONE fresh offline native/USB observation from the next clean checkpoint,
 all authors/tests frozen and no edits/tests/commits/pushes while active.
 No QC/Safari/Mia, purchases/new terms/credentials, outcomes/backtests, other
 lanes/chats or deployment/order access. Zero pushes; not pre-QC ready.
+
+## 174. Combined native replay refused at its read boundary (2026-11-07)
+
+After the anchor/record checkpoint cbd02f619886056c1efb1093eb198f54568ffed1,
+Main reverified designated physical/Git roots, branch, exact clean HEAD,
+frozen section171 driver and matching tracking/actual origin9aec. It invoked
+the original-byte USB/native composition ONCE. Known exec56082 actually
+terminated EXIT2; it is not active and is never restarted. The typed result
+is incomplete. No positive candidate/source closure is inferred.
+
+| Actual observation | Value |
+| --- | --- |
+| Original profile/protocol | si-usb-native-private-candidates-observation-v1 / 20f01f0e58f27eb84645ee5c020faac0a1e5ffe31b887bd58e250ceea875adc5 |
+| Runtime HEAD / matching remote | cbd02f619886056c1efb1093eb198f54568ffed1 / 9aec69ddc05737aea32501e7efda1b7b3db7fbb7 |
+| Original diagnostic | native / driver / denied; errno=null; original_comparison=null |
+| Original seam attempts | unrelated_read=1; capture/credentials/mutation/network/publication/subprocess=0 |
+| Cleanup failure / descendant closure unknown | false / false |
+| Validated original worker-negative packet SHA256 | fc5222d90c8ae139ecb19028be9560466c8efa8ff83c3e04dd8ed4370fd829e6 |
+| Complete outer terminal bytes / SHA256 | 1,495 / 11d26201ef07331ac217ae8a8f09ab365dda8e974dcf0df2fe1f58d6ce33ce30 |
+| New provider/key/claim/START/charged-byte/outcome/QC activity | All 0 |
+
+The original controller retained its _packet-validated, owned exit2/both-EOF
+worker negative through final routing; the source-free negative-preservation
+fix is not substituted for a positive. Main independently checked the
+complete canonical outer schema, exact creator/remote/protocol, typed
+counters, false authority and nested original diagnostic/hash. The outer
+raw packet is retained O_EXCL0600 as
+usb-native-candidates-20261107-v1.terminal.private.json under protected
+custody_attribution. It is only an original negative byte carrier. No raw
+rows, private results or source-usability conclusions are published.
+
+No signal, duplicate, code edit/test/commit/push or policy/window extension
+occurred during the actual operation. The terminal packet contains no
+denied path, call site or first-rule identity. The historical first denied
+read therefore remains UNKNOWN; do not invent its exact cause or interpret
+this as source-file drift, provider/credential failure or undoing the
+separate successful current-device custody proof in 173.
+
+After termination, two public-code audits independently verified a narrower
+adapter defect: unchanged native _OwnedOutput.__init__ opens directory.name
+with original dir_fd=parent_fd, and the genuine read_owned_source later opens
+relative name with directory_fd. The new hook accepts absolute native paths
+or original USB _Read frames, so it necessarily denies these genuine relative
+read-only calls IF reached. This is a verified public compatibility gap,
+not persisted forensic proof of56082's first event. The prior fabricated
+integration replaced the native loader boundary and did not exercise it.
+
+SI-DEC-20261107-09 authorizes ONLY bounded prospective software correction
+and fabricated causal validation in the new composition driver/test pair:
+original os.open, native/USB custody constructors and readers stay unchanged;
+authenticate exact original function/code/globals/call site, arguments,
+flags, dir_fd/name/root and original live owner/parent anchors. Never allow
+relative paths/basenames in general, adopt current seals, weaken flags or
+expand roots by guess. Add fixed first-denial rule/component labels and field
+NAMES only, no raw paths/values/arbitrary exception formatting. No further
+actual observation is authorized until the causal regression, peer check,
+new finite registration and clean checkpoint are complete.
+
+In parallel, a distinct four-file source-free count preflight may explicitly
+select V2's committed creator/anchor/profile through genuine live/closed
+birth witnesses, preserving V1 defaults/policies and the existing 93-code
+closure, exact selected historical Git catalogue, fixed read-only hdiutil,
+2400/1800/300 limits and seam denials. It does not open052, replace the
+legacy operational eight-part entry, create long-lived Main authority or
+release source/storage/claims. All remaining production conjunction and
+checkpoint gates remain their own work. No actual source/proof operation
+follows merely from these software plans.
+
+All prior data, negatives, claims, permanent unknown reservations and separate
+count/DAILY budgets remain exact. The local license-document hold stays
+removed. No QC/Safari/Mia, purchase/new terms/credentials, actual outcomes/
+backtests, other lanes/chats or operator/broker/deployment/orders. Nine local
+commits through cbd02f619886056c1efb1093eb198f54568ffed1 remain unpublished;
+zero pushes. Continue bounded offline corrections, not a readiness claim.
+
+## 175. Explicit V2 source-free count preflight, preserving V1 (2026-11-07)
+
+SI-DEC-20261107-10 continues the same owner authority and separate existing
+budgets. The four-file correction adds an explicit opaque CURRENT_MAIN_V2
+selection to the existing conservative preflight and its wrapper. V1 defaults,
+canonical policy strings/hashes, invocation shapes and historical catalogues
+remain exact. Native Main/p, all original anchors and source/custody readers
+are unchanged. There is no eager package import or _Graph/_verify_held API
+change in the wrapper borrowed by the native composition.
+
+The original 16-field live record and generator/terminal factory remain.
+A separate immutable birth binding couples its original scope, record,
+generator frame/code/globals, selected opaque profile and genuine Main birth
+token. V2 additionally verifies the original retained public-anchor bytes
+and exact creator/receipt/projection, including at finite closed getters.
+Those getters inspect retained original lineage only; they never reopen a
+file, refresh a stamp, invoke an expired Main callback or reconstruct a live
+capability from saved JSON. Cross-profile relabeling or late failure vetoes
+closure. No caller complete/closed/profile flag can mint the witness.
+
+| Frozen binding | Value |
+| --- | --- |
+| V2 original creator | a9dd0f27e14c052af444be0d0f88304ddf935994 |
+| V2 anchor bytes / SHA256 | 983 / 34d6af542bc7c625e4f98579b1450c778a568b327b9a2d0db5f61dccf8405e54 |
+| V2 receipt SHA256 | 61277ebbf211090c2d25ab1bfe2442e70f317c9026f03f9ee1aca3f93a2868ba |
+| V2 projection SHA256 | 498285dfb0f5bb970d8f38233f320356b7bc25307c1cc4e8c8dbff485d82f49e |
+| V2 live policy SHA256 | d3feeebb6faefb7fd3edb26451465c49ef251e88b3da5453b3ac06a045ff66f8 |
+| V2 closed policy SHA256 | edd46248e7a1e519aacdd42b02d051c1b8909f2d56689c431d1fdf97198a0c9f |
+| V4 wrapper schema / protocol SHA256 | si-conservative-count-custody-prerequisite-v4-current-main-v2 / be17dce427fb800778a79c26ce3933279bda0a1201fd601e344849f81a340700 |
+| Core driver bytes / SHA256 | 141,641 / 16f21c94b5385932c4d550e6539dc8f8acb1b18b07a3d20ebec4da54fc92dbd9 |
+| Wrapper bytes / SHA256 | 48,597 / ef0ae231e43e84175a5504b8f0a1ab2e6da850f203ac3d8ceeb68333ee6000e8 |
+| Core test bytes / SHA256 | 147,185 / 3b20f6529329b6e31cff4cde9a19a099b208ea02af80755f1bd50c9148887835 |
+| Wrapper test bytes / SHA256 | 45,348 / 36b439daa8a654e869a80d893b8a99894e0b9a9d06b84ecdbc67dca6e2076a30 |
+| Unchanged 93-code list SHA256 | 39db2b72f8f1eea5340d62a319f06d29005fbac6db81b047f7a1232374442f83 |
+| 93-code current-byte mapping SHA256 | ece83ea9441c1d5fe5fb15f00115ba8d943a3af3f9942e3f753189734443af01 |
+
+The selected branch retains archive -> genuine nine-part conservative basis
+-> original held Main -> all source/code context exits -> genuine closed
+factory order. Wrapper/archive/Main limits stay 2,400/1,800/300 seconds, and
+all provider/key/storage/claim/START/byte/outcome/QC seams remain denied. Git
+retains the prior finite historical catalogue, including old V1 creator8;
+V2 adds only its exact selected creator8. The current-HEAD public anchor must
+be the selected path. Wrong anchor/creator/path or other refs are denied.
+The only hdiutil rule remains the existing fixed read-only info operation.
+
+Author retained pre-edit RAM comparisons of original live/closed/run/wrapper
+policies, hashes, basis/source hashes and all 93 paths; exact equality passed.
+Old focused selection passed 131/10.95 s after preserving an old fixture's
+V1 fake-Git invocation shape. New V2-only selection passed 27/2.20 s; final
+focused selection passed 170/13.08 s with 106 deselected. Under an explicitly
+named fabricated producer-pin seam, removing the receipt-pin check in RAM
+gave one expected failure/.54 s and was restored. This is sensitivity proof,
+not a production failure. Independent peer accepted 170/13.04 s with 106
+deselected under network/Volumes/both exact custody bases/all-artifact data
+denial. Peer and Main RAM-compiled all four and independently matched hashes;
+Main reviewed both complete production diffs and genuine Main summary shape.
+No full suite, Claude review, actual mounted-Main preflight or source read
+was run for this preparation. All count-author/peer test handles are terminal.
+
+The CLI requires explicit --profile current-main-v2. An eventual actual run
+must be dispatched once from a clean frozen checkpoint after the remaining
+native adapter work, with exact root/branch/HEAD/status/tracking/actual-remote
+guards. All authors/tests freeze and no edit/test/commit/push occurs while
+active. Original known-handle termination, typed original worker packet,
+owned wait/both EOF/stderr0 and all false authority are required. No absent
+handle, provisional record or source-free pass releases production access.
+
+Production052 stays unconditional; legacy run_registered still selects the
+eight-part route that correctly refuses the permanent unknown floor. Do not
+open052 alone or retag that route. A later distinct production entry needs
+original9 basis, separately registered longer-lived custody and a PREPARING-
+only storage/checkpoint/negative-preservation setup with no reservations,
+claims, keys or HTTP. Dispatch permission can issue only after the entire
+original conjunction and must revalidate before every START batch. Do not
+extend Main300, reconstruct a live capability from saved JSON or use the
+proof-only transport/supervisor refusal stubs as operational shortcuts.
+No irreducible owner/OS gate is demonstrated now; these remain implementation
+and bounded actual-verification work. No new downloads, no QC/Safari, no
+purchases and no push yet. Continue the authorized offline round.
+
+## 176. Narrow native relative-read V2 adapter validated prospectively (2026-11-07)
+
+SI-DEC-20261107-11 registers a NEW finite V2 observation, following the
+verified compatibility gap in174. Historical V1/exec56082 remains negative;
+its first denied path/callsite is UNKNOWN. The new causal fixture proves a
+necessarily rejected reachable V1 read, not the exact past event. No old
+negative, data, claim, source window, stamp or authority is reset or adopted.
+
+SI-USBNC-20261107-003 / P2 is corrected in ONLY the new composition driver
+and its test: unchanged native constructor and read_owned_source callsites
+can now make their original relative READ-ONLY opens. os.open itself and
+all original USB/native constructors/readers remain unchanged. The adapter
+checks direct original code/globals/bytecode call offsets and wrapper/loader
+frames, exact fixed role paths and current runtime/remote, original owner,
+parent/name/FD birth anchors, flags, closed state, selector and member/limit
+rosters. It retains at most two original constructor records and verifies
+their original closed-owner/named bindings at completion. The constructor's
+original four-field directory identity is retained; no existing protection,
+timestamp, byte, source or postclose check is removed.
+
+Only the child directory and original source directory roles qualify.
+Members must come from the original child roster, authenticated 44-report
+list or separately bound original parent claim, with the exact original
+read maximum. Foreign caller/globals, wrong name/root/FD/flags/member/limit
+or changed binding refuse. No broad relative-path/basename allowance, prefix
+expansion, os.open replacement or arbitrary caller PathLike is introduced.
+The original USB ancestor rule remains intact.
+
+SI-USBNC-20261107-004 / P3 adds a fixed first_denial projection: allowlisted
+rule/component and mismatching field NAMES only. Strict typed V2 packets
+validate it; positive packets require first_denial=None and all-zero seams.
+Original native custody can refuse before an audited open, legitimately
+leaving this projection null/counters0; that primary remains a negative.
+No path/value, dynamic type, arbitrary exception text or source row is
+exposed. Original validated worker negatives and their hashes still survive
+late controller guards/cleanup errors; a nonzero/unknown exit vetoes positives.
+
+| Frozen binding | Value |
+| --- | --- |
+| New schema | si-usb-native-private-candidates-observation-v2 |
+| V2 protocol SHA256 | c6aaef24577ff93d0fc9d259559e8f699b8a3b6f2b27bf88eeecaf48b71fbde5 |
+| Driver bytes / SHA256 | 59,903 / 3b3c6a765ab15e8bf766dac10ea56bda93705fddfb02e81cea98e4caa181ae9c |
+| Test bytes / SHA256 | 40,953 / 7048cdde730b859a459c2a6a05e07587b46e0210c02388d0c87361fa93422938 |
+| Unchanged 46-code list SHA256 | 5ea851876a316e643073a499290e4ae3ec853ae998eff91065a77d9365406cd2 |
+| Final combined 46-code mapping SHA256 | 77d729ae78104a5cf9eaad2a9a4b8b7be4512aebb218b8dead0e5ff6278c48d1 |
+
+Worker/controller remain 7,200/7,230 seconds and the original calibration in
+171 remains prospective, not an actual-data guarantee. The complete graph
+uses the final section175 wrapper bytes, preserving its primitive API.
+No new source/profile admission or raw input authority appears. Candidate
+class_reference remains None; source/native/class/denominator/actual-input/
+backtest/PIT authorities remain false, with source/key/claim/START/byte/QC0.
+
+Validation is retained honestly, including harness failures. Initial selected
+tests exited4/.03 s before collection when pytest traversed OS-denied artifact
+metadata; explicit tests rootdir/confcutdir corrected only that command.
+The next nine failed SyntaxError/.62 s before originals due to a redundant
+quoted placeholder in the generated scripts. After RAM compilation, five
+passed/four failed5.08 s. All four were verified fixture defects: wrong
+8 MiB protocol maximum, missing keyword-only parent=False on a foreign-globals
+FunctionType clone, wrong os.lstat seam for this Python's Path.lstat ->
+os.stat(follow_symlinks=False), and a shadowed driver path in the reversal.
+Only those harness corrections yielded nine passed/5.00 s; no production
+predicate was relaxed to make them green. The nine execute unchanged genuine
+constructor/wrapper/read functions and real audited os.open under fabricated
+roots/control replay. The omission mutant is causally red and restored;
+wrong caller/globals/name/flags/FD/root reject, and late named drift remains
+an original native refusal before admission.
+
+Author final ENTIRE focused file passed62/6.34 s, including the genuine USB
+_Read/canonical row/native/binder integration and nine native-FD cases.
+Independent peer accepted the final source and passed62/6.00 s. Both used
+OS-denied actual artifacts/USB/both proof bases/user+system Keychains/network
+and explicit tests rootdir/confcutdir. Quiet filesystem windows were
+coordinated; all other authors/peer/Main filesystem activity was frozen.
+Peer/Main final hashes and RAM compilation match. Main separately verified
+both new pure registrations, live/closed count policies and combined46/93
+code mappings under actual-data denial. No full lane/repo suite or actual
+new observation was run for this preparation. All handles are terminal.
+
+Commit174/175/176 with these bounded corrections after final record/import/
+compile/diff/status checks. Reverify designated physical/Git roots, branch,
+exact clean new HEAD, driver and tracking/actual origin9aec before each
+single new operation. Serialize ONE V2 USB/native observation and ONE explicit
+V2 count source-free preflight, with no edits/tests/commits/pushes while either
+is active. Use the original known handle, actual exit, complete typed packet
+and all required final original audits; an absent handle is not closure.
+Keep private results and source-usability conclusions private. A new actual
+refusal must be preserved/diagnosed, not followed by guessed claims or a
+running-window extension. No actual source request/claim follows a pass.
+
+Count remains84,005 cumulative STARTs/4 GiB including permanent8/16 MiB;
+DAILY remains separately36,837 attempts/3,327,988,047 bytes/71,468,572 rows.
+No local license-document hold, QC/Safari/Mia, purchases/new terms/credentials,
+actual outcomes/backtests, other lanes/chats, operator/broker/deployment/
+orders or automation action. Source052/operational8/long-lived production
+conjunction and all remaining actual-input gates stay closed. Nine commits
+through cbd02f619886056c1efb1093eb198f54568ffed1 remain unpublished; zero
+pushes. Continue toward the last step before QC/Safari without inventing
+readiness or an owner/OS blocker.
+
+Main final import-boundary checks passed9/.88 s and active-document/
+counter-review record checks passed89/.91 s. Final six source/test RAM
+compiles, pure policy registrations, fixed46/93 mappings and staged whitespace
+passed. All author/peer/Main test handles are terminal and writers frozen.

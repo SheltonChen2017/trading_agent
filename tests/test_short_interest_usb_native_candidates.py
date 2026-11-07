@@ -39,7 +39,8 @@ def catalogues():
     from research.short_interest_etf import firstrate_short_interest_rows as rows, firstrate_native_candidates as candidate
     from scripts.continue_short_interest_native_identity import _GuardedSourcePath
     return SimpleNamespace(reader=reader, rows=rows, candidate=candidate, counters=dict.fromkeys(SEAMS, 0),
-        native_codes=frozenset(('native_contract',)), native=SimpleNamespace(capture=SimpleNamespace(_GuardedSourcePath=_GuardedSourcePath)))
+        native_codes=frozenset(('native_contract',)), first_denial=None,
+        native=SimpleNamespace(capture=SimpleNamespace(_GuardedSourcePath=_GuardedSourcePath)))
 
 
 def packet(mapping='c' * 64):
@@ -48,6 +49,7 @@ def packet(mapping='c' * 64):
         'row_inventory_sha256': '2' * 64, 'native_replay_sha256': '3' * 64,
         'installed_dependencies': {name: {'version': '1.2.3', 'path': '/fabricated/site-packages/' + name + '/__init__.py'}
             for name in ('pandas', 'pandas_market_calendars')}, 'seam_attempts': dict.fromkeys(SEAMS, 0),
+        'first_denial':None,
         'all_original_source_contexts_closed': True, 'all_code_windows_closed': True, 'authority': d.authority()}
 
 
@@ -163,7 +165,7 @@ def negative():
     return {'schema': d.SCHEMA, 'status': 'incomplete', 'head': HEAD, 'remote': REMOTE,
         'protocol_sha256': d.PROTOCOL_SHA256, 'diagnostic': {'stage': 'binder', 'family': 'driver', 'code': 'model',
             'errno': None, 'original_comparison': None, 'source_authority': False, 'descendant_closure_unknown': False},
-        'seam_attempts': {}, 'cleanup_failed': False, 'authority': d.authority()}
+        'seam_attempts': {}, 'first_denial':None, 'cleanup_failed': False, 'authority': d.authority()}
 
 
 @pytest.mark.parametrize('mutate', [
@@ -191,7 +193,7 @@ def test_audit_denials_cover_metadata_network_unrelated_reads_and_keep_latch(mon
     hooks = []; runtime = catalogues(); runtime.usb = SimpleNamespace(INPUTS=())
     runtime.denied = lambda kind: (_ for _ in ()).throw(d.CandidateObservationRefusal(kind))
     # The test records real hooks but does not install an irreversible audit hook in pytest.
-    def denied(kind): runtime.counters[kind] += 1; raise d.CandidateObservationRefusal('denied')
+    def denied(kind,*args): runtime.counters[kind] += 1; raise d.CandidateObservationRefusal('denied')
     runtime.denied = denied
     monkeypatch.setattr(d.sys, 'addaudithook', hooks.append)
     d._install_denials(runtime, HEAD, Clock()); hook = hooks[0]
@@ -203,7 +205,7 @@ def test_audit_denials_cover_metadata_network_unrelated_reads_and_keep_latch(mon
 
 def test_legacy_run_timeout_is_bounded_without_passing_timeout_to_Popen(monkeypatch):
     calls = []; hooks = []; runtime = catalogues(); runtime.usb = SimpleNamespace(INPUTS=())
-    runtime.denied = lambda kind: (_ for _ in ()).throw(d.CandidateObservationRefusal(kind))
+    runtime.denied = lambda kind,*args: (_ for _ in ()).throw(d.CandidateObservationRefusal(kind))
     def popen(command, **kwargs):
         assert 'timeout' not in kwargs; calls.append(('Popen', command, kwargs)); return object()
     def run(command, **kwargs): calls.append(('run', command, kwargs)); return object()
@@ -298,6 +300,7 @@ def worker_harness(monkeypatch, *, late_source=False, late_runtime=False):
     runtime.reader_failure = (runtime.reader.UsbInspectionRefusal, runtime.reader._CODES,
         runtime.reader.comparison_diagnostic, runtime.reader.comparison_diagnostic.__code__)
     runtime.native_errors = frozenset()
+    runtime.relative=SimpleNamespace(final=lambda:events.append('native_closed'))
     class Owned:
         def __init__(self, name): self.name=name; self.failed=False; self.closed=False
         def items(self): return ()
@@ -447,6 +450,148 @@ def test_unvalidated_or_nonterminated_worker_payload_is_never_latched(monkeypatc
     monkeypatch.setattr(d,'_collect',lambda *args:(d.canonical(negative())+b'\n',b''))
     with pytest.raises(d.CandidateObservationRefusal,match='exit'):d.coordinate(HEAD,REMOTE)
     assert d._WORKER_NEGATIVE[0] is None
+
+
+def relative_native_script(tmp_path, case='green', reverse=False):
+    # The registered native parent/control replay is a named toy seam. All
+    # directory constructors, ReadOnlyCustody wrappers, read_owned_source,
+    # code/globals/callsites and actual relative dir-FD syscalls are original.
+    code=r'''
+import ast,importlib.util,json,os,sys
+from pathlib import Path
+from types import ModuleType,MappingProxyType
+root=Path(ROOT_LITERAL);fake=Path(TMP_LITERAL);case=CASE_LITERAL
+path=root/'scripts/qualify_short_interest_usb_native_candidates.py'
+spec=importlib.util.spec_from_file_location('_relative_native_driver',path);d=importlib.util.module_from_spec(spec);spec.loader.exec_module(d)
+bodies={name:(root/name).read_bytes() for name in d.CODE_FILES}
+def assign(raw,name,value):
+ text=raw.decode();tree=ast.parse(text);node=next(n for n in tree.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id==name for t in n.targets))
+ lines=text.splitlines(True);lines[node.lineno-1:node.end_lineno]=[name+' = '+repr(value)+'\n'];return ''.join(lines).encode()
+bodies['scripts/load_short_interest_native_identity_continuation.py']=assign(bodies['scripts/load_short_interest_native_identity_continuation.py'],'FILE_COUNT',1)
+fixture=r"""
+from contextlib import contextmanager as _toy_context
+from types import SimpleNamespace as _toy_namespace,FunctionType as _toy_function
+_toy_case=CASE_LITERAL
+@_toy_context
+def load_batched_for_current_runtime(root,*,runtime_head,actual_remote):
+ local=lambda:None
+ state={'completed_reports':[{'report_path':'date-%03d.qualified.private.json'%i} for i in range(1,45)],
+  'source_inventory_sha256':'a'*64,'failed_request_sha256':'b'*64,'failed_start_bytes_sha256':'c'*64}
+ source=object.__new__(capture.ParentIdentity)
+ metadata=stream.canonical_json(state);partial=();index=_toy_namespace(metadata=lambda:{})
+ anchor=(metadata,partial,index)
+ for key,value in (('_metadata',metadata),('_partial',partial),('_index',index),('_anchor',anchor),('_anchor_identity',anchor)):
+  object.__setattr__(source,key,value)
+ directory=root/base.CHILD
+ if _toy_case=='wrong_root':directory=directory.parent/'wrong-child'
+ with ReadOnlyCustody(directory,local) as child,ReadOnlyCustody(root/capture.SOURCE,local) as original:
+  names=child.names()
+  if _toy_case=='wrong_caller':base.read_owned_source(child._anchor[0],'protocol.private.json',65536)
+  elif _toy_case=='foreign_globals':
+   foreign=_toy_function(base.read_owned_source.__code__,dict(base.read_owned_source.__globals__))
+   foreign(child._anchor[0],'protocol.private.json',65536,parent=False)
+  elif _toy_case=='wrong_name':child.read('unknown.private.json',65536)
+  elif _toy_case=='late_drift':
+   old=capture.os.stat;target=directory
+   def changed(path,*args,**kwargs):
+    value=old(path,*args,**kwargs)
+    if path==target:
+     return _toy_namespace(**{name:(getattr(value,name)+1 if name=='st_ino' else getattr(value,name)) for name in
+      ('st_mode','st_uid','st_dev','st_ino')})
+    return value
+   capture.os.stat=changed
+   try:child.read('protocol.private.json',base.maximum('protocol.private.json'))
+   finally:capture.os.stat=old
+  else:
+   assert child.read('protocol.private.json',base.maximum('protocol.private.json'))==b'FABRICATED'
+   budget='budget-'+stream.hash_payload({key:state[key] for key in ('source_inventory_sha256','failed_request_sha256','failed_start_bytes_sha256')}
+    |{'purpose':'single_explicit_native_identity_manual_continuation'})+'.json'
+   assert child.read(budget,65536,parent=True)==b'FABRICATED'
+   assert original.read('date-001.qualified.private.json',capture.identity.MAXIMUM_DATE_REPORT_BYTES)==b'FABRICATED'
+  yield None
+"""
+bodies['scripts/read_short_interest_native_identity_continuation.py']+=fixture.encode()
+primitive=ModuleType('_relative_primitive');exec(compile(bodies[d.PRIMITIVE],str(root/d.PRIMITIVE),'exec'),primitive.__dict__)
+d.ROOT=fake
+runtime=d._Runtime(MappingProxyType(bodies),primitive)
+child=fake/runtime.native.base.CHILD;original=fake/runtime.native.capture.SOURCE
+for directory in (child.parent,child,original.parent,original,child.parent/'wrong-child',fake/'wrong-fd'):
+ directory.mkdir(parents=True,exist_ok=True);directory.chmod(0o700)
+state={'source_inventory_sha256':'a'*64,'failed_request_sha256':'b'*64,'failed_start_bytes_sha256':'c'*64,
+ 'purpose':'single_explicit_native_identity_manual_continuation'}
+budget='budget-'+d.digest(d.canonical(state))+'.json'
+for member_path in (child/'protocol.private.json',child.parent/budget,original/'date-001.qualified.private.json'):
+ member_path.write_bytes(b'FABRICATED');member_path.chmod(0o600)
+wrongfd=os.open(fake/'wrong-fd',os.O_RDONLY|os.O_DIRECTORY)
+head,remote='a'*40,'b'*40
+def spy(event,args):
+ if event!='open' or case not in ('wrong_flags','wrong_fd'):return
+ frame=sys._getframe(1)
+ if case=='wrong_flags' and frame.f_code is runtime.relative.ctor.__code__ and args[0]==child.name:
+  runtime.relative.admit(args[0],args[2]|os.O_NONBLOCK,frame)
+ if case=='wrong_fd' and frame.f_code is runtime.relative.read.__code__:
+  frame.f_locals['directory_fd']=wrongfd
+sys.addaudithook(spy)
+if REVERSE_LITERAL:
+ original_policy=d._install_denials
+ source=path.read_text().replace('return relative.admit(path, flags, sys._getframe(1))',"denied('unrelated_read', 'read_unregistered', 'other_read', ('root',))")
+ ns=dict(d.__dict__);exec(compile(source,str(path),'exec'),ns);ns['ROOT']=fake;d._install_denials=ns['_install_denials']
+try:
+ counters=d._install_denials(runtime,head,d._Clock(20),remote)
+ error=None
+ try:
+  with runtime.native.load_batched_for_current_runtime(fake,runtime_head=head,actual_remote=remote):pass
+ except BaseException as value:error=value
+ if case=='green':
+  assert error is None,d.canonical({'failure':d._failure(error,{'stage':'native'},runtime),'first_denial':runtime.first_denial}).decode()
+  runtime.relative.final();assert all(value==0 for value in counters.values()) and runtime.first_denial is None
+ else:
+  assert error is not None
+  if case=='late_drift':
+   detail=d._failure(error,{'stage':'native'},runtime)
+   assert detail['family']=='native' and detail['code']=='owned_output_directory_inode_changed',d.canonical({'failure':detail,'first_denial':runtime.first_denial}).decode()
+  else:
+   assert type(error) is d.CandidateObservationRefusal and runtime.first_denial is not None,d.canonical({'failure':d._failure(error,{'stage':'native'},runtime),'first_denial':runtime.first_denial}).decode()
+   assert counters['unrelated_read']==1
+ print('bounded_original_native_relative_'+case)
+finally:
+ os.close(wrongfd);runtime.close()
+'''
+    return code.replace('ROOT_LITERAL',repr(str(d.ROOT))).replace('TMP_LITERAL',repr(str(tmp_path)))\
+        .replace('CASE_LITERAL',repr(case)).replace('REVERSE_LITERAL',repr(reverse))
+
+
+@pytest.mark.parametrize('case',['green','wrong_caller','foreign_globals','wrong_name','wrong_flags','wrong_fd','wrong_root','late_drift'])
+def test_original_native_relative_fd_policy_and_wrong_bindings(tmp_path,case):
+    result=subprocess.run([sys.executable,'-I','-B','-c',relative_native_script(tmp_path,case)],
+        stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=25)
+    assert result.returncode==0,result.stderr.decode()
+    assert result.stdout==('bounded_original_native_relative_'+case+'\n').encode() and result.stderr==b''
+
+
+def test_original_native_relative_omission_is_causally_red_without_source_data(tmp_path):
+    result=subprocess.run([sys.executable,'-I','-B','-c',relative_native_script(tmp_path,'green',reverse=True)],
+        stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=25)
+    assert result.returncode!=0 and b'AssertionError' in result.stderr
+
+
+def test_v2_first_denial_is_fixed_private_and_never_replaced():
+    value=SimpleNamespace(first_denial=None,counters=dict.fromkeys(SEAMS,0))
+    with pytest.raises(d.CandidateObservationRefusal,match='denied'):
+        d._Runtime.denied(value,'unrelated_read','native_caller','native_relative',('caller','globals'))
+    first=copy.deepcopy(value.first_denial)
+    with pytest.raises(d.CandidateObservationRefusal,match='denied'):
+        d._Runtime.denied(value,'unrelated_read','native_member','native_child_member',('name',))
+    assert value.first_denial==first and value.counters['unrelated_read']==2
+    d._first_denial(value.first_denial)
+
+
+@pytest.mark.parametrize('value',[{'rule':'/private/raw','component':'other_read','fields':[]},
+    {'rule':'native_member','component':'native_child_member','fields':['RAW_PRIVATE_VALUE']},
+    {'rule':'native_member','component':'native_child_member','fields':[{'raw':'private'}]},
+    {'rule':'native_member','component':'native_child_member','fields':['name'],'value':'private'}])
+def test_v2_first_denial_cannot_forward_paths_values_or_extra_nested_data(value):
+    with pytest.raises(d.CandidateObservationRefusal,match='packet'):d._first_denial(value)
 
 
 def test_genuine_canonical_factories_original_Read_and_streaming_binder_with_fabricated_files(tmp_path):

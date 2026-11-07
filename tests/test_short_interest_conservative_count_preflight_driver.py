@@ -25,23 +25,26 @@ def unspent(monkeypatch):
     monkeypatch.setattr(d, '_WORKER_NEGATIVE', [None])
 
 
-def summary(mapping):
+def summary(mapping, profile=None):
+    profile = d._profile(profile); selected = d._binding(profile)
     preflight = tuple(sorted((n, s) for n, s in mapping.items() if n != d.DRIVER))
-    return {'schema': 'si-closed-conservative-count-preflight-observation-v1',
+    value = {'schema': 'si-closed-conservative-count-preflight-observation-v1' if profile is d.ORIGINAL_MAIN_V1 else 'si-closed-conservative-count-preflight-observation-v2',
         'status': 'closed_finite_source_free_observation', 'context_closure': 'Main_and_code_contexts_closed',
-        'policy_sha256': d.CLOSED_POLICY, 'live_preflight_policy_sha256': d.LIVE_POLICY,
-        'basis_sha256': '3' * 64, 'plan_sha256': '4' * 64, 'Main_receipt_sha256': d.MAIN_RECEIPT,
-        'Main_projection_sha256': d.MAIN_PROJECTION, 'Main_report_sha256': '7' * 64,
+        'policy_sha256': selected[8], 'live_preflight_policy_sha256': selected[7],
+        'basis_sha256': '3' * 64, 'plan_sha256': '4' * 64, 'Main_receipt_sha256': selected[5],
+        'Main_projection_sha256': selected[6], 'Main_report_sha256': '7' * 64,
         'code_manifest_sha256': d.digest(d.canonical(preflight)),
         'code_identity_sha256': d.digest(d.canonical({'git_commit': HEAD,
             'files': [{'path': n, 'sha256': s} for n, s in preflight]})),
         'runtime_head': HEAD, 'actual_remote': REMOTE, 'authority': d._closed_authority()}
+    return value if profile is d.ORIGINAL_MAIN_V1 else {**value, 'Main_profile': 'current-main-v2',
+        'Main_creator_head': selected[4], 'Main_anchor_sha256': selected[3]}
 
 
-def packet(mapping):
-    closed = summary(mapping)
-    return {'schema': d.SCHEMA, 'status': 'closed_readonly_prerequisite', 'head': HEAD, 'remote': REMOTE,
-        'protocol_sha256': d.PROTOCOL_SHA256, 'code_mapping_sha256': d.digest(d.canonical(mapping)),
+def packet(mapping, profile=None):
+    closed = summary(mapping, profile)
+    return {'schema': d._schema(profile), 'status': 'closed_readonly_prerequisite', 'head': HEAD, 'remote': REMOTE,
+        'protocol_sha256': d._protocol(profile), 'code_mapping_sha256': d.digest(d.canonical(mapping)),
         'closed_observation_sha256': d.digest(d.canonical(closed)), 'closed_observation': closed,
         'seam_attempts': dict.fromkeys(('network', 'credentials', 'capture', 'publication',
             'persistent_mutation', 'subprocess', 'unrelated_read'), 0), 'first_denied_rule': None, 'authority': d.authority()}
@@ -61,7 +64,8 @@ def test_registration_exact_repository_and_runtime_catalogue():
     assert 'binary_closure_not_attested' in d.policy()['runtime']
 
 
-def fabricated_outer(mapping, events, fail_exit=False, mutate=None):
+def fabricated_outer(mapping, events, fail_exit=False, mutate=None, profile=None):
+    profile = d._profile(profile); main_token = object()
     token, basis, candidate = object(), object(), object()
     def archive(root, **kw):
         assert set(kw['complete_code_manifest']) == {'one.py'}
@@ -71,6 +75,7 @@ def fabricated_outer(mapping, events, fail_exit=False, mutate=None):
     @contextmanager
     def preflight(value, pure, **kw):
         assert value is token and pure is basis
+        assert kw.get('main_profile') is (main_token if profile is d.CURRENT_MAIN_V2 else None)
         assert set(kw['complete_code_manifest']) == {'one.py', 'two.py'}
         events.append('Main_enter')
         yield SimpleNamespace(public_summary=lambda: events.append('LIVE_only'))
@@ -78,10 +83,10 @@ def fabricated_outer(mapping, events, fail_exit=False, mutate=None):
         events.append('Main_and_code_closed')
     def close(value):
         events.append('genuine_closed_factory')
-        value = summary(mapping)
+        value = summary(mapping, profile)
         if mutate: mutate(value)
         return SimpleNamespace(public_summary=lambda: value)
-    return SimpleNamespace(archive_loader=SimpleNamespace(code_paths=lambda: ('one.py',)),
+    return SimpleNamespace(CURRENT_MAIN_V2=main_token, archive_loader=SimpleNamespace(code_paths=lambda: ('one.py',)),
         load_registered_closed_archive=archive, freeze_conservative_recovery_from_archive=freeze,
         prepare_conservative_count_preflight=preflight, freeze_closed_conservative_count_observation=close,
         conservative_preflight_code_paths=lambda: ('one.py', 'two.py'),
@@ -158,13 +163,14 @@ def test_original_real_Main_anchor_command_shapes_are_finitely_allowed():
     assert not d._git_allowed(('check-ignore', '/unregistered'), heads, HEAD)
 
 
-def fabricated_command_seam(monkeypatch):
+def fabricated_command_seam(monkeypatch, profile=None):
+    profile = d._profile(profile)
     """Original functions, fake process only; no Git/OS source command is run."""
     hooks, calls = [], []
     monkeypatch.setattr(sys, 'addaudithook', hooks.append)
     bodies = {name: (d.ROOT / name).read_bytes() for name in d.CODE_FILES}
     responses = dict(bodies)
-    responses[d.ANCHOR_PATH] = (d.ROOT / d.ANCHOR_PATH).read_bytes()  # Public committed control, never proof data.
+    responses[d._binding(profile)[1]] = (d.ROOT / d._binding(profile)[1]).read_bytes()  # Public committed control, never proof data.
     class Process:
         def __init__(self, command, **kwargs):
             for hook in hooks: hook('subprocess.Popen', (command[0], command, kwargs.get('cwd'), kwargs.get('env')))
@@ -186,7 +192,7 @@ def fabricated_command_seam(monkeypatch):
             else: raw = b''
             return (raw.decode(), '') if self.kwargs.get('text') else (raw, b'')
     monkeypatch.setattr(d.subprocess, 'Popen', Process)
-    counters, denied, first_rule = d._install_denials(d._historical_heads(bodies, HEAD, REMOTE), HEAD)
+    counters, denied, first_rule = d._install_denials(d._historical_heads(bodies, HEAD, REMOTE, profile=profile), HEAD, profile=profile)
     return counters, denied, first_rule, calls, hooks
 
 
@@ -480,12 +486,13 @@ def test_fabricated_worker_zero_seams_and_primary_failure_preserved(monkeypatch,
         assert events[-3:] == ['final_code', 'code_close', 'after_close']
 
 
-def fake_coordinate(monkeypatch, *, cleanup_error=False, returncode=0, stderr=b''):
+def fake_coordinate(monkeypatch, *, cleanup_error=False, returncode=0, stderr=b'', profile=None):
+    profile = d._profile(profile)
     mapping = {'one.py': '1' * 64, d.DRIVER: '2' * 64}
-    monkeypatch.setattr(d, 'registered', lambda: None)
+    monkeypatch.setattr(d, 'registered', lambda **kw: None)
     monkeypatch.setattr(d, '_guard', lambda *a: None)
     @contextmanager
-    def context(*args):
+    def context(*args, **kw):
         yield mapping
         if cleanup_error: raise d.PreflightRefusal('cleanup')
     monkeypatch.setattr(d, '_driver_context', context)
@@ -498,7 +505,7 @@ def fake_coordinate(monkeypatch, *, cleanup_error=False, returncode=0, stderr=b'
     monkeypatch.setattr(d.subprocess, 'Popen', Process)
     def collect(process, clock):
         process.stdout.close(); process.stderr.close()
-        return d.canonical(packet(mapping)) + b'\n', stderr
+        return d.canonical(packet(mapping, profile)) + b'\n', stderr
     monkeypatch.setattr(d, '_collect', collect)
     return mapping
 
@@ -666,3 +673,97 @@ def test_flush_deadline_nonzero_exit_vetoes_a_written_positive(monkeypatch):
     lines = [json.loads(line) for line in output.getvalue().splitlines()]
     assert lines[0]['status'] == 'closed_readonly_prerequisite'
     assert lines[-1]['status'] == 'incomplete' and lines[-1]['diagnostic']['fixed_diagnostic']['contract_code'] == 'deadline'
+
+
+
+def test_current_main_registration_has_separate_fixed_antecedents_without_old_policy_changes():
+    from scripts import capture_short_interest_durable_counts as outer
+    assert d.digest(d.canonical(d.policy())) == '20225a0c2555965e4e6f9eeaebe8718b5a174a0dcb1b630b2cca13c91964dcad'
+    d.registered(d.CURRENT_MAIN_V2)
+    current = d.policy(d.CURRENT_MAIN_V2)
+    assert current['Main_anchor'] == [d.CURRENT_ANCHOR_PATH, 983, d.CURRENT_ANCHOR_SHA256, d.CURRENT_ANCHOR_HEAD, list(d.MAIN_CODE_FILES)]
+    assert current['original_bindings'] == [outer.CURRENT_CLOSED_CONSERVATIVE_PREFLIGHT_SHA256,
+        outer.CURRENT_CONSERVATIVE_PREFLIGHT_SHA256, outer.CURRENT_MAIN_RECEIPT, outer.CURRENT_MAIN_PROJECTION]
+    assert current['maximum_seconds'] == 2400 and outer.MAXIMUM_PREFLIGHT_SECONDS == 300
+    assert len(d.CODE_FILES) == 93 and current['authority'] == d.authority()
+
+
+def test_current_main_direct_composition_passes_only_original_opaque_outer_selector():
+    mapping = {'one.py': '1' * 64, 'two.py': '2' * 64}; events = []
+    outer = fabricated_outer(mapping, events, profile=d.CURRENT_MAIN_V2)
+    result = d._compose(outer, HEAD, REMOTE, mapping, {}, profile=d.CURRENT_MAIN_V2)
+    assert result['Main_profile'] == 'current-main-v2'
+    assert events == ['archive_closed', 'basis', 'Main_enter', 'LIVE_only', 'Main_and_code_closed', 'genuine_closed_factory']
+    assert result['authority']['source_dispatch_authority'] is False
+
+
+@pytest.mark.parametrize('mutation', [
+    lambda value: value.__setitem__('Main_profile', 'original-main-v1'),
+    lambda value: value.__setitem__('Main_creator_head', d.ANCHOR_HEAD),
+    lambda value: value.__setitem__('Main_anchor_sha256', d.ANCHOR_SHA256),
+    lambda value: value.__setitem__('Main_receipt_sha256', d.MAIN_RECEIPT),
+    lambda value: value.__setitem__('Main_projection_sha256', d.MAIN_PROJECTION),
+])
+def test_current_main_original_summary_rejects_cross_epoch_values(mutation):
+    mapping = {'one.py': '1' * 64, 'two.py': '2' * 64}
+    outer = fabricated_outer(mapping, [], profile=d.CURRENT_MAIN_V2, mutate=mutation)
+    with pytest.raises(d.PreflightRefusal, match='packet'):
+        d._compose(outer, HEAD, REMOTE, mapping, {}, profile=d.CURRENT_MAIN_V2)
+
+
+def test_current_main_Git_has_exact_selected_public_anchor_creator_eight_files_only():
+    profile = d.CURRENT_MAIN_V2; heads = frozenset((HEAD, REMOTE, d.ANCHOR_HEAD, d.CURRENT_ANCHOR_HEAD))
+    assert d._git_allowed(('show', HEAD + ':' + d.CURRENT_ANCHOR_PATH), heads, HEAD, profile=profile)
+    assert not d._git_allowed(('show', HEAD + ':' + d.ANCHOR_PATH), heads, HEAD, profile=profile)
+    assert not d._git_allowed(('show', REMOTE + ':' + d.CURRENT_ANCHOR_PATH), heads, HEAD, profile=profile)
+    for name in d.MAIN_CODE_FILES:
+        assert d._git_allowed(('show', d.CURRENT_ANCHOR_HEAD + ':' + name), heads, HEAD, profile=profile)
+    assert not d._git_allowed(('show', d.CURRENT_ANCHOR_HEAD + ':scripts/capture_short_interest_durable_counts.py'), heads, HEAD, profile=profile)
+    assert not d._git_allowed(('show', d.CURRENT_ANCHOR_HEAD + ':' + d.MAIN_CODE_FILES[0]), heads, HEAD)
+    assert not d._git_allowed(('ls-remote', 'origin', 'refs/heads/unrelated'), heads, HEAD, profile=profile)
+    assert not d._git_allowed(('check-ignore', 'anything'), heads, HEAD, profile=profile)
+
+
+def test_current_main_genuine_guard_anchor_code_prefix_stops_before_any_protected_reader(monkeypatch):
+    from scripts import short_interest_native_main_receipt as main
+    counters, unused, first_rule, calls, unused_hooks = fabricated_command_seam(monkeypatch, d.CURRENT_MAIN_V2)
+    class StopBeforeProtectedProof(Exception): pass
+    def stop(*args): raise StopBeforeProtectedProof()
+    monkeypatch.setattr(main, '_Loaded', stop)
+    before = len(main._AUTHENTICATED)
+    with pytest.raises(StopBeforeProtectedProof):
+        with main.load_registered(HEAD, REMOTE, profile=main.p.LOCAL_MAIN_CURRENT_V2): pytest.fail('no actual proof reader')
+    assert any(command[7:] == ['show', HEAD + ':' + d.CURRENT_ANCHOR_PATH] for command in calls)
+    assert any(command[7:] == ['merge-base', '--is-ancestor', d.CURRENT_ANCHOR_HEAD, HEAD] for command in calls)
+    assert len(main._AUTHENTICATED) == before and first_rule() is None and not any(counters.values())
+
+
+@pytest.mark.parametrize('profile', [d.ORIGINAL_MAIN_V1, d.CURRENT_MAIN_V2])
+def test_current_main_packet_never_crosscasts_between_same_head_and_mapping(profile):
+    mapping = {'one.py': '1' * 64, d.DRIVER: '2' * 64}; value = packet(mapping, profile)
+    assert d._packet(d.canonical(value) + b'\n', HEAD, REMOTE, mapping, profile=profile) == value
+    other = d.CURRENT_MAIN_V2 if profile is d.ORIGINAL_MAIN_V1 else d.ORIGINAL_MAIN_V1
+    with pytest.raises(d.PreflightRefusal, match='packet'):
+        d._packet(d.canonical(value) + b'\n', HEAD, REMOTE, mapping, profile=other)
+
+
+@pytest.mark.parametrize('failure', [None, 'stderr', 'exit', 'postclose'])
+def test_current_main_owned_coordinator_has_exact_child_selection_and_final_vetoes(monkeypatch, failure):
+    fake_coordinate(monkeypatch, profile=d.CURRENT_MAIN_V2, stderr=b'fixed' if failure == 'stderr' else b'',
+        returncode=2 if failure == 'exit' else 0, cleanup_error=failure == 'postclose')
+    if failure is None:
+        result = d.coordinate(HEAD, REMOTE, profile=d.CURRENT_MAIN_V2)
+        assert result['worker']['schema'] == d.CURRENT_SCHEMA and result['actual_child_exit'] == 0
+    else:
+        with pytest.raises(d.PreflightRefusal): d.coordinate(HEAD, REMOTE, profile=d.CURRENT_MAIN_V2)
+
+
+def test_current_main_CLI_passes_fixed_selector_without_changing_default(monkeypatch, capsys):
+    calls = []
+    def coordinate(head, remote, *, profile):
+        calls.append(profile); d._PUBLICATION_CLOCK[0] = d._Clock()
+        return {'status': 'refused_readonly_prerequisite', 'authority': d.authority()}
+    monkeypatch.setattr(d, 'coordinate', coordinate)
+    assert d.main([HEAD, REMOTE, '--profile', 'current-main-v2']) == 2
+    assert calls == [d.CURRENT_MAIN_V2] and d._profile() is d.ORIGINAL_MAIN_V1
+    capsys.readouterr()

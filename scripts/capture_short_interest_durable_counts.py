@@ -70,13 +70,21 @@ _ATTEMPT_USED, _RESPONSE_USED, _ATTEMPT_RESULTS = set(), set(), {}
 _WORKER_RETAINED = {}
 _CONSERVATIVE_ARCHIVES, _CONSERVATIVE_ATTEMPTED, _CONSERVATIVE_FAILED = {}, set(), set()
 _PREFLIGHTS, _PREFLIGHT_FAILED, _PREFLIGHT_ATTEMPTED, _PREFLIGHT_ENDED = {}, set(), set(), set()
-_PREFLIGHT_CLOCKS = {}
+_PREFLIGHT_CLOCKS, _PREFLIGHT_PROFILES = {}, {}
 _PREFLIGHT_TERMINALS, _PREFLIGHT_TERMINAL_ISSUERS = {}, {}
 _CLOSED_PREFLIGHTS, _CLOSED_PREFLIGHT_BY_CANDIDATE = {}, {}
 _CLOSED_PREFLIGHT_ATTEMPTED, _CLOSED_PREFLIGHT_FAILED = set(), set()
 _CLOSED_PREFLIGHT_CANDIDATE_FAILED = set()
 CONSERVATIVE_PREFLIGHT_SHA256 = "4edb2b0f6e04c3d2c99d43c84494dbe5c2c9039bd9d522ea8184272f9edf1829"
 CLOSED_CONSERVATIVE_PREFLIGHT_SHA256 = "18994544eb253291b7b273a87f421139b4f1cf9af478caba293062ab6b9f8189"
+CURRENT_CONSERVATIVE_PREFLIGHT_SHA256 = "d3feeebb6faefb7fd3edb26451465c49ef251e88b3da5453b3ac06a045ff66f8"
+CURRENT_CLOSED_CONSERVATIVE_PREFLIGHT_SHA256 = "edd46248e7a1e519aacdd42b02d051c1b8909f2d56689c431d1fdf97198a0c9f"
+CURRENT_MAIN_ANCHOR = "research/short_interest_etf/specs/native_main_receipt_anchor_20261107_v2.json"
+CURRENT_MAIN_ANCHOR_BYTES = 983
+CURRENT_MAIN_ANCHOR_SHA256 = "34d6af542bc7c625e4f98579b1450c778a568b327b9a2d0db5f61dccf8405e54"
+CURRENT_MAIN_CREATOR = "a9dd0f27e14c052af444be0d0f88304ddf935994"
+CURRENT_MAIN_RECEIPT = "61277ebbf211090c2d25ab1bfe2442e70f317c9026f03f9ee1aca3f93a2868ba"
+CURRENT_MAIN_PROJECTION = "498285dfb0f5bb970d8f38233f320356b7bc25307c1cc4e8c8dbff485d82f49e"
 MAXIMUM_PREFLIGHT_SECONDS = 300
 _PREFLIGHT_MAIN_CLASS = native_main.AuthenticatedDurableMainReceipt
 _RLOCK_TYPE = type(_thread.RLock())
@@ -261,6 +269,44 @@ def freeze_recovery_from_archive(token):
     _ARCHIVE_PLANS[token] = plan; return plan
 
 
+class _PreflightMainProfile:
+    __slots__ = ()
+    def __init__(self): raise DurableCountCaptureRefusal("REFUSED: durable_preflight_factory_required")
+
+
+ORIGINAL_MAIN_V1, CURRENT_MAIN_V2 = (object.__new__(_PreflightMainProfile) for unused in range(2))
+
+
+def _preflight_profile(profile=None):
+    profile = ORIGINAL_MAIN_V1 if profile is None else profile
+    require(profile is ORIGINAL_MAIN_V1 or profile is CURRENT_MAIN_V2, "durable_preflight_binding_changed")
+    return profile
+
+
+def _preflight_main_token(profile):
+    return native_main.p.LOCAL_MAIN_V1 if _preflight_profile(profile) is ORIGINAL_MAIN_V1 else native_main.p.LOCAL_MAIN_CURRENT_V2
+
+
+def _preflight_policy_sha(profile, *, closed=False):
+    if _preflight_profile(profile) is ORIGINAL_MAIN_V1:
+        return CLOSED_CONSERVATIVE_PREFLIGHT_SHA256 if closed else CONSERVATIVE_PREFLIGHT_SHA256
+    return CURRENT_CLOSED_CONSERVATIVE_PREFLIGHT_SHA256 if closed else CURRENT_CONSERVATIVE_PREFLIGHT_SHA256
+
+
+def _preflight_tag(value, profile):
+    return value if _preflight_profile(profile) is ORIGINAL_MAIN_V1 else {**value,
+        "Main_profile": "current-main-v2", "Main_creator_head": CURRENT_MAIN_CREATOR,
+        "Main_anchor_sha256": CURRENT_MAIN_ANCHOR_SHA256}
+
+
+def _current_main_binding():
+    return {"profile": "local-main-current-v2", "anchor": CURRENT_MAIN_ANCHOR,
+        "anchor_bytes": CURRENT_MAIN_ANCHOR_BYTES, "anchor_sha256": CURRENT_MAIN_ANCHOR_SHA256,
+        "creator_head": CURRENT_MAIN_CREATOR, "receipt_sha256": CURRENT_MAIN_RECEIPT,
+        "projection_sha256": CURRENT_MAIN_PROJECTION}
+
+
+
 def conservative_preflight_code_paths():
     """The complete existing source closure plus the two custody-only inputs."""
     return tuple(sorted(set((*code_paths(), *native_main.code_paths(),
@@ -276,8 +322,9 @@ def conservative_preflight_authority():
         "new_charged_bytes": 0, "outcome_looks": 0, "qc_attempts": 0, "QC_or_Safari": False}
 
 
-def conservative_preflight_policy():
-    return {"schema": "si-conservative-count-preflight-policy-v1",
+def conservative_preflight_policy(main_profile=None):
+    main_profile = _preflight_profile(main_profile)
+    value = {"schema": "si-conservative-count-preflight-policy-v1",
         "basis_policy_sha256": conservative.POLICY_SHA256,
         "Main_protocol_sha256": native_main.PROTOCOL_SHA256,
         "Main_native_policy_sha256": native_main.p._policy_sha(native_main._profile()),
@@ -290,6 +337,11 @@ def conservative_preflight_policy():
         "candidate": "original_generator_frame_LIVE_only_permanent_release_and_failure_latches",
         "maximum_seconds_after_Main_open": MAXIMUM_PREFLIGHT_SECONDS,
         "maximum_process_preflights": 1, "authority": conservative_preflight_authority()}
+    if main_profile is ORIGINAL_MAIN_V1: return value
+    return {**value, "schema": "si-conservative-count-preflight-policy-v2",
+        "Main_protocol_sha256": native_main.CURRENT_PROTOCOL_SHA256,
+        "Main_native_policy_sha256": native_main.p._policy_sha(_preflight_main_token(main_profile)),
+        "Main_binding": _current_main_binding()}
 
 
 def closed_conservative_preflight_authority():
@@ -303,8 +355,9 @@ def closed_conservative_preflight_authority():
         "new_charged_bytes": 0, "outcome_looks": 0, "qc_attempts": 0, "QC_or_Safari": False}
 
 
-def closed_conservative_preflight_policy():
-    return {"schema": "si-closed-conservative-count-preflight-policy-v1",
+def closed_conservative_preflight_policy(main_profile=None):
+    main_profile = _preflight_profile(main_profile)
+    value = {"schema": "si-closed-conservative-count-preflight-policy-v1",
         "live_preflight_policy_sha256": CONSERVATIVE_PREFLIGHT_SHA256,
         "basis_policy_sha256": conservative.POLICY_SHA256,
         "Main_protocol_sha256": native_main.PROTOCOL_SHA256,
@@ -317,12 +370,18 @@ def closed_conservative_preflight_policy():
         "scope": "finite_past_observation_not_perpetual_filesystem_custody_or_future_process_exit_or_source_permission",
         "maximum_seconds": MAXIMUM_PREFLIGHT_SECONDS, "maximum_process_observations": 1,
         "authority": closed_conservative_preflight_authority()}
+    if main_profile is ORIGINAL_MAIN_V1: return value
+    return {**value, "schema": "si-closed-conservative-count-preflight-policy-v2",
+        "live_preflight_policy_sha256": _preflight_policy_sha(main_profile),
+        "Main_protocol_sha256": native_main.CURRENT_PROTOCOL_SHA256,
+        "Main_binding": _current_main_binding()}
 
 
-def _closed_preflight_registered():
-    _preflight_registered()
-    require(_digest(CLOSED_CONSERVATIVE_PREFLIGHT_SHA256)
-        and hash_payload(closed_conservative_preflight_policy()) == CLOSED_CONSERVATIVE_PREFLIGHT_SHA256,
+def _closed_preflight_registered(main_profile=None):
+    main_profile = _preflight_profile(main_profile); _preflight_registered(main_profile)
+    expected = _preflight_policy_sha(main_profile, closed=True)
+    require(_digest(expected)
+        and hash_payload(closed_conservative_preflight_policy(main_profile)) == expected,
         "durable_closed_preflight_pending")
     require(ClosedConservativeCountObservation is _CLOSED_PREFLIGHT_CLASS
         and _ConservativePreflightTerminal is _PREFLIGHT_TERMINAL_CLASS
@@ -344,21 +403,21 @@ def _preflight_producers():
     return (conservative.freeze_conservative_count_basis, conservative.conservative_basis_binding,
         native_main.load_registered, native_main.load_registered.__wrapped__,
         native_main.AuthenticatedDurableMainReceipt.validate,
-        native_main.AuthenticatedDurableMainReceipt.public_summary)
+        native_main.AuthenticatedDurableMainReceipt.public_summary, _preflight_birth, _bind_preflight_birth, _preflight_profile)
 
 
-_PREFLIGHT_PRODUCERS = tuple((value, value.__code__) for value in _preflight_producers())
 
 
-def _preflight_registered():
-    conservative._registered()
-    require(_digest(CONSERVATIVE_PREFLIGHT_SHA256)
-        and hash_payload(conservative_preflight_policy()) == CONSERVATIVE_PREFLIGHT_SHA256
+def _preflight_registered(main_profile=None):
+    main_profile = _preflight_profile(main_profile); conservative._registered()
+    expected = _preflight_policy_sha(main_profile)
+    require(_digest(expected)
+        and hash_payload(conservative_preflight_policy(main_profile)) == expected
         and type(MAXIMUM_PREFLIGHT_SECONDS) is int and MAXIMUM_PREFLIGHT_SECONDS == 300,
         "durable_preflight_registration_pending")
     require(native_main.AuthenticatedDurableMainReceipt is _PREFLIGHT_MAIN_CLASS,
         "durable_preflight_Main_changed")
-    require(all(value is original and value.__code__ is code for value, (original, code)
+    require(len(_preflight_producers()) == len(_PREFLIGHT_PRODUCERS) and all(value is original and value.__code__ is code for value, (original, code)
         in zip(_preflight_producers(), _PREFLIGHT_PRODUCERS)), "durable_preflight_binding_changed")
 
 
@@ -428,11 +487,55 @@ class _ConservativePreflightTerminal:
 _PREFLIGHT_TERMINAL_CLASS = _ConservativePreflightTerminal
 
 
+def _preflight_birth(record):
+    """Original immutable selector lineage; no source/expired Main callbacks."""
+    require(type(record) is tuple and len(record) == 16, "durable_preflight_binding_changed")
+    birth = _PREFLIGHT_PROFILES.get(record[14]); frame = record[15]
+    require(type(birth) is tuple and len(birth) == 5 and birth[0] is record[14]
+        and birth[1] is record and birth[3] is frame and type(birth[4]) is object
+        and type(frame) is FrameType and frame.f_code is _CONSERVATIVE_PREFLIGHT_CODE
+        and frame.f_globals is globals() and frame.f_locals.get("record") is record
+        and frame.f_locals.get("scope") is record[14]
+        and frame.f_locals.get("main_profile") is birth[2], "durable_preflight_binding_changed")
+    profile = _preflight_profile(birth[2]); main = record[5]
+    require(type(main) is _PREFLIGHT_MAIN_CLASS and main._anchor is record[6]
+        and native_main.p._profile_of(main) is _preflight_main_token(profile), "durable_preflight_Main_changed")
+    if profile is CURRENT_MAIN_V2:
+        report = json.loads(record[12]); anchor = record[6]
+        require(type(anchor) is tuple and len(anchor) == 4 and anchor[0] is main,
+            "durable_preflight_Main_changed")
+        loaded = anchor[2]
+        require(type(loaded) is native_main._Loaded and type(loaded.anchor_holder.raw) is bytes
+            and len(loaded.anchor_holder.raw) == CURRENT_MAIN_ANCHOR_BYTES
+            and hash_bytes(loaded.anchor_holder.raw) == CURRENT_MAIN_ANCHOR_SHA256
+            and report.get("storage_profile") == "local-main-current-v2"
+            and report.get("runtime_head") == CURRENT_MAIN_CREATOR
+            and report.get("receipt_sha256") == CURRENT_MAIN_RECEIPT
+            and report.get("projection_sha256") == CURRENT_MAIN_PROJECTION,
+            "durable_preflight_Main_changed")
+    return profile
+
+
+def _bind_preflight_birth(record, main_profile):
+    frame = sys._getframe(1)
+    require(frame is record[15] and frame.f_code is _CONSERVATIVE_PREFLIGHT_CODE and frame.f_globals is globals()
+        and frame.f_locals.get("main_profile") is main_profile
+        and _PREFLIGHTS.get(id(record[0])) is record and record[14] not in _PREFLIGHT_PROFILES,
+        "durable_preflight_factory_required")
+    _PREFLIGHT_PROFILES[record[14]] = record[14], record, _preflight_profile(main_profile), frame, object()
+    _preflight_birth(record)
+
+
+
+_PREFLIGHT_PRODUCERS = tuple((value, value.__code__) for value in _preflight_producers())
+
+
 def _preflight_finite_lineage(record):
     """Pure original facts; never consult the ended Main or source callbacks."""
     archive = _conservative_archive_binding(record[1], record[3])
     require(archive is record[2] and archive[3] is record[4]
         and record[4][4] is _ARCHIVE_PLANS.get(record[1]), "durable_closed_preflight_changed")
+    profile = _preflight_birth(record)
     live, main = json.loads(record[11]), json.loads(record[12])
     manifest = record[9]
     require(type(record[11]) is bytes and canonical_json(live).encode() == record[11]
@@ -444,7 +547,7 @@ def _preflight_finite_lineage(record):
         and live["Main_receipt_sha256"] == main["receipt_sha256"]
         and live["runtime_head"] == record[10]
         and live["code_identity_sha256"] == _code_identity(record[10], manifest)
-        and live["policy_sha256"] == CONSERVATIVE_PREFLIGHT_SHA256,
+        and live["policy_sha256"] == _preflight_policy_sha(profile),
         "durable_closed_preflight_changed")
     return (archive, record[4], record[4][4], manifest, record[10], live["actual_remote"], record[11], record[12])
 
@@ -530,24 +633,25 @@ _CLOSED_PREFLIGHT_SUMMARY_CODE = ClosedConservativeCountObservation.public_summa
 
 def _closed_preflight_summary(terminal):
     lineage = terminal[3]; live, main = json.loads(lineage[6]), json.loads(lineage[7])
-    return {"schema": "si-closed-conservative-count-preflight-observation-v1",
+    profile = _preflight_birth(terminal[1])
+    return _preflight_tag({"schema": "si-closed-conservative-count-preflight-observation-v1" if profile is ORIGINAL_MAIN_V1 else "si-closed-conservative-count-preflight-observation-v2",
         "status": "closed_finite_source_free_observation", "context_closure": "Main_and_code_contexts_closed",
-        "policy_sha256": CLOSED_CONSERVATIVE_PREFLIGHT_SHA256,
-        "live_preflight_policy_sha256": CONSERVATIVE_PREFLIGHT_SHA256,
+        "policy_sha256": _preflight_policy_sha(profile, closed=True),
+        "live_preflight_policy_sha256": _preflight_policy_sha(profile),
         "basis_sha256": live["basis_sha256"], "plan_sha256": live["plan_sha256"],
         "Main_receipt_sha256": main["receipt_sha256"], "Main_projection_sha256": main["projection_sha256"],
         "Main_report_sha256": hash_bytes(lineage[7]), "code_identity_sha256": live["code_identity_sha256"],
         "code_manifest_sha256": hash_payload(lineage[3]), "runtime_head": lineage[4], "actual_remote": lineage[5],
-        "authority": closed_conservative_preflight_authority()}
+        "authority": closed_conservative_preflight_authority()}, profile)
 
 
 def closed_conservative_count_observation_binding(value):
     try:
-        _closed_preflight_registered()
         require(type(value) is _CLOSED_PREFLIGHT_CLASS, "durable_closed_preflight_factory_required")
         row = _CLOSED_PREFLIGHTS.get(id(value))
         require(type(row) is tuple and len(row) == 8 and row[0] is value
             and value._anchor is value._identity is row, "durable_closed_preflight_changed")
+        _closed_preflight_registered(_preflight_birth(row[2][1]))
         require(id(value) not in _CLOSED_PREFLIGHT_FAILED
             and id(row[1]) not in _CLOSED_PREFLIGHT_CANDIDATE_FAILED, "durable_closed_preflight_failed")
         require(_CLOSED_PREFLIGHT_BY_CANDIDATE.get(id(row[1])) is row
@@ -573,10 +677,10 @@ def closed_conservative_count_observation_binding(value):
 def freeze_closed_conservative_count_observation(candidate):
     """Consume only an original completed candidate; no caller closure facts."""
     try:
-        _closed_preflight_registered()
         require(type(candidate) is _PREFLIGHT_CANDIDATE_CLASS, "durable_closed_preflight_factory_required")
         require(id(candidate) not in _CLOSED_PREFLIGHT_CANDIDATE_FAILED, "durable_closed_preflight_failed")
         terminal = _preflight_terminal_binding(candidate)
+        _closed_preflight_registered(_preflight_birth(terminal[1]))
         require(id(candidate) not in _CLOSED_PREFLIGHT_ATTEMPTED and not _CLOSED_PREFLIGHTS,
             "durable_closed_preflight_spent")
         _CLOSED_PREFLIGHT_ATTEMPTED.add(id(candidate))
@@ -634,7 +738,7 @@ def conservative_count_preflight_binding(value):
             and frame.f_locals.get("candidate") is value and frame.f_locals.get("record") is record
             and frame.f_locals.get("main") is record[5] and frame.f_locals.get("code") is record[7],
             "durable_preflight_factory_required")
-        _preflight_registered(); _preflight_window(record)
+        profile = _preflight_birth(record); _preflight_registered(profile); _preflight_window(record)
         require(_conservative_archive_binding(record[1], record[3]) is record[2]
             and record[2][3] is record[4], "durable_preflight_binding_changed")
         require(type(record[5]) is _PREFLIGHT_MAIN_CLASS
@@ -656,13 +760,14 @@ def conservative_count_preflight_binding(value):
 
 @contextmanager
 def prepare_conservative_count_preflight(token, basis, *, root, runtime_head, actual_remote,
-        complete_code_manifest):
+        complete_code_manifest, main_profile=None):
     """The original archive must already be closed before Main is opened.
 
     No budget is opened, ticket reserved, namespace created or source lease
     issued. Releasing either held context permanently ends this candidate.
     """
-    _preflight_registered(); _require_lane_root(root)
+    main_profile = _preflight_profile(main_profile)
+    _preflight_registered(main_profile); _require_lane_root(root)
     archive = _conservative_archive_binding(token, basis)
     require(token not in _PREFLIGHT_ATTEMPTED and not _PREFLIGHTS,
         "durable_preflight_attempt_spent")
@@ -684,21 +789,24 @@ def prepare_conservative_count_preflight(token, basis, *, root, runtime_head, ac
                 "durable_preflight_clock_refused")
             clock_origin = clock, began, time.monotonic, getattr(time.monotonic, "__code__", None), object()
             _PREFLIGHT_CLOCKS[scope] = clock, began, began, clock_origin[2], clock_origin[3]
-            with native_main.load_registered(runtime_head, actual_remote) as main:
+            main_context = (native_main.load_registered(runtime_head, actual_remote) if main_profile is ORIGINAL_MAIN_V1
+                else native_main.load_registered(runtime_head, actual_remote, profile=_preflight_main_token(main_profile)))
+            with main_context as main:
                 require(type(main) is _PREFLIGHT_MAIN_CLASS,
                     "durable_preflight_Main_required")
                 main.validate(); raw_main = canonical_json(main.public_summary()).encode()
-                report = {"schema": "si-conservative-count-preflight-v1", "status": "LIVE_source_free_candidate",
+                report = _preflight_tag({"schema": "si-conservative-count-preflight-v1" if main_profile is ORIGINAL_MAIN_V1 else "si-conservative-count-preflight-v2", "status": "LIVE_source_free_candidate",
                     "basis_sha256": basis.sha256, "plan_sha256": archive[4].sha256,
                     "Main_receipt_sha256": json.loads(raw_main)["receipt_sha256"],
                     "code_identity_sha256": _code_identity(runtime_head, manifest),
                     "runtime_head": runtime_head, "actual_remote": actual_remote,
-                    "policy_sha256": CONSERVATIVE_PREFLIGHT_SHA256,
-                    "authority": conservative_preflight_authority()}
+                    "policy_sha256": _preflight_policy_sha(main_profile),
+                    "authority": conservative_preflight_authority()}, main_profile)
                 candidate = object.__new__(ConservativeCountPreflight)
                 record = (candidate, token, archive, basis, archive[3], main, main._anchor, code, guard,
                     manifest, runtime_head, canonical_json(report).encode(), raw_main, clock, scope, sys._getframe())
                 candidate._anchor = candidate._identity = record; _PREFLIGHTS[id(candidate)] = record
+                _bind_preflight_birth(record, main_profile)
                 conservative_count_preflight_binding(candidate)
                 try:
                     yield candidate

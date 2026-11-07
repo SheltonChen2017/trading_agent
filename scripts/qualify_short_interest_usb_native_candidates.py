@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import dis
 import errno
 import hashlib
 import importlib
@@ -36,8 +37,8 @@ RUNTIME = '/opt/homebrew/Cellar/python@3.13/3.13.15/Frameworks/Python.framework/
 RUNTIME_BYTES, RUNTIME_SHA256 = 34640, 'fdae91cd6e017f2053cd4e10457b6130e545597b12512ee4180c433ab9ba7dab'
 MAX_SECONDS, CONTROLLER_SECONDS, CLEANUP_SECONDS = 7200, 7230, 5
 MAX_CODE, MAX_PACKET, GRAPH_BATCH = 8 * 1024 ** 2, 65536, 1024
-SCHEMA = 'si-usb-native-private-candidates-observation-v1'
-PROTOCOL_SHA256 = '20f01f0e58f27eb84645ee5c020faac0a1e5ffe31b887bd58e250ceea875adc5'
+SCHEMA = 'si-usb-native-private-candidates-observation-v2'
+PROTOCOL_SHA256 = 'c6aaef24577ff93d0fc9d259559e8f699b8a3b6f2b27bf88eeecaf48b71fbde5'
 CODE_FILES = (
     'data/__init__.py', 'data/exchange_calendar.py', 'data/financial_primitives.py', 'data/hashing.py',
     'ml/__init__.py', 'ml/immutable_io.py', 'research/__init__.py', 'research/short_interest_etf/__init__.py',
@@ -85,6 +86,9 @@ _CODES = frozenset('arguments registration root lane Git code imports runtime cl
 _STAGES = frozenset('bootstrap imports source native binder terminal native_close source_close code_close coordinator cleanup'.split())
 _USED, _OWNED, _UNKNOWN, _PUBLICATION_CLOCK, _WORKER_NEGATIVE = [False], [None], [False], [None], [None]
 _ERRNOS = frozenset(getattr(errno, name) for name in ('EACCES', 'EPERM', 'ENOENT', 'EIO', 'EBADF', 'ENOSPC', 'EROFS', 'ELOOP', 'EINTR', 'EMFILE'))
+_DENIAL_RULES = frozenset('network process Git_arguments write_open metadata_mutation credential_path read_unregistered native_caller native_callsite native_root native_owner native_binding native_flags native_fd native_stamp native_member native_limit native_selector native_roster native_closed'.split())
+_COMPONENTS = frozenset('other_read process network mutation credentials native_relative native_child_directory native_original_directory native_child_member native_child_parent_claim native_original_report'.split())
+_DENIAL_FIELDS = frozenset('caller globals code callsite root owner binding flags fd name selector limit members dev ino uid mode'.split())
 
 
 class CandidateObservationRefusal(ValueError):
@@ -124,6 +128,7 @@ def policy():
         'class_reference': 'None_no_authenticated_full_study_dated_class_reader_in_this_profile',
         'code': 'held_committed_current_bytes_canonical_imports_original_USB_full10_code_windows',
         'source_closure': 'unchanged_native_context_exits_original_USB_full10_audits_close_postclose',
+        'relative_native_reads': 'only_original_ctor_and_read_callsites_original_two_role_owners_directory_FDs_member_rosters_claim_and_limits_no_basename_or_prefix_expansion',
         'scope': 'private_exact_label_date_candidates_full_primary_year_comparison_no_numeric_S1_or_input',
         'attempt': 'one_fixed_owned_worker_actual_wait0_both_EOF_stderr0_no_retry_or_persistent_output',
         'cleanup': 'only_original_still_live_session_group_unknown_descendant_closure_refuses_no_universal_absence_claim',
@@ -221,6 +226,7 @@ class _Runtime:
         self.original_meta = tuple(sys.meta_path); sys.meta_path.insert(0, self.loader)
         self.modules = []
         self.counters = {name: 0 for name in ('network', 'credentials', 'capture', 'publication', 'mutation', 'subprocess', 'unrelated_read')}
+        self.first_denial = None
         try:
             self.usb = importlib.import_module('scripts.qualify_short_interest_usb_rows')
             self.reader = importlib.import_module('scripts.inspect_short_interest_usb_archive')
@@ -263,10 +269,20 @@ class _Runtime:
             # later changes still refuse rather than being adopted.
             require(sys.meta_path[0] is self.loader, 'imports')
             self.original_meta = tuple(sys.meta_path[1:])
+            self.relative = _NativeRelativeReads(self, bodies)
             self.check()
         except BaseException:
             self.close(); raise
-    def denied(self, kind):
+    def denied(self, kind, rule=None, component=None, fields=()):
+        if rule is None:
+            rule, component = {'network': ('network', 'network'), 'credentials': ('credential_path', 'credentials'),
+                'capture': ('process', 'process'), 'publication': ('write_open', 'mutation'),
+                'mutation': ('metadata_mutation', 'mutation'), 'subprocess': ('process', 'process')}.get(kind,
+                    ('read_unregistered', 'other_read'))
+        require(rule in _DENIAL_RULES and component in _COMPONENTS
+            and all(field in _DENIAL_FIELDS for field in fields), 'registration')
+        if self.first_denial is None:
+            self.first_denial = {'rule': rule, 'component': component, 'fields': list(fields)}
         self.counters[kind] += 1
         raise CandidateObservationRefusal('denied')
     def _block_sources(self):
@@ -293,6 +309,7 @@ class _Runtime:
         for function, code in self.blocks: require(function.__code__ is code, 'imports')
         for name, module in self.modules: require(sys.modules.get(name) is module, 'imports')
         for module, shape in self.shapes: self.usb._check_shape(module, shape)
+        self.relative.check_code()
     def close(self):
         if self.closed: return
         self.closed = True
@@ -301,6 +318,160 @@ class _Runtime:
             if name.split('.')[0] in self.loader.roots]
         for name, module in reversed(modules):
             if sys.modules.get(name) is module: del sys.modules[name]
+
+
+def _callsite(function, raw, *, class_name=None, function_name, assigned=None, call_name):
+    tree = ast.parse(raw)
+    scope = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == class_name) if class_name else tree
+    node = next(node for node in scope.body if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == function_name)
+    calls = []
+    for item in ast.walk(node):
+        if not isinstance(item, ast.Call) or not isinstance(item.func, ast.Attribute) or item.func.attr != call_name: continue
+        if assigned is not None:
+            owners = [parent for parent in ast.walk(node) if isinstance(parent, ast.Assign) and parent.value is item
+                and any(isinstance(target, ast.Name) and target.id == assigned for target in parent.targets)]
+            if not owners: continue
+        calls.append(item)
+    require(len(calls) == 1, 'registration'); call = calls[0]
+    instructions = list(dis.get_instructions(function, show_caches=True))
+    selected = [i for i, ins in enumerate(instructions) if ins.opname in ('CALL', 'CALL_KW')
+        and ins.positions.lineno == call.lineno and ins.positions.col_offset == call.col_offset]
+    require(len(selected) == 1, 'registration'); i = selected[0]; offsets = [instructions[i].offset]
+    for ins in instructions[i + 1:]:
+        if ins.opname != 'CACHE': break
+        offsets.append(ins.offset)
+    return frozenset(offsets)
+
+
+class _NativeRelativeReads:
+    """Two original native directory births; no general relative-read permit."""
+    def __init__(self, runtime, bodies):
+        self.runtime = runtime; n = runtime.native; self.records = {}; self.finished = False
+        self.ctor = n.capture._OwnedOutput.__init__; self.read = n.base.read_owned_source
+        self.wrapper_ctor = n.ReadOnlyCustody.__init__; self.wrapper_read = n.ReadOnlyCustody.read
+        self.loader = n.load_batched_for_current_runtime.__wrapped__
+        self.functions = tuple((fn, fn.__code__, fn.__globals__) for fn in
+            (self.ctor, self.read, self.wrapper_ctor, self.wrapper_read, self.loader))
+        self.sites = (
+            _callsite(self.ctor, bodies['scripts/continue_short_interest_native_identity.py'], class_name='_OwnedOutput', function_name='__init__', assigned='directory_fd', call_name='open'),
+            _callsite(self.read, bodies['scripts/load_short_interest_native_identity_continuation.py'], function_name='read_owned_source', assigned='fd', call_name='open'),
+            _callsite(self.wrapper_ctor, bodies['scripts/read_short_interest_native_identity_continuation.py'], class_name='ReadOnlyCustody', function_name='__init__', assigned='owned', call_name='_OwnedOutput'),
+            _callsite(self.wrapper_read, bodies['scripts/read_short_interest_native_identity_continuation.py'], class_name='ReadOnlyCustody', function_name='read', call_name='read_owned_source'))
+        self.paths = {ROOT / n.base.CHILD: 'native_child', ROOT / n.capture.SOURCE: 'native_original'}
+        self.flags = (os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        self.head = self.remote = None
+    def check_code(self):
+        n = self.runtime.native
+        originals = (n.capture._OwnedOutput.__init__, n.base.read_owned_source, n.ReadOnlyCustody.__init__,
+            n.ReadOnlyCustody.read, n.load_batched_for_current_runtime.__wrapped__)
+        require(all(actual is fn and fn.__code__ is code and fn.__globals__ is namespace
+            for actual, (fn, code, namespace) in zip(originals, self.functions)), 'imports')
+    def _check(self, condition, rule, component, fields):
+        if not condition: self.runtime.denied('unrelated_read', rule, component, fields)
+    def _frame(self, frame, which, site):
+        unused, code, namespace = self.functions[which]
+        return frame is not None and frame.f_code is code and frame.f_globals is namespace and frame.f_lasti in self.sites[site]
+    def _stamp(self, info):
+        return self.runtime.native.capture._OwnedOutput._stamp(info)
+    def _directory(self, path, parent_fd, expected, expected_parent, component):
+        self._check(type(expected) is tuple and type(expected_parent) is tuple and len(expected) == len(expected_parent) == 4,
+            'native_stamp', component, ('binding',))
+        self._check(type(parent_fd) is int and path.resolve() == path and path.parent.resolve() == path.parent,
+            'native_root', component, ('root', 'fd'))
+        current = (self._stamp(path.lstat()), self._stamp(path.parent.lstat()), self._stamp(os.fstat(parent_fd)))
+        self._check(current == (expected, expected_parent, expected_parent), 'native_stamp', component,
+            tuple(name for i, name in enumerate(('dev', 'ino', 'uid', 'mode')) if current[0][i] != expected[i]
+                or current[1][i] != expected_parent[i] or current[2][i] != expected_parent[i]))
+    def admit(self, path, flags, frame):
+        self.check_code()
+        if self._frame(frame, 0, 0): return self._constructor(path, flags, frame)
+        if self._frame(frame, 1, 1): return self._member(path, flags, frame)
+        self.runtime.denied('unrelated_read', 'native_caller', 'native_relative', ('caller', 'globals', 'callsite'))
+    def _constructor(self, name, flags, frame):
+        n = self.runtime.native; local = frame.f_locals; wrapper = frame.f_back
+        self._check(self._frame(wrapper, 2, 2), 'native_caller', 'native_relative', ('caller', 'callsite'))
+        loader = wrapper.f_back
+        self._check(loader is not None and loader.f_code is self.functions[4][1] and loader.f_globals is self.functions[4][2],
+            'native_caller', 'native_relative', ('caller', 'globals'))
+        directory = local.get('directory'); role = self.paths.get(directory)
+        component = role + '_directory' if role else 'native_relative'
+        self._check(role is not None and loader.f_locals.get('root') == ROOT
+            and loader.f_locals.get('runtime_head') == self.head and loader.f_locals.get('actual_remote') == self.remote,
+            'native_root', component, ('root',))
+        owner = local.get('self')
+        self._check(not self.finished and role not in self.records and type(owner) is n.capture._OwnedOutput
+            and wrapper.f_locals.get('directory') is directory and local.get('parent') == directory.parent,
+            'native_owner', component, ('owner', 'binding'))
+        self._check(name == directory.name and flags in (self.flags[0], self.flags[0] | getattr(os, 'O_CLOEXEC', 0)),
+            'native_flags', component, ('name', 'flags'))
+        expected, expected_parent = local.get('directory_stamp'), local.get('parent_stamp')
+        self._directory(directory, local.get('parent_fd'), expected, expected_parent, component)
+        self._check(self._stamp(os.stat(name, dir_fd=local['parent_fd'], follow_symlinks=False)) == expected,
+            'native_fd', component, ('fd', 'name'))
+        source = loader.f_locals.get('source')
+        self._check(type(source) is n.capture.ParentIdentity, 'native_binding', component, ('binding',))
+        source.check(); state = source.payload()
+        reports = tuple(item['report_path'] for item in state['completed_reports'])
+        claim = digest(canonical({'source_inventory_sha256': state['source_inventory_sha256'],
+            'failed_request_sha256': state['failed_request_sha256'], 'failed_start_bytes_sha256': state['failed_start_bytes_sha256'],
+            'purpose': 'single_explicit_native_identity_manual_continuation'}))
+        self._check(len(reports) == 44 and len(set(reports)) == 44 and all(type(item) is str
+            and re.fullmatch(r'date-[0-9]{3}\.qualified\.private\.json', item) for item in reports),
+            'native_roster', component, ('members',))
+        self.records[role] = {'owner': owner, 'frame': frame, 'loader': loader, 'directory': directory,
+            'parent_fd': local['parent_fd'], 'expected': expected, 'expected_parent': expected_parent,
+            'members': None, 'reports': reports, 'budget': 'budget-' + claim + '.json'}
+        return True
+    def _member(self, name, flags, frame):
+        n = self.runtime.native; local = frame.f_locals; wrapper = frame.f_back
+        self._check(self._frame(wrapper, 3, 3), 'native_caller', 'native_relative', ('caller', 'callsite'))
+        owner = local.get('owned'); record = next((item for item in self.records.values() if item['owner'] is owner), None)
+        self._check(not self.finished and record is not None, 'native_owner', 'native_relative', ('owner',))
+        role = self.paths[record['directory']]; parent = local.get('parent')
+        component = 'native_child_parent_claim' if role == 'native_child' and parent is True else role + ('_member' if role == 'native_child' else '_report')
+        self._check(type(parent) is bool and (role == 'native_child' or parent is False), 'native_selector', component, ('selector',))
+        anchor = owner._anchor; born = record['frame'].f_locals; custodian = wrapper.f_locals.get('self')
+        self._check(type(owner) is n.capture._OwnedOutput and owner._anchor is owner._anchor_identity
+            and born.get('anchor') is anchor and born.get('self') is owner and len(anchor) == 7
+            and anchor[0] is record['directory'] and anchor[2] == born.get('directory_fd')
+            and anchor[3] == record['parent_fd'] and anchor[4] == record['expected'] and anchor[5] == record['expected_parent']
+            and type(custodian) is n.ReadOnlyCustody and custodian._anchor is custodian._identity and custodian._anchor[0] is owner,
+            'native_binding', component, ('binding', 'owner'))
+        self._check(owner._closed is False, 'native_closed', component, ('owner',))
+        owner.check(); self._directory(record['directory'], anchor[3], anchor[4], anchor[5], component)
+        self._check(local.get('directory_fd') == anchor[3 if parent else 2] and type(local.get('directory_fd')) is int,
+            'native_fd', component, ('fd', 'selector'))
+        self._check(type(name) is str and local.get('name') == wrapper.f_locals.get('name') == name
+            and flags in (self.flags[1], self.flags[1] | getattr(os, 'O_CLOEXEC', 0)), 'native_flags', component, ('name', 'flags'))
+        limit = local.get('limit')
+        if parent:
+            allowed, maximum = (record['budget'],), 65536
+        elif role == 'native_original':
+            allowed, maximum = record['reports'], n.capture.identity.MAXIMUM_DATE_REPORT_BYTES
+        else:
+            names = record['loader'].f_locals.get('names')
+            self._check(type(names) is tuple and len(names) == n.base.FILE_COUNT and names == tuple(sorted(set(names))),
+                'native_roster', component, ('members',))
+            if record['members'] is None:
+                self._check(names == tuple(sorted(os.listdir(anchor[2]))), 'native_roster', component, ('members',))
+                record['members'] = names
+            allowed = record['members']
+            try: maximum = n.base.maximum(name)
+            except BaseException: self.runtime.denied('unrelated_read', 'native_member', component, ('name',))
+        self._check(name in allowed, 'native_member', component, ('name',))
+        self._check(type(limit) is int and limit == wrapper.f_locals.get('maximum') == maximum,
+            'native_limit', component, ('limit',))
+        return True
+    def final(self):
+        self._check(set(self.records) == {'native_child', 'native_original'}, 'native_owner', 'native_relative', ('owner',))
+        for record in self.records.values():
+            owner = record['owner']; born = record['frame'].f_locals
+            self._check(owner._closed is True and owner._anchor is owner._anchor_identity is born.get('anchor'),
+                'native_closed', 'native_relative', ('owner', 'binding'))
+            self._check(self._stamp(record['directory'].lstat()) == record['expected']
+                and self._stamp(record['directory'].parent.lstat()) == record['expected_parent'],
+                'native_stamp', 'native_relative', ('dev', 'ino', 'uid', 'mode'))
+        self.finished = True
 
 
 def _code_window(runtime, bodies, stamps, head, clock):
@@ -317,13 +488,17 @@ def _code_window(runtime, bodies, stamps, head, clock):
     owned.after_close(); runtime.check(); clock.check()
 
 
-def _install_denials(runtime, head, clock):
+def _install_denials(runtime, head, clock, remote=None):
     counters = runtime.counters
     denied = runtime.denied
+    relative = getattr(runtime, 'relative', None)
+    if relative is not None:
+        require(relative.head is None and relative.remote is None, 'spent')
+        relative.head, relative.remote = head, remote
     original_popen, original_run = subprocess.Popen, subprocess.run
     def command_policy(command, kwargs):
         if (type(command) not in (tuple, list) or not all(type(v) is str for v in command)
-                or kwargs.get('shell') or kwargs.get('executable') is not None): denied('subprocess')
+                or kwargs.get('shell') or kwargs.get('executable') is not None): denied('subprocess', 'Git_arguments', 'process', ('caller',))
         values = list(command)
         while len(values) > 2 and values[1] == '-c' and values[2] in ('credential.helper=', 'core.fsmonitor=false', 'core.hooksPath=/dev/null'):
             del values[1:3]
@@ -335,38 +510,38 @@ def _install_denials(runtime, head, clock):
             # then use the same resolved lane path for the fixed Git command.
             cwd = os.fspath(cwd)
         if (cwd not in (ROOT, str(ROOT)) or not values or values[0] not in ('git', '/usr/bin/git')
-                or not _git_allowed(values[1:], head)): denied('subprocess')
+                or not _git_allowed(values[1:], head)): denied('subprocess', 'Git_arguments', 'process', ('root',))
         kwargs['cwd'] = ROOT
         return ['/usr/bin/git', '-c', 'credential.helper=', '-c', 'core.fsmonitor=false',
             '-c', 'core.hooksPath=/dev/null', *values[1:]]
     def guarded_popen(command, *args, **kwargs):
-        if args: denied('subprocess')
+        if args: denied('subprocess', 'Git_arguments', 'process', ('caller',))
         approved = command_policy(command, kwargs)
         kwargs['env'] = _environment()
         clock.check()
         return original_popen(approved, **kwargs)
     def guarded_run(command, *args, **kwargs):
-        if args: denied('subprocess')
+        if args: denied('subprocess', 'Git_arguments', 'process', ('caller',))
         approved = command_policy(command, kwargs)
         kwargs['env'] = _environment()
         kwargs['timeout'] = min(20, max(.001, clock.check()), kwargs.get('timeout', 20))
         return original_run(approved, **kwargs)
     def hook(event, args):
-        if event.startswith('socket.') and event != 'socket.gethostname': denied('network')
-        if event in ('os.system', 'os.exec', 'os.posix_spawn', 'os.fork', 'os.forkpty', 'pty.spawn'): denied('subprocess')
+        if event.startswith('socket.') and event != 'socket.gethostname': denied('network', 'network', 'network')
+        if event in ('os.system', 'os.exec', 'os.posix_spawn', 'os.fork', 'os.forkpty', 'pty.spawn'): denied('subprocess', 'process', 'process')
         if event in ('os.chmod', 'os.chown', 'os.chflags', 'os.utime', 'os.truncate', 'os.remove', 'os.rename',
-                'os.mkdir', 'os.rmdir', 'os.link', 'os.symlink', 'os.setxattr', 'os.removexattr'): denied('mutation')
+                'os.mkdir', 'os.rmdir', 'os.link', 'os.symlink', 'os.setxattr', 'os.removexattr'): denied('mutation', 'metadata_mutation', 'mutation')
         if event == 'subprocess.Popen':
             executable, command, cwd, environment = args
             approved = command_policy(command, {'cwd': cwd})
-            if executable != approved[0] or command != approved or environment != _environment(): denied('subprocess')
+            if executable != approved[0] or command != approved or environment != _environment(): denied('subprocess', 'Git_arguments', 'process', ('caller',))
         if event == 'open':
             path, mode, flags = args
-            if type(flags) is not int or flags & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND): denied('mutation')
+            if type(flags) is not int or flags & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND): denied('mutation', 'write_open', 'mutation', ('flags',))
             if type(path) is int: return
-            if type(path) not in (str, bytes): denied('unrelated_read')
+            if type(path) not in (str, bytes): denied('unrelated_read', 'read_unregistered', 'other_read', ('root',))
             path = os.fsdecode(path)
-            if '/Library/Keychains/' in path: denied('credentials')
+            if '/Library/Keychains/' in path: denied('credentials', 'credential_path', 'credentials', ('root',))
             if path in {str(ROOT / name) for name in CODE_FILES} | {RUNTIME, os.devnull}: return
             if any(path == str(ROOT / prefix) or path.startswith(str(ROOT / prefix) + '/') for prefix in NATIVE_ROOTS): return
             if path in {str(USB / row[1]) for row in runtime.usb.INPUTS}: return
@@ -375,7 +550,9 @@ def _install_denials(runtime, head, clock):
             while frame is not None:
                 if frame.f_code is runtime.reader._Read.__init__.__code__ and frame.f_globals is runtime.reader.__dict__: return
                 frame = frame.f_back
-            denied('unrelated_read')
+            if not os.path.isabs(path) and relative is not None:
+                return relative.admit(path, flags, sys._getframe(1))
+            denied('unrelated_read', 'read_unregistered', 'other_read', ('root',))
     subprocess.Popen = guarded_popen; subprocess.run = guarded_run
     sys.addaudithook(hook)
     return counters
@@ -466,9 +643,10 @@ def worker(head, remote):
         state['stage'] = 'imports'; runtime = _Runtime(bodies, primitive)
         _code_window(runtime, bodies, stamps, head, clock)
         interpreter_owned, interpreter = _runtime_read(runtime, clock)
-        counters = _install_denials(runtime, head, clock)
+        counters = _install_denials(runtime, head, clock, remote)
         sources = runtime.usb._OwnedReads()
         result = _compose(runtime, head, remote, clock, state, sources)
+        runtime.relative.final()
         state['stage'] = 'terminal'; _guard(head, remote, clock); _code_window(runtime, bodies, stamps, head, clock)
         for item in sources.items(): item.audit()
         state['stage'] = 'source_close'; sources.close(); sources.after_close()
@@ -479,6 +657,7 @@ def worker(head, remote):
         packet = {'schema': SCHEMA, 'status': 'closed_offline_candidates_only', 'head': head, 'remote': remote,
             'protocol_sha256': PROTOCOL_SHA256, 'code_mapping_sha256': digest(canonical({n: digest(b) for n, b in bodies.items()})),
             **result, 'installed_dependencies': runtime.dependencies, 'seam_attempts': counters,
+            'first_denial': runtime.first_denial,
             'all_original_source_contexts_closed': True, 'all_code_windows_closed': True, 'authority': authority()}
         state['stage'] = 'cleanup'; runtime.close(); runtime = None; interpreter.after_close(); clock.check()
         return packet
@@ -486,7 +665,8 @@ def worker(head, remote):
         primary = error
         packet = {'schema': SCHEMA, 'status': 'incomplete', 'head': head, 'remote': remote,
             'protocol_sha256': PROTOCOL_SHA256, 'diagnostic': _failure(error, state, runtime),
-            'seam_attempts': counters, 'cleanup_failed': state['stage'] == 'cleanup' and runtime is not None,
+            'seam_attempts': counters, 'first_denial': getattr(runtime, 'first_denial', None),
+            'cleanup_failed': state['stage'] == 'cleanup' and runtime is not None,
             'authority': authority()}
         return packet
     finally:
@@ -506,7 +686,7 @@ def worker(head, remote):
             if packet['status'] != 'incomplete':
                 packet.clear(); packet.update({'schema': SCHEMA, 'status': 'incomplete', 'head': head, 'remote': remote,
                     'protocol_sha256': PROTOCOL_SHA256, 'diagnostic': _failure(failure, {'stage': 'cleanup'}),
-                    'seam_attempts': counters, 'authority': authority()})
+                    'seam_attempts': counters, 'first_denial': getattr(runtime, 'first_denial', None), 'authority': authority()})
             packet['cleanup_failed'] = True
 
 
@@ -556,6 +736,16 @@ def _comparison(comparison, runtime):
         and all(type(x) is str and x in runtime.reader._STAMP_FIELDS for x in comparison['mismatching_fields']), 'packet')
 
 
+def _first_denial(value):
+    if value is None: return
+    require(type(value) is dict and set(value) == {'rule', 'component', 'fields'}
+        and type(value['rule']) is str and value['rule'] in _DENIAL_RULES
+        and type(value['component']) is str and value['component'] in _COMPONENTS
+        and type(value['fields']) is list and len(value['fields']) <= len(_DENIAL_FIELDS)
+        and all(type(field) is str and field in _DENIAL_FIELDS for field in value['fields'])
+        and len(set(value['fields'])) == len(value['fields']), 'packet')
+
+
 def _packet(raw, head, remote, mapping, runtime):
     require(type(raw) is bytes and 0 < len(raw) <= MAX_PACKET and raw.endswith(b'\n'), 'packet')
     try: packet = json.loads(raw)
@@ -564,13 +754,15 @@ def _packet(raw, head, remote, mapping, runtime):
         and packet.get('head') == head and packet.get('remote') == remote
         and packet.get('protocol_sha256') == PROTOCOL_SHA256
         and canonical(packet.get('authority')) == canonical(authority()), 'packet')
+    require('first_denial' in packet, 'packet'); _first_denial(packet['first_denial'])
     if packet.get('status') == 'closed_offline_candidates_only':
         hashes = ('code_mapping_sha256', 'candidate_sha256', 'row_inventory_sha256', 'native_replay_sha256')
         require(set(packet) == {'schema', 'status', 'head', 'remote', 'protocol_sha256', *hashes,
-            'installed_dependencies', 'seam_attempts', 'all_original_source_contexts_closed', 'all_code_windows_closed', 'authority'}
+            'installed_dependencies', 'seam_attempts', 'first_denial', 'all_original_source_contexts_closed', 'all_code_windows_closed', 'authority'}
             and all(type(packet[k]) is str and re.fullmatch('[0-9a-f]{64}', packet[k]) for k in hashes)
             and packet['code_mapping_sha256'] == mapping
             and packet['all_original_source_contexts_closed'] is True and packet['all_code_windows_closed'] is True
+            and packet['first_denial'] is None
             and packet['seam_attempts'] == {k: 0 for k in ('network', 'credentials', 'capture', 'publication', 'mutation', 'subprocess', 'unrelated_read')}
             and all(type(v) is int for v in packet['seam_attempts'].values()), 'packet')
         deps = packet['installed_dependencies']
@@ -581,7 +773,7 @@ def _packet(raw, head, remote, mapping, runtime):
                 and v['path'].endswith('/' + name + '/__init__.py') for name, v in deps.items()), 'packet')
     else:
         require(packet.get('status') == 'incomplete' and set(packet) == {'schema', 'status', 'head', 'remote',
-            'protocol_sha256', 'diagnostic', 'seam_attempts', 'cleanup_failed', 'authority'}
+            'protocol_sha256', 'diagnostic', 'seam_attempts', 'first_denial', 'cleanup_failed', 'authority'}
             and type(packet['cleanup_failed']) is bool, 'packet')
         detail = packet['diagnostic']
         require(type(detail) is dict and set(detail) == {'stage', 'family', 'code', 'errno', 'original_comparison', 'source_authority', 'descendant_closure_unknown'}
@@ -684,7 +876,7 @@ def main(argv=None):
     except BaseException as error:
         result = {'schema': SCHEMA, 'status': 'incomplete', 'head': args.head, 'remote': args.remote,
             'protocol_sha256': PROTOCOL_SHA256, 'diagnostic': _failure(error, {'stage': 'coordinator'}),
-            'seam_attempts': {}, 'cleanup_failed': False, 'authority': authority()}
+            'seam_attempts': {}, 'first_denial': None, 'cleanup_failed': False, 'authority': authority()}
     original = _WORKER_NEGATIVE[0]
     if type(original) is tuple and len(original) == 2 and result['status'] == 'incomplete':
         # Only _packet-validated, actually terminated child negatives enter
@@ -692,7 +884,7 @@ def main(argv=None):
         prior = json.loads(original[0])
         result['validated_worker_failure'] = {'original_packet_sha256': original[1],
             'diagnostic': prior['diagnostic'], 'cleanup_failed': prior['cleanup_failed'],
-            'seam_attempts': prior['seam_attempts']}
+            'seam_attempts': prior['seam_attempts'], 'first_denial': prior['first_denial']}
     clock = _PUBLICATION_CLOCK[0]
     try:
         if clock is not None: clock.check()

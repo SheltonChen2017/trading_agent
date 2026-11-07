@@ -152,6 +152,7 @@ def test_original_real_Main_anchor_command_shapes_are_finitely_allowed():
     assert not d._git_allowed(('show', HEAD + ':research/short_interest_etf/specs/other.json'), heads, HEAD)
     assert not d._git_allowed(('ls-remote', 'origin'), heads, HEAD)
     assert d._git_allowed(('ls-remote', 'origin', d.REF), heads, HEAD)
+    assert d._git_allowed(('ls-remote', '--refs', 'origin', d.REF), heads, HEAD)
     assert not d._git_allowed(('ls-remote', 'origin', 'refs/heads/other'), heads, HEAD)
     assert not d._git_allowed(('ls-remote', 'another-origin', d.REF), heads, HEAD)
     assert not d._git_allowed(('check-ignore', '/unregistered'), heads, HEAD)
@@ -161,6 +162,9 @@ def fabricated_command_seam(monkeypatch):
     """Original functions, fake process only; no Git/OS source command is run."""
     hooks, calls = [], []
     monkeypatch.setattr(sys, 'addaudithook', hooks.append)
+    bodies = {name: (d.ROOT / name).read_bytes() for name in d.CODE_FILES}
+    responses = dict(bodies)
+    responses[d.ANCHOR_PATH] = (d.ROOT / d.ANCHOR_PATH).read_bytes()  # Public committed control, never proof data.
     class Process:
         def __init__(self, command, **kwargs):
             for hook in hooks: hook('subprocess.Popen', (command[0], command, kwargs.get('cwd'), kwargs.get('env')))
@@ -170,12 +174,105 @@ def fabricated_command_seam(monkeypatch):
         def __exit__(self, *args): pass
         def poll(self): return self.returncode
         def communicate(self, input=None, timeout=None):
-            raw = (REMOTE + '\t' + d.REF + '\n') if 'ls-remote' in self.args else ''
-            return (raw, '') if self.kwargs.get('text') else (raw.encode(), b'')
+            args = self.args[7:] if self.args[0] == '/usr/bin/git' else self.args
+            if args == ['rev-parse', '--show-toplevel']: raw = (str(d.ROOT) + '\n').encode()
+            elif args == ['rev-parse', 'refs/remotes/origin/' + d.BRANCH]: raw = (REMOTE + '\n').encode()
+            elif args == ['status', '--porcelain=v2', '--branch', '--no-ahead-behind', '--untracked-files=all']:
+                raw = ('# branch.oid ' + HEAD + '\n# branch.head ' + d.BRANCH
+                    + '\n# branch.upstream origin/' + d.BRANCH + '\n# branch.ab +? -?\n').encode()
+            elif args and args[0] == 'ls-remote': raw = (REMOTE + '\t' + d.REF + '\n').encode()
+            elif args and args[0] == 'show': raw = responses[args[1].split(':', 1)[1]]
+            elif args == ['/usr/bin/hdiutil', 'info', '-plist']: raw = b'FABRICATED_NATIVE_INFO'
+            else: raw = b''
+            return (raw.decode(), '') if self.kwargs.get('text') else (raw, b'')
     monkeypatch.setattr(d.subprocess, 'Popen', Process)
-    bodies = {name: (d.ROOT / name).read_bytes() for name in d.CODE_FILES}
     counters, denied, first_rule = d._install_denials(d._historical_heads(bodies, HEAD, REMOTE), HEAD)
     return counters, denied, first_rule, calls, hooks
+
+
+def test_genuine_worker_guard_and_original_Main_prefix_reach_only_private_stop(monkeypatch):
+    from scripts import short_interest_native_main_receipt as main
+    counters, unused, first_rule, calls, unused_hooks = fabricated_command_seam(monkeypatch)
+    before = len(main._AUTHENTICATED)
+    main.p.worker._guard(HEAD, REMOTE)  # Whole original guard, not a catalogue-only assertion.
+    assert [command[7:] for command in calls] == [
+        ['rev-parse', '--show-toplevel'], ['status', '--porcelain=v2', '--branch', '--no-ahead-behind', '--untracked-files=all'],
+        ['rev-parse', 'refs/remotes/origin/' + d.BRANCH], ['ls-remote', '--refs', 'origin', d.REF],
+        ['rev-parse', '--show-toplevel'], ['status', '--porcelain=v2', '--branch', '--no-ahead-behind', '--untracked-files=all']]
+    class StopBeforeProtectedProof(Exception): pass
+    def stop(*args): raise StopBeforeProtectedProof()
+    monkeypatch.setattr(main, '_Loaded', stop)
+    with pytest.raises(StopBeforeProtectedProof):
+        with main.load_registered(HEAD, REMOTE): pytest.fail('protected Main holder must not issue')
+    assert len(calls) == 70  # Whole guard6 + genuine loader guard/anchor/ancestry/Code7 prefix64.
+    assert any(command[7:] == ['show', HEAD + ':' + d.ANCHOR_PATH] for command in calls)
+    assert any(command[7:] == ['merge-base', '--is-ancestor', d.ANCHOR_HEAD, HEAD] for command in calls)
+    assert len(main._AUTHENTICATED) == before and first_rule() is None and not any(counters.values())
+
+
+def test_v2_reversal_original_Main_prefix_refuses_before_anchor_without_erasing_primary(monkeypatch):
+    from scripts import short_interest_native_main_receipt as main
+    original = d._git_denied_rule
+    def v2(args, heads, current):
+        if tuple(args) == ('ls-remote', '--refs', 'origin', d.REF): return 'Git_operation'
+        return original(args, heads, current)
+    monkeypatch.setattr(d, '_git_denied_rule', v2)
+    counters, unused, first_rule, calls, unused_hooks = fabricated_command_seam(monkeypatch)
+    def forbidden(*a): pytest.fail('V2 denial must precede even public anchor loading')
+    monkeypatch.setattr(main, '_anchor', forbidden)
+    with pytest.raises(d.PreflightRefusal) as caught:
+        with main.load_registered(HEAD, REMOTE): pytest.fail('must refuse')
+    assert len(calls) == 3 and counters['subprocess'] == 1
+    assert all(v == 0 for k, v in counters.items() if k != 'subprocess') and first_rule() == 'Git_operation'
+    assert d._failure(caught.value, {'stage': 'Main_preflight'}) == {'stage': 'Main_preflight',
+        'fixed_diagnostic': {'category': 'local_contract_refusal', 'contract_code': 'denied', 'errno_name': None}}
+
+
+def test_genuine_Main_validate_close_and_original_association_command_with_synthetic_roles(monkeypatch):
+    from scripts import short_interest_native_main_receipt as main
+    counters, unused, first_rule, calls, unused_hooks = fabricated_command_seam(monkeypatch)
+    events = []
+    class Role:
+        failed = False
+        def audit(self, **kw): events.append('audit')
+        def close(self): events.append('close')
+        def named(self): events.append('named')
+    class Reader(Role):
+        image, mount, attach_entities, device = Path('/SYNTHETIC_IMAGE'), Path('/SYNTHETIC_MOUNT'), (), 'synthetic-device'
+        def native_audit(self): events.append('synthetic_native_audit')
+        def current_association(self, clock):
+            return main.p._OriginalRead.current_association(self, clock)  # Original command path; synthetic association only.
+    monkeypatch.setattr(main.p, '_association', lambda *a: 'synthetic-device')
+    loaded = object.__new__(main._Loaded)
+    main._Latched.__init__(loaded)
+    loaded.closed, loaded.clock = False, main._Deadline()
+    loaded.code = main.p._Code7(HEAD, REMOTE, loaded.clock)  # Genuine public-code custody, fake Git metadata.
+    loaded.reader = Reader()
+    for name in ('config', 'anchor_holder', 'main_file', 'root_file', 'main_directory', 'root_directory', 'config_directory'):
+        setattr(loaded, name, Role())
+    loaded.receipt = loaded.body = {'root_context_snapshot_sha256': '1' * 64, 'native_inventory_sha256': '2' * 64}
+    assert loaded.validate() is True
+    loaded.close()
+    assert loaded.closed is True and 'synthetic_native_audit' in events
+    assert ['/usr/bin/hdiutil', 'info', '-plist'] in calls
+    for name in d.MAIN_CODE_FILES:
+        main.p._git(['show', d.ANCHOR_HEAD + ':' + name])  # Historical8 loop uses the same original helper.
+        assert calls[-1][7:] == ['show', d.ANCHOR_HEAD + ':' + name]
+    assert first_rule() is None and not any(counters.values())
+
+
+@pytest.mark.parametrize('args,rule', [
+    (('ls-remote', '--heads', 'origin', d.REF), 'remote_form'),
+    (('ls-remote', '--refs', 'origin', 'refs/heads/other'), 'remote_form'),
+    (('status', '--porcelain=v2'), 'status_form'),
+    (('rev-parse', '--abbrev-ref', 'HEAD'), 'rev_parse_form'),
+    (('show', '--stat', HEAD), 'show_form'),
+    (('merge-base', '--fork-point', HEAD), 'ancestry_form'),
+])
+def test_v3_unregistered_Git_forms_have_fixed_classified_denial(args, rule):
+    heads = frozenset((HEAD, REMOTE, d.ANCHOR_HEAD))
+    assert d._git_denied_rule(args, heads, HEAD) == rule
+    assert not d._git_allowed(args, heads, HEAD)
 
 
 def test_genuine_original_optionless_matching_remote_guard_is_accepted(monkeypatch):

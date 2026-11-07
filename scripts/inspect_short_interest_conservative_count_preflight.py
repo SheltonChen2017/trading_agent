@@ -50,8 +50,8 @@ MAIN_CODE_FILES = ('data/__init__.py', 'data/hashing.py', 'scripts/short_interes
     'scripts/short_interest_native_main_receipt.py')
 OUTER = 'scripts.capture_short_interest_durable_counts'
 MAX_SECONDS, CLEANUP_SECONDS, MAX_CODE, MAX_PACKET = 2400, 5, 8 * 1024 ** 2, 65536
-SCHEMA = 'si-conservative-count-custody-prerequisite-v2'
-PROTOCOL_SHA256 = 'c13bc21c20988127af83c0ecc4747c0e06cda39e8bbeed8c09cf1f0f1e99272e'
+SCHEMA = 'si-conservative-count-custody-prerequisite-v3'
+PROTOCOL_SHA256 = '20225a0c2555965e4e6f9eeaebe8718b5a174a0dcb1b630b2cca13c91964dcad'
 CODE_FILES = (
     'data/__init__.py',
     'data/exchange_calendar.py',
@@ -149,7 +149,8 @@ CODE_FILES = (
 )
 _CODES = frozenset('arguments registration root lane Git code imports clock deadline denied packet exit stderr EOF cleanup timeout runtime upstream'.split())
 _DENIED_RULES = frozenset(('command_shape', 'command_options', 'cwd', 'Git_operation', 'show_head',
-    'show_path', 'ancestry_head', 'audit_argv', 'audit_executable', 'audit_environment', 'direct_spawn',
+    'show_path', 'ancestry_head', 'remote_form', 'status_form', 'rev_parse_form', 'show_form', 'ancestry_form',
+    'audit_argv', 'audit_executable', 'audit_environment', 'direct_spawn',
     'network', 'credential_path', 'credential_reader', 'unrelated_read', 'write_open', 'metadata',
     'capture_entrypoint', 'publication_entrypoint', 'command_operation'))
 _ERRNOS = {getattr(errno, name): name for name in ('EACCES', 'EPERM', 'ENOENT', 'EIO', 'EBADF', 'ENOSPC', 'EROFS', 'ELOOP', 'EINTR', 'EEXIST')}
@@ -224,6 +225,7 @@ def policy():
         'first_denial': 'closed_literal_first_rule_latched_independently_of_untouched_original_failure',
         'denied_rule_catalogue': sorted(_DENIED_RULES),
         'optionless_remote': ['ls-remote', 'origin', REF],
+        'native_guard_remote': ['ls-remote', '--refs', 'origin', REF],
         'authority': authority()}
 
 
@@ -374,8 +376,9 @@ def _git_denied_rule(args, heads, current_head):
         ('status', '--porcelain=v1', '--untracked-files=all'),
         ('status', '--porcelain=v2', '--branch', '--no-ahead-behind', '--untracked-files=all'),
         ('ls-remote', '--exit-code', '--refs', 'origin', REF), ('ls-remote', '--exit-code', 'origin', REF),
-        ('ls-remote', 'origin', REF)}
+        ('ls-remote', 'origin', REF), ('ls-remote', '--refs', 'origin', REF)}
     if args in fixed: return None
+    if args and args[0] == 'show' and len(args) != 2: return 'show_form'
     if len(args) == 2 and args[0] == 'show':
         commit, separator, path = args[1].partition(':')
         if not separator: return 'show_path'
@@ -385,6 +388,9 @@ def _git_denied_rule(args, heads, current_head):
         return None if path in CODE_FILES else 'show_path'
     if len(args) == 4 and args[:2] == ('merge-base', '--is-ancestor'):
         return None if args[2] in heads and args[3] in heads else 'ancestry_head'
+    if args and args[0] in {'ls-remote', 'status', 'rev-parse', 'merge-base'}:
+        return {'ls-remote': 'remote_form', 'status': 'status_form', 'rev-parse': 'rev_parse_form',
+            'merge-base': 'ancestry_form'}[args[0]]
     return 'Git_operation'
 
 

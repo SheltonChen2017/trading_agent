@@ -4,8 +4,11 @@ Status: **THE PURE DATED NATIVE CANDIDATE BINDER AND OWNED SOURCE-FREE
 ACCOUNTING/CUSTODY PREREQUISITE WERE REGISTERED (SECTION 162). THE SINGLE
 ACTUAL PREREQUISITE REFUSED DURING ARCHIVE SAVED-CACHE LOADING (SECTION 163),
 WITH ONE DENIED SUBPROCESS ATTEMPT, BEFORE MAIN. A VERIFIED LEGACY MATCHING-
-REF ADAPTER MISMATCH IS CORRECTED IN THE REGISTERED V2 SUCCESSOR (SECTION 164);
-V2 HAS NOT BEEN INVOKED AT THIS CHECKPOINT. NO CURRENT SOURCE-FILE DRIFT OR MAIN
+REF ADAPTER MISMATCH WAS CORRECTED IN V2 (SECTION 164). THE SINGLE ACTUAL V2
+CLOSED THE ARCHIVE/BASIS STAGES, THEN REFUSED A GIT OPERATION IN MAIN PREFLIGHT
+(SECTION 165). THE VERIFIED MAIN-GUARD FIX AND COMPLETE COMMAND-PATH
+FABRICATED COVERAGE ARE REGISTERED IN V3 (SECTION 166), NOT YET INVOKED.
+NO CURRENT SOURCE-FILE DRIFT OR MAIN
 CUSTODY FAILURE IS ESTABLISHED BY THAT RESULT. THE ORIGINAL
 USB ROW OBSERVATION CLOSED WITH ACTUAL EXIT 0 AT 00fe2c93feefd6d9c43032dd656210d01ae8ae5c
 (SECTION 161). NO SOURCE DOWNLOAD OR BUDGET WAS CONSUMED. THE OWNER REMOVED
@@ -13,7 +16,7 @@ THE LOCAL LICENSE-DOCUMENT HOLD (SECTION 160); NO LICENSE/ENTITLEMENT/
 PURCHASE/DOWNLOAD RECEIPT IS REQUIRED FOR THIS LOCAL ROUND.
 ROW/PAIR DISPOSITIONS REMAIN PRIVATE; NATIVE COMPOSITION IS STILL PENDING.
 NO SOURCE/NATIVE/CLASS/DENOMINATOR/ACTUAL-INPUT OR BACKTEST ADMISSION.
-NEXT: ONE CLEAN, GUARDED V2 READ-ONLY PREREQUISITE, THEN SAFE CONTINUATION.
+NEXT: ONE CLEAN GUARDED V3 READ-ONLY PREREQUISITE, THEN SAFE CONTINUATION.
 052 AND THE DURABLE-COUNT DISPATCH HOLD REMAIN; OLD DATA, CLAIMS, NEGATIVES
 AND PERMANENT UNKNOWN DEBITS STAY IMMUTABLE. COUNT 84,005 STARTS / 4 GiB
 AND SEPARATE DAILY BUDGETS ARE UNCHANGED. NOT PRE-QC READY.
@@ -34511,3 +34514,142 @@ lane push remains reserved for the endpoint or an actual irreducible gate.
 
 Main final active-document/counter-review record checks passed 89/.60 s;
 whitespace passed. All development/test agents are frozen before commit.
+
+## 165. Actual v2 advanced through archive; Main guard refusal (2026-11-07)
+
+Main committed the section-163/164 result and correction as
+60e35fe52235377ff80f8417b691d161c7d1de08. After physical/Git root, branch,
+exact clean HEAD, final driver hash and matching actual/tracking origin
+9aec69ddc05737aea32501e7efda1b7b3db7fbb7 checks, the separately frozen v2
+coordinator was invoked ONCE. All authors/tests remained frozen, with the
+same readonly OS profile and original internal denial rules.
+
+Known exec 29304 actually terminated exit 2. The original owned worker exited
+2 with both EOFs, empty stderr and cleanup_failed=false. Guarded polling used
+only its known handle; quiet replay was not treated as a blocker. No edit,
+test, commit, push, duplicate invocation, source signal or policy/window
+extension occurred while active. No positive was accepted.
+
+| Actual v2 field | Observation |
+| --- | --- |
+| Protocol | c13bc21c20988127af83c0ecc4747c0e06cda39e8bbeed8c09cf1f0f1e99272e |
+| Status / entered phase | refused_readonly_prerequisite / Main_preflight |
+| Primary category / contract / errno | local_contract_refusal / denied / null |
+| Independent first denied rule | Git_operation |
+| Denied subprocess / all other seam attempts | 1 / 0 |
+| Original worker packet SHA256 including LF | 9f7b52b371ffa9170e28c6c1751104d8af31d5cbbdeaba8268268bde62382e3d |
+| Original outer terminal line SHA256 including LF | 1893af353a48daaa8d56f02d655d08aee77a9cce9558dc240636dfb1ed01c544 |
+| New provider HTTP / credentials / claims / STARTs / charged bytes / outcomes / QC | 0 / 0 / 0 / 0 / 0 / 0 / 0 |
+
+Main independently verified the original canonical worker packet hash,
+runtime/remote/protocol, typed terminal fields and exact counters. The clean
+matching lane was rechecked after actual termination. The operation is closed
+as a NEGATIVE, not inferred closed from an absent session.
+
+The original archive factory returned its closed token and the genuine
+conservative basis factory returned before the entered phase changed to
+Main_preflight. This is finite accounting/lineage progress only, not count
+source or input admission. No held Main observation, closed Main/preflight
+witness, source lease, journal, reservation or source permission was issued.
+The source-free basis was in memory; it did not charge or refund any budget.
+
+Public inspection then identified another original guard form:
+short_interest_count_process_supervisor._guard uses exact
+`git ls-remote --refs origin refs/heads/codex/strategy-short-interest`, without
+--exit-code. It is absent from v2's finite catalogue. That defect must be
+verified through the genuine Main command helpers with fake Popen before any
+correction or successor. Catalogue the FULL readonly Main loader/control/code/
+association/cleanup path rather than using another actual replay to discover
+command forms. No file drift, missing mount, provider failure or external
+actor is established by this Git rule refusal.
+
+The v1 and v2 negatives remain historical facts. No automatic rerun, generic
+Git expansion, namespace reuse, remount, new credential or weaker custody
+check is authorized by this result. Continue the offline causal work and
+preserve the separate native-composition draft; a new finite successor must
+have verified regression/peer/Main checks and a clean committed checkpoint.
+
+Four local commits are unpublished (00fe2c93feefd6d9c43032dd656210d01ae8ae5c,
+bf6250f3a13ef9043749b6680ed1370c259b8827,
+976336553de21c0f2f69da64ab5ced0ddbaa7cf7,
+60e35fe52235377ff80f8417b691d161c7d1de08); zero pushes this continuation.
+The document waiver and separate original count/DAILY budgets are unchanged.
+No QC/Safari/Mia, purchase/new terms/credentials, actual outcomes/backtest,
+operator/broker/deployment/order, other lane/chat or automation action.
+Not pre-QC ready. This adapter work is implementable, not an irreducible
+owner/external blocker or permission for an interim publication.
+
+## 166. Genuine complete Main prefix covered; frozen v3 (2026-11-07)
+
+SI-DEC-20261107-04 continues SI-AUTH-20261107-01 without new source or spending
+authority. The actual v2 negative in 165 is preserved. Only the new wrapper
+and its fabricated tests change; no original Main/source/custody function,
+anchor, proof namespace, budget or clock is modified.
+
+The independent public audit catalogued every subprocess reachable through
+native_main.load_registered: original worker root/status/tracking/remote
+guards; current anchor and creator ancestry; exact eight current/historical
+Main code reads; and original association checks using read-only hdiutil info.
+Configuration, input/descriptor validation, named checks and context/close
+audits add no other command form. Root-export/coordinate, sudo, launchd,
+create/attach/detach and source-entry paths are not part of this loader and
+remain denied. No generic Git or branch allowance is added.
+
+| ID | Priority | Verified correction |
+| --- | --- | --- |
+| SI-PREFLIGHTDRIVER-20261107-011 | P2 | Original worker._guard issues exact `ls-remote --refs origin <matching-ref>`, which v2 omitted. The genuine original Main loader under fake Popen rejected it after three preceding metadata calls, before anchor/private loading, with the same phase/rule/counter pattern as actual v2. Only that exact command is now permitted, retaining every original output/head check and safe Git environment. |
+| SI-PREFLIGHTDRIVER-20261107-012 | P3 | Unsupported Git forms now have fixed remote/status/rev-parse/show/ancestry form labels instead of only generic Git_operation. These remain independent literal observations alongside the original primary; no actual argv/path/value/type is exposed or retroactively added to v2. |
+
+The genuine whole worker guard, original Main loader/anchor-value/Code7
+prefix and exact metadata commands are exercised with fake Popen and public
+code/synthetic anchor controls. With v3 the prefix makes 70 fake calls and
+reaches an explicit StopBeforePrivate _Loaded sentinel, without yielding a
+Main holder or reading a protected proof. Original _Loaded.validate/close and
+_OriginalRead.current_association also run with explicitly synthetic roles and
+fake association data. This proves command compatibility, not actual mount,
+flags, permissions, original receipt, live custody or protected-file closure.
+
+A RAM-only v2-rule reversal of the genuine worker/Main regression produced
+1 expected failure/.97 s; restored v3 passed 1/.37 s. Author focused checks
+passed 60/4.52 s; independent peer accepted 60/4.51 s. Main independently
+ran wrapper/import-boundary checks: 69 passed/4.82 s. All tests deny actual
+network, USB, custody-root and artifact data. Final source/test RAM compile
+and whitespace passed. No actual source/proof invocation or full suite is
+substituted for these fabricated checks.
+
+| Final v3 binding | Value |
+| --- | --- |
+| Schema | si-conservative-count-custody-prerequisite-v3 |
+| Protocol SHA256 | 20225a0c2555965e4e6f9eeaebe8718b5a174a0dcb1b630b2cca13c91964dcad |
+| Driver bytes / SHA256 | 44,071 / d61d21702a148ae2830a5b5bfe995b10df867de6bed819e49d3c618e87514d00 |
+| Test bytes / SHA256 | 38,515 / fc91ba002f35f6824a949aa489a04b1472d41feb8ecb728af84e54920344c2d0 |
+| Original 93-path list SHA256 | 39db2b72f8f1eea5340d62a319f06d29005fbac6db81b047f7a1232374442f83 |
+| Current-byte mapping SHA256 | 438e68a549bb612588dbd40be88eec0c36e244f73fd8993897e1747cb26767cc |
+
+The whole 2,400-second window, five-second cleanup reserve and original
+1,800/300-second internal clocks stay exact. Actual dispatch/key/claim/
+storage/reservation/budget-release/input/backtest/QC authority stays false.
+Archive/basis progress observed in v2 cannot reconstruct its expired in-memory
+capabilities; the new separately frozen operation must observe its own fresh
+original sequence. No source/custody predicate is waived after a refusal.
+
+After final record/whitespace/status checks, commit the actual v2 result and
+this verified correction. Reverify designated physical/Git roots, branch,
+exact clean new HEAD and matching tracking/actual origin
+9aec69ddc05737aea32501e7efda1b7b3db7fbb7, then invoke the new v3 default
+coordinator ONCE. Keep all authors/tests frozen; no edits/tests/commits/pushes
+while active. Only actual owned termination, EOFs, stderr and every original
+source/Main/code/runtime/clock/cleanup check can establish a terminal result.
+Negative/nonzero/unknown dominates a positive; no automatic retry or policy
+extension follows. Record the actual outcome next before continuing.
+
+V3 is prospective, not a successful Main/custody claim. The native composition
+draft remains preserved/uninvoked. No downloads, credentials, claims, STARTs,
+charged bytes, outcomes or QC operations occurred in this correction.
+Count/DAILY budgets and permanent unknown debits remain unchanged; the local
+document hold remains removed. No QC/Safari/Mia, purchases/new terms, other
+lanes/chats, deployment/orders or automation changes. Not pre-QC ready and
+zero pushes in this continuation; continue safely to the declared endpoint.
+
+Main final active-document/counter-review record checks passed 89/1.09 s;
+whitespace passed. All authors/tests are frozen before the clean checkpoint.

@@ -1,13 +1,15 @@
 # Short Interest ETF Strategy — implementation and session record
 
-Status: **THE NEW OFFLINE ORIGINAL-BYTE USB ROW OBSERVATION CLOSED WITH
-ACTUAL EXIT 0 AT 00fe2c93feefd6d9c43032dd656210d01ae8ae5c (SECTION 161).
-ORIGINAL CUSTODY/CODE/PROCESS CHECKS PASSED; NO SOURCE DOWNLOAD OR BUDGET
-WAS CONSUMED. THE OWNER REMOVED THE LOCAL LICENSE-DOCUMENT HOLD (SECTION 160);
-NO LICENSE/ENTITLEMENT/PURCHASE/DOWNLOAD RECEIPT IS REQUIRED FOR THIS LOCAL
-ROUND. ROW/PAIR DISPOSITIONS REMAIN PRIVATE. THIS IS FINITE SOURCE-ONLY
-OBSERVATION, NOT NATIVE/CLASS/DENOMINATOR/ACTUAL-INPUT OR BACKTEST ADMISSION.
-NEXT: DATED NATIVE CANDIDATE BINDING WITH ORIGINAL REFERENCE PROVENANCE.
+Status: **THE PURE DATED NATIVE CANDIDATE BINDER AND OWNED SOURCE-FREE
+ACCOUNTING/CUSTODY PREREQUISITE ARE VALIDATED AND REGISTERED (SECTION 162);
+THE ACTUAL PREREQUISITE HAS NOT STARTED AT THIS CHECKPOINT. THE ORIGINAL
+USB ROW OBSERVATION CLOSED WITH ACTUAL EXIT 0 AT 00fe2c93feefd6d9c43032dd656210d01ae8ae5c
+(SECTION 161). NO SOURCE DOWNLOAD OR BUDGET WAS CONSUMED. THE OWNER REMOVED
+THE LOCAL LICENSE-DOCUMENT HOLD (SECTION 160); NO LICENSE/ENTITLEMENT/
+PURCHASE/DOWNLOAD RECEIPT IS REQUIRED FOR THIS LOCAL ROUND.
+ROW/PAIR DISPOSITIONS REMAIN PRIVATE; NATIVE COMPOSITION IS STILL PENDING.
+NO SOURCE/NATIVE/CLASS/DENOMINATOR/ACTUAL-INPUT OR BACKTEST ADMISSION.
+NEXT: ONE GUARDED READ-ONLY PREREQUISITE, THEN THE NEXT TECHNICAL COMPOSITION.
 052 AND THE DURABLE-COUNT DISPATCH HOLD REMAIN; OLD DATA, CLAIMS, NEGATIVES
 AND PERMANENT UNKNOWN DEBITS STAY IMMUTABLE. COUNT 84,005 STARTS / 4 GiB
 AND SEPARATE DAILY BUDGETS ARE UNCHANGED. NOT PRE-QC READY.
@@ -34183,3 +34185,188 @@ after the usual original-root/branch/exactHEAD/status/matching-origin guards.
 Main post-result active-document/counter-review checks: 89 passed/.89 s.
 Whitespace and clean unchanged code/source bindings passed. No operation or
 test remains active before this result-record commit.
+
+## 162. Dated native candidates and a source-free accounting prerequisite (2026-11-07)
+
+SI-DEC-20261107-02 continues SI-AUTH-20261107-01 and the owner's standing
+offline build direction. The local license-document hold remains superseded;
+it is not an identity, custody or accounting test. No contract-document
+checkbox or purchase is introduced. Count 84,005 cumulative STARTs/4 GiB,
+the permanent unknown 8 START/16,777,216 bytes and the separate DAILY residual
+budget remain unchanged.
+
+The two prior local commits are preserved: 00fe2c93feefd6d9c43032dd656210d01ae8ae5c
+contains the original-row tranche and bf6250f3a13ef9043749b6680ed1370c259b8827
+records its actual terminal result. Neither is presented as independently
+reviewed by Claude. Both remain unpublished in this continuation.
+
+### 162.1 Pure candidate binding
+
+New firstrate_native_candidates.py consumes the exact canonical source-format
+row inventory, original composite native index, dated identity qualifications
+and an optional genuine dated class reference. Literal filename-label equality
+on the exact query date supplies a candidate only; it does not prove vendor
+historical aliases. Every original full/year row, its exact lexical values,
+origin and quarantine reasons is retained in private canonical output. Full
+remains primary and year comparison-only. Missing same-date class counts are
+explicit per-row dispositions, not a global stop or an issuer-size substitute.
+
+The binder retains all identifiable duplicate native/composite/class peers
+negatively, never chooses a first match, rewrites a ticker, backfills a date
+or computes SI/shares, S1, price, return or outcome. Dated native/CIK/USD/venue
+assertions remain source assertions. Optional same-class counts retain their
+original positive integral numeric token and provenance, with no division.
+All native/class/denominator/input/PIT/backtest/QC/trading authority stays false.
+
+One streaming private candidate is emitted per original row. Completion
+requires the genuine source and binder iterators to exhaust, original terminal
+issuance and independent recomputation of every role's origin-chain, row and
+quarantine accounting against the completed source inventory. Draining the
+source externally or skipping only year rows cannot create closure. Native
+projection/snapshot memory is prospectively bounded; output rows and row
+factory frames are not accumulated.
+
+The original six-file actual USB observation is not reused as a live source
+capability or cast into canonical native types. Actual native/USB composition
+requires a separate registered original-byte read and complete canonical code
+closure. This pure implementation and its fabricated tests are not that
+operational qualification.
+
+| ID | Priority | Finding, correction and evidence |
+| --- | --- | --- |
+| SI-USBNATIVE-20261107-001 | P2 | Independent peer's fabricated post-registration venue-dependency mutation let a nonlisting row become a candidate while registration and policy hash remained unchanged. The new model now binds the executed original venue policy/dependencies and identity schema/authority constants; existing upstream modules remain unchanged. Causal and final verification follows below. |
+
+### 162.2 Read-only conservative prerequisite
+
+The new count preflight wrapper is a distinct source-free purpose, not source
+dispatch, old-run resolution or claim reuse. It sequences the exact registered
+closed 58-path archive, genuine conservative nine-part basis, held 92-path
+Main/code preflight and original post-context closed-observation factory.
+No caller JSON, provisional summary or flag substitutes for the original
+factory-issued witness. The old unconditional 052 dispatch gates remain.
+
+A new owned worker/coordinator must finish actual wait, both EOFs, empty
+stderr, canonical safe projection and final cleanup/clock checks. The whole
+wrapper has a separately prospective 2,400-second ceiling, preserving the
+archive's 1,800-second and Main/preflight's 300-second internal bounds.
+It creates no output namespace, claim, storage, credential or source request.
+Existing read-only directory constructors stay available; publications and
+Python write/metadata/network/provider/credential seams are denied.
+
+The Main reader only inspects its committed anchor and original retained
+receipt, mounted association, protection and full stamps. It cannot create,
+restore, attach, remount or rebaseline that evidence. The preflight remains a
+finite past observation and supplies no long-lived production custody,
+budget reservation/release, source permit, count union or actual input.
+
+### 162.3 Validation and next action
+
+Final frozen bindings:
+
+| Unit | Bytes | SHA256 |
+| --- | --- | --- |
+| Native candidate model | 29,704 | e313521062506b54c7ff60555ddecfb8f5a2109ee0ed9aba9a5a31562d751153 |
+| Candidate tests | 17,963 | cd7806e7cffc131027cc24cfdf1b850dd2236ded28b07b6d09d7d5b29662092d |
+| Owned read-only preflight driver | 41,390 | b5a665363c0bfbd28e84ffa101d0246e7331220d7bd4b73255227779f0e49939 |
+| Preflight driver tests | 23,820 | 1445ce2e648f6b77e046fbbed2c942d648c5e2de21eb484c43f6598a37a31ec4 |
+
+The preflight protocol is
+75401562e401a6e36aaa2f0ce051d31a391f7fbf41330cb3edff20090cddc672.
+Its 93-path list SHA is
+39db2b72f8f1eea5340d62a319f06d29005fbac6db81b047f7a1232374442f83;
+the current-byte mapping is
+4115d1bff3719cd440bd367277fb41f09f8ba5704038a46b8b0fbda518d4c981.
+The separate original public Main anchor is 941 bytes/SHA
+1c9d897107babae6c0054232a7611195f28640020e8c265d2a2f1c44d3886511;
+it is not silently included as Python code. The fixed venv invokes the
+registered original Python 3.13.15 base, 34,640 bytes/SHA
+fdae91cd6e017f2053cd4e10457b6130e545597b12512ee4180c433ab9ba7dab.
+Installed pandas/calendar dependencies are disclosed runtime dependencies,
+not a claim that their complete binary environment is attested.
+
+Further pre-release corrections, all before an actual prerequisite invocation:
+
+| ID | Priority | Verified finding and correction |
+| --- | --- | --- |
+| SI-PREFLIGHTDRIVER-20261107-001 | P2 | The draft rejected the genuine zero-byte data/research package initializers. Exact empty original bytes are now accepted with all membership, file and committed-hash checks; the fabricated original-code regression also detects later drift. |
+| SI-PREFLIGHTDRIVER-20261107-002 | P2 | The draft Git catalogue omitted Main's exact committed JSON anchor and its original a71 creator code/ancestor commands. Those finite original bindings are now frozen; no arbitrary specs, historical paths, remote refs or remounts are permitted. |
+| SI-PREFLIGHTDRIVER-20261107-003 | P2 | Runtime path/stamp alone did not bind interpreter bytes. The original invocation symlink and resolved base descriptor/bytes/hash remain checked through close. |
+| SI-PREFLIGHTDRIVER-20261107-004 | P3 | Loose packet equality accepted numeric/boolean aliases or unknown inner bindings. Exact typed schemas, parent code mapping, original closed/live policies and committed Main receipt/projection pins now refuse these cases. |
+| SI-PREFLIGHTDRIVER-20261107-005 | P2 | Explicit legacy Git environments could bypass parent configuration restrictions. A narrow owned subprocess seam preserves the original functions while enforcing only finite read-only Git/hdiutil commands, safe Git argv/environment and bounded waits. No config file is edited. |
+| SI-PREFLIGHTDRIVER-20261107-006 | P2 | Root and peer independently verified that genuine native SupervisionRefusal has no category and extra safe fields; the draft parent rejected that negative packet, masking its cause. A controlled category plus original safe component/relation/manifest and field-name projection now round-trips. Peer reproduced the old rejection on fabricated source-free input. This is not a cause assigned to an old actual capture. |
+| SI-PREFLIGHTDRIVER-20261107-007 | P2 | Post-EOF wait initially spent the cleanup reserve; a later text patch also incorrectly required a fresh five seconds after TERM/KILL. Final tests use the original five-to-2.5-second clock, original leader and actual final join, with no new window or signal after observed leader exit. Genuine exhaustion remains unknown, never a positive. |
+| SI-PREFLIGHTDRIVER-20261107-008 | P2 | Closure/cleanup/serialization/flush must all precede successful terminal acceptance. Late context, pipe, cleanup and deadline regressions veto positives; an original worker refusal survives a later coordinator failure. |
+
+Root's initial suspicion that Main's mount was under /Volumes was a false
+alarm: the public registered profile uses its fixed Application Support
+domain/mount. Unrelated USB reads remain denied in this prerequisite, and
+the misleading broad credential label was narrowed. No actual mount presence
+or custody is inferred from reading that public path or the anchor.
+
+Candidate validation: author 36 passed/3.01 s; the original venue-policy
+regression was causally red under a RAM-only dependency reversal (1 expected
+failure/.46 s), then restored. Peer accepted after correction, with prior
+31/3.25 s and final delta 9 passed/27 deselected/2.41 s. Main independently
+ran candidate/row/dated-identity/dated-class/import-boundary selection:
+156 passed/3.71 s with OS network and USB denied.
+
+Preflight validation: author 38 passed/.47 s; independent peer 38/.49 s,
+both with actual private/source roots denied. Main wrapper/import-boundary
+selection: 47 passed/1.20 s; existing original conservative/preflight/closed
+capture selection: 67 passed/110 deselected/6.62 s. A separate fresh
+canonical-import smoke executed all 93 PUBLIC code bodies under the actual
+verified-byte importer and actual denial rules, then passed the original
+archive/coordinator/preflight/closed/Main registrations, with every seam
+counter zero. It read no protected source/proof and created no claim.
+All four final source/test files compiled in RAM.
+
+Main's first test invocation had one collection error/.03 s because its OS
+test profile denied artifact-directory metadata needed by pytest's ignore
+scan. Correcting only that harness profile to deny file DATA while allowing
+the scan's metadata produced the Main results above; no production source
+check or valid test was weakened.
+
+A separate actual-composition driver draft is preserved byte-for-byte at
+artifacts/short_interest/private/development/usb-native-candidates-20261107.unvalidated.py
+(32,287 bytes/SHA
+e0abae45aaf3290d5c61853ff70b5311753457661815ce9bcd156b6eac0ef30e).
+It is ignored development work, not source data, an artifact claim or an
+operational profile. Its known syntax/Popen issues and PENDING protocol
+remain explicitly UNVALIDATED; it was not invoked or included in this
+checkpoint. Only this newly authored untracked code draft was relocated;
+no source, spent claim, historical receipt or protected data was moved.
+Restore its exact bytes to the intended new script path only after the
+pinned prerequisite terminates, then finish its review/tests.
+
+The plain-language result is a checked way to attach possible dated security
+references without discarding troublesome rows, plus a separate read-only
+test of the recovery evidence. Neither component claims that data is ready
+for a strategy test.
+
+After this checkpoint is committed clean, reverify physical/Git roots,
+branch, exact new HEAD/status and matching actual/tracking
+9aec69ddc05737aea32501e7efda1b7b3db7fbb7. Invoke the new default preflight
+coordinator ONCE using the frozen protocol/driver and that exact HEAD.
+All development/test agents must be idle. No edit/test/commit/push during
+the pinned operation. Use its known exec handle for guarded read-only polling.
+
+Actual exit 0, both owned EOFs, empty child stderr, original closed factory
+and every final code/runtime/context/clock/cleanup check are required.
+Negative/nonzero/unknown termination dominates any provisional or positive
+packet; absence of a handle alone is not closure. No automatic retry,
+new namespace, old resolver, remount, weaker stamp or budget release follows
+a refusal. Document the actual terminal result next, then continue safe
+technical work. The original 052 gates and production custody/source-union
+requirements remain intact; no backtest readiness is claimed here.
+
+Main's final active-document/counter-review record selection passed 89/.88 s.
+An extra blank EOF line was removed after the first whitespace check; no
+production file changed. The actual prerequisite has NOT started here.
+
+All prior failed invocations/negative controls, spent budgets and historical
+rows remain intact. No actual outcomes, S1/rank/order/strategy evaluation,
+backtest, QC/Safari/Mia, purchases/new terms/credentials, email, other lane,
+broker/operator DB, deployment or automation changes. Canonical looks 0/0,
+exploratory 0, alpha 0, permanent IDs none, current QC attempts 0. One final
+matching-lane push remains pending the pre-QC endpoint or a concrete
+irreducible owner/external blocker; no interim push.

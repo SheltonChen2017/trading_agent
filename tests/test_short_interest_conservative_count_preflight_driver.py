@@ -1,0 +1,443 @@
+"""Fabricated composition/lifecycle regressions; never open actual source evidence."""
+import copy
+from contextlib import contextmanager
+import io
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+from types import SimpleNamespace
+
+import pytest
+
+from scripts import inspect_short_interest_conservative_count_preflight as d
+
+HEAD, REMOTE = 'a' * 40, 'b' * 40
+
+
+@pytest.fixture(autouse=True)
+def unspent(monkeypatch):
+    monkeypatch.setattr(d, '_USED', False)
+    monkeypatch.setattr(d, '_OWNED', [None])
+    monkeypatch.setattr(d, '_PUBLICATION_CLOCK', [None])
+    monkeypatch.setattr(d, '_TERMINATION_UNKNOWN', [False])
+    monkeypatch.setattr(d, '_WORKER_NEGATIVE', [None])
+
+
+def summary(mapping):
+    preflight = tuple(sorted((n, s) for n, s in mapping.items() if n != d.DRIVER))
+    return {'schema': 'si-closed-conservative-count-preflight-observation-v1',
+        'status': 'closed_finite_source_free_observation', 'context_closure': 'Main_and_code_contexts_closed',
+        'policy_sha256': d.CLOSED_POLICY, 'live_preflight_policy_sha256': d.LIVE_POLICY,
+        'basis_sha256': '3' * 64, 'plan_sha256': '4' * 64, 'Main_receipt_sha256': d.MAIN_RECEIPT,
+        'Main_projection_sha256': d.MAIN_PROJECTION, 'Main_report_sha256': '7' * 64,
+        'code_manifest_sha256': d.digest(d.canonical(preflight)),
+        'code_identity_sha256': d.digest(d.canonical({'git_commit': HEAD,
+            'files': [{'path': n, 'sha256': s} for n, s in preflight]})),
+        'runtime_head': HEAD, 'actual_remote': REMOTE, 'authority': d._closed_authority()}
+
+
+def packet(mapping):
+    closed = summary(mapping)
+    return {'schema': d.SCHEMA, 'status': 'closed_readonly_prerequisite', 'head': HEAD, 'remote': REMOTE,
+        'protocol_sha256': d.PROTOCOL_SHA256, 'code_mapping_sha256': d.digest(d.canonical(mapping)),
+        'closed_observation_sha256': d.digest(d.canonical(closed)), 'closed_observation': closed,
+        'seam_attempts': dict.fromkeys(('network', 'credentials', 'capture', 'publication',
+            'persistent_mutation', 'subprocess', 'unrelated_read'), 0), 'authority': d.authority()}
+
+
+def test_registration_exact_repository_and_runtime_catalogue():
+    from scripts import capture_short_interest_durable_counts as outer
+    d.registered()
+    assert set(d.CODE_FILES) == set(outer.conservative_preflight_code_paths()) | {d.DRIVER}
+    assert len(d.CODE_FILES) == 93
+    assert set(outer.archive_loader.code_paths()) <= set(d.CODE_FILES)
+    assert d._exact(d._closed_authority(), outer.closed_conservative_preflight_authority())
+    assert d.MAX_SECONDS == 2400 and outer.MAXIMUM_PREFLIGHT_SECONDS == 300
+    assert outer.archive_loader.MAXIMUM_SECONDS == 1800
+    assert d.RUNTIME_BYTES == 34640 and d.RUNTIME_SHA256.startswith('fdae91cd')
+    assert d.PYTHON.endswith('/.venvs/trading_agent-py313/bin/python')
+    assert 'binary_closure_not_attested' in d.policy()['runtime']
+
+
+def fabricated_outer(mapping, events, fail_exit=False, mutate=None):
+    token, basis, candidate = object(), object(), object()
+    def archive(root, **kw):
+        assert set(kw['complete_code_manifest']) == {'one.py'}
+        events.append('archive_closed'); return token
+    def freeze(value):
+        assert value is token; events.append('basis'); return basis
+    @contextmanager
+    def preflight(value, pure, **kw):
+        assert value is token and pure is basis
+        assert set(kw['complete_code_manifest']) == {'one.py', 'two.py'}
+        events.append('Main_enter')
+        yield SimpleNamespace(public_summary=lambda: events.append('LIVE_only'))
+        if fail_exit: raise RuntimeError('FABRICATED_CONTEXT_CLOSURE_FAILURE')
+        events.append('Main_and_code_closed')
+    def close(value):
+        events.append('genuine_closed_factory')
+        value = summary(mapping)
+        if mutate: mutate(value)
+        return SimpleNamespace(public_summary=lambda: value)
+    return SimpleNamespace(archive_loader=SimpleNamespace(code_paths=lambda: ('one.py',)),
+        load_registered_closed_archive=archive, freeze_conservative_recovery_from_archive=freeze,
+        prepare_conservative_count_preflight=preflight, freeze_closed_conservative_count_observation=close,
+        conservative_preflight_code_paths=lambda: ('one.py', 'two.py'),
+        closed_conservative_preflight_authority=d._closed_authority)
+
+
+def test_direct_original_composition_order_and_no_operational_entrypoints():
+    mapping = {'one.py': '1' * 64, 'two.py': '2' * 64, d.DRIVER: '3' * 64}; events = []
+    outer = fabricated_outer(mapping, events)
+    state = {'stage': 'registration'}
+    result = d._compose(outer, HEAD, REMOTE, mapping, state)
+    assert events == ['archive_closed', 'basis', 'Main_enter', 'LIVE_only', 'Main_and_code_closed', 'genuine_closed_factory']
+    assert result['authority']['source_dispatch_authority'] is False
+    assert state['stage'] == 'closed_factory'
+
+
+def test_context_exit_failure_never_calls_closed_factory():
+    mapping = {'one.py': '1' * 64, 'two.py': '2' * 64}; events = []
+    with pytest.raises(RuntimeError, match='FABRICATED_CONTEXT'):
+        d._compose(fabricated_outer(mapping, events, fail_exit=True), HEAD, REMOTE, mapping, {'stage': 'archive'})
+    assert 'genuine_closed_factory' not in events
+
+
+@pytest.mark.parametrize('mutate', [
+    lambda value: value['authority'].__setitem__('source_dispatch_authority', 0),
+    lambda value: value.__setitem__('extra', 'arbitrary'),
+    lambda value: value.__setitem__('context_closure', 'provisional'),
+    lambda value: value.__setitem__('runtime_head', REMOTE),
+    lambda value: value.__setitem__('policy_sha256', '1' * 64),
+    lambda value: value.__setitem__('live_preflight_policy_sha256', '2' * 64),
+    lambda value: value.__setitem__('Main_receipt_sha256', '5' * 64),
+    lambda value: value.__setitem__('Main_projection_sha256', '6' * 64),
+])
+def test_closed_result_rejects_typed_alias_extra_or_wrong_closure(mutate):
+    mapping = {'one.py': '1' * 64, 'two.py': '2' * 64}
+    with pytest.raises(d.PreflightRefusal, match='packet'):
+        d._compose(fabricated_outer(mapping, [], mutate=mutate), HEAD, REMOTE, mapping, {'stage': 'basis'})
+
+
+@pytest.mark.parametrize('mutate', [
+    lambda value: value['authority'].__setitem__('source_dispatch_authority', 0),
+    lambda value: value['seam_attempts'].__setitem__('network', False),
+    lambda value: value.__setitem__('unknown', '/private/source'),
+    lambda value: value.__setitem__('code_mapping_sha256', 'f' * 64),
+    lambda value: value['closed_observation'].__setitem__('unknown', True),
+])
+def test_owned_packet_exact_schema_and_parent_mapping(mutate):
+    mapping = {'one.py': '1' * 64, d.DRIVER: '2' * 64}; value = packet(mapping)
+    mutate(value)
+    with pytest.raises(d.PreflightRefusal, match='packet'):
+        d._packet(d.canonical(value) + b'\n', HEAD, REMOTE, mapping)
+
+
+def test_packet_accepts_only_exact_owned_mapping():
+    mapping = {'one.py': '1' * 64, d.DRIVER: '2' * 64}; value = packet(mapping)
+    assert d._packet(d.canonical(value) + b'\n', HEAD, REMOTE, mapping) == value
+
+
+def test_original_real_Main_anchor_command_shapes_are_finitely_allowed():
+    heads = frozenset((HEAD, REMOTE, d.ANCHOR_HEAD))
+    assert d._git_allowed(('show', HEAD + ':' + d.ANCHOR_PATH), heads, HEAD)
+    assert d._git_allowed(('merge-base', '--is-ancestor', d.ANCHOR_HEAD, HEAD), heads, HEAD)
+    for path in d.MAIN_CODE_FILES:
+        assert d._git_allowed(('show', d.ANCHOR_HEAD + ':' + path), heads, HEAD)
+    assert not d._git_allowed(('show', REMOTE + ':' + d.ANCHOR_PATH), heads, HEAD)
+    assert not d._git_allowed(('show', HEAD + ':research/short_interest_etf/specs/other.json'), heads, HEAD)
+    assert not d._git_allowed(('ls-remote', 'origin'), heads, HEAD)
+
+
+def test_audit_denies_mutations_sources_credentials_and_enforces_safe_legacy_Git(monkeypatch):
+    hooks, spawned = [], []
+    monkeypatch.setattr(sys, 'addaudithook', hooks.append)
+    monkeypatch.setattr(d.subprocess, 'Popen', lambda command, **kw: spawned.append((command, kw)))
+    counters, denied = d._install_denials(frozenset((HEAD, REMOTE, d.ANCHOR_HEAD)), HEAD)
+    d.subprocess.Popen(['git', 'show', HEAD + ':' + d.ANCHOR_PATH], cwd=d.ROOT,
+        env={'PATH': '/usr/bin:/bin', 'PYTHONPATH': str(d.ROOT)})
+    command, kw = spawned[0]
+    assert command[:7] == ['/usr/bin/git', '-c', 'credential.helper=', '-c', 'core.fsmonitor=false', '-c', 'core.hooksPath=/dev/null']
+    assert kw['env'] == d._environment()
+    hooks[0]('subprocess.Popen', (command[0], command, d.ROOT, kw['env']))
+    hooks[0]('open', (d.PROOF_ROOT + '/domain/mount/proof/run.completed.provisional.json', 'r', 0))
+    assert not any(counters.values())
+    for event, args in [('open', ('/tmp/owned-diagnostic', 'w', 1)), ('os.utime', ('/tmp/owned-diagnostic', None, None, -1)),
+            ('socket.connect', (None, None)), ('open', ('/Users/test/Library/Keychains/login.keychain-db', 'r', 0)),
+            ('open', ('/Volumes/SANDISK/archive.zip', 'r', 0))]:
+        with pytest.raises(d.PreflightRefusal, match='denied'): hooks[0](event, args)
+    assert counters['persistent_mutation'] == 2 and counters['network'] == counters['credentials'] == counters['unrelated_read'] == 1
+    with pytest.raises(d.PreflightRefusal): d.subprocess.Popen(['/usr/bin/hdiutil', 'attach', 'x'], cwd=d.ROOT)
+
+
+def test_credential_aliases_and_publication_denied_readonly_constructor_preserved(monkeypatch):
+    events = []
+    owner = type('FabricatedOwnedOutput', (), {'publish': lambda *a: events.append('BAD'), '__init__': lambda self: events.append('readonly_constructor')})
+    modules = {
+        'scripts.continue_short_interest_native_identity': SimpleNamespace(_OwnedOutput=owner),
+        'scripts.qualify_finra_short_interest': SimpleNamespace(_read_credentials=lambda *a: events.append('BAD')),
+        'scripts.qualify_sharadar_companion': SimpleNamespace(_read_key=lambda *a: events.append('BAD')),
+        'scripts.short_interest_count_response_volume': SimpleNamespace(prepare_registered_volume=lambda: None),
+        'scripts.short_interest_count_durable_budget': SimpleNamespace(open_durable_count_budget=lambda: None),
+    }
+    def denied(kind): events.append(kind); raise d.PreflightRefusal('denied')
+    d._block_calls(denied, modules)
+    item = owner()
+    for fn in (item.publish, modules['scripts.qualify_finra_short_interest']._read_credentials,
+            modules['scripts.qualify_sharadar_companion']._read_key):
+        with pytest.raises(d.PreflightRefusal): fn()
+    assert events == ['readonly_constructor', 'publication', 'credentials', 'credentials']
+
+
+def test_original_upstream_diagnostic_and_errno_are_not_arbitrary_exception_text():
+    from scripts import capture_short_interest_durable_counts as outer
+    error = outer.conservative.ConservativeReadmissionRefusal('REFUSED: conservative_basis_changed')
+    result = d._failure(error, {'stage': 'basis'}, outer)
+    assert result['fixed_diagnostic'] == outer.conservative.failure_summary(error)
+    class HostileError(Exception):
+        @property
+        def errno(self): raise AssertionError('dynamic property forbidden')
+        def __str__(self): raise AssertionError('exception formatting forbidden')
+    result = d._failure(HostileError('PRIVATE_TEXT'), {'stage': 'archive'}, outer)
+    assert 'PRIVATE_TEXT' not in d.canonical(result).decode()
+
+
+def test_genuine_native_projector_negative_survives_packet_roundtrip():
+    from scripts import capture_short_interest_durable_counts as outer
+    error = outer.native_main.p.SupervisionRefusal('REFUSED: supervision_original')
+    original = outer.native_main.p.failure_summary(error)
+    assert 'category' not in original
+    diagnostic = d._failure(error, {'stage': 'Main_preflight'}, outer)
+    assert all(diagnostic['fixed_diagnostic'][key] == value for key, value in original.items())
+    value = {'schema': d.SCHEMA, 'status': 'refused_readonly_prerequisite', 'head': HEAD, 'remote': REMOTE,
+        'protocol_sha256': d.PROTOCOL_SHA256, 'diagnostic': diagnostic, 'cleanup_failed': False,
+        'seam_attempts': {}, 'authority': d.authority()}
+    result = d._packet(d.canonical(value) + b'\n', HEAD, REMOTE, {})
+    assert result['diagnostic']['fixed_diagnostic']['contract_code'] == 'supervision_original'
+
+
+@pytest.mark.parametrize('fail_source,fail_cleanup', [(False, False), (True, True)])
+def test_fabricated_worker_zero_seams_and_primary_failure_preserved(monkeypatch, fail_source, fail_cleanup):
+    mapping = {'one.py': d.digest(b'# fabricated\n'), 'two.py': d.digest(b'# fabricated\n'), d.DRIVER: d.digest(b'# fabricated\n')}
+    events = []; outer = fabricated_outer(mapping, events)
+    if fail_source:
+        def refuse(*a, **kw): raise d.PreflightRefusal('upstream')
+        outer.load_registered_closed_archive = refuse
+    class Code:
+        def __init__(self, *a): self.rows = {name: (None, None, b'# fabricated\n') for name in mapping}
+        def audit(self): events.append('final_code')
+        def close(self):
+            events.append('code_close')
+            if fail_cleanup: raise d.PreflightRefusal('cleanup')
+        def after_close(self): events.append('after_close')
+    monkeypatch.setattr(d, 'registered', lambda: None)
+    monkeypatch.setattr(d, '_guard', lambda *a: None)
+    monkeypatch.setattr(d, 'CODE_FILES', tuple(sorted(mapping)))
+    monkeypatch.setattr(d, '_Code', Code)
+    monkeypatch.setattr(d, '_Graph', lambda bodies: object())
+    monkeypatch.setattr(sys, 'meta_path', [])
+    monkeypatch.setattr(d, '_install_denials', lambda *a: (dict.fromkeys(packet(mapping)['seam_attempts'], 0), lambda *a: None))
+    monkeypatch.setattr(d, '_block_calls', lambda *a: events.append('source_seams_denied'))
+    import builtins
+    original_import = builtins.__import__
+    monkeypatch.setattr(builtins, '__import__', lambda name, *a, **kw: outer if name == d.OUTER else original_import(name, *a, **kw))
+    value = d.worker(HEAD, REMOTE)
+    assert not any(value['seam_attempts'].values())
+    if fail_source:
+        assert value['status'] == 'refused_readonly_prerequisite' and value['cleanup_failed'] is True
+        assert value['diagnostic']['stage'] == 'archive'
+        assert value['diagnostic']['fixed_diagnostic']['contract_code'] == 'upstream'
+        assert d._WORKER_NEGATIVE[0] is value
+    else:
+        assert value['status'] == 'closed_readonly_prerequisite'
+        assert events[-3:] == ['final_code', 'code_close', 'after_close']
+
+
+def fake_coordinate(monkeypatch, *, cleanup_error=False, returncode=0, stderr=b''):
+    mapping = {'one.py': '1' * 64, d.DRIVER: '2' * 64}
+    monkeypatch.setattr(d, 'registered', lambda: None)
+    monkeypatch.setattr(d, '_guard', lambda *a: None)
+    @contextmanager
+    def context(*args):
+        yield mapping
+        if cleanup_error: raise d.PreflightRefusal('cleanup')
+    monkeypatch.setattr(d, '_driver_context', context)
+    class Process:
+        def __init__(self, command, **kwargs):
+            self.args, self.pid = command, 12345
+            self.stdout, self.stderr = io.BytesIO(), io.BytesIO()
+            self.returncode = returncode
+        def poll(self): return self.returncode
+    monkeypatch.setattr(d.subprocess, 'Popen', Process)
+    def collect(process, clock):
+        process.stdout.close(); process.stderr.close()
+        return d.canonical(packet(mapping)) + b'\n', stderr
+    monkeypatch.setattr(d, '_collect', collect)
+    return mapping
+
+
+def test_coordinator_requires_own_wait_EOF_stderr_and_late_context_exit(monkeypatch):
+    fake_coordinate(monkeypatch)
+    result = d.coordinate(HEAD, REMOTE)
+    assert result['actual_child_exit'] == 0 and result['both_pipe_EOF'] is True
+    assert d._OWNED[0] is None
+
+
+@pytest.mark.parametrize('kind', ('late_cleanup', 'stderr', 'wrong_exit'))
+def test_coordinator_never_releases_positive_after_late_failure(monkeypatch, kind):
+    fake_coordinate(monkeypatch, cleanup_error=kind == 'late_cleanup',
+        returncode=2 if kind == 'wrong_exit' else 0, stderr=b'PRIVATE' if kind == 'stderr' else b'')
+    with pytest.raises(d.PreflightRefusal): d.coordinate(HEAD, REMOTE)
+
+
+def test_post_serialization_deadline_vetoes_positive(monkeypatch):
+    fake_coordinate(monkeypatch)
+    tick = [0.]
+    monkeypatch.setattr(d.time, 'monotonic', lambda: tick[0])
+    original = d.canonical
+    def serialize(value):
+        raw = original(value)
+        if type(value) is dict and value.get('schema') == d.SCHEMA + '-owned-terminal': tick[0] = 2401.
+        return raw
+    monkeypatch.setattr(d, 'canonical', serialize)
+    with pytest.raises(d.PreflightRefusal, match='deadline'): d.coordinate(HEAD, REMOTE)
+
+
+def test_timeout_cleanup_does_not_signal_an_exited_leader(monkeypatch):
+    fake_coordinate(monkeypatch)
+    signalled = []
+    monkeypatch.setattr(d.os, 'killpg', lambda *a: signalled.append(a))
+    def timeout(process, clock):
+        process.returncode = 0
+        raise d.PreflightRefusal('timeout')
+    monkeypatch.setattr(d, '_collect', timeout)
+    with pytest.raises(d.PreflightRefusal, match='timeout'): d.coordinate(HEAD, REMOTE)
+    assert signalled == []
+
+
+def test_original_live_group_timeout_cleanup_waits_then_closes_pipes(monkeypatch):
+    fake_coordinate(monkeypatch)
+    events = []
+    original = d.subprocess.Popen
+    class Live(original):
+        def __init__(self, *a, **kw): super().__init__(*a, **kw); self.returncode = None
+        def wait(self, timeout): events.append('wait'); self.returncode = -15; return -15
+    monkeypatch.setattr(d.subprocess, 'Popen', Live)
+    monkeypatch.setattr(d.os, 'getpgid', lambda pid: pid)
+    monkeypatch.setattr(d.os, 'killpg', lambda pid, sig: events.append(('signal', pid, sig)))
+    monkeypatch.setattr(d, '_collect', lambda *a: (_ for _ in ()).throw(d.PreflightRefusal('timeout')))
+    with pytest.raises(d.PreflightRefusal, match='timeout'): d.coordinate(HEAD, REMOTE)
+    assert events[0][0] == 'signal' and events[1] == 'wait'
+    with pytest.raises(d.PreflightRefusal, match='cleanup'):
+        d._stop_live_group(Live([], cwd=d.ROOT), d._Clock())
+
+
+def test_reserved_original_five_seconds_permit_TERM_then_KILL_and_final_join(monkeypatch):
+    fake_coordinate(monkeypatch)
+    tick, events = [0.], []
+    monkeypatch.setattr(d.time, 'monotonic', lambda: tick[0])
+    original = d.subprocess.Popen
+    class Live(original):
+        def __init__(self, *a, **kw): super().__init__(*a, **kw); self.returncode = None; self.waits = 0
+        def wait(self, timeout):
+            self.waits += 1; events.append(('wait', timeout))
+            if self.waits == 1:
+                tick[0] = 2397.5
+                raise subprocess.TimeoutExpired(self.args, timeout)
+            self.returncode = -9; return -9
+    monkeypatch.setattr(d.subprocess, 'Popen', Live)
+    monkeypatch.setattr(d.os, 'getpgid', lambda pid: pid)
+    monkeypatch.setattr(d.os, 'killpg', lambda pid, sig: events.append(('signal', sig)))
+    def timeout(*args): tick[0] = 2395.; raise d.PreflightRefusal('timeout')
+    monkeypatch.setattr(d, '_collect', timeout)
+    with pytest.raises(d.PreflightRefusal, match='timeout'): d.coordinate(HEAD, REMOTE)
+    assert events == [('signal', d.signal.SIGTERM), ('wait', 2.5), ('signal', d.signal.SIGKILL), ('wait', 2.5)]
+    assert d._TERMINATION_UNKNOWN[0] is False and d._OWNED[0] is None
+
+
+def test_post_EOF_original_wait_keeps_the_cleanup_reservation(monkeypatch):
+    monkeypatch.setattr(d.time, 'monotonic', lambda: 0.)
+    pipes = [os.pipe(), os.pipe()]
+    for unused, writer in pipes: os.close(writer)
+    waits = []
+    process = SimpleNamespace(stdout=os.fdopen(pipes[0][0], 'rb', buffering=0),
+        stderr=os.fdopen(pipes[1][0], 'rb', buffering=0), wait=lambda timeout: waits.append(timeout))
+    assert d._collect(process, d._Clock()) == (b'', b'')
+    assert waits == [2395.]
+
+
+def test_Code_accepts_original_empty_package_initializer_and_detects_late_change(tmp_path, monkeypatch):
+    monkeypatch.setattr(d, 'ROOT', tmp_path)
+    monkeypatch.setattr(d, 'CODE_FILES', ('empty/__init__.py',))
+    monkeypatch.setattr(d, 'ANCHOR_PATH', 'anchor.json')
+    (tmp_path / 'empty').mkdir(); (tmp_path / 'empty/__init__.py').write_bytes(b'')
+    raw = b'{"runtime_head":"' + d.ANCHOR_HEAD.encode() + b'"}'
+    (tmp_path / 'anchor.json').write_bytes(raw)
+    monkeypatch.setattr(d, 'ANCHOR_BYTES', len(raw)); monkeypatch.setattr(d, 'ANCHOR_SHA256', d.digest(raw))
+    monkeypatch.setattr(d, '_git', lambda args, clock: (tmp_path / args[1].split(':', 1)[1]).read_bytes())
+    code = d._Code(HEAD, d._Clock()); code.audit(); code.close(); code.after_close()
+    (tmp_path / 'empty/__init__.py').write_bytes(b'# changed')
+    with pytest.raises(d.PreflightRefusal, match='code'): code.after_close()
+
+
+def test_runtime_original_symlink_target_bytes_and_hash_are_required(tmp_path, monkeypatch):
+    runtime = tmp_path / 'base-python'; runtime.write_bytes(b'FABRICATED_RUNTIME')
+    invocation = tmp_path / 'venv-python'; invocation.symlink_to(runtime)
+    events = []
+    class Code:
+        rows = {d.DRIVER: (None, None, b'# fabricated')}
+        def __init__(self, *a): pass
+        def audit(self): events.append('audit')
+        def close(self): events.append('close')
+        def after_close(self): events.append('after_close')
+    monkeypatch.setattr(d, '_Code', Code)
+    monkeypatch.setattr(d, 'PYTHON', str(invocation)); monkeypatch.setattr(sys, 'executable', str(invocation))
+    monkeypatch.setattr(d, 'RUNTIME_REAL', str(runtime)); monkeypatch.setattr(d, 'RUNTIME_BYTES', runtime.stat().st_size)
+    monkeypatch.setattr(d, 'RUNTIME_SHA256', d.digest(runtime.read_bytes()))
+    with d._driver_context(HEAD, d._Clock()) as mapping: assert d.DRIVER in mapping
+    assert events[-2:] == ['close', 'after_close']
+    monkeypatch.setattr(d, 'RUNTIME_SHA256', '0' * 64)
+    with pytest.raises(d.PreflightRefusal, match='runtime'):
+        with d._driver_context(HEAD, d._Clock()): pytest.fail('wrong runtime hash admitted')
+
+
+def test_collect_requires_both_real_anonymous_pipe_EOF_and_wait(monkeypatch):
+    pipes = [os.pipe(), os.pipe()]
+    os.write(pipes[0][1], b'FABRICATED'); os.close(pipes[0][1]); os.close(pipes[1][1])
+    class Process:
+        stdout = os.fdopen(pipes[0][0], 'rb', buffering=0)
+        stderr = os.fdopen(pipes[1][0], 'rb', buffering=0)
+        def wait(self, timeout):
+            assert self.stdout.closed and self.stderr.closed
+            self.returncode = 0
+    process = Process()
+    assert d._collect(process, d._Clock()) == (b'FABRICATED', b'')
+    assert process.returncode == 0
+
+
+def test_collect_bounds_anonymous_pipe_output_before_acceptance(monkeypatch):
+    monkeypatch.setattr(d, 'MAX_PACKET', 4)
+    pipes = [os.pipe(), os.pipe()]
+    os.write(pipes[0][1], b'12345'); os.close(pipes[0][1]); os.close(pipes[1][1])
+    process = SimpleNamespace(stdout=os.fdopen(pipes[0][0], 'rb', buffering=0),
+        stderr=os.fdopen(pipes[1][0], 'rb', buffering=0))
+    try:
+        with pytest.raises(d.PreflightRefusal, match='packet'): d._collect(process, d._Clock())
+    finally:
+        process.stdout.close(); process.stderr.close()
+
+
+def test_flush_deadline_nonzero_exit_vetoes_a_written_positive(monkeypatch):
+    tick = [0.]
+    monkeypatch.setattr(d.time, 'monotonic', lambda: tick[0])
+    d._PUBLICATION_CLOCK[0] = d._Clock()
+    monkeypatch.setattr(d, 'coordinate', lambda *a: {'status': 'closed_readonly_prerequisite'})
+    class Output(io.StringIO):
+        def flush(self): tick[0] = 2401.
+    output = Output(); monkeypatch.setattr(sys, 'stdout', output)
+    assert d.main([HEAD, REMOTE]) == 2
+    lines = [json.loads(line) for line in output.getvalue().splitlines()]
+    assert lines[0]['status'] == 'closed_readonly_prerequisite'
+    assert lines[-1]['status'] == 'incomplete' and lines[-1]['diagnostic']['fixed_diagnostic']['contract_code'] == 'deadline'

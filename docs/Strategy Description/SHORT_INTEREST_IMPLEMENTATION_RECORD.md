@@ -20,14 +20,13 @@ USB ROW OBSERVATION CLOSED WITH ACTUAL EXIT 0 AT 00fe2c93feefd6d9c43032dd656210d
 (SECTION 161). NO SOURCE DOWNLOAD OR BUDGET WAS CONSUMED. THE OWNER REMOVED
 THE LOCAL LICENSE-DOCUMENT HOLD (SECTION 160); NO LICENSE/ENTITLEMENT/
 PURCHASE/DOWNLOAD RECEIPT IS REQUIRED FOR THIS LOCAL ROUND.
-ROW/PAIR DISPOSITIONS REMAIN PRIVATE; NATIVE V2 REACHED FINAL CHECKS AND
-REFUSED A WRITE-OPEN (177). NO POSITIVE NATIVE/USB CLOSURE IS ESTABLISHED.
+ROW/PAIR DISPOSITIONS REMAIN PRIVATE. FRESH NATIVE V3 ORIGINAL-BYTE
+CANDIDATE OBSERVATION CLOSED WITH ACTUAL EXIT0 (179), ALL SEAMS0.
 NO SOURCE/NATIVE/CLASS/DENOMINATOR/ACTUAL-INPUT OR BACKTEST ADMISSION.
 THE FRESH CURRENT-DEVICE PROOF CLOSED WITH ACTUAL EXIT0 AND ORIGINAL SEALS
-VERIFIED (173); V1 IS PRESERVED. V2 NATIVE/USB REACHED FINAL CHECKS BUT
-REFUSED A WRITE-OPEN (177). THE NARROW STDIO CORRECTION AND IMMUTABLE
-PER-DATE HASH REUSE ARE VALIDATED (178). NEXT: ONE BOUNDED V3 OBSERVATION.
-COUNT V4 NOT INVOKED; RETAINED-COMPANION AUDIT PRECEDES MORE DOWNLOADS.
+VERIFIED (173); V1 IS PRESERVED. EXPLICIT V2 COUNT SOURCE-FREE PREREQUISITE
+ALSO CLOSED WITH ACTUAL EXIT0 (180). OLD NEGATIVES REMAIN UNCHANGED.
+NEXT: PRIVATE RETAINED-COMPANION EVIDENCE LEDGER/AUDIT BEFORE DOWNLOADS.
 052 AND THE DURABLE-COUNT DISPATCH HOLD REMAIN; OLD DATA, CLAIMS, NEGATIVES
 AND PERMANENT UNKNOWN DEBITS STAY IMMUTABLE. COUNT 84,005 STARTS / 4 GiB
 AND SEPARATE DAILY BUDGETS ARE UNCHANGED. NOT PRE-QC READY.
@@ -35642,3 +35641,106 @@ No pre-QC readiness or irreducible owner/OS gate is claimed. Keep building.
 Main final import-boundary/active-document/counter-review checks passed98/
 1.05 s; four RAM compiles, pure registration/mapping checks and staged
 whitespace passed. All author/peer/Main handles are terminal before commit.
+
+## 179. Fresh original USB/native V3 observation actually closed (2026-11-07)
+
+Main committed177/178 as 9cea7fb8f26d6d51d1efac2fcb903358e9207b57,
+reverified designated physical/Git roots, branch, clean exact HEAD, frozen
+driver/protocol and matching tracking/actual origin9aec, then invoked V3
+ONCE. Known exec72147 actually terminated EXIT0 with a canonical
+closed_offline_candidates_only packet. All original source contexts and
+code windows report closed, first_denial=null and every typed seam counter0.
+The original controller required owned child exit0, both pipe EOFs, empty
+stderr and final runtime/code/source/HEAD/remote/deadline checks before this
+outer positive. Main verified actual outer exit0 and independently passed
+the complete typed packet validator against the exact frozen46-code mapping.
+
+| Actual binding | Value |
+| --- | --- |
+| Runtime HEAD / matching remote | 9cea7fb8f26d6d51d1efac2fcb903358e9207b57 / 9aec69ddc05737aea32501e7efda1b7b3db7fbb7 |
+| Native V3 protocol SHA256 | 5bf83fce08e234ba8c76c75438c219f5b6d8f9c0172b6eb5c1b3d93d551b75e3 |
+| 46-code current mapping SHA256 | c68c2b8dad442a6d7737fe345a6f54396e2d15b29f7f1aa984b534b3fbd924d9 |
+| Complete original terminal bytes / SHA256 | 1,669 / 8c6003ec0483c66c2cc7d537207c2df401c99541be658ab707c5bd8f4011c533 |
+| All original source/code contexts closed | true / true |
+| First denial / all new provider/key/claim/START/byte/outcome/QC seams | null / all0 |
+
+The private original packet is retained O_EXCL0600 as
+usb-native-candidates-20261107-v3.terminal.private.json under protected
+custody_attribution. Source/row/candidate/native fingerprints and dependency
+disclosures remain private. No source-usability conclusion, row/pair
+disposition, market value or reconstructible data is published here.
+
+No edit/test/commit/push, signal, duplicate, source request or window change
+occurred while active. Both previous negative invocations/carriers remain
+unchanged. This successful fresh finite observation does not prove either
+historical denied path/actor, resurrect a spent invocation or imply perpetual
+filesystem stability. It establishes only the registered original-byte
+offline candidate composition and its required observed closure.
+
+All source/native identity/share-class/denominator/actual-input/backtest/PIT
+authorities are STILL false. class_reference=None and literal vendor-label
+matching remain their declared candidate scope, not verified vendor identity
+or class counts. No SI division/S1/prices/outcomes/backtest was executed.
+No budget release, provider permission or source052 transition follows.
+
+While the same snapshot remained clean and every writer/test idle, Main next
+serialized the separately registered explicit V2 count source-free check175.
+No concurrent actual operation or interim publication was started.
+
+## 180. Explicit V2 count source-free prerequisite actually closed (2026-11-07)
+
+After179's trustworthy closure, Main reverified exact physical/Git roots,
+branch, clean9cea7fb8f26d6d51d1efac2fcb903358e9207b57 and matching actual/
+tracking origin9aec, plus frozen48597-byte/ef0ae231e43e84175a5504b8f0a1ab2e6da850f203ac3d8ceeb68333ee6000e8
+wrapper and selected registration. It invoked explicit
+--profile current-main-v2 ONCE. Known exec45116 actually terminated EXIT0.
+Its owned-terminal packet contains original child exit0/bothEOF=true/
+stderr_bytes=0 and closed_readonly_prerequisite. No absent-handle inference.
+
+| Actual binding | Value |
+| --- | --- |
+| V4 schema | si-conservative-count-custody-prerequisite-v4-current-main-v2-owned-terminal |
+| V4 protocol SHA256 | be17dce427fb800778a79c26ce3933279bda0a1201fd601e344849f81a340700 |
+| 93-code current mapping SHA256 | ece83ea9441c1d5fe5fb15f00115ba8d943a3af3f9942e3f753189734443af01 |
+| Complete original outer bytes / SHA256 | 3,731 / 77da37d17faadf1745d5048922106b5c7839e771d895b874f4daf6884d980b07 |
+| Original worker packet SHA256 | 41ccbbafaf8201f19bc92ecddcef402fc67e43fb0fe453cd2bb995469318ef09 |
+| Genuine closed-observation SHA256 | 55905cdbaab5d66d92392d85875c7a9076985910c63c8d46dc6ba8e8f40e9bd5 |
+| New provider/key/claim/START/charged-byte/outcome/QC activity | All0 |
+
+Main independently validated complete canonical outer schema and exact typed
+owned exit/EOF/stderr/authority fields. Reconstructed canonical worker bytes
+match the ORIGINAL controller's worker SHA; selected _packet/_closed_summary
+validation passes against the current93-code mapping. Live/closed V2 policy
+and original Main creator/anchor/receipt/projection pins match175. Every seam
+is typed0, first_denied_rule=null and all source/budget/storage/claim/
+denominator/input/QC authority remains false. Original packet is retained
+O_EXCL0600 as count-custody-prerequisite-20261107-v4.terminal.private.json.
+
+This proves the registered closed archive -> genuine nine-part conservative
+basis -> original held current Main -> all source/code exits -> factory-issued
+finite closed observation in THIS actual runtime. The permanent8 START/
+16 MiB floor and every old claim/negative/debit remain immutable; it does not
+make old actuals known, refund anything, admit retained counts, create a
+source lease or reopen source052. No publication or policy/window change
+occurred while active, and no provider request follows this pass.
+
+Both actual operations are now terminal; no pinned process remains. Finish
+this actual-result handoff, then implement the retained-first private
+companion evidence ledger described178 before count/DAILY retrieval. Genuine
+long-lived production custody, PREPARING/storage/checkpoint/negative lease
+and dispatch permission, operational9 entry, source/count/class/denominator/
+market/action/cash/input admission remain separate work. Deliberately null
+semantic fields or missing adapters do not establish missing source facts;
+only a fixed-scope authenticated offline evidence audit can establish a real
+external gate. Do not invent pay clocks, cash proxies, class/Figi aliases or
+round rational volumes into the existing synthetic/Massive interfaces.
+
+The local license-document hold remains removed. Count84,005 cumulative
+START/4 GiB including permanent8/16 MiB and the separate DAILY36,837 attempts/
+3,327,988,047 bytes/71,468,572 rows remain exact. Canonical looks0/0,
+exploratory0, alpha0, permanent IDsnone and current QC launches0. No QC/Safari/
+Mia, purchase/new terms/credentials, outcome join/S1/evaluation/backtest,
+other lanes/chats or broker/operator/deployment/orders. Eleven commits
+through9cea7fb8f26d6d51d1efac2fcb903358e9207b57 are local-only; zero pushes.
+Not pre-QC ready; no irreducible owner/OS gate is demonstrated. Continue the
+authorized offline implementation rather than claiming readiness from tests.

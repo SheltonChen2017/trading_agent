@@ -222,6 +222,84 @@ def test_legacy_run_timeout_is_bounded_without_passing_timeout_to_Popen(monkeypa
     assert checked==['guard'] and calls[2][2]['cwd']==d.ROOT
 
 
+def git_device_script(case, *, reverse=False):
+    """Real original stdlib constructors; only Git lane metadata is read."""
+    return r'''
+import importlib.util,json,os,subprocess,sys
+from pathlib import Path
+from types import SimpleNamespace,FunctionType
+path=Path(ROOT_LITERAL)/'scripts/qualify_short_interest_usb_native_candidates.py'
+spec=importlib.util.spec_from_file_location('_device_fixture',path)
+d=importlib.util.module_from_spec(spec);spec.loader.exec_module(d)
+if REVERSE:
+ raw=path.read_text().replace('            if git_stdin_device(path, mode, flags, sys._getframe(1)): return\n','')
+ ns=dict(d.__dict__);exec(compile(raw,str(path),'exec'),ns);d._install_denials=ns['_install_denials']
+original_popen=subprocess.Popen
+counts={name:0 for name in ('network','credentials','capture','publication','mutation','subprocess','unrelated_read')}
+diagnostic={}
+def denied(kind,rule=None,component=None,fields=()):
+ counts[kind]+=1;diagnostic.update(rule=rule,component=component,fields=list(fields))
+ raise d.CandidateObservationRefusal('denied')
+runtime=SimpleNamespace(counters=counts,denied=denied,
+ native=SimpleNamespace(capture=SimpleNamespace(_GuardedSourcePath=type('Facade',(),{}))),
+ reader=SimpleNamespace(_Read=type('Reader',(),{'__init__':lambda self:None})),usb=SimpleNamespace(INPUTS=()))
+clock=d._Clock(10);d._install_denials(runtime,'a'*40,clock)
+case=CASE_LITERAL
+try:
+ if case=='green':
+  result=d._git(['rev-parse','HEAD'],'a'*40,clock)
+  assert len(result.strip())==40
+ elif case=='direct':os.open(os.devnull,os.O_RDWR)
+ elif case=='wrong_flags':os.open(os.devnull,os.O_RDWR|os.O_APPEND)
+ elif case=='foreign_caller':
+  owner=object.__new__(original_popen);owner.returncode=0
+  original_popen._get_devnull(owner)
+ elif case=='foreign_globals':
+  fn=original_popen._get_devnull
+  original_popen._get_devnull=FunctionType(fn.__code__,dict(fn.__globals__),fn.__name__,fn.__defaults__,fn.__closure__)
+  d._git(['rev-parse','HEAD'],'a'*40,clock)
+ elif case=='foreign_code':
+  def other(self):return os.open(os.devnull,os.O_RDWR)
+  original_popen._get_devnull.__code__=other.__code__
+  d._git(['rev-parse','HEAD'],'a'*40,clock)
+ elif case=='foreign_wrapper_code':
+  subprocess.Popen.__code__=subprocess.Popen.__code__.replace(co_name='FABRICATED_WRAPPER')
+  d._git(['rev-parse','HEAD'],'a'*40,clock)
+ elif case=='wrong_stdio':subprocess.Popen(['/usr/bin/git','rev-parse','HEAD'],cwd=d.ROOT,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE)
+ elif case=='preexec':subprocess.Popen(['/usr/bin/git','rev-parse','HEAD'],cwd=d.ROOT,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,preexec_fn=lambda:None)
+ elif case=='wrong_cwd':subprocess.Popen(['/usr/bin/git','rev-parse','HEAD'],cwd='/',stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+ elif case=='wrong_argv':subprocess.Popen(['/usr/bin/git','checkout','FABRICATED'],cwd=d.ROOT,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+ elif case=='unowned_environment':original_popen(['/usr/bin/git','rev-parse','HEAD'],cwd=d.ROOT,env={'FABRICATED':'private'},stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+ else:raise AssertionError('case')
+except d.CandidateObservationRefusal:
+ assert case!='green' or REVERSE
+ expected='subprocess' if case in ('wrong_cwd','wrong_argv') else 'mutation'
+ assert counts[expected]==1 and sum(counts.values())==1
+ assert diagnostic==({'rule':'Git_arguments','component':'process','fields':['root']} if expected=='subprocess'
+  else {'rule':'write_open','component':'mutation','fields':['flags']})
+ print('fixed_private_safe_refusal')
+else:
+ assert case=='green' and not REVERSE and all(value==0 for value in counts.values())
+ print('approved_original_git_device_closed')
+'''.replace('ROOT_LITERAL',repr(str(d.ROOT))).replace('REVERSE',repr(reverse)).replace('CASE_LITERAL',repr(case))
+
+
+@pytest.mark.parametrize('case',('green','direct','wrong_flags','foreign_caller','foreign_globals','foreign_code','foreign_wrapper_code','wrong_stdio','preexec','wrong_cwd','wrong_argv','unowned_environment'))
+def test_original_Git_stdin_device_is_only_admitted_for_exact_owned_constructor(case):
+    script=git_device_script(case);compile(script,'<fabricated-device>','exec')
+    result=subprocess.run([sys.executable,'-I','-B','-c',script],stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=15)
+    assert result.returncode==0,result.stderr.decode()
+    assert result.stdout==(b'approved_original_git_device_closed\n' if case=='green' else b'fixed_private_safe_refusal\n')
+    assert result.stderr==b''
+
+
+def test_original_Git_stdin_device_omission_causally_refuses_before_launch():
+    script=git_device_script('green',reverse=True);compile(script,'<fabricated-device-reversal>','exec')
+    result=subprocess.run([sys.executable,'-I','-B','-c',script],stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=15)
+    assert result.returncode==0,result.stderr.decode()
+    assert result.stdout==b'fixed_private_safe_refusal\n' and result.stderr==b''
+
+
 def test_bounded_real_pipe_collection_proves_wait_and_both_EOF():
     process = subprocess.Popen([sys.executable, '-I', '-B', '-c', "print('FABRICATED_RECEIPT')"],
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True)

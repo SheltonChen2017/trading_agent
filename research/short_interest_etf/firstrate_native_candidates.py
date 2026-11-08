@@ -123,7 +123,8 @@ def _identity_index(dated, native_index, metadata):
             and value.get("master_CSV_sha256") == metadata["CSV_sha256"]
             and canonical_json(value.get("authority")) == canonical_json(identity._authority()), "native")
         _require(type(value.get("rows")) is list and type(value.get("page_origins")) is list, "native")
-        dates.append(at); snapshots.append((qualified, raw, hash_bytes(raw)))
+        dates.append(at); qualification_sha256 = hash_bytes(raw)
+        snapshots.append((qualified, raw, qualification_sha256))
         records, ticker_groups, composite_groups, class_groups = [], defaultdict(list), defaultdict(list), defaultdict(list)
         native_classes = defaultdict(set)
         for ordinal, values in enumerate(value["rows"]):
@@ -153,7 +154,7 @@ def _identity_index(dated, native_index, metadata):
             _require(type(origin) is dict and origin.get("query_date") == at
                 and type(origin.get("source_file_sha256")) is str
                 and re.fullmatch("[0-9a-f]{64}", origin["source_file_sha256"]), "native")
-            item["source_origin"] = {"query_date": at, "source_qualification_sha256": hash_bytes(raw),
+            item["source_origin"] = {"query_date": at, "source_qualification_sha256": qualification_sha256,
                 "source_file_sha256": origin["source_file_sha256"], "page_ordinal": page, "row_index": row,
                 "master_archive_sha256": metadata["archive_sha256"], "master_CSV_sha256": metadata["CSV_sha256"]}
             records.append((item, reasons))

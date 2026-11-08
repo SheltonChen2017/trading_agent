@@ -20,12 +20,14 @@ USB ROW OBSERVATION CLOSED WITH ACTUAL EXIT 0 AT 00fe2c93feefd6d9c43032dd656210d
 (SECTION 161). NO SOURCE DOWNLOAD OR BUDGET WAS CONSUMED. THE OWNER REMOVED
 THE LOCAL LICENSE-DOCUMENT HOLD (SECTION 160); NO LICENSE/ENTITLEMENT/
 PURCHASE/DOWNLOAD RECEIPT IS REQUIRED FOR THIS LOCAL ROUND.
-ROW/PAIR DISPOSITIONS REMAIN PRIVATE; NATIVE COMPOSITION REFUSED AT ITS
-READ BOUNDARY (174). NO POSITIVE NATIVE/USB CLOSURE IS ESTABLISHED.
+ROW/PAIR DISPOSITIONS REMAIN PRIVATE; NATIVE V2 REACHED FINAL CHECKS AND
+REFUSED A WRITE-OPEN (177). NO POSITIVE NATIVE/USB CLOSURE IS ESTABLISHED.
 NO SOURCE/NATIVE/CLASS/DENOMINATOR/ACTUAL-INPUT OR BACKTEST ADMISSION.
 THE FRESH CURRENT-DEVICE PROOF CLOSED WITH ACTUAL EXIT0 AND ORIGINAL SEALS
-VERIFIED (173); V1 IS PRESERVED. BOTH BOUNDED CORRECTIONS ARE VALIDATED
-(175/176). NEXT: SERIALIZED V2 NATIVE/USB AND SOURCE-FREE COUNT CHECKS.
+VERIFIED (173); V1 IS PRESERVED. V2 NATIVE/USB REACHED FINAL CHECKS BUT
+REFUSED A WRITE-OPEN (177). THE NARROW STDIO CORRECTION AND IMMUTABLE
+PER-DATE HASH REUSE ARE VALIDATED (178). NEXT: ONE BOUNDED V3 OBSERVATION.
+COUNT V4 NOT INVOKED; RETAINED-COMPANION AUDIT PRECEDES MORE DOWNLOADS.
 052 AND THE DURABLE-COUNT DISPATCH HOLD REMAIN; OLD DATA, CLAIMS, NEGATIVES
 AND PERMANENT UNKNOWN DEBITS STAY IMMUTABLE. COUNT 84,005 STARTS / 4 GiB
 AND SEPARATE DAILY BUDGETS ARE UNCHANGED. NOT PRE-QC READY.
@@ -35442,3 +35444,201 @@ Main final import-boundary checks passed9/.88 s and active-document/
 counter-review record checks passed89/.91 s. Final six source/test RAM
 compiles, pure policy registrations, fixed46/93 mappings and staged whitespace
 passed. All author/peer/Main test handles are terminal and writers frozen.
+
+## 177. V2 reached final checks and refused a write-open (2026-11-07)
+
+The combined preparation checkpoint is
+c7e89595bac6092dc7066b78c3649472932fbff9. After exact physical/Git roots,
+branch, clean HEAD, frozen driver and matching tracking/actual origin9aec
+checks, Main invoked the separately registered native V2 observation ONCE.
+Known exec50299 actually terminated EXIT2. No edit/test/commit/push, signal,
+duplicate or running-window extension occurred while it was active. This
+terminal negative is not full source/candidate qualification or readiness.
+
+| Actual observation | Value |
+| --- | --- |
+| Runtime HEAD / matching remote | c7e89595bac6092dc7066b78c3649472932fbff9 / 9aec69ddc05737aea32501e7efda1b7b3db7fbb7 |
+| V2 protocol SHA256 | c6aaef24577ff93d0fc9d259559e8f699b8a3b6f2b27bf88eeecaf48b71fbde5 |
+| Status / fixed diagnostic | incomplete / terminal; driver; denied; errno=null; original_comparison=null |
+| First fixed denial | write_open / mutation / field NAMES [flags] |
+| Seam attempts | mutation=1; unrelated_read/subprocess/capture/credentials/publication/network=0 |
+| Cleanup failure / descendant closure unknown | false / false |
+| Original validated worker-negative SHA256 | 41b621e04bb59b39522a7bcd0b03fc118a097721104bb2abd2431790d99e282c |
+| Complete original outer bytes / SHA256 | 1,657 / 497c4b4a34d93b5bfb9ce43b288d92e465ca48b53b9809531641b7f83768a4f2 |
+| New provider/key/claim/START/charged-byte/outcome/QC activity | All 0 |
+
+The entered terminal phase follows return from private composition and its
+native-context/relative-owner closure path in the exact frozen source.
+The later final driver/code/USB closure barriers did not all pass; do not
+promote intermediate computation or closure to an overall positive result.
+Main independently verified the complete canonical outer schema, exact
+creator/remote/protocol, typed seam counters, first-denial labels, false
+authority and nested original validated-negative hash. The source V2 driver
+was checked against its exact committed 59,903 bytes/3b3c6a765ab15e8bf766dac10ea56bda93705fddfb02e81cea98e4caa181ae9c.
+The original negative is retained O_EXCL0600 as
+usb-native-candidates-20261107-v2.terminal.private.json under protected
+custody_attribution. It is a byte carrier, not an admission capability.
+
+The packet records no denied path or exact stdlib caller. That historical
+identity remains UNKNOWN. After termination public/installed-code audit
+verified a specific adapter gap: driver _git uses stdin=DEVNULL; original
+Python3.13.15 Popen.__init__ -> POSIX _get_handles -> _get_devnull directly
+opens os.devnull with O_RDWR. The hook rejects that flag before its later
+read-only os.devnull rule. An isolated source-free reproduction using the
+unchanged original Popen/run, approved Git rev-parse HEAD and DEVNULL hit the
+same fixed write_open/mutation/[flags] with mutation1/all other counters0
+before child publication. This proves the software gap IF reached; it does
+not retrofit a missing forensic path into50299's packet.
+
+Separately, a public source-only performance audit verified
+firstrate_native_candidates._identity_index hashes the same complete
+immutable qualification raw bytes for a per-date snapshot, then again for
+EVERY native row's source_origin. For N rows/B bytes it adds N*B hashed bytes,
+although the original digest is already available. Native lookup/guard paths
+inspected are constant identity checks. Elapsed time/quiet output does not
+identify50299's active stage or establish that this caused its termination.
+
+SI-DEC-20261107-12 authorizes bounded offline corrections only: the native
+driver/test may admit the original stdlib DEVNULL open solely in an active
+approved finite Git constructor with exact original method/caller/flags/
+command/root/environment bindings. Preserve os.open, all original native/USB
+checks, denials for arbitrary writes/DEVNULL calls, all negative retention
+and original7200/7230 limits. No general sink/path/write permission is added.
+The candidate model/test may reuse the IDENTICAL already-computed per-date
+SHA of immutable bytes. No policy/schema, row order, origin, conservation,
+financial formula, source guard or boundary digest audit changes. It must
+be a new committed runtime, never a hotpatch or reused minted inventory.
+
+Validate genuine original stdlib constructors under source-data/network
+denial and reject wrong caller/code/globals/flags/purpose. For the pure hash
+hoist, independently born fabricated graphs must prove N+1 -> 1 indexing
+hashes per date at N and2N while comparing all candidate bytes/origins,
+quarantine/conservation chains, summaries/input pins and final full audits.
+Only after verified causal tests, peer review, finite new registration and
+clean checkpoint may another new observation run. No actual rerun or source
+claim is authorized by an untested proposed fix.
+
+The explicit V2 count source-free check in175 has NOT been invoked. All
+remaining source052/operational9/long-lived custody and actual-input gates
+remain their own work. A public-code retained-companion audit also found
+reusable live monthly and ACTIONS/DESCRIPTIONS/original-document qualifiers;
+the missing actual eligibility/input adapters and deliberately unreviewed
+cash fields are code gaps, not evidence the retained facts are absent.
+Assess that evidence offline before more count/DAILY downloads, with no
+invented payment clock/terminal-cash proxy or candidate-scope change.
+
+All data, claims, negatives and permanent8 START/16 MiB reservations remain
+preserved. Count stays84,005 cumulative STARTs/4 GiB; DAILY stays separately
+36,837 attempts/3,327,988,047 bytes/71,468,572 rows. The license-document hold
+remains removed. No QC/Safari/Mia, purchase/new terms/credentials, actual
+outcomes/S1/evaluation/backtest, other lanes/chats or operator/broker/
+deployment/orders. Ten local commits through C7 remain unpublished; zero
+pushes and no pre-QC readiness. Continue the authorized offline work.
+
+## 178. Original Git stdin-device admission and immutable SHA reuse (2026-11-07)
+
+SI-DEC-20261107-13 freezes the tested prospective native V3 correction.
+Historical V1/56082 and V2/50299 remain negative, with their actual denied
+paths unpersisted/UNKNOWN. The verified public and isolated-original-stdlib
+causal reproduction in177 is not substituted for missing historical evidence.
+All original data, claims, negative carriers and source budgets are preserved.
+
+SI-USBNC-20261107-005 / P2 corrects the legitimate Git stdin-device gap in
+ONLY the new driver/test pair. Before the unchanged general write denial,
+the exception requires the exact captured original stdlib methods/code/
+globals/CALL-cache offsets and direct same-owner constructor chain, original
+guarded_popen BIRTH code, a live approved-Git constructor ticket, identical
+argv/cwd/owned environment, DEVNULL/PIPE/PIPE, O_RDWR(+automatic CLOEXEC),
+and no preexec/passfds. Original os.open and all native/USB constructors,
+readers, source guards and flags remain unchanged. Direct/foreign/wrong
+flags, stdio, device, caller, globals, purpose or environment still refuse.
+This does not generally allow device or data writes. The original negative
+and first fixed denial still survive late controller/cleanup failures.
+
+SI-USBNC-20261107-006 / P2 corrects redundant per-row work in the pure
+candidate model: the SHA of each already validated IMMUTABLE raw qualification
+is computed once at its existing snapshot point and reused for that date's
+row origins. No file read, type/canonical/source/native/producer check,
+boundary integrity rehash, origin/order/conservation, financial calculation,
+policy/schema or authority changes. This is a three-line implementation
+delta, not an in-place patch of an active/minted object.
+
+| Frozen binding | Value |
+| --- | --- |
+| New native schema | si-usb-native-private-candidates-observation-v3 |
+| V3 protocol SHA256 | 5bf83fce08e234ba8c76c75438c219f5b6d8f9c0172b6eb5c1b3d93d551b75e3 |
+| Native driver bytes / SHA256 | 64,217 / 846ce799b577197b47373e626efe9f1789f14924668ecd8995a1f351b3fb24d9 |
+| Native test bytes / SHA256 | 46,008 / c1f0751897f21240a6c6310dfda8403edec54bc859620caa9e1f57eb07ed2032 |
+| Candidate model bytes / SHA256 | 29,761 / e1cebbef1813091b12862a90fc378210633678c153d562ebaf7fcf62f2ce9c58 |
+| Candidate test bytes / SHA256 | 28,143 / 76cb0dd31ec32d515a3e714617125af957fec0359dff2944c07b32b20e362459 |
+| Combined 46-code mapping SHA256 | c68c2b8dad442a6d7737fe345a6f54396e2d15b29f7f1aa984b534b3fbd924d9 |
+| Unchanged explicit V2 count93 mapping SHA256 | ece83ea9441c1d5fe5fb15f00115ba8d943a3af3f9942e3f753189734443af01 |
+
+Author's source-free real-stdlib/hook selection passed14/.80 s. Final ENTIRE
+native file passed75/6.31 s after pinning guarded_popen's original birth code
+and adding its foreign-wrapper-code regression. This includes genuine
+fabricated USB _Read/native-FD cases and13 new original-Popen Git stdin-device
+causal/negative cases. Existing source-only windows/closure/negative tests
+remain. The stdlib omission mutant is rejected at the old write-open boundary.
+
+The pure-model author retained exact pre-edit policy/authority bytes and
+the old _identity_index AST binding. Two fresh independent RAM module graphs
+install a counting hash seam BEFORE registration, never hotpatch a minted
+producer, and mint separate genuine fabricated inputs/classes. At8/16 native
+rows per date, old9/17 indexing hashes become1/1. Final original _check_inputs
+rehashes remain1 in BOTH versions. Every candidate byte, source_origin,
+native projection, disposition/quarantine/discordance/conservation chain,
+input pin, private summary and policy byte matches. Causals passed2/.82 s;
+the final ENTIRE focused model file passed38/2.62 s. Timing is supporting
+data; the hash-call/hashed-byte and exact-output assertions prove the change.
+
+Independent peer accepted the complete frozen production/test delta and
+passed ENTIRE native75/6.29 s followed by model38/2.54 s. Exact py313.15 venv,
+network/actual Volumes/artifacts/both proof bases/user+system Keychains were
+OS-denied; genuine original filesystem tests ran in coordinated quiet
+windows. All four RAM compiles, scoped whitespace and frozen hashes passed.
+Main reviewed both complete production diffs, independently verified pure
+registrations/four hashes and final46/93 mappings under actual-data denial.
+No full suite, Claude review or actual new source/proof run occurred for this
+preparation. All author/peer test handles are terminal and writers frozen.
+
+The candidate's policy, source limits and false authority remain exact.
+The new native worker/controller retain7200/7230 seconds and all original
+source/code/UID/name/FD/flag/byte/postclose checks; no expired window is
+extended. Its packet must still have actual owned exit0/both EOF/stderr0,
+genuine all-context/code closure, first_denial=None and all-zero seams. A
+negative/nonzero/unknown exit vetoes every provisional result. No caller JSON
+or saved carrier can create source/class/denominator/input/backtest authority.
+
+After final import/active-document/compile/diff/status checks, commit177/178
+with these four files, reverify exact designated physical/Git roots, branch,
+clean new HEAD and matching tracking/actual origin9aec, then invoke ONE fresh
+registered V3 observation. No edit/test/commit/push/signal/restart while active;
+use its known handle and actual complete typed terminal packet. Do not guess
+another namespace after refusal. The explicit count V4 source-free check175
+remains separately pending and must be serialized; no provider claim follows
+a source-free pass.
+
+Before any more count/DAILY retrieval, assess retained companion evidence
+offline. Monthly supplies a genuine live normalization stream. The retained
+ACTIONS/DESCRIPTIONS and original-document rebuilders need narrow fixed
+original-file/claim leases; returned canonical types alone are not live
+custody. Their transitive class/disclosure/original controls and three spent
+claims must all be authenticated. Preserve selected-scope/pilot limits and
+false/null payment semantics. A missing semantic/actual-input adapter is a
+code gap, not proof retained facts are absent. No synthetic eligibility,
+integer-volume/Figi substitution, invented pay clock/cash proxy, scope change,
+S1 or outcome join is permitted. Detailed source-only ledger preparation
+remains the next independent offline tranche, not an input admission.
+
+Count84,005 cumulative START/4 GiB including permanent8/16 MiB, and separate
+DAILY36,837 attempts/3,327,988,047 bytes/71,468,572 rows stay unchanged. No
+license-document hold, QC/Safari/Mia, purchase/new terms/credentials, actual
+outcomes/backtest, other lanes/chats or operator/broker/deployment/orders.
+All original source/claim data are preserved. Ten local commits through
+c7e89595bac6092dc7066b78c3649472932fbff9 remain unpublished; zero pushes.
+No pre-QC readiness or irreducible owner/OS gate is claimed. Keep building.
+
+Main final import-boundary/active-document/counter-review checks passed98/
+1.05 s; four RAM compiles, pure registration/mapping checks and staged
+whitespace passed. All author/peer/Main handles are terminal before commit.

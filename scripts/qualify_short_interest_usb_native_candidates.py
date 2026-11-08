@@ -37,8 +37,8 @@ RUNTIME = '/opt/homebrew/Cellar/python@3.13/3.13.15/Frameworks/Python.framework/
 RUNTIME_BYTES, RUNTIME_SHA256 = 34640, 'fdae91cd6e017f2053cd4e10457b6130e545597b12512ee4180c433ab9ba7dab'
 MAX_SECONDS, CONTROLLER_SECONDS, CLEANUP_SECONDS = 7200, 7230, 5
 MAX_CODE, MAX_PACKET, GRAPH_BATCH = 8 * 1024 ** 2, 65536, 1024
-SCHEMA = 'si-usb-native-private-candidates-observation-v2'
-PROTOCOL_SHA256 = 'c6aaef24577ff93d0fc9d259559e8f699b8a3b6f2b27bf88eeecaf48b71fbde5'
+SCHEMA = 'si-usb-native-private-candidates-observation-v3'
+PROTOCOL_SHA256 = '5bf83fce08e234ba8c76c75438c219f5b6d8f9c0172b6eb5c1b3d93d551b75e3'
 CODE_FILES = (
     'data/__init__.py', 'data/exchange_calendar.py', 'data/financial_primitives.py', 'data/hashing.py',
     'ml/__init__.py', 'ml/immutable_io.py', 'research/__init__.py', 'research/short_interest_etf/__init__.py',
@@ -129,6 +129,7 @@ def policy():
         'code': 'held_committed_current_bytes_canonical_imports_original_USB_full10_code_windows',
         'source_closure': 'unchanged_native_context_exits_original_USB_full10_audits_close_postclose',
         'relative_native_reads': 'only_original_ctor_and_read_callsites_original_two_role_owners_directory_FDs_member_rosters_claim_and_limits_no_basename_or_prefix_expansion',
+        'Git_stdin_device': 'only_original_stdlib_get_devnull_CALL_chain_active_approved_Git_constructor_DEVNULL_PIPE_PIPE_RDWR_no_general_device_write',
         'scope': 'private_exact_label_date_candidates_full_primary_year_comparison_no_numeric_S1_or_input',
         'attempt': 'one_fixed_owned_worker_actual_wait0_both_EOF_stderr0_no_retry_or_persistent_output',
         'cleanup': 'only_original_still_live_session_group_unknown_descendant_closure_refuses_no_universal_absence_claim',
@@ -496,6 +497,58 @@ def _install_denials(runtime, head, clock, remote=None):
         require(relative.head is None and relative.remote is None, 'spent')
         relative.head, relative.remote = head, remote
     original_popen, original_run = subprocess.Popen, subprocess.run
+    # Popen opens its stdin device before the subprocess audit event. Bind this
+    # one original constructor operation, rather than admitting device writes.
+    active_git = [None]
+    original_os, original_open, original_device = os, os.open, os.devnull
+    original_flags = (os.O_RDWR, os.O_RDWR | getattr(os, 'O_CLOEXEC', 0))
+    original_stdio = (subprocess.DEVNULL, subprocess.PIPE)
+    methods = tuple(getattr(original_popen, name, None) for name in ('_get_devnull', '_get_handles', '__init__'))
+    method_pins = tuple((function, getattr(function, '__code__', None), getattr(function, '__globals__', None))
+        for function in methods)
+    def calls(function, name):
+        if not hasattr(function, '__code__'): return ()
+        instructions = list(dis.get_instructions(function, show_caches=True)); result = []
+        for i, instruction in enumerate(instructions):
+            if instruction.opname != 'LOAD_ATTR' or instruction.argval != name: continue
+            index = next((j for j in range(i + 1, len(instructions))
+                if instructions[j].opname in ('CALL', 'CALL_KW')), None)
+            if index is None: return ()
+            offsets = [instructions[index].offset]
+            for following in instructions[index + 1:]:
+                if following.opname != 'CACHE': break
+                offsets.append(following.offset)
+            result.append(tuple(offsets))
+        return tuple(result)
+    call_pins = (calls(methods[0], 'open'), calls(methods[1], '_get_devnull'), calls(methods[2], '_get_handles'))
+    def git_stdin_device(path, mode, flags, frame):
+        ticket = active_git[0]
+        if (ticket is None or type(path) is not str or path != original_device or mode is not None
+                or type(flags) is not int or flags not in original_flags
+                or os is not original_os or os.open is not original_open or os.devnull != original_device
+                or (subprocess.DEVNULL, subprocess.PIPE) != original_stdio
+                or tuple(len(value) for value in call_pins) != (1, 3, 1)): return False
+        chain = []
+        for (function, code, namespace), name, offsets in zip(method_pins,
+                ('_get_devnull', '_get_handles', '__init__'), (call_pins[0][0], call_pins[1][0], call_pins[2][0])):
+            if (frame is None or frame.f_code is not code or frame.f_globals is not namespace
+                    or frame.f_lasti not in offsets or getattr(original_popen, name, None) is not function
+                    or getattr(function, '__code__', None) is not code or namespace.get('os') is not original_os): return False
+            chain.append(frame); frame = frame.f_back
+        if (frame is not ticket[0] or frame.f_code is not guarded_popen_code
+                or guarded_popen.__code__ is not guarded_popen_code or frame.f_globals is not globals()): return False
+        device, handles, constructor = (item.f_locals for item in chain)
+        owner = constructor.get('self')
+        if (type(owner) is not original_popen or device.get('self') is not owner or handles.get('self') is not owner
+                or constructor.get('args') is not ticket[1] or tuple(ticket[1]) != ticket[2]
+                or constructor.get('cwd') != ROOT or constructor.get('env') is not ticket[3]
+                or ticket[3] != _environment() or constructor.get('executable') is not None
+                or constructor.get('shell') is not False or constructor.get('preexec_fn') is not None
+                or constructor.get('close_fds') is not True or constructor.get('pass_fds') != ()
+                or any(values.get('stdin') != original_stdio[0] or values.get('stdout') != original_stdio[1]
+                    or values.get('stderr') != original_stdio[1] for values in (handles, constructor))): return False
+        clock.check()
+        return True
     def command_policy(command, kwargs):
         if (type(command) not in (tuple, list) or not all(type(v) is str for v in command)
                 or kwargs.get('shell') or kwargs.get('executable') is not None): denied('subprocess', 'Git_arguments', 'process', ('caller',))
@@ -519,7 +572,12 @@ def _install_denials(runtime, head, clock, remote=None):
         approved = command_policy(command, kwargs)
         kwargs['env'] = _environment()
         clock.check()
-        return original_popen(approved, **kwargs)
+        require(active_git[0] is None, 'spent')
+        ticket = (sys._getframe(), approved, tuple(approved), kwargs['env'])
+        active_git[0] = ticket
+        try: return original_popen(approved, **kwargs)
+        finally: active_git[0] = None
+    guarded_popen_code = guarded_popen.__code__
     def guarded_run(command, *args, **kwargs):
         if args: denied('subprocess', 'Git_arguments', 'process', ('caller',))
         approved = command_policy(command, kwargs)
@@ -537,6 +595,7 @@ def _install_denials(runtime, head, clock, remote=None):
             if executable != approved[0] or command != approved or environment != _environment(): denied('subprocess', 'Git_arguments', 'process', ('caller',))
         if event == 'open':
             path, mode, flags = args
+            if git_stdin_device(path, mode, flags, sys._getframe(1)): return
             if type(flags) is not int or flags & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND): denied('mutation', 'write_open', 'mutation', ('flags',))
             if type(path) is int: return
             if type(path) not in (str, bytes): denied('unrelated_read', 'read_unregistered', 'other_read', ('root',))

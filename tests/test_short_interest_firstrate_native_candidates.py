@@ -1,13 +1,19 @@
 """Fabricated source-format/native joins only; no USB, HTTP or outcomes."""
 from __future__ import annotations
 
+import ast
+from collections import Counter
 import copy
+import hashlib
+import importlib.abc
+import importlib.machinery
 import gc
 import importlib.util
 import json
 from pathlib import Path
 import socket
 import sys
+from urllib.parse import urlencode
 
 import pytest
 
@@ -287,3 +293,155 @@ def test_upstream_policy_and_row_schema_bindings_cannot_drift_after_registration
     else: monkeypatch.setattr(venues, binding, lambda: {})
     with pytest.raises(q.FirstRateNativeCandidateRefusal, match="changed"):
         q.bind_first_rate_native_candidates(rows, dated, index)
+
+
+
+class _IndependentCandidateGraph(importlib.abc.MetaPathFinder, importlib.abc.Loader):
+    """Fresh private repository graph; only named toy pins differ before birth.
+
+    No sealed module, producer or minted inventory is patched. The old variant
+    changes only _identity_index before execution, checked against its exact
+    C7 AST. Hash instrumentation is installed before any candidate registration.
+    """
+    def __init__(self, prefix, pins, *, old):
+        self.prefix, self.pins, self.old = prefix, pins, old
+        self.candidate, self.targets, self.calls = None, {}, Counter()
+    def find_spec(self, fullname, path=None, target=None):
+        if fullname == self.prefix:
+            return importlib.machinery.ModuleSpec(fullname, self, is_package=True)
+        if not fullname.startswith(self.prefix + "."): return None
+        name = fullname[len(self.prefix) + 1:]
+        assert name.split(".")[0] in {"data", "research"}
+        base = SOURCE.parents[2] / name.replace(".", "/")
+        package = base.is_dir(); source = base / "__init__.py" if package else base.with_suffix(".py")
+        assert source.is_file(), "Every private repository dependency has original public bytes"
+        spec = importlib.machinery.ModuleSpec(fullname, self, origin=str(source), is_package=package)
+        spec.loader_state = source
+        return spec
+    def create_module(self, spec): return None
+    def exec_module(self, module):
+        if module.__name__ == self.prefix: return
+        source = module.__spec__.loader_state; body = source.read_text()
+        if source == SOURCE and self.old:
+            new = "        dates.append(at); qualification_sha256 = hash_bytes(raw)\n        snapshots.append((qualified, raw, qualification_sha256))"
+            old = "        dates.append(at); snapshots.append((qualified, raw, hash_bytes(raw)))"
+            assert body.count(new) == body.count('"source_qualification_sha256": qualification_sha256') == 1
+            body = body.replace(new, old).replace('"source_qualification_sha256": qualification_sha256',
+                '"source_qualification_sha256": hash_bytes(raw)')
+            function = next(n for n in ast.parse(body).body if isinstance(n, ast.FunctionDef) and n.name == "_identity_index")
+            assert hash_bytes(ast.dump(function, include_attributes=False).encode()) == "7a38fae6a65818a966522c38eacf3e12200bc6a86a153518e525212c4e41654f"
+        tree = ast.parse(body)
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ImportFrom) and node.level == 0 and node.module.split(".")[0] in {"data", "research"}:
+                node.module = self.prefix + "." + node.module
+            elif isinstance(node, ast.Import):
+                for item in node.names:
+                    if item.name.split(".")[0] in {"data", "research"}:
+                        assert item.asname is not None
+                        item.name = self.prefix + "." + item.name
+            if isinstance(node, ast.Assign):
+                names = {item.id for item in node.targets if isinstance(item, ast.Name)}
+                if source.name == "firstrate_short_interest_rows.py" and "PINS" in names:
+                    node.value = ast.parse(repr(self.pins), mode="eval").body
+                elif source.name == "firstrate_short_interest_inspection.py" and "_PINS" in names:
+                    node.value = ast.parse(repr({role: (size, sha) for role, size, sha in self.pins}), mode="eval").body
+        exec(compile(ast.fix_missing_locations(tree), str(source), "exec"), module.__dict__)
+        if module.__name__ == self.prefix + ".data.hashing":
+            original = module.hash_bytes
+            def spy(raw):
+                target = self.targets.get(id(raw)); frame = sys._getframe(1)
+                if target is not None and raw is target[0] and self.candidate is not None and frame.f_globals is self.candidate.__dict__:
+                    self.calls[target[1], frame.f_code.co_name] += 1
+                return original(raw)
+            module.hash_bytes = spy  # BEFORE dependent modules or their registrations exist.
+    def load(self, suffix):
+        return importlib.import_module(self.prefix + "." + suffix)
+    def __enter__(self):
+        sys.meta_path.insert(0, self)
+        return self
+    def __exit__(self, *args):
+        sys.meta_path.remove(self)
+        for name in tuple(sys.modules):
+            if name == self.prefix or name.startswith(self.prefix + "."): sys.modules.pop(name)
+
+
+def _performance_inputs(n):
+    """Deterministic fictional wire bytes, reused only as immutable inputs."""
+    from test_short_interest_sharadar_securities_master import archive_bytes, csv_bytes
+    dates = ("2023-02-28", "2023-03-15")
+    labels = tuple("S" + str(i).zfill(3) for i in range(n))
+    native_rows, master_rows = [], []
+    for i, label in enumerate(labels):
+        composite, share_class = "BBG" + str(i + 1).zfill(9), "BBG" + str(i + 10001).zfill(9)
+        native_rows.append(row(ticker=label, composite_figi=composite, share_class_figi=share_class, cik=str(i + 1).zfill(10)))
+        entry = ticker(label, str(i + 1)); entry["figi"] = composite; master_rows.append(entry)
+    native_rows[1]["currency_name"] = "USD"
+    native_rows[2]["primary_exchange"] = "OTCM"
+    native_rows[3]["share_class_figi"] = None
+    native_rows[-1] = dict(native_rows[0])  # Preserve all identifiable duplicate peers.
+    full_members, year_members = [], []
+    for i, label in enumerate(labels):
+        full = "".join(at + ",12,4,3\n" for at in dates)
+        if i == 2: full += dates[0] + ",broken,4,3\n"
+        if i == 3: full += "BAD,9,3,3\n"
+        full_members.append((label + "_short_interest.csv", HEADER + full))
+        year_members.append((label + "_short_interest.csv", HEADER + dates[0] + (",13,4,3\n" if i == 4 else ",12,4,3\n")))
+    full, year = archive(members=full_members), archive(members=year_members)
+    readme = b"FABRICATED READ ME ONLY\n"
+    manifest = canonical_json({"fundamentals/Short_Interest/" + name: {"ok": True, "bytes": len(raw),
+        "md5": hashlib.md5(raw).hexdigest()} for name, raw in (("Full_Dataset", full),
+        ("2026_data_only", year), ("Read_Me_Documentation", readme))}).encode()
+    blobs = full, year, manifest, readme
+    pins = tuple((role, len(raw), hash_bytes(raw)) for role, raw in zip(("full", "year", "manifest", "readme"), blobs))
+    master = archive_bytes("tickers", csv_bytes("tickers", master_rows))
+    return dates, native_rows, blobs, pins, master
+
+
+def _run_performance_graph(graph, inputs):
+    dates, entries, blobs, unused_pins, master_raw = inputs
+    q = graph.load("research.short_interest_etf.firstrate_native_candidates"); graph.candidate = q
+    original = q.identity.master.CapturedSharadarMasterArchive("tickers", master_raw,
+        q.identity.master.request_sha256("download-tickers"))
+    native_index = q.identity.build_composite_native_index(original)
+    qualified = []
+    for at in dates:
+        captures = tuple(q.identity.CapturedDatedIdentityPage(at, active, 1,
+            q.identity.ENDPOINT + "?" + urlencode(q.identity.request_descriptor(at, active)["params"]),
+            canonical_json({"status": "OK", "results": entries if active else []}).encode(),
+            NOW, NOW, 200, "application/json") for active in (True, False))
+        qualified.append(q.identity.qualify_dated_identity(captures, native_index,
+            query_date=at, started_at=NOW, retrieved_at=NOW))
+    qualified = tuple(qualified)
+    graph.targets = {id(value.to_bytes()): (value.to_bytes(), at) for value, at in zip(qualified, dates)}
+    source = q.rows.build_registered_row_inventory(*blobs)  # Fresh original per independent graph.
+    candidate = q.bind_first_rate_native_candidates(source, qualified, native_index)
+    construction = dict(graph.calls)
+    emitted = tuple(candidate.iter_private_candidates())
+    return {"candidate_bytes": emitted, "candidate_summary_bytes": canonical_json(candidate.private_summary()).encode(),
+        "source_summary_bytes": canonical_json(source.private_summary()).encode(),
+        "candidate_sha256": candidate.sha256, "source_sha256": source.sha256,
+        "identity_projection": tuple(candidate._anchor[4][0].items()),
+        "input_pins": (candidate._anchor[6], tuple((raw, sha) for unused, raw, sha in candidate._anchor[5][0])),
+        "policy_bytes": canonical_json(q.candidate_policy()).encode(), "construction_calls": construction,
+        "all_calls": dict(graph.calls), "classes": (type(source), type(qualified[0]), type(native_index))}
+
+
+@pytest.mark.parametrize("n", [8, 16])
+def test_immutable_qualification_digest_is_once_per_date_without_any_output_or_check_change(n):
+    inputs = _performance_inputs(n); pins = inputs[3]
+    with _IndependentCandidateGraph("_old_candidate_digest_" + str(n), pins, old=True) as before:
+        old = _run_performance_graph(before, inputs)
+    with _IndependentCandidateGraph("_new_candidate_digest_" + str(n), pins, old=False) as after:
+        new = _run_performance_graph(after, inputs)
+    for key in ("candidate_bytes", "candidate_summary_bytes", "source_summary_bytes", "candidate_sha256",
+            "source_sha256", "identity_projection", "input_pins", "policy_bytes"):
+        assert old[key] == new[key], key  # Includes EVERY origin, disposition, quarantine and conservation chain.
+    assert all(a is not b for a, b in zip(old["classes"], new["classes"]))
+    for at in inputs[0]:
+        assert old["construction_calls"][at, "_identity_index"] == n + 1
+        assert new["construction_calls"][at, "_identity_index"] == 1
+        assert old["all_calls"][at, "_check_inputs"] == new["all_calls"][at, "_check_inputs"] == 1
+    payloads = [json.loads(raw) for raw in new["candidate_bytes"]]
+    assert any(value["disposition"] == "candidate_refused" for value in payloads)
+    assert any(value["disposition"] == "exact_label_date_candidate_missing_count" for value in payloads)
+    assert any(value["first_rate_row"]["quarantine_reasons"] for value in payloads)

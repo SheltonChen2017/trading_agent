@@ -36623,3 +36623,74 @@ still matched, both model files stayed byte-identical to805, historical
 record bytes remained an exact prefix and scoped whitespace passed. All test
 and peer handles are terminal before staging. No source operation was added
 by these document checks.
+
+## 186. Corrected native identity-obligation v2: actual offline closure (2026-11-07)
+
+Continuing SI-AUTH-20261107-01 and SI-DEC-20261107-17, Main committed the
+three-file correction as 8dce9417f160405ec9ea80708036095c9d139b1e from805.
+Physical/Git roots, branch, exact new HEAD, CLEAN worktree, tracking and actual
+matching origin 9aec69ddc05737aea32501e7efda1b7b3db7fbb7 were independently
+reverified. No push. All development/test/peer handles were terminal before
+the separately registered v2 invocation; v1 was neither replayed nor promoted.
+
+Main invoked native-identity-obligations-v2 ONCE, known exec20589. The
+original controller terminated EXIT0 and emitted one canonical 1,885-byte
+terminal packet. Quiet replay was left running; no edit/test/commit/push,
+signal, restart, duplicate, new claim or provider access occurred while active.
+All original source/code/runtime/lane/clock and source-context exits passed.
+The registered controller's owned worker wait/actual exit, both pipe EOFs,
+empty stderr, original packet validation and its own final closure checks
+preceded successful terminal publication. No extra out-of-band wire witness
+is invented.
+
+| Actual v2 terminal binding | Value |
+| --- | --- |
+| Runtime HEAD | 8dce9417f160405ec9ea80708036095c9d139b1e |
+| Actual matching origin | 9aec69ddc05737aea32501e7efda1b7b3db7fbb7 |
+| Protocol SHA256 | c14ee81cd4c1f1e7e2556393de2d7a08c80f4cbbf40adddfb50af4ba4889fd3a |
+| Current69-code mapping SHA256 | ce7b91181972fa9e1179d7e5c38689d4706a7dcdd43583569dca5f8cb3f88569 |
+| Actual terminal status | closed_offline_native_identity_obligations_only |
+| Original terminal bytes / SHA256 | 1,885 / f11bcae47194fd3f291935275ec36f4a0965c392c83198888090f88178b097f6 |
+| Original source/code contexts | all_original_contexts_closed=true |
+| Seven denied seam counters / first denial | all zero / null |
+| New requests / credential reads / claims / STARTs / charged bytes | 0 / 0 / 0 / 0 / 0 |
+
+After actual termination, Main's independent pure-parser authentication84858
+terminated EXIT0. It compared all 69 working bytes with the exact committed
+runtime, checked the frozen mapping and actual installed dependency versions/
+paths, then applied the unchanged original packet validator to the exact
+terminal bytes. No source replay/Runtime entry or synthetic closure witness.
+The exact original packet was retained by O_EXCL/0600 publication under the
+protected custody-attribution directory as
+native-identity-obligations-20261107-v2.terminal.private.json. The original
+carrier FD/name, owner/single-link/mode, exact bytes and full10 read stamp
+matched at that finite preservation observation; this carrier grants no
+source/claim capability or future-stability assertion. Authentication and
+preservation were terminal before the pinned-operation hold was cleared.
+
+This completes only the source-only native observation/obligation audit.
+Private records, row-derived fingerprints, source usability conclusions and
+dependency/account details stay out of this public record. No counts,
+class-reference eligibility, USD currency admission, historical availability,
+terminal cash, actual compiler input, outcome join, strategy evaluation,
+backtest or pre-QC readiness is implied. Every packet authority remains
+false except offline-source-observations-only. The old v1 negative and failed
+unit metadata observation011 stay preserved; historical metadata writer and
+the unpersisted original failed frame remain UNKNOWN.
+
+Next authorized work is the bounded production custody/conservative-recovery
+integration and exact dated native/class/CIK/USD composition, not an automatic
+source-dispatch release. Old052, permanent unknown exposure and all prior
+negatives/spent claims remain. Count ceiling 84,005 cumulative STARTs/4GiB,
+baseline 14,000/40,229,897 bytes and residual 70,005/4,254,737,399 bytes stay
+fixed. DAILY retains its separate 36,837-attempt/3,327,988,047-byte/
+71,468,572-row residual. No QC/Safari/Mia, purchase/new terms/credentials,
+outcome/S1/rank/order/backtest, full suite or interim push. License-document
+hold remains removed; no vendor-terms verification is asserted. One final
+matching-lane push remains at actual pre-QC readiness or a concrete
+irreducible owner/external gate.
+
+Main's section186 active-document/counter-review-record selection passed
+89/0.71 s, actual EXIT0, under OS source/proof/USB/keychain/network denials.
+Only this lane record changed after the closed v2 operation. Historical
+record bytes remain an exact committed prefix; no full suite or replay.

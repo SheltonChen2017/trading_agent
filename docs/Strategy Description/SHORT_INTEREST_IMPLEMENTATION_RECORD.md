@@ -35744,3 +35744,306 @@ other lanes/chats or broker/operator/deployment/orders. Eleven commits
 through9cea7fb8f26d6d51d1efac2fcb903358e9207b57 are local-only; zero pushes.
 Not pre-QC ready; no irreducible owner/OS gate is demonstrated. Continue the
 authorized offline implementation rather than claiming readiness from tests.
+
+## 181. Retained-companion source-only ledger preparation (2026-11-07)
+
+SI-DEC-20261107-14 continues SI-AUTH-20261107-01 and the owner's retained-first
+offline build direction. The local license-document hold remains removed.
+Sections179/180 are finite successful past observations, not source/input
+admission or permission to restart an old claim. All twelve commits through
+606fbfb540d0547d747debeb816ec2ef622db15b remain local; no push this round.
+
+This bounded tranche adds only a new pure retained-companion ledger, a new
+fixed offline driver and their two tests. Existing monthly/source/capture/
+publisher/custody/helpers/policies are unchanged. No artifact, claim, source
+request or actual observation is created during software preparation. The
+lane record remains the sole handoff; shared documents remain frozen.
+
+The driver joins three SEQUENTIAL original observations: complete retained
+monthly normalization, selected terminal ACTIONS/DESCRIPTIONS, then the named
+terminal-original pilot and its transitive class/disclosure/original controls.
+Each original component must drain, exit, audit and issue its original closure
+witness before the next begins. It never claims simultaneous custody or
+perpetual/current-future filesystem stability. Returned canonical types or a
+saved JSON report cannot mint a live source lease or completed witness.
+
+The private one-shot stream conserves original monthly UTF-8 response bytes
+once per page, all unchanged normalized/refused producer records, exact
+rational financial values, origins, duplicates, dictionary/package details,
+original-document text/quotes/cue inventories and every declared scope limit.
+Selected terminal ACTIONS are not all ACTIONS; the named original-document
+pilot is not full-study coverage. Null semantics and missing adapters are not
+proof that source facts are absent. No fake FIGI, rounded rational volume,
+invented dividend-pay clock, terminal-cash proxy, historical availability,
+selector, class/currency/eligibility/S1 or actual-input admission is supplied.
+
+The fixed operational monthly source requires112 original attempts AND112
+panels, with at least one page per panel and a terminal page below10,000 rows.
+Thus THIS driver has a public-code structural envelope of112 pages, at most
+896 MiB raw and1,119,888 source rows. These are theoretical format bounds,
+not observed private data totals or a source-usability conclusion. The pure
+model's separate finite capacity ceiling does not enlarge this actual source
+profile, any original reader ceiling or either provider budget.
+
+Count remains84,005 cumulative STARTs/4 GiB including the permanent8 START/
+16 MiB floor. DAILY remains separate at36,837 attempts/3,327,988,047 bytes/
+71,468,572 rows. All existing raw data, negatives, spent claims and charges
+are preserved. No QC/Safari/Mia, purchases/new terms/credentials, actual
+outcomes/evaluation/backtest, other lanes/chats, broker/operator/deployment
+or orders. No pre-QC readiness or irreducible external gate is claimed from
+this software tranche. Finish focused validation and independent peer review,
+freeze its exact finite registration, then perform at most ONE newly
+registered offline observation from a clean committed matching-lane snapshot.
+
+The canonical quotation producer omits the original capture's missing_cases
+control metadata. The new driver therefore conserves exactly its four
+already-authenticated global control files plus the separately held original
+spent claim as a DISTINCT private raw-UTF8 control chain under the SAME
+original lease, after the unchanged original reloader succeeds. Five records,
+128 MiB total raw and256 MiB per encoded record are hard maxima, subordinate
+to every unchanged original per-file ceiling. Reasons remain verbatim
+capture-control observations; no generic missing-case label substitutes for
+them or asserts that a financial fact is absent. No caller payload, new source
+namespace, old-evidence-class edit or publication authority is introduced.
+
+| Frozen pure-model binding | Value |
+| --- | --- |
+| New model bytes / SHA256 | 31,615 / 822de64e297d51e4e883d48e5653f9c2e266f795d6e509151069a9871b822128 |
+| New model test bytes / SHA256 | 21,188 / ddb71d639688ecf65d7031b580f56a0d76291400a9e715c032a35716ec1b4b5c |
+| Pure-model policy SHA256 | df87e09d684f36335488d0f67060342ec6e67ce3b7300daba7f620f85881723f |
+
+The model author passed the entire42 focused cases in2.63 s. Independent peer
+review accepted the complete frozen pair and passed the same42 in2.68 s;
+both exact hashes and RAM compilation matched. These are separate attributed
+fabricated executions, not Main reruns, Claude review or actual source proof.
+The earlier author26/1.69 s selection preceded the final raw-original,
+bounds/order and detached-snapshot cases. One pre-birth RAM-only omission of
+the detached-snapshot comparison produced the expected1 red/.68 s; the
+original body was restored, with no final file change.
+
+Tests replay all112 genuine canonical monthly producers over fictional RAM
+inputs, retain raw numeric spelling and BOM/HTML bytes, compare every unchanged
+normalized/refused origin, and preserve selected ACTIONS, dictionary/packages,
+pilot quotes/cue overflow and all false/null semantics. Partial/external
+drains, late component exits, capacity limits, detached-snapshot mutation,
+mutable-mirror replacement and failure/start resets permanently refuse.
+The original issuance, runtime state, completion and irreversible latch live
+in private original-function registries. The model still returns only a
+PROVISIONAL source-format ledger; its input-admission method always refuses.
+
+At2/4 rows per panel, NEW-model direct digest work remains4 per panel and
+one hash per emitted record. Original producer/source boundary checks remain
+unchanged and outside that spy. These assertions verify that the new model avoids per-row whole-input
+work; they do not predict actual source duration or reduce any original audit. Only one panel or bounded component and one output record
+are retained, with no accumulated output corpus. Main's read-only machine
+resource check observed a1,048,575 soft FD limit and16 GiB RAM; no limit,
+permission, file flag, timestamp or storage content was changed.
+
+The new driver was reviewed before its first actual source invocation. The
+following bounded findings concern NEW, uncommitted implementation, not
+historical source failures or a Claude review. Corrections stay inside the
+new driver/model/test files; final driver acceptance remains pending.
+
+| Finding | Priority | Correction and current evidence |
+| --- | --- | --- |
+| SI-RCL-20261107-001 | P2 | Cleanup preserves the original failure and records secondary close errors; focused constructor/finish tests exercise both paths. |
+| SI-RCL-20261107-002 | P2 | Original lease issuance, maps, owners and one-way closure witnesses are privately anchored; stamp/digest/map adoption permanently refuses. |
+| SI-RCL-20261107-003 | P2 | Git admission includes the exact original LaneGuard status-v2 and matching-ref forms; genuine original Git pipe/guard-prefix fixtures passed. |
+| SI-RCL-20261107-004 | P2 | Original stdin birth and failure latch are closure-private; caller attribute changes or failed=False cannot restore a failed handle. |
+| SI-RCL-20261107-005 | P2 | The model's public mutable mirrors cannot replace private issuance/runtime/start/completion state, reset a failure or issue a second ledger. |
+| SI-RCL-20261107-006 | P2 | Runtime post-close reads require the exact original runtime item, constructor/after-close call sites and purpose; a genuine arbitrary _Read call is denied. |
+| SI-RCL-20261107-007 | P2 | Integer opens require original approved Git pipe construction or the exact original protected-reader FD under its genuine current lease; unrelated FDs refuse. |
+| SI-RCL-20261107-008 | P2 | The entry accepts the actual canonical PosixPath type and reaches bootstrap; the draft type(root)isPath check necessarily rejected its own ROOT. |
+| SI-RCL-20261107-009 | P2 | Code custody survives all runtime post-close reads; a final original named-code comparison after module cleanup vetoes late mutation without expired callbacks. |
+| SI-RCL-20261107-010 | P2 | Serialization/flush retain the original operation clock; a fresh publication clock cannot extend the7200-second worker window. |
+| SI-RCL-20261107-011 | P2 | The separate exact original control chain preserves capture missing_cases reasons that the quotation producer does not carry. |
+| SI-RCL-20261107-012 | P3 | The frozen model policy and driver-derived stream/producer/source totals are explicitly bound and compared before a positive result. |
+| SI-RCL-20261107-013 | P2 | A genuine protected-reader FD/name mismatch enters the unchanged original full custody check, retaining its primary diagnosis and permanent latch. |
+| SI-RCL-20261107-014 | P2 | The new stdin guard distinguishes shared null-device activity timestamps from kernel handle identity/protection/status, with all regular-file checks unchanged. |
+
+Original helper compatibility was tested under OS denial of actual source
+artifacts, Volumes, both proof bases, Keychains and network. The original
+Git/Popen pipe/real LaneGuard prefix selection passed6/3.83 s using an explicit
+fabricated matching-ref transport. The first genuine HeldFiles/protected-
+reader selection88008 ended EXIT1:5 passed/1 failed3.92 s. The late-byte case
+correctly REFUSED, but a generic FD denial masked the original custody
+failure and did not latch that lease on the direct old-reader path. Finding013
+corrected this diagnostic/latch behavior without granting the changed FD.
+The next selection17125 passed7/4.49 s: six genuine production helper cases,
+plus an internally expected red RAM omission of the custody bridge. Original
+HeldFiles, os.open, protected_bytes and os.fdopen code remain unchanged.
+
+A separate original runtime-reader selection82287 passed5/3.17 s: the
+unchanged runtime helper/_Read/_OwnedReads/_InvocationBinding close and
+reopen against the SAME original item; direct/foreign-purpose/wrong maximum/
+wrong clock cases refuse. Interpreter bytes/symlink/sys-identity were
+fabricated before binding. No actual interpreter, source or credential was
+modified or privately inspected by these fixtures.
+
+The first full112 orchestration fixture28739 ended EXIT1 with1 failed8.50 s
+after the genuine consumer/model reached terminal_audit and stdin refused.
+A diagnostic-only11576 repeated the fabricated composition and ended1 failed/
+8.22 s with exact original mismatching FIELD NAMES mtime_ns and ctime_ns;
+the other sampled identity/access/descriptor checks passed. Every seam was0.
+Neither is an actual source observation or evidence of a historical actor.
+
+A small diagnostic wrapper initially omitted its child's fixed failure stage
+(70383); that causal result remains UNKNOWN. The next owned-null measurement
+50595 closed child EXIT0/stderr0 and observed EOF-read stability followed by
+write-time timestamp changes, but its combined identity/access/descriptor
+boolean was FALSE without per-predicate projection. That old false predicate
+remains unlocalized; later observations do not rewrite it.
+
+Main and peer then reviewed the COMPLETE dormant comprehensive helper before
+ONE bounded execution43819. Exact helper6457 characters/SHA256
+0bb0f5246c7bb9e00f5f998e315bb0a4a0c61cbee30c573c5edb2ec92d403030.
+Child EXIT0, stderr0, no cleanup failure and exactly two one-byte writes
+were verified within its8-second original clock. Each original descriptor
+was compared with its OWN birth, with separate named identity/protection,
+access/status and descriptor checks. EOF-read preserved every predicate.
+A write through the separately owned null-sink descriptor changed ONLY
+the original fd0/named mtime_ns/ctime_ns; the original fd0's dev/ino/rdev,
+character type, uid/gid/fullmode/nlink/flags/size and FULL F_GETFL/F_GETFD
+stayed unchanged. Writing fd0 LAST then changed an unknown bit in its own
+F_GETFL word while access mode and descriptor flags stayed stable. The
+writer's own status word also changed after its own write. These are fresh
+controlled observations, not attribution of50595 or either earlier fixture.
+
+Finding014 therefore introduces ONLY a dedicated NEW-driver stdin-device
+comparison. It retains every meaningful original identity/protection/size
+predicate, EXACT full status and descriptor words, original immutable birth
+and permanent failure latch. Unknown status-bit changes still refuse.
+Only that shared character device's mtime/ctime are recorded as activity
+observations. The generic stamp function and EVERY regular source/code/claim/
+runtime-file full10 comparison remain unchanged. No original observation is
+updated or adopted. The targeted device/controller selection12136 passed26/
+1.97 s, including a genuine other-writer activity pass without re-anchoring,
+an own-fd0-write status refusal, all meaningful field/reset negatives, and
+a regular source timestamp-change refusal. No additional independent device
+probe is authorized or needed.
+
+With the corrected prospective device purpose, full112 integration63852
+passed9/54.87 s. It manually builds452 RAM controls without invoking any
+capture/key/publisher, then runs the ORIGINAL monthly qualify_registered,
+_qualify_snapshot and iter_panels plus genuine consideration/original/model
+factories. Own stream counts/bytes and model/original monthly totals match;
+the distinct five-control chain is required. Extra/missing/member/serializer
+and late monthly/original/control/runtime/module-cleanup cases veto closure.
+Explicit pre-birth RAM snapshot, Git, code-holder, source/code lease and
+runtime-handle boundaries omit actual domain custody, whose individual
+original FD paths are tested separately above. These passes prove
+orchestration and negative handling only. Actual source qualification,
+input admission and pre-QC readiness remain unclaimed.
+
+Calibration61628 passed2/49.59 s over full112 fictional RAM compositions.
+At100/200 rows per panel, the totals were11,200/22,400 source-format rows,
+11,443/22,643 emitted-record hashes and448/448 NEW-model whole-input hashes.
+Additional rows exactly equal additional record hashes. Timings18.8253/
+30.2596 s and traced allocation peaks56,497,395/56,496,942 bytes are fixture
+measurements; physical source/Git/FD/metadata costs and fixture input setup
+are omitted. No accumulated output corpus is retained. These measurements
+neither predict actual completion time nor attest actual memory, data fitness
+or readiness. The7200/7230-second and384-FD bounds are unchanged.
+
+The four historical receipt-bound code catalogues remain F61,453,DA3E and
+9E05. The original MasterA5 START declares its writer head but carries no
+execution code-identity digest/catalogue. This tranche authenticates its
+declared lineage, exact36-member byte inventory and separate spent claim
+through the unchanged reloader. It does NOT recover or attest the historical
+writer execution. Reading an A5 Git AST today would only observe current
+local Git lineage, not repair that missing old binding; no new execution
+claim, source-absence conclusion or additional hold is manufactured.
+This limitation is explicit in the new policy and private witness. Source,
+fitness, class/denominator, actual-input and backtest authorities remain false.
+
+Final independent review found one additional NEW-driver concurrency issue:
+
+| Finding | Priority | Final disposition |
+| --- | --- | --- |
+| SI-RCL-20261107-015 | P2 | A fresh stateless physical/Git-root/branch/exact-HEAD/clean-status/tracking/actual-matching-remote guard now runs AFTER runtime.close and original code.post_teardown in BOTH worker and coordinator, before a positive return, on the original operation clock. No expired source/runtime callback is reentered. |
+
+Peer added only two named fake-lane tests: a doc-only lane advancement during
+runtime.close or code.post_teardown leaves code bytes unchanged. Both exposed
+the old ordering (2 EXPECTED FAILURES/.36 s,88 deselected; no actual Git or
+source/FS mutation). The author then changed only the new driver and passed
+the same2/.29 s. The policy explicitly binds the final lane barrier; validated
+worker negatives and original code/clock checks remain intact.
+
+The author's prior single88-test aggregate was dispatched once, but its
+exec handle/output was lost during compaction. A process absence is not exit
+evidence: that result remains UNKNOWN and is not counted as passed. It was
+not restarted. Main independently checked no related fixture processes
+remained and verified all four frozen file hashes before ONE fresh final
+90-test validation at a distinct protected temporary root. Main retained its
+original output, explicit owned exit, both EOFs and elapsed result in an
+O_EXCL0600 private operational receipt.
+
+Main's entire focused new-driver file PASSED90/119.86 s with actual owned
+pytest exit0, both EOF=true, stderr0, no timeout and no unknown cleanup.
+The wrapper also exited0. Original terminal receipt SHA256
+7de96c435f3db3ca638fede08d04b74fad33d9ca4fad0d6b3e0184deebd55b99,
+retained under /private/tmp/si-retained-companion-Main-final-20261107-v1.
+Main authenticated the original SHA, owner/single-link/0600 protection and
+stable explicit full10 comparison. This is a unit-validation receipt, not a
+source capability or source-admission report.
+
+| Final driver binding | Value |
+| --- | --- |
+| Driver bytes / SHA256 | 85,538 / 0557f0d09866a94f4dd6099ed6aa9c6c7d1a3dca5b1bd361a00e38ea2a97fbb1 |
+| Driver-test bytes / SHA256 | 61,838 / a8405b715c1d019a6d2af204dc322986ec574598ce96806817b70555a10c58a1 |
+| Registered observation protocol SHA256 | c19651531d9634ce14677fdb1e0f48abb4b73cae7c76cf6c8824f297fe125f74 |
+| Exact68-path list SHA256 | eac78ae351240602fceebe03cbdaefdc7cabca3a74dde441d6a1ee5a2c405db8 |
+| Current68-byte mapping SHA256 | 98aa7e1ea41afbada4eac749f8d563f66c876a574624fdb8966a076f8f916841 |
+| Fixed source catalogue SHA256 | 2bc320b686b0fce9c5dad19e7f63e8583e6f535c2553a140a49f618c25340a86 |
+
+Main independently passed registration, frozen model policy, all four exact
+hashes, complete canonical68-path static import closure including package
+initializers, and70 RAM compiles including the two tests. Main's relevant
+import-boundary/active-document/counter-review-record selection passed98/
+1.14 s. Scoped whitespace passed. A dedicated AST check confirms the device
+exception has only the StdinBinding caller and the generic stamp retains all
+ten original fields. Historical record bytes remain an exact prefix.
+
+Peer accepted the entire final driver/test pair and the final015 delta,
+independently verified both hashes/protocol/registration/RAM compiles under
+actual-data/network/proof/Keychain denial, and relied on its causal red,
+author green and Main's witnessed90 rather than repeating pytest. No new
+findings remain in this tranche. All author/peer/Main sessions are terminal;
+no full lane/repository suite or independent Claude review was run. Claude
+review remains waived by the owner.
+
+After the last scoped record/diff/status checks, commit ONLY these four new
+files and this lane record from the designated worktree, with exact606 HEAD
+and tracking/actual origin9aec reverified immediately before commit. Once
+the resulting snapshot is CLEAN and its full HEAD/code/protocol/remote
+bindings are reverified, invoke the registered offline driver ONCE. Its
+worker/controller remain7200/7230 seconds, original stdin kernel identity/
+protection/F_GETFL/F_GETFD and every regular-file full10 check stay enforced,
+and no FD limit is raised. The source catalogue/claims/controls, sequential
+factory-issued exits, both private chains, final code/runtime/lane audits,
+original publication clock, owned wait/EOF/stderr and all-zero seams must
+succeed. Any negative, nonzero or unknown termination overrides a provisional
+or claimed closed result. No edit/test/commit/push/signal/duplicate/restart
+while that actual operation is active.
+
+This checkpoint still makes NO source/class/denominator/eligibility/cash/
+input/backtest admission and does not release count052 or production custody.
+After trustworthy actual closure, append its true result and continue the
+separate authenticated native semantic-obligation/coverage audit before
+additional downloads. Distinguish observed source facts, ambiguity, missing
+adapters and proven scoped omissions; do not infer missing facts from null
+producer fields. Keep the frozen study/candidate, exact rational values and
+all original evidence/budgets. Count84,005 cumulative STARTs/4 GiB including
+permanent8/16 MiB and separate DAILY36,837 attempts/3,327,988,047 bytes/
+71,468,572 rows remain exact. Canonical looks0/0, exploratory0, alpha0,
+permanent look IDsnone and current QC launches0. Historical QC metadata2
+remain historical. No QC/Safari/Mia, purchases/new terms/credentials, actual
+outcomes/S1/evaluation/backtest, other lanes/chats or broker/operator/
+deployment/orders. No local license-document hold is reinstated. Twelve
+prior local commits remain unpublished; this valid checkpoint accumulates
+with them. No interim push; the ONE final matching-lane push remains at
+actual pre-QC readiness or a concrete irreducible owner/external gate.
+
+Main post-record active-document/counter-review checks passed89/.88 s;
+scoped whitespace passed and the complete historical prefix is byte-exact.
+All validation/peer handles are terminal before staging.

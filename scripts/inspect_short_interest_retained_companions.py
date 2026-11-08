@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import ast
 from contextlib import contextmanager
+from collections import namedtuple
 import dis
 import errno
 import fcntl
@@ -52,13 +53,119 @@ _UNKNOWN=[False]
 _NEGATIVE=[None]
 _PUBLICATION_CLOCK=[None]
 _CODES=frozenset('arguments registration root lane Git code imports runtime clock deadline denied scope source conservation witness packet exit stderr EOF timeout cleanup spent stdin FD'.split())
-_STAGES=frozenset('bootstrap imports monthly master terminal ledger terminal_audit coordinator cleanup'.split())
+_STAGES=frozenset('bootstrap imports monthly master native terminal ledger terminal_audit coordinator cleanup'.split())
 _SEAMS=('network','credentials','capture','publication','mutation','subprocess','unrelated_read')
-_RULES=frozenset('network mutation write_open read_unregistered relative_read Git_arguments stdin process metadata'.split())
-_ROLES=frozenset('code runtime monthly master class disclosure originals process network mutation other'.split())
-_FIELDS=frozenset('caller globals code callsite root owner flags fd name members bytes mode dev ino uid gid nlink size mtime_ns ctime_ns binding device access descriptor'.split())
+_RULES=frozenset('network mutation write_open read_unregistered relative_read Git_arguments stdin process metadata native_caller native_callsite native_root native_owner native_binding native_flags native_fd native_stamp native_member native_limit native_selector native_roster native_closed'.split())
+_ROLES=frozenset('code runtime monthly master class disclosure originals process network mutation other native_relative native_child_directory native_original_directory native_child_member native_child_parent_claim native_original_report'.split())
+_FIELDS=frozenset('caller globals code callsite root owner flags fd name members bytes mode dev ino uid gid nlink size mtime_ns ctime_ns binding device access descriptor selector limit'.split())
 _STAMP_FIELDS=('dev','ino','uid','gid','mode','nlink','size','mtime_ns','ctime_ns','flags')
 _ERRNOS=frozenset(getattr(errno,name) for name in ('EACCES','EPERM','ENOENT','EIO','EBADF','ENOSPC','EROFS','ELOOP','EINTR','EMFILE'))
+NATIVE_PROFILE='native-identity-obligations-v1'
+NATIVE_SCHEMA='si-native-identity-obligations-offline-observation-v1'
+NATIVE_MODEL='research/short_interest_etf/native_identity_obligations.py'
+NATIVE_MODEL_POLICY_SHA256='67d84867078cccba6586d77c4a47e94ce7738d4ea0cefdb5795010f5d098f13a'
+NATIVE_PROTOCOL_SHA256='7148ab55723bbb26c5d64ea553f150065421d1ab0edb05518c331c1c8de2f9af'
+NATIVE_CATALOGUE_SHA256='27326b108b248006f5b14bbbaadea0c42ecf6630a186360205ff6e6943a45a69'
+_Spec=namedtuple('_Spec','name schema model model_policy_sha256 code_files historical catalogue_sha256 worker_seconds controller_seconds maximum_fds fd_headroom packet_bytes')
+
+
+class Invocation:
+    """Fresh explicit-profile state; it never borrows the default run's state."""
+    def __init__(self,spec):
+        require(spec is NATIVE_SPEC,'registration')
+        self.spec=spec;self.lease_operations=_lease_issuer();self.stdin_operations=_stdin_issuer()
+        self.native_scope_operations=_native_scope_issuer()
+        self._birth=(spec,self.lease_operations,self.stdin_operations)
+        self.used=False;self.owned=None;self.unknown=False;self.negative=None;self.publication_clock=None
+        _invocation_birth(self)
+    def check(self):
+        state=_invocation_state(self)
+        try:
+            require(not state['failed'] and self.spec is state['spec'] is NATIVE_SPEC
+                and self._birth is state['birth'] and self.lease_operations is state['lease']
+                and self.stdin_operations is state['stdin'] and self.native_scope_operations is state['scope']
+                and self.publication_clock is state.get('clock'),'registration')
+        except BaseException:state['failed']=True;raise
+    def start(self):
+        self.check();state=_invocation_state(self)
+        require(not state.get('used',False) and not self.used,'spent');state['used']=True;self.used=True
+
+
+def _invocation_issuer():
+    issued={};allowed=[None];namespace=globals()
+    def birth(value):
+        frame=sys._getframe(1)
+        require(frame.f_code is Invocation.__init__.__code__ and frame.f_globals is globals()
+            and type(value) is Invocation and id(value) not in issued and len(issued)<2,'witness')
+        issued[id(value)]=(value,{'spec':value.spec,'birth':value._birth,'lease':value.lease_operations,
+            'stdin':value.stdin_operations,'scope':value.native_scope_operations,'failed':False})
+    def state(value):
+        entry=issued.get(id(value));require(entry is not None and entry[0] is value,'witness');result=entry[1]
+        frame=sys._getframe(1)
+        if frame.f_globals is not namespace or allowed[0] is None or frame.f_code not in allowed[0]:
+            result['failed']=True;raise RetainedCompanionInspectionRefusal('witness')
+        return result
+    def seal(codes):
+        frame=sys._getframe(1)
+        require(frame.f_globals is namespace and frame.f_code.co_name=='<module>' and allowed[0] is None,'witness')
+        allowed[0]=frozenset(codes)
+    return birth,state,seal
+
+
+_invocation_birth,_invocation_state,_invocation_seal=_invocation_issuer()
+
+
+def native_policy():
+    return {'schema':NATIVE_SCHEMA,'profile':NATIVE_PROFILE,'root':str(ROOT),'branch':BRANCH,
+        'effective_spec':dict(NATIVE_SPEC._asdict()),
+        'code_files':list(NATIVE_SPEC.code_files),
+        'historical_code':[[head,list(names)] for head,names in NATIVE_SPEC.historical],
+        'model_policy_sha256':NATIVE_SPEC.model_policy_sha256,'source_catalogue_sha256':NATIVE_SPEC.catalogue_sha256,
+        'worker_seconds':MAX_SECONDS,'controller_seconds':CONTROLLER_SECONDS,'maximum_FDs':MAX_FDS,'FD_headroom':FD_HEADROOM,
+        'code_bytes':MAX_CODE,'packet_bytes':MAX_PACKET,'runtime_pin':[PYTHON,RUNTIME_BASE,RUNTIME_BYTES,RUNTIME_SHA256,[3,13,15]],
+        'source_sequence':['original_master_TICKERS','original_registered_112_dated_identity_stream'],
+        'expected_dates':112,'dates_sha256':'d6e722d910da972acfd5b91ae6147086e36cb99a522b634657d37f6a2781a7c0',
+        'same_original_index':'full_payload_and_metadata_archive_CSV_and_each_original_master_row_link',
+        'source_semantics':'current_master_raw_cells_and_compact_producer_rows_refusals_origins_no_raw_optional_token_claim',
+        'nulls':'producer_null_unassessed_source_token_state_unassessed_from_compact',
+        'master_transport':'unchanged_reload_authenticates_all36_files_claim_and_ACTIONS_DESCRIPTIONS_archives_only_TICKERS_fact_rows_consumed',
+        'semantic_qualifications_not_repeated':['USB_rows','monthly_market','terminal_ACTIONS','terminal_originals','DAILY','count_recovery'],
+        'not_in_scope':['same_class_counts','cash_payments','historical_eligibility','market_admission','PIT_availability'],
+        'custody':'unchanged_original_complete_replays_plus_original_named_full10_bytes_no_rebaseline_no_FD_per_member',
+        'native_audit_read_flags':'exact_original_RDONLY_NOFOLLOW_NONBLOCK_or_original_plus_known_automatic_CLOEXEC_only',
+        'fabricated_driver_calibration':{'dates':112,'rows_per_date':[100,200],'dated_rows':[11200,22400],
+            'records':[11316,22516],'new_model_whole_date_hashes':[224,224],
+            'added_runtime_shape_checks':[13,23],'added_final_code_loop_reads':[69,69],
+            'original_stream_guard_calls':[158,158],'elapsed_seconds':[18.7687,36.7305],
+            'traced_peak_bytes':[12926734,10189355],'physical_source_Git_FD_costs_included':False,
+            'actual_runtime_predicted':False,'warm_import_costs_may_differ':True},
+        'final_lane_barrier':policy()['final_lane_barrier'],'stdin_device_identity':policy()['stdin_device_identity'],
+        'stdin_device_time':policy()['stdin_device_time'],'regular_file_custody':policy()['regular_file_custody'],
+        'master_source_lineage':policy()['master_source_lineage'],'authority':authority()}
+
+
+def registered_native(spec):
+    require(spec is NATIVE_SPEC and len(spec.code_files)==69 and spec.code_files==tuple(sorted(set(spec.code_files)))
+        and re.fullmatch('[0-9a-f]{64}',spec.model_policy_sha256) is not None
+        and digest(canonical(native_policy()))==NATIVE_PROTOCOL_SHA256,'registration')
+
+
+def native_catalogue_payload():
+    """Fixed public selectors, never data supplied by an operation caller."""
+    return {'master':'artifacts/short_interest/sharadar_securities_master/sharadar-master-20261012T055800Z',
+        'master_members':36,'master_claim_sha256':'76170777b03b8a1e553777494ffa564c817975f5f4f0b15fffea0651066dcdbd',
+        'parts_sibling':'offline-parts-v1','parts_controls':['started.json','completed.json','index.private.json'],
+        'maximum_parts':64,'maximum_part_bytes':32*1024**2,'maximum_total_parts_bytes':2*1024**3,
+        'matrix_header':'artifacts/short_interest/native_class_matrix/native-matrix-source-20261014T000048Z/header.private.json',
+        'original':'artifacts/short_interest/native_dated_identity/native-identity-20261014T004245Z',
+        'original_members':1519,'original_inventory_sha256':'c3c4b6dfe08193ab0e943aea1f36ec057279139fe17af73cd79f8504908c24f8',
+        'original_budget_sha256':'33df02ba5722b3e80aea8daef5a6a432018a56d387272d48f8b3023c69e9c2e5',
+        'child':'artifacts/short_interest/native_identity_continuation/native-identity-continuation-20261014T021244Z',
+        'child_members':2619,'child_inventory_sha256':'92f3eccbfb8985256a35364c4bf6739483e8fbbe41d563d5df2a0ed0954dd5b8',
+        'child_budget_sha256':'f58314801ad84ddbd0f0de203efecf18a693ebc44dc089d4bcc15751c72a064e',
+        'maximum_page_bytes':8*1024**2,'maximum_qualified_date_bytes':256*1024**2,
+        'expected_dates_sha256':'d6e722d910da972acfd5b91ae6147086e36cb99a522b634657d37f6a2781a7c0',
+        'remaining_dates_sha256':'943fdb7c98058374c456d85f5b7d60bfc27c296dfd98846d8c8f1816ffbebc40'}
 
 
 class RetainedCompanionInspectionRefusal(ValueError):
@@ -142,7 +249,9 @@ def stamp(info):
         info.st_size,info.st_mtime_ns,info.st_ctime_ns,getattr(info,'st_flags',0))
 
 
-def git_allowed(arguments, head):
+def git_allowed(arguments, head, spec=None):
+    files=CODE_FILES if spec is None else spec.code_files
+    history=HISTORICAL if spec is None else spec.historical
     args=tuple(arguments)
     if args in (('rev-parse','--show-toplevel'),('branch','--show-current'),('rev-parse','HEAD'),
             ('status','--porcelain'),('status','--porcelain=v1','-z','--untracked-files=all'),
@@ -153,13 +262,14 @@ def git_allowed(arguments, head):
             ('ls-remote','--exit-code','--refs','origin',REF)): return True
     if len(args)==2 and args[0]=='show':
         commit,separator,name=args[1].partition(':')
-        return bool(separator and (commit==head and name in CODE_FILES
-            or any(commit==old and name in names for old,names in HISTORICAL)))
-    return args==('merge-base','--is-ancestor','f61a40bf497747cffdda367d2a20c393383c8232',head)
+        return bool(separator and (commit==head and name in files
+            or any(commit==old and name in names for old,names in history)))
+    return (args==('merge-base','--is-ancestor','f61a40bf497747cffdda367d2a20c393383c8232',head)
+        or spec is not None and args==('merge-base','--is-ancestor','64f372ea8bfbcc542e87356a5e3e58fe07da1c27',head))
 
 
-def git(arguments, head, clock):
-    require(git_allowed(arguments,head),'Git');clock.check()
+def git(arguments, head, clock, spec=None):
+    require(git_allowed(arguments,head,spec),'Git');clock.check()
     result=subprocess.run(['/usr/bin/git','-c','credential.helper=','-c','core.fsmonitor=false',
         '-c','core.hooksPath=/dev/null',*arguments],cwd=ROOT,env=environment(),
         stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=False,timeout=max(.001,min(20,clock.check())))
@@ -168,16 +278,16 @@ def git(arguments, head, clock):
     clock.check();return result.stdout
 
 
-def guard(head, remote, clock):
+def guard(head, remote, clock, spec=None):
     require(type(head) is str and re.fullmatch('[0-9a-f]{40}',head)
         and type(remote) is str and re.fullmatch('[0-9a-f]{40}',remote),'arguments')
     require(ROOT.resolve()==ROOT and Path.cwd().resolve()==ROOT,'root')
-    require(git(['rev-parse','--show-toplevel'],head,clock).decode().strip()==str(ROOT)
-        and git(['branch','--show-current'],head,clock).decode().strip()==BRANCH
-        and git(['rev-parse','HEAD'],head,clock).decode().strip()==head
-        and git(['status','--porcelain=v1','-z','--untracked-files=all'],head,clock)==b''
-        and git(['rev-parse','refs/remotes/origin/'+BRANCH],head,clock).decode().strip()==remote
-        and git(['ls-remote','--exit-code','--refs','origin',REF],head,clock).decode().split()==[remote,REF],'lane')
+    require(git(['rev-parse','--show-toplevel'],head,clock,spec).decode().strip()==str(ROOT)
+        and git(['branch','--show-current'],head,clock,spec).decode().strip()==BRANCH
+        and git(['rev-parse','HEAD'],head,clock,spec).decode().strip()==head
+        and git(['status','--porcelain=v1','-z','--untracked-files=all'],head,clock,spec)==b''
+        and git(['rev-parse','refs/remotes/origin/'+BRANCH],head,clock,spec).decode().strip()==remote
+        and git(['ls-remote','--exit-code','--refs','origin',REF],head,clock,spec).decode().split()==[remote,REF],'lane')
 
 
 class Clock:
@@ -191,9 +301,10 @@ class Clock:
         self.previous=now;return self.seconds-(now-self.begin)
 
 
-def bootstrap(head,remote,clock):
-    registered();guard(head,remote,clock);bodies={};stamps={}
-    for name in CODE_FILES:
+def bootstrap(head,remote,clock,spec=None):
+    registered() if spec is None else registered_native(spec)
+    guard(head,remote,clock,spec);bodies={};stamps={}
+    for name in (CODE_FILES if spec is None else spec.code_files):
         clock.check();path=ROOT/name
         require(path.resolve()==path,'code')
         fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
@@ -208,7 +319,7 @@ def bootstrap(head,remote,clock):
                 size+=len(part);require(size<=MAX_CODE,'code');parts.append(part)
             raw=b''.join(parts)
             require(size==info.st_size and stamp(os.fstat(fd))==stamp(path.lstat())==original
-                and raw==git(['show',head+':'+name],head,clock),'code')
+                and raw==git(['show',head+':'+name],head,clock,spec),'code')
             require(stamp(os.fstat(fd))==stamp(path.lstat())==original,'code')
             bodies[name],stamps[name]=raw,original
         finally:os.close(fd)
@@ -220,7 +331,12 @@ def bootstrap(head,remote,clock):
 
 
 class Runtime:
-    def __init__(self,bodies,primitive,helper,head,remote,clock):
+    def __init__(self,bodies,primitive,helper,head,remote,clock,*,invocation=None):
+        self.invocation=invocation
+        self.spec=None if invocation is None else invocation.spec
+        self.profile_anchor=(self.invocation,self.spec)
+        if invocation is not None:
+            entry=_invocation_state(invocation);require(entry.get('runtime') is None,'witness');entry['runtime']=self
         self.bodies,self.helper,self.head,self.remote,self.clock=bodies,helper,head,remote,clock
         require(helper.PYTHON==PYTHON and helper.RUNTIME==RUNTIME_BASE and helper.RUNTIME_BYTES==RUNTIME_BYTES
             and helper.RUNTIME_SHA256==RUNTIME_SHA256,'runtime')
@@ -234,12 +350,17 @@ class Runtime:
                     ('snapshot','scripts.short_interest_monthly_market_snapshot'),
                     ('actions','scripts.qualify_short_interest_terminal_actions_offline'),
                     ('originals','scripts.qualify_short_interest_terminal_original_offline'),
-                    ('model','research.short_interest_etf.retained_companion_ledger')):
+                    ('model','research.short_interest_etf.retained_companion_ledger' if self.spec is None else self.spec.model[:-3].replace('/','.'))):
                 setattr(self,attr,importlib.import_module(name))
+            if self.spec is not None:
+                self.native=importlib.import_module('scripts.read_short_interest_native_identity_continuation')
+                self.identity=importlib.import_module('research.short_interest_etf.native_dated_identity')
+                self.master=self.actions.master
             for name in ('encodings.cp437','encodings.utf_8_sig'):importlib.import_module(name)
             self.modules=[(name,module) for name,module in tuple(sys.modules.items()) if name.split('.')[0] in self.loader.roots]
             mutable={'scripts.inspect_short_interest_usb_archive':('_STAMP_FAILURES','_READ_ORIGINS'),
-                'research.short_interest_etf.retained_companion_ledger':('_ISSUED','_FAILED','_STARTED')}
+                'research.short_interest_etf.retained_companion_ledger':('_ISSUED','_FAILED','_STARTED'),
+                'research.short_interest_etf.native_identity_obligations':('_ISSUED','_FAILED','_STARTED')}
             self.shapes=[(module,self.usb._shape(module,mutable.get(name,()))) for name,module in self.modules]
             self.shapes.extend((module,self.usb._shape(module)) for module in (primitive,helper))
             own=sys.modules.get(__name__)
@@ -252,22 +373,29 @@ class Runtime:
                 'path':str(importlib.import_module(name).__file__)} for name in ('pandas','pandas_market_calendars')}
             self.meta=tuple(sys.meta_path);self.catalogue=source_catalogue(self);self.catalogue_anchor=self.catalogue
             self.catalogue_bytes=canonical(catalogue_payload(self.catalogue))
-            require(digest(self.catalogue_bytes)==CATALOGUE_SHA256,'registration')
-            require(digest(canonical(self.model.ledger_policy()))==MODEL_POLICY_SHA256,'registration')
+            require(digest(self.catalogue_bytes if self.spec is None else canonical(native_catalogue_payload()))==
+                (CATALOGUE_SHA256 if self.spec is None else self.spec.catalogue_sha256),'registration')
+            model_policy=self.model.ledger_policy if self.spec is None else self.model.obligation_policy
+            require(digest(canonical(model_policy()))==(MODEL_POLICY_SHA256 if self.spec is None else self.spec.model_policy_sha256),'registration')
+            if self.spec is not None:
+                self.native_scope=NativeSourceScope(self)
             self.contracts=frozenset(node.value for raw in bodies.values() for node in ast.walk(ast.parse(raw))
                 if isinstance(node,ast.Constant) and type(node.value) is str and re.fullmatch('[A-Za-z0-9_]{1,128}',node.value))
             self.errors=frozenset(value for unused,module in self.modules for value in module.__dict__.values()
                 if isinstance(value,type) and value.__module__==module.__name__ and issubclass(value,ValueError))
-            self.ledger_error=self.model.RetainedCompanionRefusal;self.ledger_codes=frozenset(self.model._CODES)
+            self.ledger_error=self.model.RetainedCompanionRefusal if self.spec is None else self.model.NativeIdentityObligationRefusal;self.ledger_codes=frozenset(self.model._CODES)
             self.check()
         except BaseException:self.close();raise
     def check(self):
+        require((self.invocation,self.spec)==self.profile_anchor and (self.invocation is None
+            or self.invocation.check() is None and _invocation_state(self.invocation).get('runtime') is self),'imports')
         require(not self.closed and tuple(sys.meta_path)==self.meta and self.loader.names==self.names
             and set(self.loader.bodies)==set(self.bodies)
             and all(self.loader.bodies[name] is raw for name,raw in self.bodies.items())
             and self.catalogue is self.catalogue_anchor and canonical(catalogue_payload(self.catalogue))==self.catalogue_bytes
-            and digest(self.catalogue_bytes)==CATALOGUE_SHA256
-            and digest(canonical(self.model.ledger_policy()))==MODEL_POLICY_SHA256,'imports')
+            and digest(self.catalogue_bytes if self.spec is None else canonical(native_catalogue_payload()))==
+                (CATALOGUE_SHA256 if self.spec is None else self.spec.catalogue_sha256)
+            and digest(canonical((self.model.ledger_policy if self.spec is None else self.model.obligation_policy)()))==(MODEL_POLICY_SHA256 if self.spec is None else self.spec.model_policy_sha256),'imports')
         for name,function,code in self.methods:
             require(getattr(type(self.loader),name) is function and function.__code__ is code,'imports')
         for name,module in self.modules:require(sys.modules.get(name) is module,'imports')
@@ -286,8 +414,276 @@ class Runtime:
             if sys.modules.get(name) is module:del sys.modules[name]
 
 
+class NativeSourceScope:
+    """Original native replay plus bounded named full10/hash observations."""
+    def __init__(self,runtime):
+        self.runtime=runtime
+        self.relative=runtime.helper._NativeRelativeReads(runtime,runtime.bodies)
+        self.relative.head,self.relative.remote=runtime.head,runtime.remote
+        n=runtime.native;c=n.capture;info=native_catalogue_payload()
+        require(str(c.SOURCE)==info['original'] and str(n.base.CHILD)==info['child']
+            and n.base.FILE_COUNT==2619 and c.SOURCE_INVENTORY_SHA256==info['original_inventory_sha256']
+            and c.SOURCE_BUDGET_SHA256==info['original_budget_sha256']
+            and n.base.ANCHORS['aggregate_inventory_sha256']==info['child_inventory_sha256']
+            and n.base.ANCHORS['budget_bytes_sha256']==info['child_budget_sha256']
+            and str(c.matrix_reader.SOURCE/'header.private.json')==info['matrix_header']
+            and c.SOURCE_DATES_SHA256==info['expected_dates_sha256']
+            and c.REMAINING_DATES_SHA256==info['remaining_dates_sha256'],'registration')
+        functions=(c._read,c.finalizer._reload,c.native_builder._source_index)
+        self.callers=tuple((fn,fn.__code__,fn.__globals__) for fn in functions)
+        historical=c.native_builder._historical_finalizer_identity
+        self.historical_pin=(historical,historical.__code__,historical.__globals__)
+        self.call_offsets=tuple((code,namespace,offsets) for fn,body in zip(functions,
+            ('scripts/continue_short_interest_native_identity.py','scripts/finalize_short_interest_master_offline.py',
+             'scripts/build_short_interest_native_master_offline.py'))
+            for code,offsets in _named_callsites(fn,runtime.bodies[body],'_protected_bytes')
+            for namespace in (fn.__globals__,))
+        self.parent_offsets=runtime.helper._callsite(c._OwnedOutput.__init__,runtime.bodies['scripts/continue_short_interest_native_identity.py'],
+            class_name='_OwnedOutput',function_name='__init__',assigned='parent_fd',call_name='open')
+        self.protected=runtime.actions.finalizer._protected_bytes
+        self.protected_pin=(self.protected,self.protected.__code__,self.protected.__globals__)
+        _scope_operation_register(self,runtime.invocation)
+        self.runtime.invocation.native_scope_operations[0](self)
+    def _state(self):
+        frame=sys._getframe(1)
+        operation=_scope_operation_lookup(self);operation.check();state=operation.native_scope_operations[1](self)
+        if frame.f_globals is not globals() or frame.f_code not in _SCOPE_ORIGINAL_METHOD_CODES:
+            state['failed']=True;raise RetainedCompanionInspectionRefusal('witness')
+        return state
+    def activate(self,frame):
+        state=self._state()
+        require(state['frame'] is None and frame.f_code is _NATIVE_COMPONENT_CODE
+            and frame.f_globals is globals() and frame.f_locals.get('runtime') is self.runtime,'witness')
+        state['frame']=frame
+    def check(self):
+        self._checked_state()
+    def _checked_state(self):
+        state=self._state()
+        frame=sys._getframe(1)
+        if frame.f_globals is not globals() or frame.f_code not in _SCOPE_ORIGINAL_METHOD_CODES:
+            state['failed']=True;raise RetainedCompanionInspectionRefusal('witness')
+        require(not state['failed'] and not state['closed'] and self.runtime.native_scope is self
+            and state['frame'] is not None and state['frame'].f_code is _NATIVE_COMPONENT_CODE
+            and state['frame'].f_globals is globals() and state['frame'].f_locals.get('runtime') is self.runtime
+            and type(state['frame'].f_locals.get('state',{}).get('generator')) is GeneratorType
+            and state['frame'].f_locals['state']['generator'].gi_frame is state['frame'],'source')
+        require(self.protected_pin==(self.protected,self.protected.__code__,self.protected.__globals__),'imports')
+        for fn,code,namespace in self.callers:require(fn.__code__ is code and fn.__globals__ is namespace,'imports')
+        historical,code,namespace=self.historical_pin
+        require(historical.__code__ is code and historical.__globals__ is namespace,'imports')
+        self.relative.check_code();self.runtime.clock.check()
+        return state
+    def limit(self,path):
+        n=self.runtime.native;c=n.capture;relative=path.relative_to(ROOT);name=path.name
+        master=ROOT/c.finalizer.SOURCE
+        if path.parent==master and name in c.finalizer._source_names():return _source_limit('master',name,64*1024**2)
+        if path==master.parent/('budget-'+self.runtime.master.PROTOCOL_SHA256+'.json'):return 65536
+        if path==ROOT/c.matrix_reader.SOURCE/'header.private.json':return c.matrix_reader.LIMITS['header.private.json']
+        if path.parent==master/c.finalizer.OUTPUT_NAME:
+            if name=='index.private.json':return c.native_builder.segments.MAXIMUM_INDEX_BYTES
+            if name in ('started.json','completed.json'):return 65536
+            match=re.fullmatch(r'part-([0-9]{3})\.private',name)
+            if match is not None and 1<=int(match[1])<=64:return 32*1024**2
+        if path.parent==ROOT/c.SOURCE:return c._limit(name)
+        if path==ROOT/c.SOURCE.parent/('budget-'+c.SOURCE_PROTOCOL_SHA256+'.json'):return 65536
+        if path.parent==ROOT/n.base.CHILD:return n.base.maximum(name)
+        for record in self.relative.records.values():
+            if record['directory']==ROOT/n.base.CHILD and path==record['directory'].parent/record['budget']:return 65536
+        raise RetainedCompanionInspectionRefusal('scope')
+    def remember(self,path):
+        state=self._checked_state();maximum=self.limit(path)
+        require(type(path) is type(ROOT) and path.is_absolute() and path.resolve()==path,'scope')
+        info=path.lstat();original=stamp(info)
+        require(stat.S_ISREG(info.st_mode) and info.st_uid==os.getuid() and stat.S_IMODE(info.st_mode)==0o600
+            and info.st_nlink==1 and 0<=info.st_size<=maximum,'source')
+        if path not in state['files']:
+            require(len(state['files'])<4300,'scope');state['files'][path]=(original,maximum,None)
+            value=self._digest_file(path)
+            state['files'][path]=(original,maximum,value)
+            directory=path.parent
+            if directory not in state['directories']:
+                dinfo=directory.lstat()
+                require(stat.S_ISDIR(dinfo.st_mode) and dinfo.st_uid==os.getuid() and stat.S_IMODE(dinfo.st_mode)==0o700,'source')
+                state['directories'][directory]=(stamp(dinfo),tuple(sorted(item.name for item in directory.iterdir())))
+        else:require(state['files'][path][0]==original,'source')
+        return state['files'][path]
+    def _digest_file(self,path):
+        state=self._checked_state();original,maximum,expected=state['files'][path]
+        fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+        primary=None
+        try:
+            require(stamp(os.fstat(fd))==stamp(path.lstat())==original,'source')
+            sha=hashlib.sha256();length=0
+            while True:
+                part=os.read(fd,min(65536,maximum+1-length))
+                if not part:break
+                length+=len(part);require(length<=maximum,'source');sha.update(part)
+            require(length==original[6] and stamp(os.fstat(fd))==stamp(path.lstat())==original,'source')
+            result=sha.hexdigest();require(expected is None or result==expected,'source');return result
+        except BaseException as error:primary=error;raise
+        finally:
+            try:os.close(fd)
+            except BaseException:
+                self.runtime.native_cleanup_failed=True
+                if primary is None:raise
+    def admit_internal(self,path,flags,frame):
+        if frame.f_code is not _NATIVE_DIGEST_CODE or frame.f_globals is not globals():return False
+        state=self._checked_state()
+        require(frame.f_locals.get('self') is self and path in state['files'] and not state['failed']
+            and _native_read_flags(flags),'scope')
+        return True
+    def original_path(self,value):
+        """Only the original guarded facade; never arbitrary PathLike input."""
+        self._checked_state()
+        if type(value) is type(ROOT):return value
+        facade=self.runtime.native.capture._GuardedSourcePath
+        require(type(value) is facade and type(value._anchor) is tuple and len(value._anchor)==2
+            and value.path is value._anchor[0] and value.guard is value._anchor[1]
+            and type(value.path) is type(ROOT),'scope')
+        value._check();return value.path
+    def admit_absolute(self,path,flags,frame):
+        state=self._checked_state();n=self.runtime.native
+        if frame.f_code is self.relative.functions[0][1] and frame.f_globals is self.relative.functions[0][2]:
+            wrapper=frame.f_back;loader=None if wrapper is None else wrapper.f_back
+            directory=frame.f_locals.get('directory')
+            if (directory in self.relative.paths and path==directory.parent and frame.f_lasti in self.parent_offsets
+                    and flags in (self.relative.flags[0],self.relative.flags[0]|getattr(os,'O_CLOEXEC',0))
+                    and self.relative._frame(wrapper,2,2)
+                    and loader is not None and loader.f_code is self.relative.functions[4][1]
+                    and loader.f_globals is self.relative.functions[4][2] and loader.f_locals.get('root')==ROOT):return True
+        if (frame.f_code is not self.protected_pin[1] or frame.f_globals is not self.protected_pin[2]
+                or not _native_read_flags(flags)):return False
+        caller=frame.f_back
+        if caller is None or not self.original_caller(caller):return False
+        require(self.original_path(frame.f_locals.get('path'))==path and type(frame.f_locals.get('maximum')) is int
+            and 0<frame.f_locals['maximum']<=self.limit(path),'scope')
+        self.remember(path);return True
+    def admit_fd(self,fd,source):
+        state=self._checked_state();path=self.original_path(source.f_locals.get('path'))
+        require(self.original_caller(source.f_back),'scope')
+        if path not in state['files']:
+            lease=getattr(self.runtime,'active_lease',None)
+            require(type(lease) is Lease and lease.roles==('master',) and path in lease.files,'scope')
+            lease.verify_open_fd(path,fd);self.remember(path)
+        original,maximum,expected=state['files'][path]
+        require(source.f_locals.get('fd')==fd and type(source.f_locals.get('maximum')) is int
+            and original[6]<=source.f_locals['maximum']<=maximum
+            and stamp(os.fstat(fd))==stamp(path.lstat())==original,'source')
+        return True
+    def original_caller(self,frame):
+        return frame is not None and any(frame.f_code is code and frame.f_globals is namespace and frame.f_lasti in offsets
+            for code,namespace,offsets in self.call_offsets)
+    def admit_relative(self,path,flags,frame):
+        if not any(frame.f_code is code and frame.f_globals is namespace for fn,code,namespace in self.relative.functions[:2]):return False
+        self.check();self.relative.admit(path,flags,frame)
+        local=frame.f_locals
+        if frame.f_code is self.relative.functions[1][1]:
+            owned=local['owned'];target=owned._anchor[0].parent/path if local['parent'] else owned._anchor[0]/path
+            self.remember(target)
+        return True
+    def finish(self):
+        state=self._checked_state()
+        try:
+            self.relative.final()
+            expected=native_catalogue_payload()
+            require(len([p for p in state['files'] if p.parent==ROOT/self.runtime.native.capture.SOURCE])==expected['original_members']
+                and len([p for p in state['files'] if p.parent==ROOT/self.runtime.native.base.CHILD])==expected['child_members'],'conservation')
+            for path,(original,maximum,expected) in state['files'].items():self._digest_file(path)
+            for path,(original,names) in state['directories'].items():
+                require(stamp(path.lstat())==original and tuple(sorted(item.name for item in path.iterdir()))==names,'source')
+            state['closed']=True
+            return digest(canonical({'files':[[str(p.relative_to(ROOT)),list(v[0]),v[2]] for p,v in sorted(state['files'].items())],
+                'directories':[[str(p.relative_to(ROOT)),list(v[0]),list(v[1])] for p,v in sorted(state['directories'].items())]}))
+        except BaseException:state['failed']=True;raise
+
+
+def _native_scope_issuer():
+    issued={};namespace=globals()
+    allowed=frozenset((NativeSourceScope._state.__code__,NativeSourceScope.check.__code__))
+    def birth(value):
+        frame=sys._getframe(1)
+        require(frame.f_code is NativeSourceScope.__init__.__code__ and frame.f_globals is globals()
+            and type(value) is NativeSourceScope and id(value) not in issued,'witness')
+        issued[id(value)]=(value,{'runtime':value.runtime,'relative':value.relative,'callers':value.callers,
+            'protected':value.protected_pin,'call_offsets':value.call_offsets,'parent_offsets':value.parent_offsets,
+            'historical_pin':value.historical_pin,
+            'frame':None,'files':{},'directories':{},'closed':False,'failed':False})
+    def state(value):
+        entry=issued.get(id(value));require(entry is not None and entry[0] is value,'witness');result=entry[1]
+        try:
+            frame=sys._getframe(1)
+            require(frame.f_globals is namespace and frame.f_code in allowed
+                and value.runtime is result['runtime'] and value.relative is result['relative']
+                and value.callers is result['callers'] and value.protected_pin is result['protected']
+                and value.call_offsets is result['call_offsets'] and value.parent_offsets is result['parent_offsets']
+                and value.historical_pin is result['historical_pin'],'witness')
+        except BaseException:result['failed']=True;raise
+        return result
+    return birth,state
+
+
+def _scope_operation_registry():
+    owners={}
+    def register(value,operation):
+        frame=sys._getframe(1)
+        require(frame.f_code is NativeSourceScope.__init__.__code__ and frame.f_globals is globals()
+            and id(value) not in owners and len(owners)<2,'witness')
+        owners[id(value)]=(value,operation)
+    def lookup(value):
+        entry=owners.get(id(value));require(entry is not None and entry[0] is value,'witness');return entry[1]
+    return register,lookup
+
+
+_scope_operation_register,_scope_operation_lookup=_scope_operation_registry()
+
+
+def _native_read_flags(flags):
+    original=os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK
+    return type(flags) is int and flags in (original,original|getattr(os,'O_CLOEXEC',0))
+
+
+def _named_callsites(function,raw,name):
+    tree=ast.parse(raw);node=next(item for item in tree.body if isinstance(item,ast.FunctionDef) and item.name==function.__name__)
+    positions={(item.lineno,item.col_offset) for item in ast.walk(node)
+        if isinstance(item,ast.Call) and isinstance(item.func,ast.Name) and item.func.id==name}
+    require(positions,'registration');result=[];pending=[function.__code__]
+    while pending:
+        code=pending.pop();pending.extend(item for item in code.co_consts if type(item) is type(code))
+        instructions=list(dis.get_instructions(code,show_caches=True));offsets=[]
+        for index,item in enumerate(instructions):
+            if item.opname not in ('CALL','CALL_KW') or (item.positions.lineno,item.positions.col_offset) not in positions:continue
+            offsets.append(item.offset)
+            for following in instructions[index+1:]:
+                if following.opname!='CACHE':break
+                offsets.append(following.offset)
+        if offsets:result.append((code,frozenset(offsets)))
+    require(result,'registration');return tuple(result)
+
+
+def _scope_latched(function):
+    def checked(self,*args,**kwargs):
+        try:return function(self,*args,**kwargs)
+        except BaseException:
+            try:
+                operation=_scope_operation_lookup(self)
+                operation.native_scope_operations[1](self)['failed']=True
+            except BaseException:pass
+            raise
+    return checked
+
+
+_SCOPE_ORIGINAL_METHOD_CODES=frozenset(value.__code__ for value in NativeSourceScope.__dict__.values() if hasattr(value,'__code__'))
+_NATIVE_DIGEST_CODE=NativeSourceScope._digest_file.__code__
+for _scope_method in ('activate','check','limit','remember','_digest_file','admit_internal','original_path','admit_absolute','admit_fd','admit_relative','finish'):
+    setattr(NativeSourceScope,_scope_method,_scope_latched(getattr(NativeSourceScope,_scope_method)))
+
+
 def source_catalogue(runtime):
     """Public frozen selectors only; this function never accesses a source."""
+    if getattr(runtime,'spec',None) is not None:
+        f=runtime.actions.finalizer
+        return MappingProxyType({'master':(f.SOURCE,frozenset(f._source_names()),
+            'budget-'+runtime.actions.master.PROTOCOL_SHA256+'.json',64*1024**2)})
     f=runtime.actions.finalizer;o=runtime.originals.originals;t=o.terminal_reader
     controls=('protocol.private.json','started.json','completed.json')
     class_names={'protocol.json','started.json','completed.json','qualification.private.json'}
@@ -331,10 +727,12 @@ class Lease:
         self.owner=None;self.dirs={};self.files={};self.closed=False;self.done=False;self.failed=False;self.cleanup_failed=False
         self.members={};self.digests={};self.maximum={};self.anchor=None
         try:
+            operation=getattr(runtime,'invocation',None)
+            if operation is not None:_native_lease_register(self,operation)
             paths=[]
             if code:
                 require(self.roles==('code',) and expected is not None,'scope')
-                paths=[ROOT/name for name in CODE_FILES]
+                paths=[ROOT/name for name in (CODE_FILES if getattr(runtime,'spec',None) is None else runtime.spec.code_files)]
                 self.maximum={path:MAX_CODE for path in paths}
             else:
                 require(self.roles in (('monthly',),('master',),('class','disclosure','originals')),'scope')
@@ -370,16 +768,18 @@ class Lease:
             if self.roles!=('monthly',):
                 self.owner=runtime.custody.HeldFiles(tuple(paths),protected=not code,boundary=self.boundary)
             self.anchor=(tuple(self.files.items()),tuple(self.dirs.items()),tuple(self.maximum.items()),tuple(self.members.items()))
-            _lease_birth(self)
+            _lease_operations(self)[0](self)
             if not code:runtime.active_lease=self
             self.check()
             for path in paths:
                 raw=self.read(path);self.digests[path]=digest(raw)
                 if code:require(raw==expected[0][path.relative_to(ROOT).as_posix()]
                     and self.files[path]==expected[1][path.relative_to(ROOT).as_posix()],'code')
-            _lease_event(self,'seal');self.check()
+            _lease_operations(self)[2](self,'seal');self.check()
         except BaseException as error:
-            self.failed=True;self.abort(primary=error);raise
+            self.failed=True;self.abort(primary=error)
+            if self.cleanup_failed and getattr(runtime,'spec',None) is not None:runtime.native_cleanup_failed=True
+            raise
     def boundary(self):
         self.runtime.check();self.runtime.clock.check()
     def _names(self):
@@ -388,9 +788,9 @@ class Lease:
     def check(self,*,after=False,full=True):
         try:self._check(after=after,full=full)
         except BaseException:
-            self.failed=True;_lease_event(self,'fail');raise
+            self.failed=True;_lease_operations(self)[2](self,'fail');raise
     def _check(self,*,after=False,full=True):
-        state=_lease_state(self)
+        state=_lease_operations(self)[1](self)
         require(not self.failed and not state['failed'] and self.closed is state['closed']
             and self.done is state['done'] and (not self.closed or after),'source')
         require(self.runtime is state['runtime'] and self.roles is state['roles'] and self.code is state['code']
@@ -412,7 +812,7 @@ class Lease:
     def read(self,path,*,after=False):
         try:return self._read(path,after=after)
         except BaseException:
-            self.failed=True;_lease_event(self,'fail');raise
+            self.failed=True;_lease_operations(self)[2](self,'fail');raise
     def _read(self,path,*,after=False):
         require(path in self.files,'scope');self.check(after=after,full=False)
         require(stamp(path.lstat())==self.files[path],'source')
@@ -444,28 +844,28 @@ class Lease:
             require(path in self.files and stamp(os.fstat(fd))==self.files[path]
                 and stamp(path.lstat())==self.files[path],'source')
         except BaseException:
-            self.failed=True;_lease_event(self,'fail');raise
+            self.failed=True;_lease_operations(self)[2](self,'fail');raise
     def finish(self):
         primary=None
         try:
             require(not self.closed and not self.done,'source')
             self.audit()
             if self.owner is not None:self.owner.close()
-            self.closed=True;_lease_event(self,'close');self.audit(after=True)
+            self.closed=True;_lease_operations(self)[2](self,'close');self.audit(after=True)
             for fd,original in self.dirs.values():os.close(fd)
             self.dirs={path:(None,original) for path,(fd,original) in self.dirs.items()}
-            _lease_event(self,'dirs_close')
+            _lease_operations(self)[2](self,'dirs_close')
             self.check(after=True)
             self.receipt=digest(canonical({'roles':list(self.roles),
                 'files':[[str(path.relative_to(ROOT)),list(self.files[path]),self.digests[path]] for path in self.files],
                 'directories':[[str(path.relative_to(ROOT)),list(original)] for path,(fd,original) in self.dirs.items()],
                 'names':[[str(path.relative_to(ROOT)),sorted(names)] for path,names in self.members.items()]}))
-            self.done=True;_lease_event(self,'done')
+            self.done=True;_lease_operations(self)[2](self,'done')
         except BaseException as error:primary=error;self.failed=True;raise
         finally:
             if primary is not None:self.abort(primary=primary)
     def abort(self,*,primary=None):
-        _lease_event(self,'fail')
+        _lease_operations(self)[2](self,'fail')
         errors=[]
         if self.owner is not None:
             try:self.owner.close()
@@ -481,7 +881,7 @@ class Lease:
             if primary is None:raise RetainedCompanionInspectionRefusal('cleanup')
     def post_teardown(self):
         """Compare ORIGINAL code observations without reentering closed contexts."""
-        state=_lease_state(self)
+        state=_lease_operations(self)[1](self)
         require(self.code is state['code'] is True and state['done'] and not state['failed'] and self.done is True
             and self.receipt==state['receipt'] and tuple(self.files.items())==state['files']
             and tuple(self.maximum.items())==state['maximum'] and tuple(self.digests.items())==state['digests'],'code')
@@ -532,9 +932,39 @@ def _lease_issuer():
 _lease_birth,_lease_state,_lease_event=_lease_issuer()
 
 
+def _lease_operations(value):
+    original=_native_lease_lookup(value)
+    if original is not None:return original
+    operation=getattr(getattr(value,'runtime',None),'invocation',None)
+    require(operation is None,'witness')
+    return _lease_birth,_lease_state,_lease_event
+
+
+def _native_lease_registry():
+    """Original native constructor provenance only; never default issued state."""
+    owners={}
+    def register(value,operation):
+        frame=sys._getframe(1)
+        require(frame.f_code is Lease.__init__.__code__ and frame.f_globals is globals()
+            and type(value) is Lease and type(operation) is Invocation
+            and id(value) not in owners and len(owners)<8,'witness')
+        original=_invocation_state(operation)['lease']
+        owners[id(value)]=(value,original)
+        operation.check()
+    def lookup(value):
+        entry=owners.get(id(value))
+        if entry is None:return None
+        require(entry[0] is value,'witness');return entry[1]
+    return register,lookup
+
+
+_native_lease_register,_native_lease_lookup=_native_lease_registry()
+
+
 class StdinBinding:
     """The original controller-owned stdin device, never reopened or adopted."""
-    def __init__(self):
+    def __init__(self,*,invocation=None):
+        self.invocation=invocation
         self.failed=False
         info=os.fstat(0);named=os.stat(os.devnull,follow_symlinks=False)
         require(stat.S_ISCHR(info.st_mode) and stat.S_ISCHR(named.st_mode)
@@ -542,10 +972,10 @@ class StdinBinding:
         self.original=stamp(info);self.device=info.st_rdev
         self.access=fcntl.fcntl(0,fcntl.F_GETFL);self.descriptor=fcntl.fcntl(0,fcntl.F_GETFD)
         require(self.access&os.O_ACCMODE==os.O_RDWR,'stdin')
-        _stdin_birth(self)
+        _stdin_operations(self)[0](self)
         self.check()
     def check(self):
-        state=_stdin_state(self)
+        state=_stdin_operations(self)[1](self)
         fields=[]
         try:
             require(not self.failed and not state['failed'],'stdin')
@@ -566,11 +996,11 @@ class StdinBinding:
                 state['comparison']=tuple(fields) if fields else ('fd',)
             self.failed=True;state['failed']=True;raise
     def diagnostic(self):
-        state=_stdin_state(self);fields=state['comparison']
+        state=_stdin_operations(self)[1](self);fields=state['comparison']
         require(fields is None or type(fields) is tuple and all(field in _FIELDS for field in fields),'stdin')
         return None if fields is None else {'role':'process','fields':list(fields)}
     def activity_observation(self):
-        state=_stdin_state(self)
+        state=_stdin_operations(self)[1](self)
         return {'role':'process','fields':list(state['timestamp_activity']),'original_observation_retained':True}
 
 
@@ -597,6 +1027,12 @@ def _stdin_issuer():
 
 
 _stdin_birth,_stdin_state=_stdin_issuer()
+
+
+def _stdin_operations(value):
+    operation=getattr(value,'invocation',None)
+    if operation is None:return _stdin_birth,_stdin_state
+    operation.check();return operation.stdin_operations
 
 
 def _relative_callsite(function,raw,class_name,name):
@@ -637,6 +1073,7 @@ def _reader_callsites(runtime):
 
 
 def install_denials(runtime,stdin):
+    native_scope=getattr(runtime,'native_scope',None)
     """Exact finite code/source catalogue; no pathname-prefix read exception."""
     denied=runtime.denied;original_popen,original_run=subprocess.Popen,subprocess.run
     constructor=getattr(original_popen,'__init__',None)
@@ -672,7 +1109,7 @@ def install_denials(runtime,stdin):
     reader_init=runtime.reader._Read.__init__;reader_after=runtime.reader._Read.after_close
     reader_pins=(reader_init.__code__,reader_after.__code__,runtime.reader.__dict__)
     reader_offsets=_reader_callsites(runtime)
-    allowed={str(ROOT/name):('code',MAX_CODE) for name in CODE_FILES}
+    allowed={str(ROOT/name):('code',MAX_CODE) for name in (CODE_FILES if getattr(runtime,'spec',None) is None else runtime.spec.code_files)}
     for role,(relative,names,claim,maximum) in runtime.catalogue.items():
         directory=ROOT/relative
         allowed.update({str(directory/name):(role,maximum) for name in names})
@@ -720,8 +1157,15 @@ def install_denials(runtime,stdin):
             denied('subprocess','Git_arguments','process',('caller',))
         values=list(command)
         while len(values)>2 and values[1]=='-c' and values[2] in ('credential.helper=','core.fsmonitor=false','core.hooksPath=/dev/null'):del values[1:3]
-        if (kwargs.get('cwd') not in (ROOT,str(ROOT)) or values[0] not in ('git','/usr/bin/git')
-                or not git_allowed(values[1:],runtime.head)):
+        cwd=kwargs.get('cwd')
+        if native_scope is not None and type(cwd) is runtime.native.capture._GuardedSourcePath:
+            frame=sys._getframe(1);caller=frame.f_back
+            historical=runtime.native.capture.native_builder._historical_finalizer_identity
+            if (frame.f_code is run.__code__ and frame.f_globals is globals() and caller is not None
+                    and caller.f_code is historical.__code__ and caller.f_globals is historical.__globals__
+                    and values[1:2]==['show']):cwd=native_scope.original_path(cwd)
+        if (cwd not in (ROOT,str(ROOT)) or values[0] not in ('git','/usr/bin/git')
+                or not git_allowed(values[1:],runtime.head,getattr(runtime,'spec',None))):
             denied('subprocess','Git_arguments','process',('root',))
         return ['/usr/bin/git','-c','credential.helper=','-c','core.fsmonitor=false','-c','core.hooksPath=/dev/null',*values[1:]]
     def popen(command,*args,**kwargs):
@@ -795,12 +1239,19 @@ def install_denials(runtime,stdin):
                         lease.check(after=lease.closed,full=False)
                         if stamp(os.fstat(path))==lease.files[target] and stamp(target.lstat())==lease.files[target]:return
                         lease.verify_open_fd(target,path,after=lease.closed)
+                    if native_scope is not None and native_scope.admit_fd(path,source):return
                 denied('unrelated_read','read_unregistered','other',('fd',))
             if type(path) not in (str,bytes):denied('unrelated_read','read_unregistered','other',('root',))
             path=os.fsdecode(path)
             if '/Library/Keychains/' in path:denied('credentials','read_unregistered','other',('root',))
+            if native_scope is not None and os.path.isabs(path):
+                target=Path(path)
+                if native_scope.admit_internal(target,flags,frame):return
             if path in allowed or path in directories:return
             if not os.path.isabs(path) and relative(path,flags,frame):return
+            if native_scope is not None:
+                if os.path.isabs(path) and native_scope.admit_absolute(Path(path),flags,frame):return
+                if not os.path.isabs(path) and native_scope.admit_relative(path,flags,frame):return
             if (frame.f_code is reader_pins[0] and frame.f_globals is reader_pins[2]
                     and frame.f_lasti in reader_offsets[0]
                     and reader_init.__code__ is reader_pins[0] and frame.f_back is not None
@@ -821,14 +1272,14 @@ def install_denials(runtime,stdin):
     return runtime.counters
 
 
-def descriptor_preflight():
+def descriptor_preflight(spec=None):
     """No RLIMIT change: reserve all fixed peak handles plus observed baseline."""
     baseline_fds=tuple(sorted(int(name) for name in os.listdir('/dev/fd') if re.fullmatch('[0-9]+',name)))
     baseline=len(baseline_fds)
     soft,hard=resource.getrlimit(resource.RLIMIT_NOFILE)
     require(baseline<=FD_HEADROOM and all(fd<MAX_FDS for fd in baseline_fds),'FD')
     component_peak=max(54+8+4+2,37+4+1,123+12+1)
-    peak=68+12+component_peak+18+8+baseline+FD_HEADROOM
+    peak=(68 if spec is None else len(spec.code_files))+12+component_peak+18+8+baseline+FD_HEADROOM
     require(peak<=MAX_FDS and (soft==resource.RLIM_INFINITY or soft>=MAX_FDS),'FD')
     return {'maximum':MAX_FDS,'calculated_peak_including_headroom':peak,'baseline_below_bound':baseline,
         'limit_raised':False}
@@ -938,6 +1389,148 @@ def _conserve_summary(provisional,count,total,monthly_totals):
         and provisional.get('source_context_closure_attested') is False,'conservation')
 
 
+def _native_components(runtime,state):
+    """The only original TICKERS/native source wire for the native profile."""
+    lease=None;primary=None;scope=runtime.native_scope
+    try:
+        scope.activate(sys._getframe());state['stage']='master'
+        lease=Lease(runtime,('master',))
+        archives,anchor=runtime.actions.finalizer._reload(ROOT)
+        require(type(archives) is tuple and len(archives)==3
+            and type(archives[0]) is runtime.master.CapturedSharadarMasterArchive
+            and archives[0].table=='tickers','source')
+        tickers=archives[0];derived=runtime.identity.build_composite_native_index(tickers)
+        derived_raw=canonical(derived.to_payload());metadata=derived.metadata()
+        state['master_rows']=len(runtime.master._parsed(tickers)['rows'])
+        yield 'original_tickers',tickers
+        state['stage']='native'
+        with runtime.native.load_batched_for_current_runtime(ROOT,runtime_head=runtime.head,actual_remote=runtime.remote) as (replayed,dates):
+            replayed.check();original=replayed._source;original.check();index=original._index;index._guard()
+            payload=replayed.payload();parent=payload['parent_source'];expected=tuple(parent['dates'])
+            require(type(dates) is GeneratorType and dates.gi_frame is not None and dates.gi_suspended is False
+                and dates.gi_code is runtime.native.stream.iter_qualified_dates.__code__
+                and dates.gi_frame.f_globals is runtime.native.stream.__dict__
+                and len(expected)==112 and expected==tuple(sorted(set(expected)))
+                and digest(canonical(list(expected)))==native_catalogue_payload()['expected_dates_sha256']
+                and index.metadata()==parent['original_native_index']==metadata
+                and canonical(index.to_payload())==derived_raw,'source')
+            entries=payload['old_reports']+payload['new_reports']
+            require(type(entries) is list and tuple(entry['query_date'] for entry in entries)==expected,'source')
+            state['native_dates']=tuple((entry['query_date'],entry['report_bytes_sha256']) for entry in entries)
+            state['dated_report_bytes']=sum(entry['report_bytes'] for entry in entries)
+            state['dated_rows']=parent['source_rows']+payload['new_rows']
+            source_sha=digest(canonical(payload));state['native_source_sha256']=source_sha
+            date_error=None
+            try:
+                yield 'dated_identities',(index,expected,dates)
+                require(dates.gi_frame is None and dates.gi_suspended is False,'conservation')
+                replayed.check();original.check()
+                require(digest(canonical(replayed.payload()))==source_sha and index.metadata()==metadata
+                    and canonical(index.to_payload())==derived_raw,'source')
+            except BaseException as error:date_error=error;raise
+            finally:
+                if dates.gi_frame is not None:
+                    try:dates.close()
+                    except BaseException:
+                        state['cleanup_failed']=True
+                        if date_error is None:raise
+        # These compare original anchors only; no expired native callback is reentered.
+        scope_receipt=scope.finish();lease.finish()
+        require(lease.done is True and lease.closed is True and not lease.failed and not lease.cleanup_failed,'witness')
+        state['component_witness_sha256']=digest(canonical({'master_original_lease':lease.receipt,
+            'native_original_observations':scope_receipt,'native_replay_sha256':source_sha,
+            'same_master_index_sha256':digest(derived_raw),'dates':list(state['native_dates'])}))
+        runtime.active_lease=None;lease=None
+    except BaseException as error:
+        primary=error
+        if not isinstance(error,GeneratorExit):state['component_failure']=failure(error,state,runtime)
+        raise
+    finally:
+        if lease is not None:
+            try:lease.abort(primary=primary)
+            except BaseException:
+                state['cleanup_failed']=True
+                if primary is None:raise
+            finally:state['cleanup_failed']=state.get('cleanup_failed',False) or lease.cleanup_failed
+
+
+_NATIVE_COMPONENT_CODE=_native_components.__code__
+
+
+def _conserve_native_summary(provisional,count,total,state):
+    require(type(provisional) is dict and provisional.get('status')=='provisional_native_identity_obligations_only'
+        and type(provisional.get('records')) is int and provisional['records']==count
+        and type(provisional.get('encoded_record_bytes')) is int and provisional['encoded_record_bytes']==total
+        and type(provisional.get('master_rows')) is int and provisional['master_rows']==state['master_rows']
+        and type(provisional.get('dated_rows')) is int and provisional['dated_rows']==state['dated_rows']
+        and type(provisional.get('dated_report_bytes')) is int and provisional['dated_report_bytes']==state['dated_report_bytes']
+        and type(provisional.get('dates')) is list
+        and tuple((row['query_date'],row['qualification_sha256']) for row in provisional['dates'])==state['native_dates']
+        and provisional.get('source_context_closure_attested') is False
+        and provisional.get('raw_optional_tokens_loaded') is False,'conservation')
+
+
+def observe_native_identity_obligations_registered(root,*,runtime_head,actual_remote):
+    return _observe_native(root,runtime_head,actual_remote,Invocation(NATIVE_SPEC))
+
+
+def _observe_native(root,head,remote,operation):
+    operation.start();require(root==ROOT and type(root) is type(ROOT),'arguments')
+    spec=operation.spec;clock=Clock(spec.worker_seconds);operation.publication_clock=clock;_invocation_state(operation)['clock']=clock
+    state={'stage':'bootstrap'};runtime=code=held=interpreter=None;primary=None;cleanup_failed=False
+    try:
+        bodies,stamps,primitive,helper=bootstrap(head,remote,clock,spec)
+        state['stage']='imports';runtime=Runtime(bodies,primitive,helper,head,remote,clock,invocation=operation)
+        descriptors=descriptor_preflight(spec);code=Lease(runtime,('code',),code=True,expected=(bodies,stamps))
+        held,interpreter=helper._runtime_read(runtime,clock);runtime.interpreter=interpreter
+        stdin=StdinBinding(invocation=operation);runtime.stdin=stdin;install_denials(runtime,stdin)
+        state['generator']=_native_components(runtime,state)
+        ledger=runtime.model.bind_native_identity_obligations(state['generator'])
+        count=total=0;stream=hashlib.sha256();iterator=ledger.iter_private_records()
+        try:
+            for raw in iterator:
+                require(type(raw) is bytes and len(raw)<=runtime.model.MAX_RECORD_BYTES,'conservation')
+                count+=1;total+=len(raw)
+                require(count<=runtime.model.MAX_RECORDS and total<=runtime.model.MAX_OUTPUT_BYTES,'conservation')
+                stream.update(len(raw).to_bytes(8,'big'));stream.update(raw)
+                if count%1024==0:runtime.check();clock.check()
+        finally:iterator.close()
+        provisional=ledger.provisional_summary();_conserve_native_summary(provisional,count,total,state)
+        require(state['generator'].gi_frame is None and 'component_witness_sha256' in state,'witness')
+        state['stage']='terminal_audit';runtime.check();stdin.check()
+        interpreter.audit();held.close();held.after_close();interpreter.after_close();held=None
+        runtime.check();stdin.check();clock.check()
+        for name in spec.code_files:require(code.read(ROOT/name)==git(['show',head+':'+name],head,clock,spec),'code')
+        code.audit();guard(head,remote,clock,spec);stdin.check();code.finish()
+        require(all(type(value) is int and value==0 for value in runtime.counters.values()),'denied')
+        packet={'schema':spec.schema,'status':'closed_offline_native_identity_obligations_only','head':head,'remote':remote,
+            'protocol_sha256':NATIVE_PROTOCOL_SHA256,'code_mapping_sha256':digest(canonical({n:digest(b) for n,b in bodies.items()})),
+            'ledger_provisional_sha256':ledger.provisional_sha256,'private_stream_sha256':stream.hexdigest(),
+            'native_source_observation_sha256':state['native_source_sha256'],
+            'sequential_component_witness_sha256':state['component_witness_sha256'],
+            'installed_dependencies':runtime.dependencies,'descriptor_budget':descriptors,'seam_attempts':runtime.counters,
+            'first_denial':None,'all_original_contexts_closed':True,'authority':authority()}
+        runtime.close();code.post_teardown();runtime=code=None;guard(head,remote,clock,spec);clock.check();return packet
+    except BaseException as error:primary=state.get('component_failure') or failure(error,state,runtime)
+    finally:
+        generator=state.get('generator')
+        if generator is not None:
+            try:generator.close()
+            except BaseException:cleanup_failed=True
+        for action in ((lambda:code.abort(primary=primary)) if code is not None else None,
+                (lambda:held.close(primary)) if held is not None else None,runtime.close if runtime is not None else None):
+            if action is None:continue
+            try:action()
+            except BaseException:cleanup_failed=True
+        cleanup_failed=cleanup_failed or code is not None and code.cleanup_failed or state.get('cleanup_failed',False)
+        cleanup_failed=cleanup_failed or runtime is not None and getattr(runtime,'native_cleanup_failed',False)
+    require(primary is not None,'cleanup')
+    return {'schema':spec.schema,'status':'incomplete','head':head,'remote':remote,'protocol_sha256':NATIVE_PROTOCOL_SHA256,
+        'diagnostic':primary,'cleanup_failed':bool(cleanup_failed),'authority':authority(),
+        'seam_attempts':dict.fromkeys(_SEAMS,0) if runtime is None else runtime.counters,
+        'first_denial':None if runtime is None else runtime.first_denial}
+
+
 def observe_registered(root,*,runtime_head,actual_remote):
     """Only this fixed source operation; callers cannot supply observations."""
     require(root==ROOT and type(root) is type(ROOT) and not _USED[0],'arguments');_USED[0]=True
@@ -1027,7 +1620,7 @@ def failure(error,state,runtime=None):
         'errno':number if type(number) is int and number in _ERRNOS else None,'stdin_comparison':stdin_comparison,'source_authority':False}
 
 
-def _collect(process,clock):
+def _collect(process,clock,invocation=None):
     selector=selectors.DefaultSelector();parts={'stdout':bytearray(),'stderr':bytearray()}
     try:
         for name in parts:selector.register(getattr(process,name),selectors.EVENT_READ,name)
@@ -1040,7 +1633,9 @@ def _collect(process,clock):
         process.wait(timeout=max(.001,clock.check()))
         return bytes(parts['stdout']),bytes(parts['stderr'])
     except BaseException:
-        if process.poll() is not None and selector.get_map():_UNKNOWN[0]=True
+        if process.poll() is not None and selector.get_map():
+            if invocation is None:_UNKNOWN[0]=True
+            else:invocation.unknown=True
         raise
     finally:selector.close()
 
@@ -1060,7 +1655,11 @@ def _stop_factory(coordinate_code):
     return stop
 
 
-def _packet(raw,head,remote,mapping,runtime):
+def _packet(raw,head,remote,mapping,runtime,spec=None):
+    schema=SCHEMA if spec is None else spec.schema
+    protocol=PROTOCOL_SHA256 if spec is None else NATIVE_PROTOCOL_SHA256
+    closed_status='closed_offline_retained_observations_only' if spec is None else 'closed_offline_native_identity_obligations_only'
+    observation='private_original_control_chain_sha256' if spec is None else 'native_source_observation_sha256'
     require(type(raw) is bytes and 0<len(raw)<=MAX_PACKET and raw.endswith(b'\n'),'packet')
     def pairs(items):
         result={}
@@ -1068,8 +1667,8 @@ def _packet(raw,head,remote,mapping,runtime):
         return result
     try:packet=json.loads(raw,object_pairs_hook=pairs,parse_constant=lambda unused:require(False,'packet'))
     except (ValueError,UnicodeError,RecursionError):raise RetainedCompanionInspectionRefusal('packet') from None
-    require(type(packet) is dict and canonical(packet)+b'\n'==raw and packet.get('schema')==SCHEMA
-        and packet.get('head')==head and packet.get('remote')==remote and packet.get('protocol_sha256')==PROTOCOL_SHA256
+    require(type(packet) is dict and canonical(packet)+b'\n'==raw and packet.get('schema')==schema
+        and packet.get('head')==head and packet.get('remote')==remote and packet.get('protocol_sha256')==protocol
         and type(packet.get('authority')) is dict and canonical(packet['authority'])==canonical(authority()),'packet')
     require(type(packet.get('seam_attempts')) is dict and set(packet['seam_attempts'])==set(_SEAMS)
         and all(type(v) is int and v>=0 for v in packet['seam_attempts'].values()),'packet')
@@ -1093,14 +1692,14 @@ def _packet(raw,head,remote,mapping,runtime):
             and all(type(field) is str and field in _FIELDS for field in comparison['fields'])
             and value['family']=='driver' and value['code']=='stdin','packet')
     else:
-        require(packet.get('status')=='closed_offline_retained_observations_only'
+        require(packet.get('status')==closed_status
             and set(packet)=={'schema','status','head','remote','protocol_sha256','code_mapping_sha256','ledger_provisional_sha256',
-                'private_original_control_chain_sha256',
+                observation,
                 'private_stream_sha256','sequential_component_witness_sha256','installed_dependencies','descriptor_budget',
                 'seam_attempts','first_denial','all_original_contexts_closed','authority'}
             and packet['code_mapping_sha256']==mapping and packet['all_original_contexts_closed'] is True
             and first is None and all(v==0 for v in packet['seam_attempts'].values()),'packet')
-        for name in ('ledger_provisional_sha256','private_stream_sha256','sequential_component_witness_sha256','private_original_control_chain_sha256'):
+        for name in ('ledger_provisional_sha256','private_stream_sha256','sequential_component_witness_sha256',observation):
             require(type(packet[name]) is str and re.fullmatch('[0-9a-f]{64}',packet[name]),'packet')
         require(type(packet['installed_dependencies']) is dict
             and canonical(packet['installed_dependencies'])==canonical(runtime.dependencies),'packet')
@@ -1158,9 +1757,90 @@ def coordinate(head,remote):
 _stop_owned=_stop_factory(coordinate.__code__)
 
 
+def _stop_native_owned(operation,process):
+    frame=sys._getframe(1);record=_invocation_state(operation).get('owned')
+    require(type(record) is tuple and record[0] is process and record[1] is frame
+        and frame.f_code is _NATIVE_COORDINATE_CODE and frame.f_globals is globals()
+        and frame.f_locals.get('process') is process,'cleanup')
+    if process.poll() is not None:return
+    require(type(process.pid) is int and process.pid>0 and os.getpgid(process.pid)==os.getsid(process.pid)==process.pid,'cleanup')
+    os.killpg(process.pid,signal.SIGKILL)
+    try:process.communicate(timeout=CLEANUP_SECONDS)
+    except BaseException:operation.unknown=True;raise
+
+
+def coordinate_native_identity_obligations(head,remote):
+    return _coordinate_native(head,remote,Invocation(NATIVE_SPEC))
+
+
+def _coordinate_native(head,remote,operation):
+    operation.start();spec=operation.spec;clock=Clock(spec.controller_seconds);operation.publication_clock=clock;_invocation_state(operation)['clock']=clock
+    runtime=code=held=interpreter=process=None;primary=None
+    try:
+        bodies,stamps,primitive,helper=bootstrap(head,remote,clock,spec)
+        runtime=Runtime(bodies,primitive,helper,head,remote,clock,invocation=operation);descriptor_preflight(spec)
+        code=Lease(runtime,('code',),code=True,expected=(bodies,stamps))
+        held,interpreter=helper._runtime_read(runtime,clock);interpreter.audit()
+        process=subprocess.Popen([PYTHON,'-I','-B',str(ROOT/DRIVER),'--profile',NATIVE_PROFILE,'--worker',head,remote],
+            cwd=ROOT,env=environment(),stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,
+            start_new_session=True,close_fds=True)
+        record=(process,sys._getframe());operation.owned=record;_invocation_state(operation)['owned']=record;interpreter.audit()
+        stdout,stderr=_collect(process,clock,operation)
+        require(stderr==b'' and process.stdout.closed and process.stderr.closed,'EOF')
+        mapping=digest(canonical({n:digest(b) for n,b in bodies.items()}));packet=_packet(stdout,head,remote,mapping,runtime,spec)
+        require(type(process.returncode) is int and process.returncode==(0 if packet['status']=='closed_offline_native_identity_obligations_only' else 2),'exit')
+        if packet['status']=='incomplete':
+            original=(canonical(packet),digest(stdout));operation.negative=original;_invocation_state(operation)['negative']=original
+        interpreter.audit();held.close();held.after_close();interpreter.after_close();runtime.check();held=None
+        for name in spec.code_files:require(code.read(ROOT/name)==git(['show',head+':'+name],head,clock,spec),'code')
+        code.audit();guard(head,remote,clock,spec);code.finish()
+        runtime.close();code.post_teardown();runtime=code=None;guard(head,remote,clock,spec)
+        operation.check();clock.check();require(not operation.unknown,'cleanup');return packet
+    except BaseException as error:primary=error;raise
+    finally:
+        cleanup_error=None
+        if process is not None and process.poll() is None:
+            try:_stop_native_owned(operation,process)
+            except BaseException as error:operation.unknown=True;cleanup_error=error
+        operation.owned=None;_invocation_state(operation)['owned']=None
+        for action in ((lambda:code.abort(primary=primary)) if code is not None else None,
+                (lambda:held.close(primary)) if held is not None else None,runtime.close if runtime is not None else None):
+            if action is None:continue
+            try:action()
+            except BaseException as error:
+                if cleanup_error is None:cleanup_error=error
+        if cleanup_error is not None and primary is None:raise cleanup_error
+
+
+_NATIVE_COORDINATE_CODE=_coordinate_native.__code__
+
+
+def _main_native(args):
+    operation=Invocation(NATIVE_SPEC)
+    try:
+        packet=_observe_native(ROOT,args.head,args.remote,operation) if args.worker else _coordinate_native(args.head,args.remote,operation)
+    except BaseException as error:
+        packet={'schema':NATIVE_SCHEMA,'status':'incomplete','head':args.head,'remote':args.remote,'protocol_sha256':NATIVE_PROTOCOL_SHA256,
+            'diagnostic':failure(error,{'stage':'coordinator'}),'cleanup_failed':operation.unknown is not False,
+            'seam_attempts':dict.fromkeys(_SEAMS,0),'first_denial':None,'authority':authority()}
+        original=_invocation_state(operation).get('negative')
+        if original is not None:
+            original_raw,sha=original;value=json.loads(original_raw)
+            packet['validated_worker_failure']={'diagnostic':value['diagnostic'],'cleanup_failed':value['cleanup_failed'],
+                'seam_attempts':value['seam_attempts'],'first_denial':value['first_denial'],'original_packet_sha256':sha}
+    try:
+        clock=operation.publication_clock;require(type(clock) is Clock,'clock');clock.check();operation.check()
+        raw=canonical(packet)+b'\n';require(len(raw)<=MAX_PACKET,'packet');clock.check()
+        sys.stdout.buffer.write(raw);sys.stdout.buffer.flush();clock.check();operation.check()
+    except BaseException:return 2
+    return 0 if packet['status']=='closed_offline_native_identity_obligations_only' else 2
+
+
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--worker',action='store_true')
+    parser.add_argument('--profile',choices=('retained-companions-v1',NATIVE_PROFILE),default='retained-companions-v1')
     parser.add_argument('head');parser.add_argument('remote');args=parser.parse_args(argv)
+    if args.profile==NATIVE_PROFILE:return _main_native(args)
     try:
         packet=observe_registered(ROOT,runtime_head=args.head,actual_remote=args.remote) if args.worker else coordinate(args.head,args.remote)
     except BaseException as error:
@@ -1180,6 +1860,11 @@ def main(argv=None):
     return 0 if packet['status']=='closed_offline_retained_observations_only' else 2
 CODE_FILES=('data/__init__.py', 'data/exchange_calendar.py', 'data/financial_primitives.py', 'data/hashing.py', 'ml/__init__.py', 'ml/immutable_io.py', 'research/__init__.py', 'research/short_interest_etf/__init__.py', 'research/short_interest_etf/availability.py', 'research/short_interest_etf/contracts.py', 'research/short_interest_etf/finra_source_qualification.py', 'research/short_interest_etf/massive_action_supplement.py', 'research/short_interest_etf/massive_class_denominator.py', 'research/short_interest_etf/native_dated_class_reference.py', 'research/short_interest_etf/native_dated_identity.py', 'research/short_interest_etf/native_grouped_market_source.py', 'research/short_interest_etf/native_listed_venue_namespace.py', 'research/short_interest_etf/native_market_input_protocol.py', 'research/short_interest_etf/native_monthly_market_qualification.py', 'research/short_interest_etf/native_parallel_count_contract.py', 'research/short_interest_etf/native_population_class_matrix.py', 'research/short_interest_etf/native_reported_anchor_cache.py', 'research/short_interest_etf/native_reported_anchor_plan.py', 'research/short_interest_etf/preregistration.py', 'research/short_interest_etf/retained_companion_ledger.py', 'research/short_interest_etf/sharadar_actual_input_binding.py', 'research/short_interest_etf/sharadar_companion_qualification.py', 'research/short_interest_etf/sharadar_master_segments.py', 'research/short_interest_etf/sharadar_native_master_index.py', 'research/short_interest_etf/sharadar_native_observations.py', 'research/short_interest_etf/sharadar_securities_master.py', 'research/short_interest_etf/sharadar_terminal_consideration.py', 'research/short_interest_etf/terminal_disclosure_evidence.py', 'research/short_interest_etf/terminal_original_evidence.py', 'scripts/build_short_interest_native_master_offline.py', 'scripts/capture_short_interest_native_anchor_cache.py', 'scripts/capture_short_interest_native_grouped_market.py', 'scripts/capture_short_interest_native_identity.py', 'scripts/capture_short_interest_native_parallel_counts.py', 'scripts/capture_short_interest_native_population.py', 'scripts/capture_short_interest_native_reported_count_round.py', 'scripts/capture_short_interest_securities_master.py', 'scripts/continue_short_interest_native_identity.py', 'scripts/finalize_short_interest_master_offline.py', 'scripts/inspect_short_interest_conservative_count_preflight.py', 'scripts/inspect_short_interest_retained_companions.py', 'scripts/inspect_short_interest_usb_archive.py', 'scripts/load_short_interest_native_class_matrix.py', 'scripts/load_short_interest_native_identity_continuation.py', 'scripts/preflight_short_interest_native_reported_anchors.py', 'scripts/qualify_finra_short_interest.py', 'scripts/qualify_sharadar_companion.py', 'scripts/qualify_short_interest_action_supplement.py', 'scripts/qualify_short_interest_class_denominator.py', 'scripts/qualify_short_interest_native_monthly_market.py', 'scripts/qualify_short_interest_terminal_actions_offline.py', 'scripts/qualify_short_interest_terminal_disclosure.py', 'scripts/qualify_short_interest_terminal_original_offline.py', 'scripts/qualify_short_interest_usb_native_candidates.py', 'scripts/qualify_short_interest_usb_rows.py', 'scripts/read_short_interest_native_identity_continuation.py', 'scripts/short_interest_keychain.py', 'scripts/short_interest_lane_batch_guard.py', 'scripts/short_interest_monthly_market_snapshot.py', 'scripts/short_interest_reported_anchor_cache.py', 'scripts/stream_short_interest_native_identity_continuation.py', 'scripts/verify_short_interest_native_identity_continuation.py', 'scripts/verify_short_interest_terminal_originals.py')
 HISTORICAL=(('f61a40bf497747cffdda367d2a20c393383c8232', ('data/hashing.py', 'ml/immutable_io.py', 'scripts/qualify_finra_short_interest.py', 'scripts/qualify_sharadar_companion.py', 'scripts/qualify_short_interest_action_supplement.py', 'scripts/short_interest_keychain.py', 'research/short_interest_etf/native_market_input_protocol.py', 'scripts/capture_short_interest_native_market_inputs.py')), ('4539682f1aff52fc0166c30f23dfeaa6197b72db', ('data/hashing.py', 'ml/immutable_io.py', 'research/short_interest_etf/contracts.py', 'research/short_interest_etf/finra_source_qualification.py', 'research/short_interest_etf/massive_action_supplement.py', 'research/short_interest_etf/massive_class_denominator.py', 'research/short_interest_etf/sharadar_actual_input_binding.py', 'research/short_interest_etf/sharadar_companion_qualification.py', 'research/short_interest_etf/sharadar_securities_master.py', 'research/short_interest_etf/sharadar_master_segments.py', 'research/short_interest_etf/sharadar_native_master_index.py', 'research/short_interest_etf/sharadar_native_observations.py', 'scripts/qualify_finra_short_interest.py', 'scripts/qualify_sharadar_companion.py', 'scripts/qualify_short_interest_action_supplement.py', 'scripts/capture_short_interest_securities_master.py', 'scripts/finalize_short_interest_master_offline.py', 'scripts/build_short_interest_native_master_offline.py', 'scripts/qualify_short_interest_class_denominator.py')), ('da3edc513cb64cc758388546a57c82cd3f295437', ('data/hashing.py', 'ml/immutable_io.py', 'research/short_interest_etf/contracts.py', 'research/short_interest_etf/finra_source_qualification.py', 'research/short_interest_etf/massive_action_supplement.py', 'research/short_interest_etf/massive_class_denominator.py', 'research/short_interest_etf/sharadar_actual_input_binding.py', 'research/short_interest_etf/sharadar_companion_qualification.py', 'research/short_interest_etf/sharadar_securities_master.py', 'research/short_interest_etf/sharadar_master_segments.py', 'research/short_interest_etf/sharadar_native_master_index.py', 'research/short_interest_etf/sharadar_native_observations.py', 'scripts/qualify_finra_short_interest.py', 'scripts/qualify_sharadar_companion.py', 'scripts/qualify_short_interest_action_supplement.py', 'scripts/capture_short_interest_securities_master.py', 'scripts/finalize_short_interest_master_offline.py', 'scripts/build_short_interest_native_master_offline.py', 'scripts/qualify_short_interest_class_denominator.py', 'research/short_interest_etf/terminal_disclosure_evidence.py', 'scripts/qualify_short_interest_terminal_disclosure.py')), ('9e05c7f1c3184afeca0a1748a3335da4a37483c6', ('data/hashing.py', 'ml/immutable_io.py', 'research/short_interest_etf/contracts.py', 'research/short_interest_etf/finra_source_qualification.py', 'research/short_interest_etf/massive_action_supplement.py', 'research/short_interest_etf/massive_class_denominator.py', 'research/short_interest_etf/sharadar_actual_input_binding.py', 'research/short_interest_etf/sharadar_companion_qualification.py', 'research/short_interest_etf/sharadar_securities_master.py', 'research/short_interest_etf/sharadar_master_segments.py', 'research/short_interest_etf/sharadar_native_master_index.py', 'research/short_interest_etf/sharadar_native_observations.py', 'scripts/qualify_finra_short_interest.py', 'scripts/qualify_sharadar_companion.py', 'scripts/qualify_short_interest_action_supplement.py', 'scripts/capture_short_interest_securities_master.py', 'scripts/finalize_short_interest_master_offline.py', 'scripts/build_short_interest_native_master_offline.py', 'scripts/qualify_short_interest_class_denominator.py', 'research/short_interest_etf/terminal_disclosure_evidence.py', 'scripts/qualify_short_interest_terminal_disclosure.py', 'scripts/verify_short_interest_terminal_originals.py')))
+
+NATIVE_HISTORICAL=(('ab169b34f8763af7bd529ba98dbe151b5aa46e6c', ('research/short_interest_etf/sharadar_securities_master.py', 'research/short_interest_etf/sharadar_master_segments.py', 'scripts/finalize_short_interest_master_offline.py')), ('f61a40bf497747cffdda367d2a20c393383c8232', ('data/hashing.py', 'ml/immutable_io.py', 'research/short_interest_etf/contracts.py', 'research/short_interest_etf/native_population_class_matrix.py', 'research/short_interest_etf/native_dated_identity.py', 'research/short_interest_etf/sharadar_securities_master.py', 'research/short_interest_etf/sharadar_master_segments.py', 'scripts/qualify_finra_short_interest.py', 'scripts/qualify_sharadar_companion.py', 'scripts/qualify_short_interest_action_supplement.py', 'scripts/short_interest_keychain.py', 'scripts/capture_short_interest_securities_master.py', 'scripts/finalize_short_interest_master_offline.py', 'scripts/build_short_interest_native_master_offline.py', 'scripts/capture_short_interest_native_population.py', 'scripts/load_short_interest_native_class_matrix.py', 'scripts/capture_short_interest_native_identity.py')), ('64f372ea8bfbcc542e87356a5e3e58fe07da1c27', ('data/hashing.py', 'ml/immutable_io.py', 'research/short_interest_etf/contracts.py', 'research/short_interest_etf/native_population_class_matrix.py', 'research/short_interest_etf/native_dated_identity.py', 'research/short_interest_etf/sharadar_securities_master.py', 'research/short_interest_etf/sharadar_master_segments.py', 'scripts/qualify_finra_short_interest.py', 'scripts/qualify_sharadar_companion.py', 'scripts/qualify_short_interest_action_supplement.py', 'scripts/short_interest_keychain.py', 'scripts/capture_short_interest_securities_master.py', 'scripts/finalize_short_interest_master_offline.py', 'scripts/build_short_interest_native_master_offline.py', 'scripts/capture_short_interest_native_population.py', 'scripts/load_short_interest_native_class_matrix.py', 'scripts/capture_short_interest_native_identity.py', 'data/exchange_calendar.py', 'scripts/continue_short_interest_native_identity.py')))
+NATIVE_SPEC=_Spec(NATIVE_PROFILE,NATIVE_SCHEMA,NATIVE_MODEL,NATIVE_MODEL_POLICY_SHA256,tuple(sorted(CODE_FILES+(NATIVE_MODEL,))),NATIVE_HISTORICAL,NATIVE_CATALOGUE_SHA256,MAX_SECONDS,CONTROLLER_SECONDS,MAX_FDS,FD_HEADROOM,MAX_PACKET)
+_invocation_seal((Invocation.check.__code__,Invocation.start.__code__,Runtime.__init__.__code__,Runtime.check.__code__,
+    _native_lease_register.__code__,_observe_native.__code__,_stop_native_owned.__code__,_coordinate_native.__code__,_main_native.__code__))
 
 if __name__=='__main__':
     raise SystemExit(main())

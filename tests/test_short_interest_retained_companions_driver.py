@@ -326,30 +326,32 @@ def test_Lease_constructor_primary_survives_cleanup_failure(monkeypatch):
     with pytest.raises(d.RetainedCompanionInspectionRefusal,match='cleanup'):lease.abort()
 
 
-def fake_lease(monkeypatch):
+def fake_lease(monkeypatch,*,driver=None,invocation=None):
+    driver=d if driver is None else driver
     """Named toy catalogue+filesystem+HeldFiles seams, never production admission."""
-    directory=d.ROOT/'FABRICATED/master';claim=directory.parent/'budget-fabricated.json'
+    directory=driver.ROOT/'FABRICATED/master';claim=directory.parent/'budget-fabricatedriver.json'
     bodies={directory/'protocol.json':b'abc',claim:b'def'};parents={path.parent for path in bodies}
     metadata={path:info(ino=20+n,size=len(raw)) for n,(path,raw) in enumerate(bodies.items())}
     metadata.update({path:info(mode=stat.S_IFDIR|0o700,ino=40+n,size=0) for n,path in enumerate(parents)})
     descriptors={};next_fd=[10]
     def open_(path,*args,**kwargs):
         next_fd[0]+=1;descriptors[next_fd[0]]=metadata[Path(path)];return next_fd[0]
-    monkeypatch.setattr(d.Path,'resolve',lambda self,*args,**kwargs:self)
-    monkeypatch.setattr(d.Path,'lstat',lambda self:metadata[self])
-    monkeypatch.setattr(d.Path,'iterdir',lambda self:iter((directory/'protocol.json',)))
-    monkeypatch.setattr(d.os,'open',open_);monkeypatch.setattr(d.os,'fstat',lambda fd:descriptors[fd])
-    monkeypatch.setattr(d.os,'close',lambda fd:descriptors.pop(fd))
+    monkeypatch.setattr(driver.Path,'resolve',lambda self,*args,**kwargs:self)
+    monkeypatch.setattr(driver.Path,'lstat',lambda self:metadata[self])
+    monkeypatch.setattr(driver.Path,'iterdir',lambda self:iter((directory/'protocol.json',)))
+    monkeypatch.setattr(driver.os,'open',open_);monkeypatch.setattr(driver.os,'fstat',lambda fd:descriptors[fd])
+    monkeypatch.setattr(driver.os,'close',lambda fd:descriptors.pop(fd))
     class Held:
         def __init__(self,paths,*,protected,boundary):self.closed=False
         def check(self):assert not self.closed
         def read(self,path,maximum):return bodies[path]
         def close(self):self.closed=True
     runtime=SimpleNamespace(clock=Clock(),check=lambda:None,custody=SimpleNamespace(HeldFiles=Held),
-        catalogue={'master':(Path('FABRICATED/master'),frozenset(('protocol.json',)),'budget-fabricated.json',64)},
+        catalogue={'master':(Path('FABRICATED/master'),frozenset(('protocol.json',)),'budget-fabricatedriver.json',64)},
         actions=SimpleNamespace(finalizer=SimpleNamespace(OUTPUT_NAME='offline-parts-v1',
             _protected_bytes=lambda path,maximum:bodies[path])))
-    lease=d.Lease(runtime,('master',));return lease,bodies,metadata,descriptors
+    if invocation is not None:runtime.invocation=invocation;runtime.spec=invocation.spec
+    lease=driver.Lease(runtime,('master',));return lease,bodies,metadata,descriptors
 
 
 def test_original_lease_seal_and_postcontext_finish_with_named_toy_seams(monkeypatch):
@@ -841,8 +843,9 @@ def test_full112_original_monthly_consumer_model_and_driver_with_named_RAM_bound
     else:assert result.stdout==b'full112_late_or_corrupt_source_refused\n'
 
 
-def controller_fixture(monkeypatch,*,value=None,late=None,child_code=None,closed=True,stderr=b'',live=False):
-    events=[];state={'late':False,'alive':live};bodies={name:b'FABRICATED_CODE_BYTES' for name in d.CODE_FILES}
+def controller_fixture(monkeypatch,*,value=None,late=None,child_code=None,closed=True,stderr=b'',live=False,driver=None,profile=None):
+    driver=d if driver is None else driver
+    events=[];state={'late':False,'alive':live};bodies={name:b'FABRICATED_CODE_BYTES' for name in (driver.CODE_FILES if profile is None else profile.code_files)}
     helper=SimpleNamespace()
     class Held:
         def close(self,*args):events.append('runtime_close')
@@ -854,31 +857,34 @@ def controller_fixture(monkeypatch,*,value=None,late=None,child_code=None,closed
         def after_close(self):events.append('invocation_after_close')
     helper._runtime_read=lambda *args:(Held(),Interpreter())
     class Runtime:
-        def __init__(self,*args):
+        def __init__(self,*args,**kwargs):
             self.dependencies=packet_runtime().dependencies;self.contracts=packet_runtime().contracts
             self.ledger_codes=frozenset(('bounds',));self.ledger_error=type('LedgerError',(ValueError,),{})
-            self.errors=frozenset();self.counters=dict.fromkeys(d._SEAMS,0);self.first_denial=None
+            self.errors=frozenset();self.counters=dict.fromkeys(driver._SEAMS,0);self.first_denial=None
         def check(self):events.append('runtime_check')
         def close(self):
             events.append('module_close')
             if late=='teardown':state['late']=True
     class Code:
         def __init__(self,*args,**kwargs):self.cleanup_failed=False
+        def check(self,*args,**kwargs):events.append('fabricated_code_check')
+        def _check(self,*args,**kwargs):events.append('fabricated_code_check')
+        def verify_open_fd(self,*args,**kwargs):events.append('fabricated_code_fd_check')
         def read(self,path):
-            if state['late']:raise d.RetainedCompanionInspectionRefusal('code')
-            return bodies[path.relative_to(d.ROOT).as_posix()]
+            if state['late']:raise driver.RetainedCompanionInspectionRefusal('code')
+            return bodies[path.relative_to(driver.ROOT).as_posix()]
         def audit(self):events.append('code_audit')
         def finish(self):events.append('code_finish')
         def abort(self,**kwargs):events.append('code_abort')
         def post_teardown(self):
             events.append('code_post_teardown')
-            if state['late']:raise d.RetainedCompanionInspectionRefusal('code')
-    monkeypatch.setattr(d,'bootstrap',lambda *args:(bodies,{},None,helper))
-    monkeypatch.setattr(d,'Runtime',Runtime);monkeypatch.setattr(d,'Lease',Code)
-    monkeypatch.setattr(d,'guard',lambda *args:None)
-    monkeypatch.setattr(d,'git',lambda args,*unused:bodies[args[1].partition(':')[2]])
+            if state['late']:raise driver.RetainedCompanionInspectionRefusal('code')
+    monkeypatch.setattr(driver,'bootstrap',lambda *args:(bodies,{},None,helper))
+    monkeypatch.setattr(driver,'Runtime',Runtime);monkeypatch.setattr(driver,'Lease',Code)
+    monkeypatch.setattr(driver,'guard',lambda *args:None)
+    monkeypatch.setattr(driver,'git',lambda args,*unused:bodies[args[1].partition(':')[2]])
     value=negative() if value is None else copy.deepcopy(value)
-    if value['status']!='incomplete':value['code_mapping_sha256']=d.digest(d.canonical({n:d.digest(raw) for n,raw in bodies.items()}))
+    if value['status']!='incomplete':value['code_mapping_sha256']=driver.digest(driver.canonical({n:driver.digest(raw) for n,raw in bodies.items()}))
     process=SimpleNamespace(returncode=(2 if value['status']=='incomplete' else 0) if child_code is None else child_code,
         stdout=SimpleNamespace(closed=closed),stderr=SimpleNamespace(closed=closed),pid=42)
     process.poll=lambda:None if state['alive'] else process.returncode
@@ -886,13 +892,13 @@ def controller_fixture(monkeypatch,*,value=None,late=None,child_code=None,closed
         events.append(('communicate',timeout));state['alive']=False;process.returncode=-9;return b'',b''
     process.communicate=communicate
     def popen(command,**kwargs):
-        assert command[0]==d.PYTHON and kwargs['stdin']==d.subprocess.DEVNULL and kwargs['start_new_session'] is True
+        assert command[0]==driver.PYTHON and kwargs['stdin']==driver.subprocess.DEVNULL and kwargs['start_new_session'] is True
         events.append('dispatch');return process
-    monkeypatch.setattr(d.subprocess,'Popen',popen)
+    monkeypatch.setattr(driver.subprocess,'Popen',popen)
     def collect(*args):
-        if live:raise d.RetainedCompanionInspectionRefusal('timeout')
-        return d.canonical(value)+b'\n',stderr
-    monkeypatch.setattr(d,'_collect',collect)
+        if live:raise driver.RetainedCompanionInspectionRefusal('timeout')
+        return driver.canonical(value)+b'\n',stderr
+    monkeypatch.setattr(driver,'_collect',collect)
     return events,process,value,state
 
 
@@ -1021,3 +1027,535 @@ def test_final_lane_guard_rejects_advancement_after_original_context_teardown(mo
     assert events.index('original_lane_guard')<events.index('fabricated_lane_advanced')
     assert events.count('original_lane_guard')>=2 and process.returncode==0
     assert d._OWNED[0] is None
+
+
+def fresh_native_driver(monkeypatch):
+    """Fresh module birth only; no runtime profile/global state substitution."""
+    from types import ModuleType
+    module=ModuleType('_si_native_profile_fabricated_birth')
+    module.__file__=str(d.ROOT/d.DRIVER)
+    monkeypatch.setitem(sys.modules,module.__name__,module)
+    exec(compile((d.ROOT/d.DRIVER).read_bytes(),module.__file__,'exec'),module.__dict__)
+    # Prospective registration seam, before any invocation/source access.
+    module.NATIVE_PROTOCOL_SHA256=module.digest(module.canonical(module.native_policy()))
+    return module
+
+
+def test_native_profile_keeps_exact_default_policy_and_disjoint_source_scope(monkeypatch):
+    n=fresh_native_driver(monkeypatch);n.registered();n.registered_native(n.NATIVE_SPEC)
+    assert n.digest(n.canonical(n.policy()))=='c19651531d9634ce14677fdb1e0f48abb4b73cae7c76cf6c8824f297fe125f74'
+    assert len(n.CODE_FILES)==68 and len(n.NATIVE_SPEC.code_files)==69
+    assert set(n.NATIVE_SPEC.code_files)-set(n.CODE_FILES)=={n.NATIVE_MODEL}
+    assert tuple(len(paths) for head,paths in n.NATIVE_SPEC.historical)==(3,17,19)
+    profile=n.native_policy()
+    assert profile['semantic_qualifications_not_repeated']==['USB_rows','monthly_market','terminal_ACTIONS','terminal_originals','DAILY','count_recovery']
+    assert 'all36' in profile['master_transport'] and 'only_TICKERS_fact_rows_consumed' in profile['master_transport']
+    assert profile['effective_spec']['model']==n.NATIVE_MODEL
+
+
+def test_native_read_flags_accept_only_original_and_automatic_CLOEXEC():
+    original=os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK
+    assert d._native_read_flags(original)
+    assert d._native_read_flags(original|getattr(os,'O_CLOEXEC',0))
+    for extra in (os.O_WRONLY,os.O_RDWR,os.O_CREAT,os.O_APPEND,os.O_DIRECTORY,1<<29):
+        assert not d._native_read_flags(original|extra)
+    assert not d._native_read_flags(True)
+
+
+@pytest.mark.parametrize('field',d._Spec._fields)
+def test_every_effective_native_spec_field_is_bound_before_invocation(monkeypatch,field):
+    n=fresh_native_driver(monkeypatch);original=n.NATIVE_SPEC;value=getattr(original,field)
+    if type(value) is str:changed=value+'x'
+    elif type(value) is int:changed=value+1
+    else:changed=value[:-1]
+    monkeypatch.setattr(n,'NATIVE_SPEC',original._replace(**{field:changed}))
+    with pytest.raises(n.RetainedCompanionInspectionRefusal,match='registration'):n.registered_native(n.NATIVE_SPEC)
+
+
+def test_native_invocations_have_fresh_issuers_and_do_not_consult_legacy_state(monkeypatch):
+    n=fresh_native_driver(monkeypatch)
+    first,second=n.Invocation(n.NATIVE_SPEC),n.Invocation(n.NATIVE_SPEC)
+    assert first.lease_operations is not second.lease_operations
+    assert first.stdin_operations is not second.stdin_operations
+    assert first.native_scope_operations is not second.native_scope_operations
+    n._USED[0]=True;n._UNKNOWN[0]=True;n._NEGATIVE[0]=(b'fabricated', '0'*64)
+    first.check();first.start();second.check()
+    assert first.negative is None and first.unknown is False and second.used is False
+    first.used=False
+    with pytest.raises(n.RetainedCompanionInspectionRefusal,match='spent'):first.start()
+
+
+def test_native_invocation_original_birth_cannot_be_replaced_or_reflected(monkeypatch):
+    n=fresh_native_driver(monkeypatch);operation=n.Invocation(n.NATIVE_SPEC)
+    original=operation.lease_operations;birth=operation._birth
+    operation.lease_operations=n._lease_issuer();operation._birth=(operation.spec,operation.lease_operations,operation.stdin_operations)
+    with pytest.raises(n.RetainedCompanionInspectionRefusal):operation.check()
+    operation.lease_operations=original;operation._birth=birth
+    with pytest.raises(n.RetainedCompanionInspectionRefusal):operation.check()
+    with pytest.raises(n.RetainedCompanionInspectionRefusal,match='witness'):n._invocation_state(operation)
+
+
+def fake_native_scope(monkeypatch,*,empty_catalogue=False,root=None):
+    """Original new scope with PRE-BIRTH toy relative-owner/component seams."""
+    from scripts import read_short_interest_native_identity_continuation as native
+    from scripts import qualify_short_interest_terminal_actions_offline as actions
+    from scripts import qualify_short_interest_usb_native_candidates as helper
+    n=fresh_native_driver(monkeypatch)
+    if root is not None:n.ROOT=Path(root);n.NATIVE_PROTOCOL_SHA256=n.digest(n.canonical(n.native_policy()))
+    operation=n.Invocation(n.NATIVE_SPEC)
+    relative=SimpleNamespace(records={},check_code=lambda:None,final=lambda:None,
+        functions=((native.capture._OwnedOutput.__init__,native.capture._OwnedOutput.__init__.__code__,native.capture.__dict__),))
+    if empty_catalogue:
+        original=n.native_catalogue_payload
+        monkeypatch.setattr(n,'native_catalogue_payload',lambda:{**original(),'original_members':0,'child_members':0})
+    bodies={name:(d.ROOT/name).read_bytes() for name in ('scripts/continue_short_interest_native_identity.py',
+        'scripts/finalize_short_interest_master_offline.py','scripts/build_short_interest_native_master_offline.py')}
+    runtime=SimpleNamespace(invocation=operation,spec=n.NATIVE_SPEC,native=native,actions=actions,master=actions.master,bodies=bodies,
+        helper=SimpleNamespace(_NativeRelativeReads=lambda *args:relative,_callsite=helper._callsite),head=HEAD,remote=REMOTE,clock=Clock())
+    scope=n.NativeSourceScope(runtime);runtime.native_scope=scope
+    exec('def _toy_original_component(runtime,state):\n scope=runtime.native_scope\n scope.activate(sys._getframe())\n yield scope.check()\n yield scope.check()\n',n.__dict__)
+    n._NATIVE_COMPONENT_CODE=n._toy_original_component.__code__
+    state={};iterator=n._toy_original_component(runtime,state);state['generator']=iterator
+    assert next(iterator) is None
+    return n,operation,runtime,scope,iterator
+
+
+def test_native_scope_public_checks_return_no_private_state(monkeypatch):
+    n,operation,runtime,scope,iterator=fake_native_scope(monkeypatch)
+    assert scope.check() is None
+    with pytest.raises(n.RetainedCompanionInspectionRefusal,match='witness'):scope._state()
+    with pytest.raises(n.RetainedCompanionInspectionRefusal):scope.check()
+    iterator.close()
+
+
+def test_native_scope_reflected_issuer_and_restore_cannot_clear_failure(monkeypatch):
+    n,operation,runtime,scope,iterator=fake_native_scope(monkeypatch)
+    with pytest.raises(n.RetainedCompanionInspectionRefusal,match='witness'):operation.native_scope_operations[1](scope)
+    with pytest.raises(n.RetainedCompanionInspectionRefusal):scope.check()
+    iterator.close()
+
+
+def test_native_scope_original_issuer_and_runtime_replacement_latches(monkeypatch):
+    n,operation,runtime,scope,iterator=fake_native_scope(monkeypatch)
+    scope.runtime=SimpleNamespace(invocation=operation)
+    with pytest.raises(n.RetainedCompanionInspectionRefusal):scope.check()
+    scope.runtime=runtime
+    with pytest.raises(n.RetainedCompanionInspectionRefusal):scope.check()
+    iterator.close()
+
+
+def test_native_scope_uses_only_genuine_guarded_path_and_part_name(monkeypatch):
+    n,operation,runtime,scope,iterator=fake_native_scope(monkeypatch);seen=[]
+    facade=runtime.native.capture._GuardedSourcePath(n.ROOT,lambda:seen.append('original_guard'))
+    assert scope.original_path(facade)==n.ROOT and seen==['original_guard']
+    part=n.ROOT/runtime.actions.finalizer.SOURCE/runtime.actions.finalizer.OUTPUT_NAME/'part-001.private'
+    assert scope.limit(part)==32*1024**2
+    class ForeignPath:
+        def __fspath__(self):return str(n.ROOT)
+    with pytest.raises(n.RetainedCompanionInspectionRefusal,match='scope'):scope.original_path(ForeignPath())
+    with pytest.raises(n.RetainedCompanionInspectionRefusal):scope.check()
+    iterator.close()
+
+
+def test_native_scope_original_finish_closes_internal_read_permission_permanently(monkeypatch):
+    n,operation,runtime,scope,iterator=fake_native_scope(monkeypatch,empty_catalogue=True)
+    # Named zero-member toy catalogue/relative-owner seam; no actual source proof.
+    assert len(scope.finish())==64
+    calls=[];monkeypatch.setattr(n.os,'open',lambda *args,**kwargs:calls.append(args))
+    with pytest.raises(n.RetainedCompanionInspectionRefusal):scope._digest_file(n.ROOT/'unregistered')
+    assert calls==[]
+    with pytest.raises(n.RetainedCompanionInspectionRefusal):scope.check()
+    iterator.close()
+
+
+def test_native_publication_clock_is_the_private_original_and_cannot_be_replaced(monkeypatch):
+    n=fresh_native_driver(monkeypatch);operation=n.Invocation(n.NATIVE_SPEC)
+    monkeypatch.setattr(n,'bootstrap',lambda *args:(_ for _ in ()).throw(RuntimeError('FABRICATED_BOOTSTRAP_ONLY')))
+    value=n._observe_native(n.ROOT,HEAD,REMOTE,operation)
+    assert value['status']=='incomplete'
+    original=operation.publication_clock;assert type(original) is n.Clock
+    operation.publication_clock=n.Clock(n.MAX_SECONDS)
+    with pytest.raises(n.RetainedCompanionInspectionRefusal,match='registration'):operation.check()
+    operation.publication_clock=original
+    with pytest.raises(n.RetainedCompanionInspectionRefusal):operation.check()
+
+
+def native_positive(n):
+    value=positive();value['schema']=n.NATIVE_SCHEMA;value['protocol_sha256']=n.NATIVE_PROTOCOL_SHA256
+    value['status']='closed_offline_native_identity_obligations_only'
+    value['native_source_observation_sha256']=value.pop('private_original_control_chain_sha256')
+    return value
+
+
+def test_native_packet_schema_does_not_accept_default_profile_or_typed_aliases(monkeypatch):
+    n=fresh_native_driver(monkeypatch);value=native_positive(n);runtime=packet_runtime()
+    assert n._packet(n.canonical(value)+b'\n',HEAD,REMOTE,value['code_mapping_sha256'],runtime,n.NATIVE_SPEC)==value
+    old=positive()
+    with pytest.raises(n.RetainedCompanionInspectionRefusal,match='packet'):
+        n._packet(n.canonical(old)+b'\n',HEAD,REMOTE,old['code_mapping_sha256'],runtime,n.NATIVE_SPEC)
+    value['authority']['offline_source_observations_only']=1
+    with pytest.raises(n.RetainedCompanionInspectionRefusal,match='packet'):
+        n._packet(n.canonical(value)+b'\n',HEAD,REMOTE,value['code_mapping_sha256'],runtime,n.NATIVE_SPEC)
+
+
+def native_negative(n):
+    value=negative();value['schema']=n.NATIVE_SCHEMA;value['protocol_sha256']=n.NATIVE_PROTOCOL_SHA256
+    return value
+
+
+@pytest.mark.parametrize('boundary',('child_exit','bothEOF','stderr','runtime','teardown','final_lane','live_timeout'))
+def test_native_controller_owns_exit_EOF_original_negative_and_final_closure(monkeypatch,boundary):
+    n=fresh_native_driver(monkeypatch)
+    value=native_negative(n) if boundary in ('runtime','teardown') else native_positive(n)
+    events,process,value,state=controller_fixture(monkeypatch,driver=n,profile=n.NATIVE_SPEC,value=value,
+        child_code=2 if boundary=='child_exit' else None,closed=boundary!='bothEOF',
+        stderr=b'FABRICATED_STDERR' if boundary=='stderr' else b'',
+        late=boundary if boundary in ('runtime','teardown') else None,live=boundary=='live_timeout')
+    signals=[]
+    monkeypatch.setattr(n.os,'getpgid',lambda pid:42);monkeypatch.setattr(n.os,'getsid',lambda pid:42)
+    monkeypatch.setattr(n.os,'killpg',lambda pid,sig:signals.append((pid,sig)))
+    if boundary=='final_lane':
+        original=n.Runtime.close
+        def close_then_advance(self):original(self);state['lane_advanced']=True
+        monkeypatch.setattr(n.Runtime,'close',close_then_advance)
+        def guard(*args):
+            if state.get('lane_advanced'):raise n.RetainedCompanionInspectionRefusal('lane')
+        monkeypatch.setattr(n,'guard',guard)
+    output=io.BytesIO();monkeypatch.setattr(n.sys,'stdout',SimpleNamespace(buffer=output))
+    assert n.main(['--profile',n.NATIVE_PROFILE,HEAD,REMOTE])==2
+    packet=json.loads(output.getvalue());assert packet['schema']==n.NATIVE_SCHEMA and packet['status']=='incomplete'
+    if boundary in ('runtime','teardown'):
+        assert packet['validated_worker_failure']['original_packet_sha256']==n.digest(n.canonical(value)+b'\n')
+        assert packet['validated_worker_failure']['diagnostic']==value['diagnostic']
+    else:assert 'validated_worker_failure' not in packet
+    assert signals==([(42,n.signal.SIGKILL)] if boundary=='live_timeout' else [])
+    assert n._NEGATIVE[0] is None and n._OWNED[0] is None and n._PUBLICATION_CLOCK[0] is None
+
+
+def test_native_controller_positive_uses_same_fresh_profile_and_postteardown_lane_guard(monkeypatch):
+    n=fresh_native_driver(monkeypatch)
+    events,process,value,state=controller_fixture(monkeypatch,driver=n,profile=n.NATIVE_SPEC,value=native_positive(n))
+    calls=[];monkeypatch.setattr(n,'guard',lambda head,remote,clock,spec:calls.append(spec))
+    result=n.coordinate_native_identity_obligations(HEAD,REMOTE)
+    assert result['status']=='closed_offline_native_identity_obligations_only' and calls==[n.NATIVE_SPEC,n.NATIVE_SPEC]
+    assert events.index('runtime_after_close')<events.index('code_finish')<events.index('module_close')<events.index('code_post_teardown')
+    assert process.returncode==0 and n._OWNED[0] is None
+
+
+def native_original_prefix_script(root,case):
+    """Real original protectedbytes/facade; fictional catalogue/parser/Git transport."""
+    return r'''
+import sys,json
+from pathlib import Path
+from types import SimpleNamespace
+sys.path[:0]=[REPO_ROOT,REPO_TESTS]
+import pytest
+import test_short_interest_retained_companions_driver as t
+mp=pytest.MonkeyPatch();case=CASE;root=Path(TOY_ROOT)
+n,operation,runtime,scope,iterator=t.fake_native_scope(mp,root=root,empty_catalogue=case=='postclose')
+from scripts import capture_short_interest_native_anchor_cache as custody
+from scripts import short_interest_monthly_market_snapshot as snapshot
+from scripts import inspect_short_interest_usb_archive as reader
+from scripts import qualify_short_interest_usb_rows as usb
+from scripts import qualify_short_interest_usb_native_candidates as helper
+runtime.bodies={name:(t.d.ROOT/name).read_bytes() for name in n.NATIVE_SPEC.code_files}
+runtime.custody=custody;runtime.snapshot=snapshot;runtime.reader=reader;runtime.usb=usb
+runtime.helper.RUNTIME=helper.RUNTIME;runtime.helper.RUNTIME_BYTES=helper.RUNTIME_BYTES
+runtime.catalogue=n.source_catalogue(runtime);runtime.counters=dict.fromkeys(n._SEAMS,0);runtime.first_denial=None
+runtime.denied=n.Runtime.denied.__get__(runtime);runtime.check=lambda:runtime.clock.check()
+seen=[];transport=[]
+facade=runtime.native.capture._GuardedSourcePath(root,lambda:seen.append('original_guard'))
+class StopAfterOriginalRead(Exception):pass
+def parser(raw):
+ assert raw==b'FICTIONAL_ORIGINAL_INDEX_BYTES'
+ raise StopAfterOriginalRead()
+mp.setattr(runtime.native.capture.native_builder.segments.MasterReportIndex,'from_bytes',parser)
+def fake_original_transport(command,**kwargs):
+ assert command[:1]==['/usr/bin/git'] and kwargs['cwd']==root and kwargs['env']==n.environment()
+ transport.append(tuple(command))
+ return SimpleNamespace(returncode=0,stdout=b'FIXED_FICTIONAL_HISTORY_BYTES',stderr=b'')
+mp.setattr(n.subprocess,'run',fake_original_transport)
+binding=n.StdinBinding(invocation=operation);runtime.stdin=binding
+target=root/runtime.actions.finalizer.SOURCE/runtime.actions.finalizer.OUTPUT_NAME/'index.private.json'
+fixed_open_comparisons=[]
+def fixed_open_diagnostic(event,args):
+ if event!='open' or args[0]!=str(target):return
+ frame=sys._getframe(1);flags=args[2];expected=n.os.O_RDONLY|n.os.O_NOFOLLOW|n.os.O_NONBLOCK
+ protected=frame.f_code is scope.protected_pin[1] and frame.f_globals is scope.protected_pin[2]
+ fixed_open_comparisons.append({'component':'protected' if protected else 'other',
+  'flags_exact':flags==expected,'flags_owned_cloexec_only':flags==expected|getattr(n.os,'O_CLOEXEC',0),
+  'original_direct_caller':scope.original_caller(frame.f_back) if protected else False})
+n.sys.addaudithook(fixed_open_diagnostic)
+n.install_denials(runtime,binding)
+if case in ('protected','postclose'):
+ try:runtime.native.capture.native_builder._source_index(facade,'2026-10-12T06:00:00Z')
+ except StopAfterOriginalRead:pass
+ except n.RetainedCompanionInspectionRefusal:
+  print(json.dumps({'fixed_open_comparisons':fixed_open_comparisons,'first_denial':runtime.first_denial}),file=sys.stderr)
+  raise
+ else:raise AssertionError('original_parser_boundary_not_reached')
+ assert runtime.counters==dict.fromkeys(n._SEAMS,0) and seen
+ if case=='postclose':
+  assert len(scope.finish())==64
+  try:scope._digest_file(target)
+  except n.RetainedCompanionInspectionRefusal:pass
+  else:raise AssertionError('expired_scope_reopened')
+elif case=='historical':
+ value=runtime.native.capture.native_builder._historical_finalizer_identity(facade)
+ assert len(value)==64 and len(transport)==3 and seen and all(v==0 for v in runtime.counters.values())
+elif case=='foreign_reader':
+ try:runtime.actions.finalizer._protected_bytes(facade/runtime.actions.finalizer.SOURCE/runtime.actions.finalizer.OUTPUT_NAME/'index.private.json',1024**2)
+ except n.RetainedCompanionInspectionRefusal:pass
+ else:raise AssertionError('foreign_protected_caller_accepted')
+ assert runtime.counters['unrelated_read']==1 and not transport
+elif case=='foreign_cwd':
+ try:n.subprocess.run(['git','show','ab169b34f8763af7bd529ba98dbe151b5aa46e6c:data/hashing.py'],cwd=facade,capture_output=True,check=False)
+ except n.RetainedCompanionInspectionRefusal:pass
+ else:raise AssertionError('foreign_facade_cwd_accepted')
+ assert runtime.counters['subprocess']==1 and not transport
+else:raise AssertionError('fixed_case')
+iterator.close()
+print('genuine_original_native_prefix_verified')
+'''.replace('REPO_ROOT',repr(str(d.ROOT))).replace('REPO_TESTS',repr(str(d.ROOT/'tests'))).replace('CASE',repr(case)).replace('TOY_ROOT',repr(str(root)))
+
+
+@pytest.mark.parametrize('case',('protected','historical','foreign_reader','foreign_cwd','postclose'))
+def test_native_genuine_guarded_original_read_and_historical_Git_prefix(tmp_path,case):
+    root=tmp_path/'fictional-native-root';root.mkdir(mode=0o700)
+    directory=root/'artifacts/short_interest/sharadar_securities_master/sharadar-master-20261012T055800Z/offline-parts-v1'
+    directory.mkdir(mode=0o700,parents=True)
+    # Every source ancestor in this explicitly fictional catalogue is protected.
+    for parent in directory.parents:
+        if parent==tmp_path:break
+        parent.chmod(0o700)
+    target=directory/'index.private.json';target.write_bytes(b'FICTIONAL_ORIGINAL_INDEX_BYTES');target.chmod(0o600)
+    script=native_original_prefix_script(root,case);compile(script,'<genuine-native-prefix>','exec')
+    result=subprocess.run([sys.executable,'-I','-B','-c',script],cwd=d.ROOT,stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=20)
+    assert result.returncode==0,result.stderr.decode()
+    assert result.stderr==b'' and result.stdout==b'genuine_original_native_prefix_verified\n'
+
+
+def test_native_real_69_file_canonical_runtime_initializes_without_source_access():
+    script=r'''
+from pathlib import Path
+from types import ModuleType,MappingProxyType
+import sys
+root=Path(REPO_ROOT);name='_native_real_canonical_runtime'
+n=ModuleType(name);n.__file__=str(root/'scripts/inspect_short_interest_retained_companions.py');sys.modules[name]=n
+exec(compile(Path(n.__file__).read_bytes(),n.__file__,'exec'),n.__dict__)
+n.NATIVE_PROTOCOL_SHA256=n.digest(n.canonical(n.native_policy()))
+n.registered();n.registered_native(n.NATIVE_SPEC)
+bodies=MappingProxyType({name:(root/name).read_bytes() for name in n.NATIVE_SPEC.code_files})
+primitive=ModuleType('_native_fixture_verified_importer');exec(compile(bodies[n.PRIMITIVE],str(root/n.PRIMITIVE),'exec'),primitive.__dict__)
+helper=ModuleType('_native_fixture_stateless_helper');exec(compile(bodies[n.HELPER],str(root/n.HELPER),'exec'),helper.__dict__)
+operation=n.Invocation(n.NATIVE_SPEC)
+runtime=n.Runtime(bodies,primitive,helper,HEAD,REMOTE,n.Clock(30),invocation=operation)
+try:
+ runtime.check()
+ assert runtime.model.obligation_policy() and runtime.spec is n.NATIVE_SPEC
+ assert runtime.catalogue.keys()=={'master'} and runtime.counters==dict.fromkeys(n._SEAMS,0)
+ assert len(runtime.bodies)==69
+finally:runtime.close()
+assert operation.publication_clock is None and n._USED==[False] and n._NEGATIVE==[None]
+print('real_69_canonical_runtime_profile_initialized_no_sources')
+'''.replace('REPO_ROOT',repr(str(d.ROOT))).replace('HEAD',repr(HEAD)).replace('REMOTE',repr(REMOTE))
+    compile(script,'<native-real-runtime>','exec')
+    result=subprocess.run([sys.executable,'-I','-B','-c',script],cwd=d.ROOT,stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=30)
+    assert result.returncode==0,result.stderr.decode()
+    assert result.stderr==b'' and result.stdout==b'real_69_canonical_runtime_profile_initialized_no_sources\n'
+
+
+def native_wire_fixture(monkeypatch,*,case='green',nrows=1,calibration=False):
+    """Genuine stream+producers/model; explicit fictional replay/custody boundaries."""
+    from contextlib import contextmanager
+    import test_short_interest_native_identity_obligations as lib
+    from scripts import stream_short_interest_native_identity_continuation as stream
+    n=fresh_native_driver(monkeypatch);hash_counts={'whole_dates':0,'records':0}
+    def before_birth(body,module):
+        def counted(raw):
+            if b'"schema":"si-native-identity-obligations-v1-record"' in raw:hash_counts['records']+=1
+            elif b'"schema":"si-native-dated-identity-qualified-date-v1"' in raw:hash_counts['whole_dates']+=1
+            return lib.hash_bytes(raw)
+        module._TOY_HASH=counted
+        return body.replace('from data.hashing import canonical_json, hash_bytes, hash_payload',
+            'from data.hashing import canonical_json, hash_payload\nhash_bytes = _TOY_HASH')
+    q=lib.fresh(monkeypatch,before_birth=before_birth if calibration else None);captured=lib.archive()
+    n._FICTIONAL_HASH_COUNTS=hash_counts
+    index=lib.identity.build_composite_native_index(captured);events=[];state={'late':False}
+    original_catalogue=n.native_catalogue_payload;toy_sha=lib.hash_payload(list(lib.TOY_DATES))
+    monkeypatch.setattr(n,'native_catalogue_payload',lambda:{**original_catalogue(),'expected_dates_sha256':toy_sha})
+    monkeypatch.setattr(n,'NATIVE_SPEC',n.NATIVE_SPEC._replace(model_policy_sha256=lib.hash_payload(q.obligation_policy()),
+        catalogue_sha256=n.digest(n.canonical(n.native_catalogue_payload()))))
+    n.NATIVE_PROTOCOL_SHA256=n.digest(n.canonical(n.native_policy()))
+    entries=[]
+    def raw_for(at):return next(lib.qualifications(index,dates=(at,),n=nrows)).to_bytes()
+    for ordinal,at in enumerate(lib.TOY_DATES,1):
+        raw=raw_for(at);entries.append({'query_date':at,'report_path':f'date-{ordinal:03d}.qualified.private.json',
+            'report_bytes_sha256':n.digest(raw),'report_bytes':len(raw),'page_count':2,'retrieved_at':lib.NOW})
+    entry_lookup={entry['report_path']:entry for entry in entries}
+    expected_index=index if case!='index_mismatch' else lib.identity.build_composite_native_index(lib.archive(extra='stocks,8,OTHER,XNYS,N,Domestic Common Stock,BBG000000008,USD,US\n'))
+    parent={'dates':list(lib.TOY_DATES),'original_native_index':expected_index.metadata(),
+        'source_started_at':lib.NOW,'source_refused_at':lib.NOW,'source_rows':44*nrows}
+    if case=='dates_mismatch':parent['dates']=parent['dates'][::-1]
+    payload={'parent_source':parent,'old_reports':entries[:44],'new_reports':entries[44:],
+        'child_started_at':lib.NOW,'child_completed_at':lib.NOW,'new_rows':68*nrows+(case=='conservation')}
+    source=SimpleNamespace(_index=expected_index,check=lambda:events.append('fictional_parent_check'))
+    replayed=object.__new__(stream.base.replay.CompletedIdentityReplay)
+    read=lambda name:raw_for(entry_lookup[name]['query_date'])
+    anchor=(lib.canonical_json(payload),source,read)
+    for name,value in (('_metadata',anchor[0]),('_source',source),('_read',read),('_anchor',anchor),('_identity',anchor)):
+        object.__setattr__(replayed,name,value)
+    class FictionalSourceError(ValueError):pass
+    @contextmanager
+    def fictional_original_replay_context(root,**kwargs):
+        events.append('fictional_native_enter')
+        dates=stream.iter_qualified_dates(replayed,read_original=read,guard=lambda:events.append('fictional_source_guard'))
+        try:yield replayed,dates
+        finally:
+            events.append('fictional_native_exit')
+            if case in ('source_exit','cleanup'):raise FictionalSourceError('fixture_original_source')
+    class Scope:
+        def activate(self,frame):events.append('fictional_scope_enter')
+        def finish(self):events.append('fictional_scope_close');return '1'*64
+    class Held:
+        def close(self,*args):events.append('fictional_runtime_close')
+        def after_close(self):
+            events.append('fictional_runtime_after_close')
+            if case=='runtime':state['late']=True
+    class Interpreter:
+        def audit(self):events.append('fictional_interpreter_audit')
+        def after_close(self):events.append('fictional_interpreter_after_close')
+    helper=SimpleNamespace(_runtime_read=lambda *args:(Held(),Interpreter()))
+    bodies={name:b'NAMED_FICTIONAL_CODE_BOUNDARY' for name in n.NATIVE_SPEC.code_files}
+    class Runtime:
+        def __init__(self,*args,invocation):
+            self.spec=invocation.spec;self.invocation=invocation;self.head=HEAD;self.remote=REMOTE;self.clock=args[5]
+            self.model=q;self.identity=lib.identity;self.master=lib.master;self.native_scope=Scope()
+            self.native=SimpleNamespace(load_batched_for_current_runtime=fictional_original_replay_context,stream=stream)
+            self.actions=SimpleNamespace(finalizer=SimpleNamespace(_reload=lambda root:((captured,None,None),lib.NOW)))
+            self.counters=dict.fromkeys(n._SEAMS,0);self.first_denial=None;self.dependencies=packet_runtime().dependencies
+            self.ledger_error=q.NativeIdentityObligationRefusal;self.ledger_codes=q._CODES
+            self.errors=frozenset((FictionalSourceError,));self.contracts=frozenset(('fixture_original_source',));self.closed=False
+        def check(self):assert not self.closed;events.append('fictional_runtime_check');self.clock.check()
+        def close(self):
+            if self.closed:return
+            self.closed=True;events.append('fictional_module_close')
+            if case in ('teardown','final_lane'):state['late']=True
+    class Code:
+        def __init__(self,*args,**kwargs):self.cleanup_failed=False;self.done=False;self.closed=False;self.failed=False;self.receipt='2'*64
+        def check(self,*args,**kwargs):pass
+        def _check(self,*args,**kwargs):pass
+        def verify_open_fd(self,*args,**kwargs):pass
+        def read(self,path):
+            events.append('fictional_code_read')
+            if state['late']:raise n.RetainedCompanionInspectionRefusal('code')
+            return bodies[path.relative_to(n.ROOT).as_posix()]
+        def audit(self):events.append('fictional_code_audit')
+        def finish(self):self.done=True;self.closed=True;events.append('fictional_lease_close')
+        def abort(self,**kwargs):self.cleanup_failed=case=='cleanup';events.append('fictional_lease_abort')
+        def post_teardown(self):
+            events.append('fictional_post_teardown')
+            if case=='teardown':raise n.RetainedCompanionInspectionRefusal('code')
+    class Stdin:
+        def __init__(self,**kwargs):pass
+        def check(self):pass
+        def diagnostic(self):return None
+        def activity_observation(self):return None
+    monkeypatch.setattr(n,'bootstrap',lambda *args:(bodies,{},None,helper))
+    monkeypatch.setattr(n,'Runtime',Runtime);monkeypatch.setattr(n,'Lease',Code);monkeypatch.setattr(n,'StdinBinding',Stdin)
+    monkeypatch.setattr(n,'install_denials',lambda runtime,stdin:runtime.counters)
+    monkeypatch.setattr(n,'descriptor_preflight',lambda *args:{'maximum':384,'calculated_peak_including_headroom':371,'baseline_below_bound':4,'limit_raised':False})
+    monkeypatch.setattr(n,'git',lambda args,*unused:bodies[args[1].partition(':')[2]])
+    def guard(*args):
+        events.append('fictional_lane_guard')
+        if case=='final_lane' and state['late']:raise n.RetainedCompanionInspectionRefusal('lane')
+    monkeypatch.setattr(n,'guard',guard)
+    return n,events
+
+
+@pytest.mark.parametrize('case',('green','index_mismatch','dates_mismatch','conservation','source_exit','cleanup','runtime','teardown','final_lane'))
+def test_native112_original_stream_model_and_wire_with_explicit_RAM_boundaries(monkeypatch,case):
+    n,events=native_wire_fixture(monkeypatch,case=case)
+    packet=n.observe_native_identity_obligations_registered(n.ROOT,runtime_head=HEAD,actual_remote=REMOTE)
+    if case=='green':
+        assert packet['status']=='closed_offline_native_identity_obligations_only'
+        assert events.index('fictional_native_exit')<events.index('fictional_scope_close')<events.index('fictional_module_close')
+        assert all(value==0 for value in packet['seam_attempts'].values())
+    else:
+        assert packet['status']=='incomplete'
+        if case=='cleanup':assert packet['cleanup_failed'] is True and packet['diagnostic']['code']=='fixture_original_source'
+        if case=='conservation':assert packet['diagnostic']['code']=='conservation'
+    assert packet['authority']==n.authority() and n._USED==[False] and n._PUBLICATION_CLOCK==[None]
+
+
+def test_native_worker_positive_bytes_do_not_survive_late_original_clock_flush(monkeypatch):
+    n,events=native_wire_fixture(monkeypatch);made=[]
+    class OriginalClock:
+        def __init__(self,seconds):self.seconds=seconds;self.late=False;made.append(self)
+        def check(self):
+            if self.late:raise n.RetainedCompanionInspectionRefusal('deadline')
+            return 30
+    monkeypatch.setattr(n,'Clock',OriginalClock)
+    output=io.BytesIO()
+    class Output:
+        def write(self,raw):return output.write(raw)
+        def flush(self):made[0].late=True
+    monkeypatch.setattr(n.sys,'stdout',SimpleNamespace(buffer=Output()))
+    assert n.main(['--profile',n.NATIVE_PROFILE,'--worker',HEAD,REMOTE])==2
+    packet=json.loads(output.getvalue());assert packet['status']=='closed_offline_native_identity_obligations_only'
+    assert len(made)==1 and made[0].seconds==7200
+
+
+@pytest.mark.parametrize('nrows',(100,200))
+def test_native_full112_driver_batching_calibration_no_physical_source_IO(monkeypatch,nrows):
+    import time,tracemalloc
+    tracemalloc.start();started=time.monotonic()
+    n,events=native_wire_fixture(monkeypatch,nrows=nrows,calibration=True)
+    packet=n.observe_native_identity_obligations_registered(n.ROOT,runtime_head=HEAD,actual_remote=REMOTE)
+    elapsed=time.monotonic()-started;unused_current,peak=tracemalloc.get_traced_memory();tracemalloc.stop()
+    assert packet['status']=='closed_offline_native_identity_obligations_only'
+    counts=n._FICTIONAL_HASH_COUNTS
+    assert counts['whole_dates']==224 and counts['records']==4+112+112*nrows
+    assert events.count('fictional_runtime_check')==counts['records']//1024+2
+    assert events.count('fictional_code_read')==69
+    print(' NATIVE_DRIVER_RAM_CALIBRATION '+json.dumps({'rows_per_date':nrows,'dated_rows':112*nrows,
+        'records':counts['records'],'new_model_whole_date_hashes':counts['whole_dates'],
+        'new_model_record_hashes':counts['records'],'added_runtime_shape_checks':events.count('fictional_runtime_check'),
+        'added_final_code_loop_reads':events.count('fictional_code_read'),
+        'original_stream_guard_calls':events.count('fictional_source_guard'),'seconds':round(elapsed,4),
+        'traced_peak_bytes':peak,'physical_source_Git_FD_costs_included':False,'actual_runtime_predicted':False},sort_keys=True))
+
+
+def test_native_added_digest_keeps_original_read_failure_and_separate_close_failure(monkeypatch):
+    n=fresh_native_driver(monkeypatch);primary=ValueError('FICTIONAL_ORIGINAL_READ');secondary=OSError(errno.EIO,'FICTIONAL_CLOSE')
+    path=n.ROOT/'fictional-unit-path';observed=info();state={'files':{path:(n.stamp(observed),1024,None)}}
+    runtime=SimpleNamespace(native_cleanup_failed=False)
+    fake=SimpleNamespace(runtime=runtime,_checked_state=lambda:state)
+    original=next(cell.cell_contents for cell in n.NativeSourceScope._digest_file.__closure__
+        if getattr(cell.cell_contents,'__code__',None) is n._NATIVE_DIGEST_CODE)
+    monkeypatch.setattr(n.os,'open',lambda *args,**kwargs:41)
+    monkeypatch.setattr(n.os,'fstat',lambda fd:observed)
+    monkeypatch.setattr(n.Path,'lstat',lambda self:observed)
+    monkeypatch.setattr(n.os,'read',lambda *args:(_ for _ in ()).throw(primary))
+    monkeypatch.setattr(n.os,'close',lambda fd:(_ for _ in ()).throw(secondary))
+    with pytest.raises(ValueError) as caught:original(fake,path)
+    assert caught.value is primary and runtime.native_cleanup_failed is True
+
+
+@pytest.mark.parametrize('mutation',('runtime_deleted','runtime_replaced','issuer_replaced'))
+def test_native_lease_cleanup_uses_original_invocation_after_public_provenance_tamper(monkeypatch,mutation):
+    n=fresh_native_driver(monkeypatch);operation=n.Invocation(n.NATIVE_SPEC)
+    lease,bodies,metadata,descriptors=fake_lease(monkeypatch,driver=n,invocation=operation)
+    runtime=lease.runtime;dirs=dict(lease.dirs);original_operations=operation.lease_operations
+    if mutation=='runtime_deleted':del lease.runtime
+    elif mutation=='runtime_replaced':lease.runtime=SimpleNamespace()
+    else:
+        operation.lease_operations=n._lease_issuer()
+        with pytest.raises(n.RetainedCompanionInspectionRefusal):operation.check()
+    lease.abort(primary=RuntimeError('FICTIONAL_PRIMARY'))
+    assert descriptors=={} and lease.closed is True
+    lease.runtime=runtime;lease.dirs=dirs;lease.closed=False;lease.failed=False;operation.lease_operations=original_operations
+    monkeypatch.setattr(n.os,'fstat',lambda *args:pytest.fail('private failure latch must precede all FD checks'))
+    with pytest.raises(n.RetainedCompanionInspectionRefusal):lease.check()

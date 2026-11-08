@@ -36047,3 +36047,360 @@ actual pre-QC readiness or a concrete irreducible owner/external gate.
 Main post-record active-document/counter-review checks passed89/.88 s;
 scoped whitespace passed and the complete historical prefix is byte-exact.
 All validation/peer handles are terminal before staging.
+
+## 182. Actual retained-companion observation closed (2026-11-07)
+
+Main reverified designated physical/Git roots, branch, CLEAN exact
+e91a9caff2ced75dbc2481692d8d802d6b4a654a, matching tracking/actual
+origin9aec69ddc05737aea32501e7efda1b7b3db7fbb7 and the frozen protocol/
+68-code mapping, then invoked181's registered offline driver ONCE.
+Known exec78666 actually terminated EXIT0 with a canonical
+closed_offline_retained_observations_only packet. No absent-session inference
+or inferred success from a provisional report.
+
+| Actual binding | Value |
+| --- | --- |
+| Runtime HEAD / matching remote | e91a9caff2ced75dbc2481692d8d802d6b4a654a / 9aec69ddc05737aea32501e7efda1b7b3db7fbb7 |
+| Protocol SHA256 | c19651531d9634ce14677fdb1e0f48abb4b73cae7c76cf6c8824f297fe125f74 |
+| Current68-code mapping SHA256 | 98aa7e1ea41afbada4eac749f8d563f66c876a574624fdb8966a076f8f916841 |
+| Complete original terminal bytes / SHA256 | 1,875 / a71ef86229e3ef8245bb8ad555da07edc32954a7ffce94ee2693c724e16e6255 |
+| All original source/code/runtime contexts closed | true |
+| First denial / every typed seam counter | null / all0 |
+| New source requests / claims / STARTs / charged bytes | 0 / 0 / 0 / 0 |
+
+The original controller's positive path required genuine sequential component
+witnesses, full original source/control/code/runtime audits and exits, original
+publication clocks, final lane guard, actual owned child exit0, both EOFs and
+empty stderr. Main independently revalidated canonical packet shape, exact
+typed flags/counters, runtime/code/protocol/HEAD/remote and current installed-
+dependency declarations against the frozen validator. The exact original
+packet is retained O_EXCL0600 under custody_attribution as
+retained-companions-20261107-v1.terminal.private.json. Private stream/control/
+source fingerprints and all source facts remain private; this saved byte
+carrier cannot mint a source lease or execution capability.
+
+No edit/test/commit/push/signal/duplicate/restart occurred while active.
+The operation and every validation agent are now terminal. No source bytes,
+old negative, spent claim, permanent charge or historical record was replaced.
+The stdin device-purpose correction leaves every regular-file check intact;
+this actual closure does not identify any historical metadata actor or imply
+perpetual stability. MasterA5's declared-only execution limitation and all
+selected/pilot scopes remain explicit.
+
+This is finite authenticated source-format/provenance conservation ONLY.
+Source fitness, native/class/USD/denominator, eligibility, cash/payment clock,
+actual-input, PIT and backtest authorities remain false. No source-usability
+conclusion, row disposition, private fact or reconstructible value is
+published. No count052/production-source release or provider download follows.
+
+Next continue the separately scoped native semantic-obligation/coverage audit
+over genuinely held retained evidence. Resolve available source facts and
+which requirements still need an adapter, ambiguous evidence or further
+source coverage before downloading. Do not mistake deliberately null producer
+fields or current interface limits for absent source facts. Keep exact-date
+native/composite/class/CIK/USD/venue distinctions, exact rational OHLC/volume
+and issuer-size units, whole-day DAILY lineage, split/dividend/terminal
+entitlement and payment evidence. No fake FIGI, rounded native volume,
+invented pay clock, terminal-zero proxy, scope change or cast through a
+synthetic/ten-token route. Saved summary JSON never supplies source custody.
+
+Count84,005 cumulative STARTs/4 GiB including permanent8/16 MiB and separate
+DAILY36,837 attempts/3,327,988,047 bytes/71,468,572 rows remain exact.
+Canonical looks0/0, exploratory0, alpha0, permanent IDsnone and current QC
+launches0; historical QC metadata2 remain historical. No QC/Safari/Mia,
+purchases/new terms/credentials, outcomes/S1/evaluation/backtest, other lanes/
+chats or broker/operator/deployment/orders. The license-document hold remains
+removed. Thirteen local commits through e91a9caff2ced75dbc2481692d8d802d6b4a654a
+are unpublished; zero pushes. Not pre-QC ready; no irreducible owner/external
+gate has yet been established by this source-format observation. Continue
+safe implementation, with one final matching-lane push only at the endpoint.
+
+## 183. Retained native identity obligation preparation (2026-11-07)
+
+SI-DEC-20261107-15 continues SI-AUTH-20261107-01 and the owner's retained-first
+offline direction. The local license-document hold remains removed. This
+bounded tranche adds a private source-obligation model and a separately
+selected native profile in the existing new observation engine. It does not
+repeat182's monthly/terminal observation or179's USB candidate composition.
+The canonical default retained-companion v1 policy/API meaning stays intact;
+its actual182 receipt remains bound ONLY to the historical e91 snapshot.
+
+The model conserves every original TICKERS CSV row, raw cells, origin and
+refusal, including rows outside STOCKS/SEP. Those are current-master source
+assertions, not backdated effective intervals. It derives an original native
+index from that SAME archive and compares its full canonical content and
+metadata with the live native reader's original index. The second component
+requires the exact original112-date tuple and a fresh original qualification
+generator. Every compact date header, row, refusal and page origin is
+retained; master archive/CSV pins and asserted original row links must agree.
+
+In plain language, this records which identity facts the retained material
+actually carries and which requirements remain unassessed. It does not turn
+an omitted compact field into proof that the source lacked that field. A
+producer null conflates absent, explicit-null and discarded malformed raw
+tokens, so its raw-token state remains unassessed. CIK is an issuer relation,
+not a class identifier; locale is not domicile; a currency string is not USD
+admission; a venue annotation is not a historical listing interval; revision
+metadata is not historical availability. No ticker fallback, alias selection,
+forward fill, synthetic FIGI or rounded value is introduced.
+
+| Model binding | Value |
+| --- | --- |
+| New model | research/short_interest_etf/native_identity_obligations.py |
+| Final model bytes / SHA256 | 34,728 / 0622f4afb71921f9cc1726580d97afba2f8725e3d44dc49df1db3593efb61b8d |
+| New focused test bytes / SHA256 | 22,187 / 8c8774fb3e942df5ff7ab86498a9ba66a42fe98f2261e76ac2764c41c315db99 |
+| Pure model policy SHA256 | 67d84867078cccba6586d77c4a47e94ce7738d4ea0cefdb5795010f5d098f13a |
+| Original112-date sequence SHA256 | d6e722d910da972acfd5b91ae6147086e36cb99a522b634657d37f6a2781a7c0 |
+
+The exact two-component generator, original generator/frame exhaustion,
+one-shot private byte iterator, private birth/state/completion and permanent
+failure latch supply provisional conservation only. Detached JSON, exact
+types, a tuple or a caller completion flag cannot supply source custody.
+Early summaries, partial/external drains, replaced originals/state, malformed
+row links and late original generator/context failures veto completion.
+require_actual_input ALWAYS refuses and permanently latches. No count/cell
+iterator or old compact-input/registry cast is added.
+
+Source limits remain the original64 MiB master archive/256 MiB CSV/200,000
+rows/65,536-character field and native112 dates/5,000,000 rows/256 MiB per
+date/4 GiB original raw source. Additional OFFLINE resource bounds are512 MiB
+detached master report,8 GiB cumulative qualified-date bytes,64 MiB per output
+record,6,000,000 records and64 GiB hashstream. Master rows and date rows are
+streamed separately; this is not a single512 MiB record or112-report cache.
+These bounds grant no new provider allocation or source authority.
+
+| Pre-release finding | Priority | Disposition |
+| --- | --- | --- |
+| SI-NIO-20261107-001 | P2 | Corrected before freeze: a structurally consistent original ownerless/ambiguous quarantine is conservable but no longer labeled as an established source relation. Structural consistency and a positive unique non-refused native relation are separate predicates. Genuine all-null/non-object producer regression preserves its refusal and labels the relation refused. |
+
+Root independently checked the genuine producer's refusal semantics. Any
+producer refusal can null the native ID while retaining a valid original
+master-row link. Such expected quarantines remain observations; a wrong
+archive/CSV/index/date/asserted row link instead vetoes the completed join.
+Exact integer checks prevent boolean false from aliasing original row0.
+
+Author's first focused model execution passed37/1.29 s. After the verified
+semantic correction and additional structural/late-mutation cases, the final
+new-model file passed44/46.02 s with actual terminal exit0. A RAM-only
+before-registration reversal of001 produced its expected assertion failure;
+restoring the genuine correction passed the same case (.15 s total). Toy
+dates use an explicit BEFORE-registration policy seam; the unchanged
+production112-date digest rejects that toy sequence. Fixtures do not prove
+actual-domain qualification or source custody.
+
+| Fabricated112-date streaming calibration | N100 | N200 |
+| --- | --- | --- |
+| Dated rows | 11,200 | 22,400 |
+| Emitted records / new model record hashes | 11,316 / 11,316 | 22,516 / 22,516 |
+| New model whole-date hashes | 224 | 224 |
+| Instrumented elapsed seconds | 13.5391 | 31.2383 |
+| Traced peak bytes | 379,938 | 1,568,419 |
+
+Calibration consumes records without accumulating outputs or all reports.
+It includes instrumentation overhead and excludes physical source/Git/FD/
+metadata I/O and pre-trace module/setup allocations. Constant224 direct
+whole-date hashes are112 times two; original producer/source audits are
+separate and unchanged. These are measured fictional RAM workloads, not an
+actual source-runtime, process-memory or financial-fitness prediction.
+
+Main independently passed42/1.26 s with the two already-completed calibration
+cases deselected, actual exit0. Author and Main used Python3.13.15 with OS
+network, Volumes, actual artifact-data, both custody-base and user/system
+Keychain reads denied. Peer reviewed all551 model lines and354 test lines,
+independently verified both exact hashes/RAM compiles under the same denials,
+and ACCEPTED this provisional scope with no additional finding. Peer did not
+repeat pytest and attributes Main42 and author44 separately. No full suite,
+private/source read, budget use, actual outcome or independent Claude review
+occurred; Claude review remains waived. All model validation handles are
+terminal, and this model pair is frozen.
+
+The completed explicit native integration selects
+native-identity-obligations-v1 through a separate registered entry and CLI
+profile. A captured immutable Spec binds every effective field, including
+model path, schema, code/history, clocks, FD/headroom and packet bounds.
+Fresh per-invocation issuers, original clock, process/negative state and
+source phase never borrow default-v1 state or select a profile by global
+swaps. Public scope checks return no mutable private state. The exact default
+policy/API meaning remains unchanged; Main independently compared the AST
+of default policy/authority, generic full10 stamp and the stdin device
+comparison with the committed e91 versions.
+
+The native catalogue authenticates the original36-member master and spent
+claim; only its known offline-parts-v1 controls/index and authenticated1..64
+part names; only the4 MiB matrix header; original native1519 members and its
+external claim; continuation2619 members and its separately bound claim.
+The original complete byte/control/negative/START/raw inventories and genuine
+historical3/17/19-file verifiers remain unchanged. Master._reload also
+authenticates ACTIONS/DESCRIPTIONS raw archives as TRANSPORT within those36;
+only TICKERS facts are consumed here. Terminal consideration, payments,
+monthly market, USB and DAILY semantic qualifications are not repeated.
+Original batched source-directory custody is retained; bounded named full10/
+hash maps do not allocate an FD per source member. There is no root-prefix,
+arbitrary PathLike, caller-payload or completion-flag read permission.
+
+| Integration finding | Priority | Disposition before checkpoint |
+| --- | --- | --- |
+| SI-NIO-20261107-002 | P2 | Fresh private invocation/scope issuers and permanent latches; reflected getters/public checks cannot expose original mutable state or reset failed custody. |
+| SI-NIO-20261107-003 | P2 | Internal digest reads and admission require the original live component phase; after successful scope finish, reopening permanently refuses. |
+| SI-NIO-20261107-004 | P2 | Genuine original guarded-path file reads and historical-finalizer Git cwd use exact original type/anchors/callers/CALL sites. Foreign paths/cwd still refuse; no general facade grant. |
+| SI-NIO-20261107-005 | P2 | Canonical effective_spec binds all runtime fields. A pre-birth replacement of worker bounds or any other Spec field changes registration and refuses. |
+| SI-NIO-20261107-006 | P2 | Genuine worker/controller clock birth remains private and identical through final publication/flush; a fresh clock cannot rebaseline the deadline. |
+| SI-NIO-20261107-007 | P2 | Original source/digest primary errors survive secondary close errors, which remain separately flagged. Original date generator closes before its source context exits; no expired callback is resumed. |
+| SI-NIO-20261107-008 | P2 | Original-open fixture measured flags_exact=false, flags_owned_cloexec_only=true and original_direct_caller=true. Native admission accepts exact original readonly flags or those flags plus ONLY Python's known automatic O_CLOEXEC. Unknown extra bits still refuse. Original os.open/readers and every regular-file full10 check are unchanged. |
+| SI-NIO-20261107-009 | P2 | Final selection caught partial-default Lease cleanup dereferencing absent runtime before preserving its primary. Safe default partial cleanup is restored. Genuine native constructor provenance captures the ORIGINAL private issuer before fallible work; deleted/replaced runtime or issuer fields cannot switch to default or clear the failed issuer. |
+| SI-NIO-20261107-010 | P3 | Native model file path is converted to its exact dotted import name; canonical69-file Runtime initialization verifies the actual import/policy composition without source access. |
+
+The apparent part-name regex concern was WITHDRAWN: the actual AST literal
+matches the genuine part-001.private name. No predicate was changed on that
+basis. None of these new adapter findings identifies a historical journal/
+ctime actor or establishes the cause of old count022.
+
+Author validation preserves failed attempts honestly. Initial fake-runtime
+selections had16 pass/4 fixture failures (.75 s), then3 pass/1 fixture failure
+(.43 s), caused by omitted bodies/master attributes before scope work. The
+corrected selection passed22/.60 s. Initial controller selection had8 prior
+passes/8 new fixture failures (1.16 s) from missing fake-CodeLease interface
+methods; the corrected8 passed/.40 s. No production predicate was weakened
+to satisfy those fixtures.
+
+The first5 original-prefix children failed imports before source functions
+(.75 s); the corrected preamble reached3 pass/2 failures (2.39 s). One
+bounded fixed-label diagnostic reproduced the known automatic CLOEXEC
+mismatch (2 expected failures/1.17 s). Its exact correction passed both
+genuine cases plus unknown-extra refusal3/1.14 s, then the entire original
+prefix selection5/2.35 s. Those fixtures execute original protected bytes/
+os.open/fdopen and the original historical Git verifier with explicitly
+fictional root/catalogue/parser/relative-owner/Git-transport boundaries.
+
+Canonical69-file Runtime/model/import initialization passed1/.90 s without
+protected source access. The genuine original date-stream consumer,
+canonical TICKERS/index/qualification factories and frozen model passed10/
+1.63 s for112-date wire/conservation, mismatches, source/secondary cleanup,
+late code/runtime/lane failures and original-clock publication. Toy date/
+model-policy and fictional replay/runtime/code-lease/denial boundaries are
+explicit BEFORE registration. This does NOT exercise or prove the actual
+1519/2619-member replay. Three RAM omission reversals were independently
+expected red; restored Spec/private-state/primary-preservation cases passed
+3/.38 s. Own-digest primary/secondary close deltas passed2/.42 s.
+
+| Additional fictional native-driver calibration | N100 | N200 |
+| --- | --- | --- |
+| Dated rows / records | 11,200 / 11,316 | 22,400 / 22,516 |
+| New model whole-date hashes / record hashes | 224 / 11,316 | 224 / 22,516 |
+| Added runtime-shape checks / fixed code-loop reads | 13 / 69 | 23 / 69 |
+| Original stream guards | 158 | 158 |
+| Instrumented seconds / traced peak bytes | 18.7687 / 12,926,734 | 36.7305 / 10,189,355 |
+
+Those two cases passed once,2/55.81 s. They retain112 metadata entries and
+generate one date at a time. Physical source/Git/FD and actual4140-file-map
+costs are excluded; warm imports can affect traced peaks. These measurements
+predict no actual-source runtime, memory or fitness. Clocks7200/7230, FD384/
+headroom64 and packet64 KiB remain fixed; no limit was raised.
+
+Author's final noncalibration selection actually ended135 pass/1 failure/
+4 deselected in78.67 s. The failure is009, not a passing whole-file result.
+After its narrow correction, ONLY14 affected/causal cases passed/.63 s,
+including native runtime-deleted/runtime-replaced/issuer-replaced cleanup.
+Author did not repeat the whole file. Main then independently ran the FINAL
+working-byte snapshot:139 PASSED,4 already-measured calibration cases
+deselected,75.95 s, known exec75648 terminal EXIT0. These are authored
+uncommitted working bytes based on e91, not e91's committed code bytes.
+
+| Final integration binding | Value |
+| --- | --- |
+| Driver bytes / SHA256 | 134,232 / 3ae51ef59126b11e57337553343898d9a21ce7e065cc24d8f35693a4573517c7 |
+| Driver-test bytes / SHA256 | 96,574 / 1f9e0e7da0724d7addb5cabea53725bc23a5878e82d9087f593e5b0e108ac09d |
+| Native protocol SHA256 | 7148ab55723bbb26c5d64ea553f150065421d1ab0edb05518c331c1c8de2f9af |
+| Source-catalogue SHA256 | 27326b108b248006f5b14bbbaadea0c42ecf6630a186360205ff6e6943a45a69 |
+| Exact69-path list SHA256 | 3294a1adbc57731d94bcdc93d64d62e9a8ce65f5fb1e51b5d98c5868f5523996 |
+| Final current69-byte mapping SHA256 | af75ab0bc4c53c45bf3200dafe4281866515d2bbf7ab997cf887eb31438d0b68 |
+
+Main independently verified all four exact file hashes, both registrations,
+catalogue/list/mapping and69 source+2 test RAM compiles under the OS denials.
+Peer reviewed the complete final source/test pair and late corrections,
+independently verified hashes/compiles/registrations/catalogue/historical
+3/17/19 lists/mapping and ACCEPTED the source-only scope, subject to Main's
+terminal result. No peer pytest/calibration or full4140 replay was repeated.
+No full lane/repository suite or independent Claude review was run.
+
+The staged whitespace check then caught one extra EOF LF on the new model,
+which an unstaged diff check had not covered while it was untracked. Root
+removed ONLY that extra LF. All author/Main/peer executions above used the
+34,729-byte model SHA256
+ba3c47ffeba0efc2611ad53859dbccaecd23041502dbe9ead3343e6864a794f2
+and pre-format69 mapping
+8894658d228a494bd9eb10b90cf29796ffaec3f8c129dfa75b42e880125a0e4e.
+Root proved exact old.rstrip(LF)+ONE LF equality, identical complete AST
+including source locations, RAM compilation, unchanged model policy67 and
+both driver registrations. Other three source/test files stayed byte-exact.
+The final byte bindings are in the tables above; no test was repeated for
+this cosmetic-only change. No historical row or source/claim stamp changed.
+
+### 183.1. Separate failed metadata observation; no custody promotion
+
+SI-NIO-20261107-011 (P2, OPEN) records the following authored-code metadata
+observation and UNKNOWN actor. It is not a new source/capture admission or a
+claim that passing unit tests repaired filesystem custody.
+
+Main also captured original full10 stamps for the four authored source/test
+files around its unit validation. The EXTRA postcheck FAILED: all four
+changed mtime_ns and ctime_ns ONLY. Exact frozen bytes still matched, and
+each current diagnostic read was stable. No actor is identified. Independent
+public-test audits found no intended write/chmod/chflags/utime/touch/rename/
+unlink to those actual repository files; real test mutations use isolated
+temporary paths or separately owned /dev/null, and code reversals stay in
+RAM. That audit does not prove which actor changed metadata.
+
+The first attempted unit-receipt writer stopped on that assertion BEFORE
+creating a file. Main then preserved the truthful unit EXIT0 AND FAILED
+metadata observation together, O_EXCL0600, under its private temporary
+validation root. Original4051-byte receipt SHA256
+3d74536500a369284a4edf231204b2843b2627f09ed74f8f1d2329b9b1ab6202.
+The unified-exec streams were not separately instrumented; no separate
+stderr/EOF witness is invented for this unit run. This is not a source
+capability, successful metadata-custody proof or source-admission report.
+
+No actual source operation was active during that observation, and no old
+source/claim seal was involved or replaced. These were newly authored,
+UNCOMMITTED code files. The observation is retained as FAILED, never repaired
+by adopting current stamps, restoring times/flags or masking full10 fields.
+No further probe, window enlargement, retry, source claim or source access
+followed it. Historical metadata-writer attribution remains UNKNOWN.
+
+A new clean committed code version may supply its own ORIGINAL code birth
+for the already planned registered offline observation; it cannot reuse or
+promote this failed unit metadata observation. Actual source, claim, code,
+runtime and post-context checks remain fully enforced throughout that new
+operation. Any drift, negative, nonzero or unknown termination overrides a
+provisional/claimed success. No source dispatch/052/production-custody gate
+is released by the passing unit tests or a future source-format closure.
+
+Finish the relevant active-document/import/diff/status checks and the valid
+lane record, then commit ONLY these five lane files after rechecking exact
+e91 HEAD, roots/branch/status and matching tracking/actual origin9aec. Only
+after the resulting snapshot is CLEAN, with exact HEAD/protocol/code/remote
+bindings verified and every test/agent terminal, invoke this registered
+native profile ONCE. No edit/test/commit/push/signal/duplicate/restart while
+it runs. Authenticate actual termination, original packet and every required
+closure before appending its true result. No new download follows a mere
+provisional or source-format report.
+
+Count84,005 cumulative STARTs/4 GiB including permanent8/16 MiB and separate
+DAILY36,837 attempts/3,327,988,047 bytes/71,468,572 rows stay unchanged.
+Canonical looks0/0, exploratory0, alpha0, permanent look IDsnone and current
+QC launches0; historical QC metadata2 stay historical. No QC/Safari/Mia,
+purchases/new terms/credentials, actual outcomes/S1/evaluation/backtest,
+other lanes/chats or broker/operator/deployment/orders. No local license
+document is required. Thirteen prior commits remain unpublished; no push.
+Continue toward the actual pre-QC endpoint, with ONE final matching-lane push
+only there or at a concrete irreducible owner/external gate.
+
+Main's final relevant import-boundary/active-document/counter-review-record
+selection passed98/1.65 s under the OS denials, actual terminal EXIT0. No
+calibration, source audit or full suite was added. All test handles are
+terminal. A separate peer logic review found no concrete objection to the
+fresh committed-code epoch distinction above: the failed manual unit sample
+stays failed, while the new registered operation must independently satisfy
+its own original bootstrap/Git-byte/full10/source/lane/exit checks. Current
+byte matches and stable reads prove neither actor nor future stability.
+Any actual drift must refuse without retry or rebaseline.

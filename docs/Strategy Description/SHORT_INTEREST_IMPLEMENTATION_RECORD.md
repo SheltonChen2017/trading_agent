@@ -36694,3 +36694,151 @@ Main's section186 active-document/counter-review-record selection passed
 89/0.71 s, actual EXIT0, under OS source/proof/USB/keychain/network denials.
 Only this lane record changed after the closed v2 operation. Historical
 record bytes remain an exact committed prefix; no full suite or replay.
+
+## 187. Source-disabled conservative preparation boundary (2026-11-07)
+
+SI-DEC-20261107-18 continues SI-AUTH-20261107-01 from the clean result-record
+checkpoint f7d3e12259356ab0f1c34c2662b758f6ca0c1011. Public-code audits by
+Main and two delegated agents identified the remaining preparation/source
+permission circularity as software work, not an established external gate.
+The bounded tranche separates PREPARING from source execution. It binds the
+genuine original nine-part conservative basis and its already-minted plan,
+code/lane/clocks and original preparation objects, with no source permission
+or LIVE activation API. Later production supervision and the full original
+custody/accounting/preservation conjunction remain a separate requirement.
+
+The original DurableCountBudget has an independently callable reservation
+method. Opening that engine during preparation would allow a direct debit
+before production custody; merely detecting it later would not establish
+reservation impossibility. The chosen boundary therefore opens, accepts and
+exposes NO budget, ticket engine or old LIVE-shaped operation/lease. Exact
+distinct preparation session/operation/volume/preservation types retain their
+own original anchors and readonly-FD lineage. Old exact-type LIVE accessors
+must reject those objects. A future authorized production issuer must bind
+the SAME original prepared objects and FD, without replacement, adoption,
+reopening, resealing or a caller-supplied JSON/flag/receipt capability.
+
+The original pure accounting API retains its existing behavior for a caller
+who independently already owns a genuine plan. PREPARING APIs neither call
+nor return that engine. The guarantee is the absence of a reservation/source
+path through the newly issued preparation objects; no claim is made that
+the unchanged public accounting module has become globally inaccessible.
+Possessing a plan or an accounting ticket still grants no transport right.
+
+Scope is the four existing lane coordinator/transport/response-volume/
+negative-custody modules and their four focused test files, plus this record.
+Original budget module, source-authority052, legacy eight-part run entry,
+all 300-second proof profiles, source/capture helpers, original data and
+historical claims remain frozen. Production 3,600 seconds remains an upper
+bound, not a requirement to wait an hour or a saved-proof stability grant.
+The new preparation namespace is separately registered and absent-only;
+no old count-response namespace can be adopted or reused. No actual disk
+image, source, provider, key, claim, START, budget or new proof operation has
+been invoked in this software tranche. No source/readiness claim is made by
+the development scope; final implementation and validation follow below.
+
+### 187.1 Implemented boundary, pre-release findings and validation
+
+The final implementation binds one original session14, distinct preparing
+operation13, distinct PreparingCountVolume and PreparedPreservationLease.
+It authenticates the original archive/basis9/already-minted plan9 and fixed
+permanent floor; no second plan or budget is minted. The finite registration
+is one preparation for chunk1. The original immutable extras tuple is checked
+as (8,)+(16,)*132 after genuine plan/exposure authentication;133 redundant
+plan-guard calls per boundary were removed without dropping validation.
+Wrong original types are rejected before hashing caller objects. The original
+monotonic callable/code, code lease, lane, deadline and irreversible phase
+remain bound through actual context closure.
+
+The fresh volume uses a separately registered count-preparing-20261107-v1
+namespace. Shared physical creation retains original readonly FD, native
+mount/device, owner/GID/mode/flags, name, capacity and association checks.
+No old LIVE type is masqueraded by a tuple or None-budget slot. PREPARING
+forbids source application roots; the independent negative lease duplicates
+one original readonly FD once. Its subsequent retention checks use original
+physical/code pins without reentering a failed session callback. Restoring
+attributes or a checker cannot clear a latched failure. Actual physical
+preparation has NOT been invoked; all preparation tests use explicitly named
+fictional issuer/kernel/command/code/Git seams and temporary FDs.
+
+| Pre-release issue | Verified evidence and final disposition |
+| --- | --- |
+| SI-PREP-20261107-001 / P2 | New negative getter initially called mutable global _check_code. Peer found the bypass; RAM-only old-lookup reversal produced one expected DID NOT RAISE failure/0.34s. Corrected to the original checker/code from birth pins; checker restoration cannot revive the lease. Corrected before commit. |
+| SI-PREP-20261107-002 / P2 | Mutable require and registration-checker aliases/code could suppress their own checks. Author29472 produced2 expected failures/1.42s for session/operator require;24761 produced2/0.97s for volume/negative require;33212 produced4/1.71s for registration alias/code. New preparation-only entry guards retain original rejection/checker/error/body references and code, independently invoke them and permanently latch on failure. Old LIVE functions/policies were not rewritten. All controls pass on final bytes. |
+| SI-PREP-20261107-003 / P2, count context | Creating a context before checker substitution allowed8 fictional guard/code events before eventual refusal;69685 produced2 expected failures/1.43s. Corrected by a once-bound original validator in the actual generator entry, boundary callbacks and yield-finally path, including throw/close. The raw exposed generator executes the same guarded original body; no caller checker parameter or generic proxy. Corrected before commit. |
+| SI-PREP-20261107-003, volume investigation | The analogous suspected volume gap was NOT reproduced. Existing wrapped preparing_policy catches entry during argument evaluation; wrapped prepared_volume_binding catches resume before late physical audits. Exact lazy-entry/resume controls passed2/0.47s with no fake command/native/node/mint progression. No volume production change was made for this hypothesis. |
+
+These expected causal failures are fabricated pre-release evidence, not
+failures of an actual source operation. An intermediate author selection80249
+had28 pass/1 failed/282 deselected/4.13s: the copied-origin fixture incorrectly
+expected the sole original operation to stay usable after an approved
+irreversible public-access failure. Only the assertion was corrected to
+require the latch; no production relaxation. The independent negative-FD
+retention control still survives source/session failure without reset.
+
+Final author count selection96381 passed35/4.54s,281 deselected, actual EXIT0.
+Storage/negative author's earlier affected two-file run67014 passed140/6.08s;
+after the new-only002 correction63415 passed32/1.11s,110 deselected, and the
+two lazy negative controls passed2/0.47s,59 deselected. These are separately
+attributed author executions, not Main reruns or actual-domain proof.
+
+Main independently verified all eight frozen file hashes before testing and
+afterward. Its four affected-file selection83572 terminated EXIT0:
+460 PASSED/28.45s. OS denials covered network, actual source/proof/USB/keychain
+reads, actual artifact/Volumes writes and disk-image/mount/security executable
+access. No manual metadata rebaseline/probe or actual preparation invocation.
+No full lane/repository suite or calibration repeat.
+
+| Registered final preparation binding | SHA256 |
+| --- | --- |
+| Session protocol | 84446e96f66199da1eb57267e14079b67a70307d2e16b32cc656b7f16a5a4278 |
+| Preparing operation protocol | d02f3e478b6c08b09c7d5aefb5aba8cadaf8381999d21c00eb69bdb38f28b337 |
+| Preparing volume policy | 153e8f25b39b2d198fd1b7f767721715d8a913a1cd99f957c99439a9d9a8799a |
+| Prepared negative retention policy | 5eb0d91bbd89f177487aef6e6446f87d7f3341bcd9a3b6eb8a2102acbc63aba7 |
+| Exact92-path list | 2ac175b89c517e139bb999b472dc92e2a660236abe87eff5d628f0b305588345 |
+| Current92-code-byte mapping | d67d6116785561c868d46af0726272679320546ebe91a967e2577145a2dc55bf |
+
+The92-path preparation registration is distinct from the earlier93-path
+operational wrapper; no extra wrapper identity is silently asserted. Main's
+independent static check terminated EXIT0: all four new policies registered,
+legacy coordinator/operator policies unchanged and registered,92 source plus
+4 test files compiled in RAM, all old coordinator and negative definitions
+AST-identical, and15 original physical helpers AST-identical. Source052 still
+raises its original fixed refusal. Scoped whitespace and the entire committed
+historical record prefix passed; all original budget/source/proof files
+outside the four owned modules remain unchanged.
+
+This completes only the source-disabled software preparation boundary.
+The next authorized implementation is the separately registered genuine
+production lifecycle and one-shot original conjunction linking these same
+still-held prepared objects to a newly issued source permission. Saved
+300-second proof receipts, closed preparation objects, caller flags/JSON and
+legacy eight-part plans cannot supply that permission. Real source recovery,
+closed-chunk qualification/union, missing whole DAILY chains and full dated
+identity/market/cash/actual-input gates remain open. No irreducible external
+gate has been established by these public-code gaps or fictional fixtures.
+Keep building; no provider/key/claim/START/charge, QC/Safari/Mia, purchase/new
+terms/credentials, outcome/S1/rank/order/evaluation/backtest, new monitor or
+interim push is authorized by this checkpoint. Existing budgets, permanent
+unknown charges, all historical evidence and the license-document waiver
+remain unchanged.
+
+Main's final import-boundary/active-document/counter-review-record selection
+45826 terminated EXIT0:98 PASSED/1.37s under the same OS denials. All eight
+frozen byte hashes still match after both Main selections. Physical/Git
+roots, branch, exact f7d3 HEAD, scoped status and tracking/actual matching
+origin9aec were reverified; historical record prefix and whitespace pass.
+No actual source/preparation operation or full suite was added by these
+record checks. All author and Main test handles are terminal.
+
+Independent peer final static disposition: ACCEPT all eight frozen files,
+with each final SHA256 independently matched. No remaining confirmed code
+finding;001/002 and count003 are corrected, volume003 is withdrawn on its
+negative-control evidence. The peer verified original lexical generator
+entry/boundary/finally checks, sealed new entry checkers, exact typed/no-budget
+boundary and preserved old physical/source policies. No peer tests/imports,
+source/private reads or OS-volume operation; Main's460/98 checks remain
+separately attributed. All peer handles are terminal. Claude review remains
+waived by the owner. Commit only these eight lane files and this appended
+record with exact roots/branch/HEAD/status and actual matching origin
+reverified; no interim push or actual preparation/source invocation.

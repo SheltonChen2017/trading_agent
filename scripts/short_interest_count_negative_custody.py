@@ -37,6 +37,9 @@ _SOURCES, _SOURCE_PINS, _FINAL_ISSUED, _FINAL_PINS, _FINAL_MINTS = {}, {}, {}, {
 _AUTHORITY_PINS = {}
 _FINAL_ATTEMPTED = set()
 _USED_OPERATIONS, _ATTEMPTED, _CORRUPT, _BLOCKED, _HOLDS = set(), set(), set(), set(), {}
+PREPARED_PRESERVATION_POLICY_SHA256 = "5eb0d91bbd89f177487aef6e6446f87d7f3341bcd9a3b6eb8a2102acbc63aba7"
+_PREPARED_LEASES, _PREPARED_PINS, _PREPARED_MINTS = {}, {}, {}
+_PREPARED_USED, _PREPARED_CORRUPT = set(), set()
 _CODES = frozenset("""negative_registration_pending negative_lease_factory_required negative_lease_changed
 negative_lease_spent negative_lease_capacity negative_original_volume_changed negative_original_code_changed
 negative_failed_operation_required negative_observation_required negative_ticket_changed
@@ -52,6 +55,32 @@ class NegativePreservationRefusal(ValueError): pass
 
 def require(value, code):
     if not value: raise NegativePreservationRefusal("REFUSED: " + code)
+
+
+def _prepared_entry(function):
+    """Captured original rejection primitives for the new preparation only."""
+    original_require, require_code = require, require.__code__
+    error_type, error_init = NegativePreservationRefusal, NegativePreservationRefusal.__init__
+    body, defaults = function.__code__, function.__defaults__
+    keywords = None if function.__kwdefaults__ is None else tuple(function.__kwdefaults__.items())
+    def check():
+        current_keywords = None if function.__kwdefaults__ is None else tuple(function.__kwdefaults__.items())
+        if (require is not original_require or original_require.__code__ is not require_code
+                or NegativePreservationRefusal is not error_type or error_type.__init__ is not error_init
+                or function.__code__ is not body or function.__defaults__ is not defaults or current_keywords != keywords):
+            error = BaseException.__new__(error_type)
+            BaseException.__init__(error, "REFUSED: negative_original_code_changed")
+            raise error
+    def guarded(*args, **kwargs):
+        result = None
+        try:
+            check(); result = function(*args, **kwargs); check(); return result
+        except BaseException:
+            for value in ((*args[:1], result)):
+                if type(value) is globals().get("PreparedPreservationLease"): _PREPARED_CORRUPT.add(value)
+            raise
+    guarded.__name__ = function.__name__
+    return guarded
 
 
 def failure_summary(error):
@@ -98,6 +127,19 @@ def policy():
         "publication": "fixed_fresh_quarantine_ordinal_once_no_clone_reseal_adoption_namespace_retry",
         "blocker": "strong_original_observation_bytes_and_mount_FD_process_must_stay_alive",
         "authority": authority()}
+
+
+@_prepared_entry
+def prepared_preservation_policy():
+    return {"schema": "si-prepared-count-negative-retention-v1",
+        "volume_policy_sha256": hash_payload(storage.preparing_policy()),
+        "operation_policy_sha256": hash_payload(transport.preparing_policy()),
+        "maximum_leases": 1, "budget_accepted": False,
+        "issuance": "distinct_PreparedPreservationLease_exact_original_PREPARING_session_operation_volume_once",
+        "retention": "one_original_readonly_mount_FD_dup_original_name_root_native_device_and_code_pins_no_rebaseline",
+        "after_session_failure": "independent_original_FD_checks_only_no_source_callback_or_original_session_reset",
+        "future_linkage": "SAME_original_prepared_objects_and_FD_not_adoption_reopen_reseal_or_anchor_replacement",
+        "activation": False, "observation_API": False, "finalization_API": False, "authority": authority()}
 
 
 def _registered():
@@ -217,6 +259,101 @@ class OriginalPreservationLease:
     __slots__ = ("_anchor", "_identity")
     def __init__(self): raise NegativePreservationRefusal("REFUSED: negative_lease_factory_required")
     def __repr__(self): return "<OriginalPreservationLease negative-only; private bytes retained>"
+
+
+class PreparedPreservationLease:
+    """Independent original FD retention; no source or publication interface."""
+    __slots__ = ("_anchor", "_identity")
+    def __init__(self): raise NegativePreservationRefusal("REFUSED: negative_lease_factory_required")
+    def __repr__(self): return "<PreparedPreservationLease independent negative-only FD>"
+
+
+def _prepared_code_pins():
+    from scripts import capture_short_interest_durable_counts as coordinator
+    pins = list(_code_pins())
+    for name in ("PreparedCountSession", "prepared_session_binding", "prepared_session_boundary", "prepared_session_latch"):
+        value = getattr(coordinator, name)
+        if type(value) is type:
+            pins.append((coordinator, name, value, "CLASS", None, tuple(vars(value).items())))
+        else:
+            pins.append((coordinator, name, value, value.__code__, value.__defaults__,
+                None if value.__kwdefaults__ is None else tuple(value.__kwdefaults__.items())))
+    return tuple(pins)
+
+
+@_prepared_entry
+def prepared_preservation_binding(lease, session, operation, volume):
+    """Original12 retention anchor, even after the source-facing session fails.
+
+    No session/operation/volume accessor or expired boundary is called here.
+    This validates ONLY the already-issued independent FD and original pins.
+    """
+    anchor = _PREPARED_LEASES.get(lease) if type(lease) is PreparedPreservationLease else None
+    try:
+        require(_identity_class(PreparedPreservationLease) and type(anchor) is tuple and len(anchor) == 12
+            and anchor[0] is lease and lease._anchor is lease._identity is anchor
+            and _PREPARED_PINS.get(lease) is anchor and _PREPARED_MINTS.get(anchor[11]) is anchor
+            and lease not in _PREPARED_CORRUPT, "negative_lease_changed")
+        require(anchor[1] is session and anchor[3] is operation and anchor[5] is volume
+            and session._anchor is session._identity is anchor[2]
+            and operation._anchor is operation._identity is anchor[4]
+            and volume._anchor is volume._identity is anchor[6][8], "negative_original_volume_changed")
+        checker = next(pin for pin in anchor[8] if pin[0] is sys.modules[__name__] and pin[1] == "_check_code")
+        require(checker[2].__code__ is checker[3], "negative_original_code_changed")
+        checker[2](anchor[8])
+        require(hash_payload(prepared_preservation_policy()) == anchor[9]
+            and tuple(authority().items()) == anchor[10], "negative_original_code_changed")
+        origin, descriptor = anchor[6], anchor[7]
+        fd, access, flags = descriptor
+        require(type(fd) is int and fcntl.fcntl(fd, fcntl.F_GETFL) == access
+            and access & os.O_ACCMODE == os.O_RDONLY and fcntl.fcntl(fd, fcntl.F_GETFD) == flags,
+            "negative_original_volume_changed")
+        for info in (os.fstat(fd), origin[2].lstat()):
+            require(_directory(info) == origin[4]
+                and (info.st_dev, info.st_ino, info.st_uid, info.st_gid) == origin[5],
+                "negative_original_volume_changed")
+        native = storage._native_statfs(fd)
+        require(storage._mount_identity(native) == origin[6]
+            and storage._node_pin(origin[6][-1], origin[4][0]) == origin[7], "negative_original_volume_changed")
+        return anchor
+    except BaseException:
+        if type(lease) is PreparedPreservationLease: _PREPARED_CORRUPT.add(lease)
+        raise
+
+
+@_prepared_entry
+def prepare_prepared_preservation_lease(session, operation, volume):
+    """Duplicate one original RO FD before any budget/source capability exists."""
+    from scripts import capture_short_interest_durable_counts as coordinator
+    require(PREPARED_PRESERVATION_POLICY_SHA256 == hash_payload(prepared_preservation_policy()),
+        "negative_registration_pending")
+    source = coordinator.prepared_session_binding(session)
+    op = transport.preparing_operation_binding(operation)
+    require(type(op) is tuple and len(op) == 13 and op[1] is session and op[2] is source
+        and type(volume) is storage.PreparingCountVolume and operation not in _PREPARED_USED
+        and not _PREPARED_LEASES, "negative_lease_spent")
+    with op[9]:
+        origin = storage.prepared_preservation_volume_origin(volume, operation, session)
+        require(type(origin) is tuple and len(origin) == 10 and origin[0] is volume and origin[1] is operation,
+            "negative_original_volume_changed")
+        _PREPARED_USED.add(operation)
+        fd = os.dup(origin[3])
+        try:
+            lease = object.__new__(PreparedPreservationLease)
+            descriptor = fd, fcntl.fcntl(fd, fcntl.F_GETFL), fcntl.fcntl(fd, fcntl.F_GETFD)
+            anchor = (lease, session, source, operation, op, volume, origin, descriptor,
+                _prepared_code_pins(), hash_payload(prepared_preservation_policy()), tuple(authority().items()), object())
+            lease._anchor = lease._identity = anchor
+            _PREPARED_LEASES[lease] = _PREPARED_PINS[lease] = anchor; _PREPARED_MINTS[anchor[11]] = anchor
+            require(storage.prepared_preservation_volume_origin(volume, operation, session) is origin,
+                "negative_original_volume_changed")
+            prepared_preservation_binding(lease, session, operation, volume)
+            return lease
+        except BaseException:
+            if "lease" in locals(): _PREPARED_CORRUPT.add(lease)
+            try: os.close(fd)
+            except OSError: pass  # Preserve the original preparation failure.
+            raise
 
 
 def _prepare_original_preservation_lease(operation, volume, *, monotonic, sleep):

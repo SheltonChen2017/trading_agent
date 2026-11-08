@@ -880,6 +880,251 @@ def _audit_code(root, guard, manifest, held=None):
         require(archive_loader.snapshot._file_stamp(path.lstat()) == original, "durable_capture_code_changed")
 
 
+# Separate source-free preparation.  The legacy source policy/052 entry and
+# every existing Main proof retain their original meanings and hashes.
+PREPARING_PROTOCOL_SHA256 = "84446e96f66199da1eb57267e14079b67a70307d2e16b32cc656b7f16a5a4278"
+MAXIMUM_PREPARING_SESSIONS = 1
+_PREPARING_CODES = frozenset("durable_preparing_factory durable_preparing_changed durable_preparing_phase durable_preparing_failed durable_preparing_spent durable_preparing_floor durable_preparing_pending".split())
+_CODES = _CODES | _PREPARING_CODES
+
+
+def preparing_authority():
+    return {"source_free_preparation_only": True, "source_dispatch_authority": False,
+        "budget_reservation_authority": False, "source_claim_authority": False,
+        "credential_authority": False, "START_authority": False, "HTTP_authority": False,
+        "source_admitted": False, "ready_for_backtest": False, "production_lifecycle_issued": False,
+        "new_STARTs": 0, "new_claims": 0, "provider_HTTP": 0, "credential_reads": 0,
+        "new_charged_bytes": 0, "qc_attempts": 0}
+
+
+def preparing_policy():
+    return {"schema": "si-count-source-free-preparing-session-v1", "root": str(ROOT), "branch": BRANCH,
+        "decision": "SI-DEC-20261107-18", "authority_id": "SI-AUTH-20261107-01",
+        "conservative_policy_sha256": conservative.POLICY_SHA256,
+        "legacy_operator_protocol_sha256": transport.PROTOCOL_SHA256,
+        "code_paths": list(conservative_preflight_code_paths()), "maximum_seconds": 3600,
+        "maximum_sessions": MAXIMUM_PREPARING_SESSIONS,
+        "original_basis": "same_closed_archive_genuine_basis9_original_plan9_no_second_mint",
+        "permanent_unknown_STARTs": 8, "permanent_unknown_bytes": 16 * 1024 ** 2,
+        "initial_START_upper_bound": 14000, "initial_byte_upper_bound": 40229897,
+        "remaining_START_upper_bound": 70005, "remaining_byte_upper_bound": 4254737399,
+        "maximum_cumulative_STARTs": 84005, "maximum_cumulative_bytes": 4 * 1024 ** 3,
+        "chunk_extra_limits": "first8_later16", "budget": "not_opened_or_exposed",
+        "operation": "separate_PreparingCountOperation_no_CountSourceLease_or_LIVE_operation",
+        "state": "original_private_birth_PREPARING_only_then_CLOSED_or_permanent_FAILED_no_activation",
+        "storage": "separate_original_prepared_volume_and_readonly_negative_FD_no_source_files",
+        "old_gate": "052_and_legacy8_entry_unchanged_source_permission_requires_later_genuine_conjunction",
+        "authority": preparing_authority()}
+
+
+class PreparedCountSession:
+    __slots__ = ("_anchor", "_identity")
+    def __init__(self): raise DurableCountCaptureRefusal("REFUSED: durable_preparing_factory")
+    def __repr__(self): return "<PreparedCountSession source-free; no budget or source permission>"
+
+
+def _preparing_registry():
+    originals, attempted, failed = {}, set(), set()
+    session_class = PreparedCountSession
+    def begin(token, basis):
+        frame = sys._getframe(1)
+        require(frame.f_code is _PREPARING_CONTEXT_CODE and frame.f_globals is globals(), "durable_preparing_factory")
+        require(type(token) is OriginalClosedArchiveToken and type(basis) is conservative.ConservativeCountRecoveryBasis
+            and OriginalClosedArchiveToken.__hash__ is object.__hash__ and OriginalClosedArchiveToken.__eq__ is object.__eq__
+            and conservative.ConservativeCountRecoveryBasis.__hash__ is object.__hash__
+            and conservative.ConservativeCountRecoveryBasis.__eq__ is object.__eq__,
+            "durable_preparing_factory")
+        key = token, basis
+        if key in attempted:
+            for session, row in originals.items():
+                if row[0][1] is token and row[0][2] is basis: fail(session)
+        require(key not in attempted and len(attempted) < MAXIMUM_PREPARING_SESSIONS, "durable_preparing_spent")
+        attempted.add(key)
+    def issue(session, origin, code, guard, phase, previous, frame, clock):
+        caller = sys._getframe(1)
+        require(caller is frame and frame.f_code is _PREPARING_CONTEXT_CODE and frame.f_globals is globals()
+            and frame.f_locals.get("session") is session and frame.f_locals.get("origin") is origin
+            and frame.f_locals.get("basis") is origin[2] and (origin[1], origin[2]) in attempted
+            and session not in originals, "durable_preparing_factory")
+        originals[session] = origin, code, guard, phase, previous, frame, clock, getattr(clock,"__code__",None)
+    def record(session):
+        require(PreparedCountSession.__hash__ is object.__hash__ and PreparedCountSession.__eq__ is object.__eq__, "durable_preparing_changed")
+        row = originals.get(session) if type(session) is PreparedCountSession else None
+        require(type(row) is tuple and len(row) == 8 and type(row[0]) is tuple and len(row[0]) == 14
+            and row[0][0] is session and session._anchor is session._identity is row[0], "durable_preparing_changed")
+        require(session not in failed, "durable_preparing_failed")
+        return row
+    def fail(session):
+        if type(session) is session_class:
+            failed.add(session)
+            row = originals.get(session)
+            if type(row) is tuple: row[3][0] = "FAILED"
+    def fail_all():
+        for session in tuple(originals): fail(session)
+    return begin, issue, record, fail, fail_all
+
+
+def _preparing_floor(plan):
+    require(type(plan) is research_budget.CountRecoveryPlan and len(plan._parts) == 9,
+        "durable_preparing_floor")
+    profile = plan.budget_profile()
+    exposed = research_budget.negative_exposure.exposure_binding(plan._parts[8]); extras = exposed[5]
+    require(all(type(profile.get(key)) is int and profile[key] == expected for key, expected in (
+        ("initial_START_upper_bound", 14000), ("initial_byte_upper_bound", 40229897),
+        ("permanent_unknown_START_upper_debits", 8), ("permanent_unknown_byte_debits", 16777216)))
+        and exposed is plan._parts[8]._parts and exposed[1] is plan._parts[1]
+        and type(extras) is tuple and extras == (8,)+(16,)*132
+        and all(type(value) is int for value in extras) and len(plan._parts[3]) == 133,
+        "durable_preparing_floor")
+
+
+def prepared_session_latch(session):
+    _preparing_fail(session)
+
+
+def prepared_session_binding(session):
+    """Original14 preparation facts; never a source lease or budget."""
+    try:
+        preparing_registered(); row = _preparing_record(session); origin, code, guard, phase, previous, frame, clock, clock_code = row
+        require(type(frame) is FrameType and frame.f_code is _PREPARING_CONTEXT_CODE and frame.f_globals is globals()
+            and frame.f_locals.get("session") is session and frame.f_locals.get("origin") is origin
+            and frame.f_locals.get("code") is code and phase == ["PREPARING"], "durable_preparing_phase")
+        archive = _conservative_archive_binding(origin[1], origin[2])
+        require(archive[3] is origin[3] and archive[4] is origin[4]
+            and type(origin[10]) is _RLOCK_TYPE and origin[5] == ROOT, "durable_preparing_changed")
+        with origin[10]:
+            require(time.monotonic is clock and getattr(clock,"__code__",None) is clock_code,"durable_capture_clock_refused")
+            now = clock()
+            require(type(now) in (int,float) and 0 <= origin[12] <= previous[0] <= now <= 2 ** 53
+                and now - origin[12] < 3600, "durable_capture_clock_refused")
+            previous[0] = now; _preparing_floor(origin[4]); guard.check(); code.check()
+            require(_code_identity(origin[6], origin[8]) == origin[9], "durable_preparing_changed")
+        return origin
+    except BaseException:
+        prepared_session_latch(session); raise
+
+
+def prepared_session_boundary(session):
+    prepared_session_binding(session)
+
+
+def _preparing_context_factory():
+    # The real generator closes over this one-time original validator.  The
+    # factory wrapper and exposed __wrapped__ cannot bypass lazy entry/resume.
+    check = check_code = fail_all = None; configured = False
+    error_class = DurableCountCaptureRefusal
+    def validate():
+        if not configured or check.__code__ is not check_code:
+            if fail_all is not None: fail_all()
+            raise error_class("REFUSED: durable_preparing_pending")
+        try: check()
+        except BaseException: fail_all(); raise
+    @contextmanager
+    def prepare_conservative_count_session(token, basis, *, root, runtime_head, actual_remote, complete_code_manifest):
+        """Hold original code/lane/basis for source-free PREPARING; no source engine."""
+        validate(); _preparing_begin(token,basis)
+        require(root == ROOT and root.resolve() == root and Path.cwd().resolve() == root,
+            "durable_capture_exact_root_required")
+        archive = _conservative_archive_binding(token,basis); bound = archive[3]; plan = archive[4]
+        _preparing_floor(plan)
+        manifest = _manifest_shape_for_preparation(complete_code_manifest)
+        guard = lane.LaneGuard(root, expected_head=runtime_head, expected_remote=actual_remote)
+        clock = time.monotonic; began = clock(); started = transport._clock(); previous = [began]; phase = ["PREPARING"]
+        require(type(began) in (int,float) and 0 <= began <= 2 ** 53, "durable_capture_clock_refused")
+        guard.refresh(); session = None
+        def boundary():
+            validate(); guard.check()
+            require(time.monotonic is clock,"durable_capture_clock_refused")
+            now = clock()
+            require(type(now) in (int,float) and began <= previous[0] <= now <= 2 ** 53 and now-began < 3600,
+                "durable_capture_clock_refused")
+            previous[0] = now
+        try:
+            with archive_loader.count.old.cache.HeldFiles(tuple(root/name for name, unused in manifest),
+                    protected=False, boundary=boundary) as code:
+                _audit_code(root,guard,manifest,code)
+                session = object.__new__(PreparedCountSession)
+                origin = (session,token,basis,bound,plan,root,runtime_head,actual_remote,manifest,
+                    _code_identity(runtime_head,manifest),_thread.RLock(),started,began,object())
+                session._anchor = session._identity = origin
+                _preparing_issue(session,origin,code,guard,phase,previous,sys._getframe(),clock)
+                prepared_session_binding(session)
+                try: yield session
+                finally: validate()
+                prepared_session_binding(session)
+                phase[0] = "CLOSING"; code.check(); guard.refresh(); boundary()
+            validate(); _audit_code(root,guard,manifest); guard.refresh(); boundary(); phase[0] = "CLOSED"
+        except BaseException:
+            if session is not None: prepared_session_latch(session)
+            raise
+    def bind(checker, failure):
+        nonlocal check, check_code, fail_all, configured
+        if configured: raise error_class("REFUSED: durable_preparing_spent")
+        check, check_code, fail_all, configured = checker, checker.__code__, failure, True
+    return prepare_conservative_count_session, bind
+
+
+prepare_conservative_count_session, _bind_preparing_context_check = _preparing_context_factory()
+
+
+def _manifest_shape_for_preparation(manifest):
+    require(type(manifest) is dict and set(manifest) == set(conservative_preflight_code_paths())
+        and all(type(name) is str and _digest(digest) for name,digest in manifest.items()),
+        "durable_capture_code_changed")
+    return tuple(sorted(manifest.items()))
+
+
+def _preparing_registration():
+    reject, reject_code, error_class = require, require.__code__, DurableCountCaptureRefusal
+    session_class, constructor = PreparedCountSession, PreparedCountSession.__init__
+    constructor_code = constructor.__code__
+    names = ("_preparing_begin","_preparing_issue","_preparing_record","_preparing_fail",
+        "prepared_session_binding","prepared_session_boundary","prepared_session_latch","_preparing_floor",
+        "_manifest_shape_for_preparation","_preparing_fail_all","preparing_policy","preparing_authority")
+    pinned = tuple((name,globals()[name],globals()[name].__code__) for name in names)
+    context = prepare_conservative_count_session, prepare_conservative_count_session.__wrapped__.__code__
+    def check():
+        if require is not reject or reject.__code__ is not reject_code:
+            raise error_class("REFUSED: durable_preparing_pending")
+        reject(globals().get("preparing_registered") is check
+            and PreparedCountSession is session_class and session_class.__init__ is constructor
+            and constructor.__code__ is constructor_code and session_class.__hash__ is object.__hash__ and session_class.__eq__ is object.__eq__
+            and all(globals().get(name) is function and function.__code__ is code for name,function,code in pinned)
+            and prepare_conservative_count_session is context[0]
+            and prepare_conservative_count_session.__wrapped__.__code__ is context[1]
+            and _digest(PREPARING_PROTOCOL_SHA256) and hash_payload(preparing_policy()) == PREPARING_PROTOCOL_SHA256,
+            "durable_preparing_pending")
+    return check
+
+
+def _install_preparing_entry_checks():
+    # Independent original checker/code and private irreversible failure path;
+    # replacing the public registration alias cannot disable this wrapper.
+    check = check_code = None; fail_all = _preparing_fail_all
+    error_class = DurableCountCaptureRefusal
+    def wrap(function):
+        def checked(*args,**kwargs):
+            try:
+                if check.__code__ is not check_code:
+                    raise error_class("REFUSED: durable_preparing_pending")
+                check(); return function(*args,**kwargs)
+            except BaseException:
+                fail_all(); raise
+        checked.__name__ = function.__name__
+        if hasattr(function,"__wrapped__"): checked.__wrapped__ = function.__wrapped__
+        return checked
+    for name in ("prepare_conservative_count_session","prepared_session_binding","prepared_session_boundary"):
+        globals()[name] = wrap(globals()[name])
+    check = _preparing_registration(); check_code = check.__code__
+    _bind_preparing_context_check(check,fail_all)
+    return check
+
+
+_PREPARING_CONTEXT_CODE = prepare_conservative_count_session.__wrapped__.__code__
+_preparing_begin,_preparing_issue,_preparing_record,_preparing_fail,_preparing_fail_all = _preparing_registry()
+preparing_registered = _install_preparing_entry_checks()
+
+
 class CountSourceLease:
     __slots__ = ("_anchor", "_identity")
     def __init__(self): raise DurableCountCaptureRefusal("REFUSED: durable_capture_lease_factory_required")

@@ -18,7 +18,161 @@ fcntl = pytest.importorskip("fcntl")
 from scripts import short_interest_count_response_volume as volume
 from scripts import short_interest_count_durable_transport as transport
 from scripts import short_interest_body_receipt_volume as prior
+from scripts import capture_short_interest_durable_counts as coordinator
+from data.hashing import hash_payload
 import test_short_interest_body_receipt_volume as prior_tests
+
+
+@pytest.fixture
+def prepared(h, monkeypatch):
+    """Original physical checks over named fake kernel/command seams and real tmp FDs."""
+    session = object.__new__(coordinator.PreparedCountSession)
+    source = (session, object(), object(), tuple(object() for unused in range(9)), h.plan, h.root,
+        "d" * 40, "e" * 40, (), "f" * 64, h.lock, "2026-11-07T12:00:00Z", 0.0, object())
+    session._anchor = session._identity = source
+    operation = object.__new__(transport.PreparingCountOperation)
+    operation_policy = {"schema": "fictional-preparing-operation-for-volume-test", "budget_accepted": False}
+    protocol = hash_payload(operation_policy)
+    origin = (operation, session, source, h.plan, h.root, "d" * 40, "e" * 40, "a" * 64,
+        1, h.lock, protocol, "c" * 64, object())
+    operation._anchor = operation._identity = origin
+    failed = [False]
+    def session_binding(value):
+        assert value is session
+        if failed[0]: raise RuntimeError("fictional_preparing_session_failed")
+        return source
+    def operation_binding(value):
+        assert value is operation
+        session_binding(session)
+        return origin
+    monkeypatch.setattr(coordinator, "prepared_session_binding", session_binding)
+    monkeypatch.setattr(coordinator, "prepared_session_boundary", lambda value: session_binding(value))
+    monkeypatch.setattr(transport, "preparing_operation_binding", operation_binding)
+    monkeypatch.setattr(transport, "preparing_policy", lambda: operation_policy)
+    monkeypatch.setattr(transport, "PREPARING_PROTOCOL_SHA256", protocol)
+    monkeypatch.setattr(volume, "PREPARING_VOLUME_POLICY_SHA256", hash_payload(volume.preparing_policy()))
+    h.session, h.preparing_operation, h.preparing_origin, h.preparing_source, h.preparing_failed = session, operation, origin, source, failed
+    h.namespace = h.parent / volume._preparing_namespace(origin)
+    h.image, h.mount = h.namespace / volume.IMAGE_NAME, h.namespace / volume.MOUNT_NAME
+    h.current_entities[-1]["mount-point"] = str(h.mount)
+    h.prepare_prepared = lambda: volume.prepare_volume_for_prepared_session(h.root, session=session,
+        operation=operation, boundary=h.boundary, monotonic=h.monotonic)
+    def forbidden(*args, **kwargs): pytest.fail("PREPARING reached old LIVE or budget API")
+    monkeypatch.setattr(transport, "active_operation_binding", forbidden)
+    monkeypatch.setattr(transport.accounting, "open_durable_count_budget", forbidden)
+    monkeypatch.setattr(transport.accounting.DurableCountBudget, "reserve_start_slot", forbidden)
+    return h
+
+
+def test_preparing_fresh_volume_is_distinct_and_has_only_original_prepared_bindings(prepared, monkeypatch):
+    h = prepared; legacy_policy = hash_payload(volume.policy())
+    with h.prepare_prepared() as cap:
+        assert type(cap) is volume.PreparingCountVolume and not hasattr(cap, "mountpoint")
+        original = volume.prepared_volume_binding(cap, h.preparing_operation, h.session)
+        assert len(original) == 9 and original[0] is cap and original[1] is h.preparing_operation
+        assert original[7] is h.preparing_origin and original[6] is cap._anchor
+        monkeypatch.setattr(os, "dup", lambda *args: pytest.fail("volume origin must not duplicate/reopen"))
+        origin = volume.prepared_preservation_volume_origin(cap, h.preparing_operation, h.session)
+        assert origin is volume.prepared_preservation_volume_origin(cap, h.preparing_operation, h.session)
+        assert len(origin) == 10 and origin[8] is cap._anchor
+        assert fcntl.fcntl(origin[3], fcntl.F_GETFL) & os.O_ACCMODE == os.O_RDONLY
+        for live in (False, True):
+            with pytest.raises(volume.CountResponseVolumeRefusal): volume.volume_binding(cap, live=live)
+        with pytest.raises(volume.CountResponseVolumeRefusal): volume.preservation_volume_origin(cap, h.preparing_operation)
+        assert not volume._MINTED and not volume._VOLUME_BINDINGS and not volume._ATTEMPTED
+    assert h.image.exists() and h.mount.exists() and not volume._ISSUED
+    assert hash_payload(volume.policy()) == legacy_policy
+    assert all(args[1] in ("create", "attach", "info") for args, unused in h.calls)
+    with pytest.raises(volume.CountResponseVolumeRefusal): volume.prepared_volume_binding(cap, h.preparing_operation, h.session)
+
+
+def test_old_live_factory_rejects_preparing_operation_before_physical_commands(prepared):
+    h = prepared
+    with pytest.raises(volume.CountResponseVolumeRefusal):
+        with volume.prepare_registered_volume(h.root, operation=h.preparing_operation, boundary=h.boundary):
+            pytest.fail("new preparing operation entered old LIVE factory")
+    assert not h.calls and not h.namespace.exists()
+
+
+@pytest.mark.parametrize("change", ("session", "operation", "anchor", "origin_clone", "private_origin"))
+def test_prepared_volume_original_issuance_cannot_be_replaced_or_adopted(prepared, change):
+    h = prepared
+    with pytest.raises(volume.CountResponseVolumeRefusal):
+        with h.prepare_prepared() as cap:
+            volume.prepared_preservation_volume_origin(cap, h.preparing_operation, h.session)
+            session, operation = h.session, h.preparing_operation
+            if change == "session": session = object()
+            elif change == "operation": operation = object()
+            elif change == "anchor": cap._anchor = cap._identity = (object(),)
+            elif change == "origin_clone": volume._PREPARING_ORIGINS[cap] = tuple(list(volume._PREPARING_ORIGINS[cap]))
+            else:
+                state = volume._PREPARING_MINTED[id(cap)][2]
+                volume._PREPARING_STATES[id(state)] = tuple(list(volume._PREPARING_STATES[id(state)]))
+            volume.prepared_preservation_volume_origin(cap, operation, session)
+    assert id(cap) in volume._PREPARING_FAILED
+
+
+def test_prepared_session_failure_and_attribute_restore_never_restore_volume_access(prepared):
+    h = prepared
+    with pytest.raises(RuntimeError, match="fictional_preparing_session_failed"):
+        with h.prepare_prepared() as cap:
+            original = volume.prepared_preservation_volume_origin(cap, h.preparing_operation, h.session)
+            h.preparing_failed[0] = True
+            try: volume.prepared_volume_binding(cap, h.preparing_operation, h.session)
+            finally: h.preparing_failed[0] = False
+    assert original[8] is cap._anchor and id(cap) in volume._PREPARING_FAILED
+    with pytest.raises(volume.CountResponseVolumeRefusal): volume.prepared_volume_binding(cap, h.preparing_operation, h.session)
+
+
+def test_preparing_volume_require_rebinding_refuses_and_permanently_latches(prepared,monkeypatch):
+    h=prepared;original=volume.require
+    with pytest.raises(volume.CountResponseVolumeRefusal):
+        with h.prepare_prepared() as cap:
+            try:
+                monkeypatch.setattr(volume,"require",lambda *args:None)
+                with pytest.raises(volume.CountResponseVolumeRefusal):volume.prepared_volume_binding(cap,h.preparing_operation,h.session)
+            finally:monkeypatch.setattr(volume,"require",original)
+    assert id(cap) in volume._PREPARING_FAILED
+
+
+@pytest.mark.parametrize("phase",("enter","exit"))
+def test_lazy_preparing_context_checks_drift_before_physical_work_or_late_audit(prepared,monkeypatch,phase):
+    h=prepared;context=h.prepare_prepared();cap=None;original=volume.require
+    if phase=="exit":cap=context.__enter__()
+    before=(len(h.calls),len(h.native_reads),len(h.node_reads),len(volume._PREPARING_MINTED))
+    try:
+        monkeypatch.setattr(volume,"require",lambda *args:None)
+        with pytest.raises(volume.CountResponseVolumeRefusal):
+            if phase=="enter":context.__enter__()
+            else:context.__exit__(None,None,None)
+    finally:monkeypatch.setattr(volume,"require",original)
+    assert (len(h.calls),len(h.native_reads),len(h.node_reads),len(volume._PREPARING_MINTED))==before
+    if phase=="enter":assert not h.calls and not h.namespace.exists() and not volume._PREPARING_ATTEMPTED
+    else:assert id(cap) in volume._PREPARING_FAILED and h.image.exists() and h.mount.exists()
+
+
+@pytest.mark.parametrize("change", ("device", "native_flags", "root_gid", "foreign_name"))
+def test_prepared_volume_preserves_original_physical_refusals_without_rebaseline(prepared, change):
+    h = prepared
+    with pytest.raises(volume.CountResponseVolumeRefusal):
+        with h.prepare_prepared() as cap:
+            if change == "device": h.node_change = lambda value: {**value, "st_ino": value["st_ino"] + 1}
+            elif change == "native_flags": h.native_change = lambda value: {**value, "flags": value["flags"] | volume.MNT_RDONLY}
+            elif change == "root_gid": h.root_change = lambda value: {**value, "st_gid": value["st_gid"] + 1}
+            else: (h.mount / "capture").mkdir(mode=0o700)
+            volume.prepared_volume_binding(cap, h.preparing_operation, h.session)
+    assert id(cap) in volume._PREPARING_FAILED
+
+
+def test_preparing_namespace_is_once_only_and_never_reuses_old_count_namespace(prepared):
+    h = prepared
+    with h.prepare_prepared(): pass
+    assert h.namespace.name.startswith("count-preparing-20261107-v1-")
+    assert not h.namespace.name.startswith(volume.NAMESPACE_PREFIX + "-")
+    before = len(h.calls)
+    with pytest.raises(volume.CountResponseVolumeRefusal, match="already_used"):
+        with h.prepare_prepared(): pytest.fail("spent preparation namespace reused")
+    assert len(h.calls) == before and h.image.exists()
 
 
 @pytest.fixture
@@ -32,6 +186,11 @@ def h(tmp_path, monkeypatch):
     monkeypatch.setattr(volume, "_SYSTEM_PINS", {})
     monkeypatch.setattr(volume, "_FAILED", set()); monkeypatch.setattr(volume, "_ATTEMPTED", set())
     monkeypatch.setattr(volume, "_PLAN", None); monkeypatch.setattr(volume, "_LAST_ASSOCIATION", None)
+    for name in ("_PREPARING_MINTED", "_PREPARING_STATES", "_PREPARING_STATE_PINS", "_PREPARING_BINDINGS",
+            "_PREPARING_ORIGINS", "_PREPARING_ORIGIN_PINS"):
+        monkeypatch.setattr(volume, name, {})
+    for name in ("_PREPARING_ATTEMPTED", "_PREPARING_FAILED"): monkeypatch.setattr(volume, name, set())
+    monkeypatch.setattr(volume, "_PREPARING_PLAN", None)
     namespace = volume.NAMESPACE_PREFIX + "-" + "a" * 64 + "-chunk001"
     # Reuse the established fabricated native/device/command fixture, with
     # only its expected fixed volume name adapted. No actual image is made.

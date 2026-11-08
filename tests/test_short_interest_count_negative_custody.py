@@ -31,6 +31,8 @@ def isolated(monkeypatch):
         monkeypatch.setattr(negative, name, {})
     for name in ("_USED_OPERATIONS", "_ATTEMPTED", "_CORRUPT", "_BLOCKED", "_FINAL_ATTEMPTED"):
         monkeypatch.setattr(negative, name, set())
+    for name in ("_PREPARED_LEASES", "_PREPARED_PINS", "_PREPARED_MINTS"): monkeypatch.setattr(negative, name, {})
+    for name in ("_PREPARED_USED", "_PREPARED_CORRUPT"): monkeypatch.setattr(negative, name, set())
     for name, value in (("_BUDGETS", {}), ("_TICKETS", {}), ("_LOCKS", {}), ("_FAILED", set()), ("_CONSUMED", set())):
         monkeypatch.setattr(negative.accounting, name, value)
     for name in ("_OPERATIONS", "_DRAINED", "_OBSERVATIONS", "_DRAIN_ORIGINS", "_DOWNGRADES"):
@@ -41,6 +43,151 @@ def isolated(monkeypatch):
     monkeypatch.setattr(socket.socket, "connect", denied)
     monkeypatch.setattr(socket.socket, "connect_ex", denied)
     monkeypatch.setattr(negative.immutable.ctypes, "CDLL", denied)
+
+
+@pytest.fixture
+def prepared(monkeypatch, tmp_path):
+    """Named PRE-BIRTH preparing issuers/native metadata, no budget is opened."""
+    mount = tmp_path / "fictional-original-preparing-mount"; mount.mkdir(mode=0o700)
+    fd = os.open(mount, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW); original_close = os.close
+    info = os.fstat(fd); lock = _thread.RLock(); plan = object()
+    session = object.__new__(coordinator.PreparedCountSession)
+    source = (session, object(), object(), tuple(object() for unused in range(9)), plan, tmp_path,
+        "c" * 40, "d" * 40, (), "e" * 64, lock, "2026-11-07T12:00:00Z", 0.0, object())
+    session._anchor = session._identity = source
+    operation = object.__new__(negative.transport.PreparingCountOperation)
+    op = (operation, session, source, plan, tmp_path, "c" * 40, "d" * 40, "a" * 64,
+        1, lock, negative.transport.PREPARING_PROTOCOL_SHA256, "b" * 64, object())
+    operation._anchor = operation._identity = op
+    volume = object.__new__(negative.storage.PreparingCountVolume); volume._anchor = volume._identity = (object(),)
+    native = {"fsid": (123, 456), "owner": os.getuid(), "flags": 0x101000, "flags_ext": 0,
+        "type": 24, "subtype": 0, "fstype": "apfs", "mounted_on": str(mount), "mounted_from": "/dev/disk77"}
+    device_pin = (1, 2, info.st_dev, stat.S_IFBLK | 0o600, os.getuid(), os.getgid())
+    origin = (volume, operation, mount, fd, negative._directory(info),
+        (info.st_dev, info.st_ino, info.st_uid, info.st_gid), negative.storage._mount_identity(native),
+        device_pin, volume._anchor, object())
+    failed, calls, dup_calls = [False], [], []
+    def source_binding(value):
+        calls.append("session"); assert value is session
+        if failed[0]: raise RuntimeError("fictional_preparing_failure")
+        return source
+    def operation_binding(value):
+        calls.append("operation"); assert value is operation
+        source_binding(session); return op
+    def volume_origin(value, supplied_operation, supplied_session):
+        calls.append("volume"); assert value is volume and supplied_operation is operation and supplied_session is session
+        source_binding(session); return origin
+    def native_read(supplied_fd):
+        assert os.fstat(supplied_fd).st_ino == info.st_ino
+        return dict(native)
+    def node(device, mounted_device):
+        assert device == "/dev/disk77" and mounted_device == info.st_dev
+        return node_current[0]
+    original_dup = os.dup
+    def duplicate(value):
+        assert value == fd; result = original_dup(value); dup_calls.append(result); return result
+    def forbidden(*args, **kwargs): pytest.fail("PREPARING reached a budget/source/old LIVE API")
+    node_current = [device_pin]
+    monkeypatch.setattr(coordinator, "prepared_session_binding", source_binding)
+    monkeypatch.setattr(coordinator, "prepared_session_boundary", lambda value: source_binding(value))
+    monkeypatch.setattr(negative.transport, "preparing_operation_binding", operation_binding)
+    monkeypatch.setattr(negative.storage, "prepared_preservation_volume_origin", volume_origin)
+    monkeypatch.setattr(negative.storage, "_native_statfs", native_read)
+    monkeypatch.setattr(negative.storage, "_node_pin", node)
+    monkeypatch.setattr(os, "dup", duplicate)
+    monkeypatch.setattr(negative.transport, "active_operation_binding", forbidden)
+    monkeypatch.setattr(negative.accounting, "open_durable_count_budget", forbidden)
+    monkeypatch.setattr(negative.accounting.DurableCountBudget, "reserve_start_slot", forbidden)
+    monkeypatch.setattr(negative, "PREPARED_PRESERVATION_POLICY_SHA256", hash_payload(negative.prepared_preservation_policy()))
+    value = SimpleNamespace(session=session, source=source, operation=operation, op=op, volume=volume,
+        origin=origin, fd=fd, mount=mount, native=native, node=node_current, failed=failed, calls=calls, dup_calls=dup_calls)
+    value.prepare = lambda: negative.prepare_prepared_preservation_lease(session, operation, volume)
+    value.binding = lambda lease: negative.prepared_preservation_binding(lease, session, operation, volume)
+    yield value
+    for descriptor in (*dup_calls, fd):
+        try: original_close(descriptor)
+        except OSError: pass  # Fabricated fixtures may intentionally close one.
+
+
+def test_prepared_negative_retains_one_original_independent_ROFD_without_budget_or_publication(prepared):
+    h = prepared; legacy = hash_payload(negative.policy()); lease = h.prepare(); anchor = h.binding(lease)
+    assert type(lease) is negative.PreparedPreservationLease and len(anchor) == 12
+    assert anchor[1] is h.session and anchor[2] is h.source and anchor[3] is h.operation and anchor[4] is h.op
+    assert anchor[5] is h.volume and anchor[6] is h.origin and len(h.dup_calls) == 1
+    assert anchor[7][0] != h.fd and os.fstat(anchor[7][0]).st_ino == os.fstat(h.fd).st_ino
+    assert h.binding(lease) is anchor and hash_payload(negative.policy()) == legacy
+    assert not negative._LEASES and not negative._STORED and not negative._FINAL_ISSUED
+    assert not list(h.mount.iterdir())
+    with pytest.raises(negative.NegativePreservationRefusal): negative.prepare_prepared_preservation_lease(h.session,h.operation,h.volume)
+    assert len(h.dup_calls) == 1
+
+
+def test_prepared_negative_retention_survives_source_session_failure_without_callbacks_or_reset(prepared):
+    h = prepared; lease = h.prepare(); anchor = h.binding(lease)
+    h.failed[0] = True
+    with pytest.raises(RuntimeError, match="fictional_preparing_failure"):
+        negative.transport.preparing_operation_binding(h.operation)
+    before = tuple(h.calls)
+    assert h.binding(lease) is anchor and tuple(h.calls) == before
+    assert h.failed[0] is True and lease not in negative._PREPARED_CORRUPT
+    assert anchor[6] is h.origin and anchor[7][0] == h.dup_calls[0]
+
+
+def test_prepared_negative_old_observation_and_finalization_APIs_categorically_refuse(prepared):
+    h = prepared; lease = h.prepare()
+    for call in (lambda: negative.preservation_binding(lease), lambda: negative.finalize_failed_chunk(lease),
+            lambda: negative.preserve_failed_observation(lease,object())):
+        with pytest.raises(negative.NegativePreservationRefusal): call()
+    assert not negative._STORED and not negative._FINAL_ISSUED and not list(h.mount.iterdir())
+
+
+def test_prepared_original_checker_rebinding_refuses_and_permanently_latches(prepared,monkeypatch):
+    h = prepared; lease = h.prepare(); checker = negative._check_code
+    monkeypatch.setattr(negative,"_check_code",lambda pins:None)
+    with pytest.raises(negative.NegativePreservationRefusal,match="negative_original_code_changed"): h.binding(lease)
+    monkeypatch.setattr(negative,"_check_code",checker)
+    with pytest.raises(negative.NegativePreservationRefusal): h.binding(lease)
+    assert lease in negative._PREPARED_CORRUPT
+
+
+def test_prepared_negative_require_rebinding_refuses_and_permanently_latches(prepared,monkeypatch):
+    h=prepared;lease=h.prepare();original=negative.require
+    monkeypatch.setattr(negative,"require",lambda *args:None)
+    with pytest.raises(negative.NegativePreservationRefusal):h.binding(lease)
+    monkeypatch.setattr(negative,"require",original)
+    with pytest.raises(negative.NegativePreservationRefusal):h.binding(lease)
+    assert lease in negative._PREPARED_CORRUPT
+
+
+@pytest.mark.parametrize("change",("session","operation","volume","lease_anchor","origin_anchor","issuer_clone"))
+def test_prepared_negative_original_anchors_cannot_be_rebound_or_copied(prepared,change):
+    h=prepared;lease=h.prepare();anchor=h.binding(lease)
+    if change=="session":h.session._anchor=h.session._identity=tuple(list(h.source))
+    elif change=="operation":h.operation._anchor=h.operation._identity=tuple(list(h.op))
+    elif change=="volume":h.volume._anchor=h.volume._identity=(object(),)
+    elif change=="lease_anchor":lease._anchor=lease._identity=tuple(list(anchor))
+    elif change=="origin_anchor":lease._anchor=lease._identity=anchor[:6]+(tuple(list(h.origin)),)+anchor[7:]
+    else:negative._PREPARED_LEASES[lease]=tuple(list(anchor))
+    with pytest.raises(negative.NegativePreservationRefusal):h.binding(lease)
+    lease._anchor=lease._identity=anchor;h.session._anchor=h.session._identity=h.source
+    h.operation._anchor=h.operation._identity=h.op;h.volume._anchor=h.volume._identity=h.origin[8]
+    negative._PREPARED_LEASES[lease]=anchor
+    with pytest.raises(negative.NegativePreservationRefusal):h.binding(lease)
+
+
+@pytest.mark.parametrize("change",("closed_FD","status","descriptor","mode","name_inode","native_flags","device"))
+def test_prepared_negative_physical_drift_latches_without_rebaseline(prepared,change):
+    h=prepared;lease=h.prepare();anchor=h.binding(lease);fd=anchor[7][0]
+    if change=="closed_FD":os.close(fd)
+    elif change=="status":fcntl.fcntl(fd,fcntl.F_SETFL,anchor[7][1]^os.O_NONBLOCK)
+    elif change=="descriptor":fcntl.fcntl(fd,fcntl.F_SETFD,anchor[7][2]^fcntl.FD_CLOEXEC)
+    elif change=="mode":h.mount.chmod(0o755)
+    elif change=="name_inode":h.mount.rename(h.mount.with_name("retained-original"));h.mount.mkdir(mode=0o700)
+    elif change=="native_flags":h.native["flags"]|=negative.storage.MNT_RDONLY
+    else:h.node[0]=(999,*h.node[0][1:])
+    with pytest.raises((negative.NegativePreservationRefusal,OSError)):h.binding(lease)
+    assert lease in negative._PREPARED_CORRUPT and lease._anchor is anchor
+    with pytest.raises(negative.NegativePreservationRefusal):h.binding(lease)
 
 
 @pytest.fixture

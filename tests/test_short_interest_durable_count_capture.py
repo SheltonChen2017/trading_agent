@@ -2382,3 +2382,224 @@ def test_current_Main_selector_is_opaque_and_not_a_permission_flag(conservative_
     with pytest.raises(outer.DurableCountCaptureRefusal, match="binding_changed"):
         with h.context(main_profile=supplied): pytest.fail("caller label selected a source epoch")
     assert "Main_open" not in h.events and not h.forbidden
+
+
+_PREPARING_TOY_BIRTHS = 0
+
+
+def make_preparing_context(monkeypatch):
+    """Fresh RAM module births and genuine toy basis; explicit code/Git seam.
+
+    No actual source, HeldFiles, Git, namespace or provider operation is run.
+    Toy negative-floor validation is substituted BEFORE registration birth;
+    a separate unmodified production-floor test rejects this small domain.
+    """
+    import importlib.util
+    from pathlib import Path
+    import sys
+    global _PREPARING_TOY_BIRTHS
+    _PREPARING_TOY_BIRTHS += 1; suffix = str(_PREPARING_TOY_BIRTHS)
+    root = Path(__file__).resolve().parents[1]
+    def load(name,relative,before=None):
+        spec = importlib.util.spec_from_file_location(name,root/relative); module=importlib.util.module_from_spec(spec)
+        monkeypatch.setitem(sys.modules,name,module); body=(root/relative).read_text()
+        if before is not None: body=before(body,module)
+        exec(compile(body,str(root/relative),"exec"),module.__dict__);return module
+    t=load("_preparing_transport_toy_"+suffix,"scripts/short_interest_count_durable_transport.py")
+    def before(body,module):
+        def toy_floor(plan):
+            assert type(plan) is outer.research_budget.CountRecoveryPlan and len(plan._parts)==9
+            assert plan.negative_exposure() is plan._parts[8]
+            assert plan.budget_profile()["permanent_unknown_START_upper_debits"]==8
+            assert plan.budget_profile()["permanent_unknown_byte_debits"]==16777216
+            assert plan.chunk_extra_limit(1)==8
+        module._TOY_PREPARATION_FLOOR=toy_floor
+        return body.replace("_PREPARING_CONTEXT_CODE = prepare_conservative_count_session.__wrapped__.__code__",
+            "_preparing_floor = _TOY_PREPARATION_FLOOR\n_PREPARING_CONTEXT_CODE = prepare_conservative_count_session.__wrapped__.__code__")
+    q=load("_preparing_outer_toy_"+suffix,"scripts/capture_short_interest_durable_counts.py",before)
+    monkeypatch.setattr(q,"transport",t);monkeypatch.setattr(t,"_coordinator",lambda:q)
+    monkeypatch.setattr(sys.modules[__name__],"outer",q)
+    h=conservative_archive.__wrapped__(monkeypatch);h.outer=q;h.transport=t;h.tick=100.;h.fail_guard=h.fail_code_exit=h.fail_audit=False
+    h.root=q.ROOT;h.basis=q.freeze_conservative_recovery_from_archive(h.token)
+    h.plan=q._conservative_archive_binding(h.token,h.basis)[4];h.events=[];h.forbidden=[]
+    name="fictional-preparing-code.py";h.raw=b"# fictional committed code boundary\n";h.manifest={name:hash_bytes(h.raw)}
+    monkeypatch.setattr(q,"conservative_preflight_code_paths",lambda:(name,))
+    class Guard:
+        def __init__(self,root,*,expected_head,expected_remote):
+            assert root==h.root;self.root,self.head,self.remote=root,expected_head,expected_remote
+        def check(self):
+            h.events.append("guard")
+            if h.fail_guard:raise q.DurableCountCaptureRefusal("REFUSED: durable_capture_code_changed")
+        def refresh(self):self.check()
+        def binding(self):return self.root,self.head,self.remote
+    class Held:
+        def __init__(self,paths,*,protected,boundary):
+            assert paths==(h.root/name,) and protected is False;self.boundary=boundary;self.closed=False
+        def __enter__(self):self.boundary();h.events.append("code_enter");return self
+        def check(self):
+            assert not self.closed;self.boundary()
+        def read(self,path,limit):self.check();assert path==h.root/name;return h.raw
+        def __exit__(self,*unused):
+            self.check();self.closed=True;h.events.append("code_exit")
+            if h.fail_code_exit:raise RuntimeError("FICTIONAL_LATE_CODE_CLOSE")
+    def audit(root,guard,manifest,held=None):
+        assert root==h.root and manifest==tuple(sorted(h.manifest.items()));guard.refresh();h.events.append("code_audit")
+        if h.fail_audit:raise q.DurableCountCaptureRefusal("REFUSED: durable_capture_code_changed")
+        if held is not None:assert hash_bytes(held.read(h.root/name,1024))==h.manifest[name]
+    monkeypatch.setattr(q.lane,"LaneGuard",Guard);monkeypatch.setattr(q.archive_loader.count.old.cache,"HeldFiles",Held)
+    monkeypatch.setattr(q,"_audit_code",audit);monkeypatch.setattr(q.time,"monotonic",lambda:h.tick)
+    q.PREPARING_PROTOCOL_SHA256=hash_payload(q.preparing_policy());t.PREPARING_PROTOCOL_SHA256=hash_payload(t.preparing_policy())
+    def forbidden(*args,**kwargs):h.forbidden.append(True);raise AssertionError("PREPARING cannot spend")
+    for module,attribute in ((q.accounting,"open_durable_count_budget"),(t,"read_named_keychain"),
+            (t.wire,"http"),(q.controls,"prepare_owned_count_claim"),(q.controls,"prepare_owned_count_start"),
+            (q.source_scope,"require_dispatch_allowed"),(q.storage,"prepare_registered_volume")):
+        monkeypatch.setattr(module,attribute,forbidden)
+    h.context=lambda **kwargs:q.prepare_conservative_count_session(kwargs.pop("token",h.token),kwargs.pop("basis",h.basis),
+        root=h.root,runtime_head="c"*40,actual_remote="b"*40,complete_code_manifest=kwargs.pop("manifest",h.manifest),**kwargs)
+    return h
+
+
+def test_preparing_registration_preserves_legacy_and_exact_finite_scope():
+    outer.preparing_registered();transport.preparing_registered()
+    assert hash_payload(outer.protocol())==outer.RUN_PROTOCOL_SHA256
+    assert hash_payload(transport.policy())==transport.PROTOCOL_SHA256
+    scope=outer.preparing_policy()
+    assert scope["maximum_sessions"]==1 and scope["initial_START_upper_bound"]==14000
+    assert scope["initial_byte_upper_bound"]==40229897 and scope["remaining_START_upper_bound"]==70005
+    assert scope["remaining_byte_upper_bound"]==4254737399 and scope["budget"]=="not_opened_or_exposed"
+    with pytest.raises(outer.source_scope.CountSourceAuthorityRefusal,match="prior_run_unresolved"):
+        outer.source_scope.require_dispatch_allowed()
+
+
+def test_preparing_context_original_genuine9_plan_no_budget_or_live_lease(monkeypatch):
+    h=make_preparing_context(monkeypatch);q=h.outer;t=h.transport
+    plans=len(q.research_budget._PLAN_MINTS)
+    with h.context() as session:
+        original=q.prepared_session_binding(session)
+        assert original is session._anchor is session._identity and len(original)==14
+        assert original[1] is h.token and original[2] is h.basis and original[3][4] is original[4] is h.plan
+        assert original[3] is q.conservative.conservative_basis_binding(h.basis)
+        op=t.bind_preparing_operation(session);binding=t.preparing_operation_binding(op)
+        assert type(op) is t.PreparingCountOperation and len(binding)==13 and binding is op._anchor is op._identity
+        assert binding[1] is session and binding[2] is original and binding[3] is h.plan and binding[8]==1
+        assert t.preparing_session_for_operation(op) is session
+        assert q._LEASES=={} and t._OPERATIONS=={} and h.forbidden==[]
+        assert not any(type(item) is q.accounting.DurableCountBudget for item in original+binding)
+        assert len(q.research_budget._PLAN_MINTS)==plans
+    assert h.events.count("code_enter")==h.events.count("code_exit")==1
+    with pytest.raises(q.DurableCountCaptureRefusal):q.prepared_session_binding(session)
+
+
+@pytest.mark.parametrize("wrong",[None,{},True,"savedMain300receipt"])
+def test_preparing_wrong_input_types_refuse_before_hashing_or_code(monkeypatch,wrong):
+    h=make_preparing_context(monkeypatch)
+    with pytest.raises(h.outer.DurableCountCaptureRefusal,match="factory"):
+        with h.context(token=wrong):pytest.fail("caller payload accepted")
+    assert h.events==[] and h.forbidden==[]
+
+
+@pytest.mark.parametrize("failure",["guard","late_code_close","clock","clock_callable","body"])
+def test_preparing_original_failures_permanently_latch_without_budget(monkeypatch,failure):
+    h=make_preparing_context(monkeypatch);q=h.outer
+    with pytest.raises((q.DurableCountCaptureRefusal,RuntimeError)):
+        with h.context() as session:
+            if failure=="guard":h.fail_guard=True
+            elif failure=="late_code_close":h.fail_code_exit=True
+            elif failure=="clock":h.tick=3700.
+            elif failure=="clock_callable":monkeypatch.setattr(q.time,"monotonic",lambda:100.)
+            else:raise RuntimeError("FICTIONAL_PREPARATION_BODY_FAILURE")
+    with pytest.raises(q.DurableCountCaptureRefusal):q.prepared_session_binding(session)
+    assert h.forbidden==[] and q._LEASES=={}
+
+
+def test_preparing_retry_or_copied_session_never_reissues_original(monkeypatch):
+    h=make_preparing_context(monkeypatch);q=h.outer
+    with pytest.raises(q.DurableCountCaptureRefusal):
+        with h.context() as session:
+            copied=object.__new__(q.PreparedCountSession);copied._anchor=copied._identity=session._anchor
+            with pytest.raises(q.DurableCountCaptureRefusal):q.prepared_session_binding(copied)
+            with h.context():pytest.fail("preparation replay accepted")
+    with pytest.raises(q.DurableCountCaptureRefusal):q.prepared_session_binding(session)
+    assert h.forbidden==[]
+
+
+def test_preparing_manifest_missing_or_wrong_scope_refuses_before_code(monkeypatch):
+    h=make_preparing_context(monkeypatch)
+    with pytest.raises(h.outer.DurableCountCaptureRefusal,match="code_changed"):
+        with h.context(manifest={}):pytest.fail("caller missing manifest accepted")
+    assert h.events==[] and h.forbidden==[]
+
+
+def test_preparing_production_floor_does_not_accept_small_toy_baseline(monkeypatch):
+    original_floor=outer._preparing_floor; original_error=outer.DurableCountCaptureRefusal
+    h=make_preparing_context(monkeypatch)
+    with pytest.raises(original_error,match="floor"):
+        original_floor(h.plan)
+
+
+@pytest.mark.parametrize("component",["session","operation"])
+def test_preparing_registration_rejects_rebound_rejection_primitive(monkeypatch,component):
+    h=make_preparing_context(monkeypatch);q=h.outer;t=h.transport
+    with pytest.raises(q.DurableCountCaptureRefusal):
+        with h.context() as session:
+            op=t.bind_preparing_operation(session)
+            target=q if component=="session" else t
+            error=target.DurableCountCaptureRefusal if component=="session" else target.CountTransportRefusal
+            monkeypatch.setattr(target,"require",lambda *args:None)
+            with pytest.raises(error):
+                if component=="session":q.prepared_session_binding(session)
+                else:t.preparing_operation_binding(op)
+
+
+@pytest.mark.parametrize("component",["session","operation"])
+@pytest.mark.parametrize("mutation",["alias","code"])
+def test_preparing_original_registration_cannot_be_bypassed(monkeypatch,component,mutation):
+    h=make_preparing_context(monkeypatch);q=h.outer;t=h.transport
+    with pytest.raises(q.DurableCountCaptureRefusal):
+        with h.context() as session:
+            op=t.bind_preparing_operation(session);target=q if component=="session" else t
+            error=q.DurableCountCaptureRefusal if component=="session" else t.CountTransportRefusal
+            checker=target.preparing_registered;original_code=checker.__code__
+            if mutation=="alias":monkeypatch.setattr(target,"preparing_registered",lambda:None)
+            else:
+                names=checker.__code__.co_freevars
+                body="def factory():\n"+"".join("    "+name+"=None\n" for name in names)
+                body+="    def changed():\n        unused=("+",".join(names)+",)\n        return None\n    return changed\n"
+                namespace={};exec(compile(body,"<fictional-checker-code>","exec"),namespace)
+                code=namespace["factory"]().__code__;assert len(code.co_freevars)==len(names)
+                monkeypatch.setattr(checker,"__code__",code)
+            with pytest.raises(error):
+                if component=="session":q.prepared_session_binding(session)
+                else:t.preparing_operation_binding(op)
+            if mutation=="alias":monkeypatch.setattr(target,"preparing_registered",checker)
+            else:monkeypatch.setattr(checker,"__code__",original_code)
+            with pytest.raises(error):
+                if component=="session":q.prepared_session_binding(session)
+                else:t.preparing_operation_binding(op)
+
+
+@pytest.mark.parametrize("entry",["context","raw_generator"])
+def test_preparing_lazy_entry_checks_original_before_code_acquisition(monkeypatch,entry):
+    h=make_preparing_context(monkeypatch);q=h.outer
+    if entry=="context":cm=h.context()
+    else:
+        cm=q.prepare_conservative_count_session.__wrapped__(h.token,h.basis,root=h.root,
+            runtime_head="c"*40,actual_remote="b"*40,complete_code_manifest=h.manifest)
+    monkeypatch.setattr(q,"preparing_registered",lambda:None)
+    with pytest.raises(q.DurableCountCaptureRefusal):
+        if entry=="context":cm.__enter__()
+        else:next(cm)
+    assert h.events==[] and h.forbidden==[] and q._LEASES=={}
+
+
+@pytest.mark.parametrize("resume",["normal","throw","close"])
+def test_preparing_actual_generator_resume_rechecks_before_code_audit(monkeypatch,resume):
+    h=make_preparing_context(monkeypatch);q=h.outer;cm=h.context();session=cm.__enter__();h.events.clear()
+    checker=q.preparing_registered;monkeypatch.setattr(q,"preparing_registered",lambda:None)
+    with pytest.raises(q.DurableCountCaptureRefusal):
+        if resume=="normal":cm.__exit__(None,None,None)
+        elif resume=="throw":cm.__exit__(RuntimeError,RuntimeError("FICTIONAL_BODY_THROW"),None)
+        else:cm.gen.close()
+    assert h.events==[] and h.forbidden==[]
+    monkeypatch.setattr(q,"preparing_registered",checker)
+    with pytest.raises(q.DurableCountCaptureRefusal):q.prepared_session_binding(session)

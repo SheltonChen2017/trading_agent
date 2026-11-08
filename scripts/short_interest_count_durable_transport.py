@@ -167,6 +167,8 @@ def _closed_storage(operation, bundle):
 
 
 def _latch(operation):
+    if type(operation) is PreparingCountOperation:
+        _preparing_operator_latch(operation); return
     if type(operation) is not CountCaptureOperation: return
     try:
         record = _OPERATIONS.get(operation)
@@ -646,6 +648,169 @@ def _same_cap_binding(current, original):
     # the EXACT original cap/observation/seal/nonce, not a new cached flag.
     return type(current) is tuple and len(current) == len(original) and all(
         left is right for left, right in zip(current, original))
+
+
+PREPARING_PROTOCOL_SHA256 = "d02f3e478b6c08b09c7d5aefb5aba8cadaf8381999d21c00eb69bdb38f28b337"
+_PREPARING_CODES = frozenset("count_preparing_factory count_preparing_changed count_preparing_spent count_preparing_failed count_preparing_pending".split())
+_CODES = _CODES | _PREPARING_CODES
+
+
+def preparing_policy():
+    coordinator = _coordinator()
+    return {"schema": "si-count-preparing-operation-v1", "session_schema": "si-count-source-free-preparing-session-v1",
+        "session_protocol_sha256": coordinator.PREPARING_PROTOCOL_SHA256,
+        "scope": "separate_exact_no_budget_preparing_operation_no_LIVE_or_source_lease",
+        "origin": "original13_op_session_session14_plan_root_HEAD_remote_planSHA_chunk1_RLock_policy_registration_nonce",
+        "birth": "same_original_closed_archive_conservative9_plan_permanent8_START_16MiB_floor",
+        "budget": "none_no_tickets_reservations_or_settlement", "activation": "not_implemented_no_stub_flag",
+        "maximum_seconds": 3600, "maximum_operations": 1,
+        "storage": "separate_preparing_volume_and_negative_retention_only_no_oldLIVE_capability",
+        "authority": coordinator.preparing_authority()}
+
+
+class PreparingCountOperation:
+    __slots__ = ("_anchor", "_identity")
+    def __init__(self): raise CountTransportRefusal("REFUSED: count_preparing_factory")
+    def __repr__(self): return "<PreparingCountOperation no budget or source permission>"
+
+
+def _preparing_operator_registry():
+    original, sessions, failed = {}, set(), set()
+    operation_class = PreparingCountOperation
+    def begin(session):
+        frame = sys._getframe(1)
+        require(frame.f_code is _PREPARING_BIND_CODE and frame.f_globals is globals(), "count_preparing_factory")
+        require(type(session) is _coordinator().PreparedCountSession
+            and type(session).__hash__ is object.__hash__ and type(session).__eq__ is object.__eq__,"count_preparing_factory")
+        if session in sessions:
+            for operation,row in original.items():
+                if row[0][1] is session: fail(operation)
+        require(session not in sessions and len(sessions) < 1, "count_preparing_spent")
+        sessions.add(session)
+    def issue(operation, origin, frame, source_pins):
+        require(frame is sys._getframe(1) and frame.f_code is _PREPARING_BIND_CODE and frame.f_globals is globals()
+            and frame.f_locals.get("operation") is operation and frame.f_locals.get("origin") is origin
+            and origin[1] in sessions and operation not in original, "count_preparing_factory")
+        original[operation] = origin, frame, source_pins
+    def record(operation):
+        require(PreparingCountOperation.__hash__ is object.__hash__ and PreparingCountOperation.__eq__ is object.__eq__, "count_preparing_changed")
+        row = original.get(operation) if type(operation) is PreparingCountOperation else None
+        require(type(row) is tuple and len(row) == 3 and type(row[0]) is tuple and len(row[0]) == 13
+            and row[0][0] is operation and operation._anchor is operation._identity is row[0], "count_preparing_changed")
+        require(operation not in failed, "count_preparing_failed")
+        return row
+    def fail(operation):
+        if type(operation) is operation_class:
+            failed.add(operation)
+            row = original.get(operation)
+            if type(row) is tuple:
+                try: next(function for name,function,unused in row[2][1] if name=="prepared_session_latch")(row[0][1])
+                except BaseException: pass
+    def fail_all():
+        for operation in tuple(original): fail(operation)
+    return begin,issue,record,fail,fail_all
+
+
+def bind_preparing_operation(session):
+    """Source-free exact13 birth; never opens/accepts a DurableCountBudget."""
+    preparing_registered(); coordinator = _coordinator()
+    try:
+        _preparing_operator_begin(session)
+        require(type(session) is coordinator.PreparedCountSession, "count_preparing_factory")
+        source = coordinator.prepared_session_binding(session)
+        require(type(source) is tuple and len(source) == 14 and source[0] is session
+            and source[5] == ROOT and type(source[10]) is accounting._RLOCK_TYPE,
+            "count_preparing_changed")
+        operation = object.__new__(PreparingCountOperation)
+        registration = hash_payload({"schema": "si-count-preparing-operation-registration-v1",
+            "session_policy": coordinator.PREPARING_PROTOCOL_SHA256, "operator_policy": PREPARING_PROTOCOL_SHA256,
+            "plan_sha256": source[4].sha256, "code_identity_sha256": source[9],
+            "runtime_head": source[6], "actual_remote": source[7], "chunk": 1})
+        origin = (operation,session,source,source[4],source[5],source[6],source[7],source[4].sha256,
+            1,source[10],PREPARING_PROTOCOL_SHA256,registration,object())
+        operation._anchor = operation._identity = origin
+        functions = tuple((name,getattr(coordinator,name),getattr(coordinator,name).__code__) for name in
+            ("prepared_session_binding","prepared_session_latch","preparing_registered"))
+        _preparing_operator_issue(operation,origin,sys._getframe(),(coordinator,functions))
+        preparing_operation_binding(operation); return operation
+    except BaseException:
+        try: coordinator.prepared_session_latch(session)
+        except BaseException: pass
+        raise
+
+
+def _preparing_operator_latch(operation):
+    _preparing_operator_fail(operation)
+
+
+def preparing_operation_binding(operation):
+    """Original13 PREPARING facts, never the old LIVE14 operation binding."""
+    try:
+        preparing_registered(); row = _preparing_operator_record(operation); origin,frame,pins = row
+        coordinator,functions = pins
+        require(coordinator is _coordinator() and all(getattr(coordinator,name) is function and function.__code__ is code
+            for name,function,code in functions), "count_preparing_changed")
+        require(type(frame) is type(sys._getframe()) and frame.f_code is _PREPARING_BIND_CODE
+            and frame.f_globals is globals() and frame.f_locals.get("operation") is operation
+            and frame.f_locals.get("origin") is origin and origin[1] is frame.f_locals.get("session"), "count_preparing_factory")
+        source = coordinator.prepared_session_binding(origin[1])
+        require(source is origin[2] and source[4] is origin[3] and source[5] == origin[4] == ROOT
+            and source[6] == origin[5] and source[7] == origin[6] and source[4].sha256 == origin[7]
+            and type(origin[8]) is int and origin[8] == 1 and source[10] is origin[9]
+            and origin[10] == PREPARING_PROTOCOL_SHA256 and type(origin[12]) is object,
+            "count_preparing_changed")
+        return origin
+    except BaseException:
+        _preparing_operator_latch(operation); raise
+
+
+def preparing_session_for_operation(operation):
+    return preparing_operation_binding(operation)[1]
+
+
+def _preparing_operator_registration():
+    reject, reject_code, error_class = require, require.__code__, CountTransportRefusal
+    operation_class, constructor = PreparingCountOperation, PreparingCountOperation.__init__
+    constructor_code = constructor.__code__
+    names = ("_preparing_operator_begin","_preparing_operator_issue","_preparing_operator_record","_preparing_operator_fail",
+        "_preparing_operator_latch","preparing_operation_binding","preparing_session_for_operation","bind_preparing_operation",
+        "_preparing_operator_fail_all","preparing_policy")
+    pinned = tuple((name,globals()[name],globals()[name].__code__) for name in names)
+    def check():
+        if require is not reject or reject.__code__ is not reject_code:
+            raise error_class("REFUSED: count_preparing_pending")
+        reject(globals().get("preparing_registered") is check
+            and PreparingCountOperation is operation_class and operation_class.__init__ is constructor
+            and constructor.__code__ is constructor_code and operation_class.__hash__ is object.__hash__ and operation_class.__eq__ is object.__eq__
+            and all(globals().get(name) is function and function.__code__ is code for name,function,code in pinned)
+            and type(PREPARING_PROTOCOL_SHA256) is str and re.fullmatch(r"[0-9a-f]{64}",PREPARING_PROTOCOL_SHA256)
+            and hash_payload(preparing_policy()) == PREPARING_PROTOCOL_SHA256,
+            "count_preparing_pending")
+    return check
+
+
+def _install_preparing_operator_checks():
+    check = check_code = None; fail_all = _preparing_operator_fail_all
+    error_class = CountTransportRefusal
+    def wrap(function):
+        def checked(*args,**kwargs):
+            try:
+                if check.__code__ is not check_code:
+                    raise error_class("REFUSED: count_preparing_pending")
+                check(); return function(*args,**kwargs)
+            except BaseException:
+                fail_all(); raise
+        checked.__name__ = function.__name__
+        return checked
+    for name in ("bind_preparing_operation","preparing_operation_binding","preparing_session_for_operation"):
+        globals()[name] = wrap(globals()[name])
+    check = _preparing_operator_registration(); check_code = check.__code__
+    return check
+
+
+_PREPARING_BIND_CODE = bind_preparing_operation.__code__
+_preparing_operator_begin,_preparing_operator_issue,_preparing_operator_record,_preparing_operator_fail,_preparing_operator_fail_all = _preparing_operator_registry()
+preparing_registered = _install_preparing_operator_checks()
 
 
 class CountCaptureOperation:

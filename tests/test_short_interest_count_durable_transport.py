@@ -852,3 +852,62 @@ def test_named_existing_key_read_is_inside_same_original_failure_acceptance_lock
     monkeypatch.setattr(transport, "read_named_keychain", read)
     observed = h.op.dispatch(h.tickets[0], h.claim, h.starts[h.tickets[0]])
     assert transport.http_observation_binding(observed)[9] == 200 and len(h.key_calls) == 1
+
+
+@pytest.mark.parametrize("api",["original_binding","active_binding","bind_volume","dispatch","authorize_START"])
+def test_preparing_operation_is_categorically_rejected_by_old_LIVE_APIs(monkeypatch,api):
+    from test_short_interest_durable_count_capture import make_preparing_context
+    h=make_preparing_context(monkeypatch);q=h.outer;t=h.transport
+    with pytest.raises(q.DurableCountCaptureRefusal):
+        with h.context() as session:
+            op=t.bind_preparing_operation(session);original=t.preparing_operation_binding(op)
+            assert type(op) is t.PreparingCountOperation and type(op) is not t.CountCaptureOperation
+            assert len(original)==13 and not hasattr(op,"dispatch") and not hasattr(op,"authorize_start_batch")
+            with pytest.raises(t.CountTransportRefusal):
+                if api=="original_binding":t.operation_binding(op)
+                elif api=="active_binding":t.active_operation_binding(op)
+                elif api=="bind_volume":t.CountCaptureOperation.bind_volume(op,None)
+                elif api=="dispatch":t.CountCaptureOperation.dispatch(op,None,None,None)
+                else:t.CountCaptureOperation.authorize_start_batch(op,())
+            with pytest.raises(t.CountTransportRefusal):t.preparing_operation_binding(op)
+            assert op._anchor is op._identity is original
+    assert h.forbidden==[] and q._LEASES=={} and t._OPERATIONS=={}
+
+
+def test_preparing_operation_same_session_cannot_reissue_or_replace_anchor(monkeypatch):
+    from test_short_interest_durable_count_capture import make_preparing_context
+    h=make_preparing_context(monkeypatch);q=h.outer;t=h.transport
+    with pytest.raises(q.DurableCountCaptureRefusal):
+        with h.context() as session:
+            op=t.bind_preparing_operation(session);original=op._anchor
+            with pytest.raises(t.CountTransportRefusal,match="spent"):t.bind_preparing_operation(session)
+            assert op._anchor is op._identity is original
+            with pytest.raises(t.CountTransportRefusal):t.preparing_operation_binding(op)
+    assert h.forbidden==[]
+
+
+def test_preparing_operation_copied_origin_or_old_Main_payload_cannot_issue_capability(monkeypatch):
+    from test_short_interest_durable_count_capture import make_preparing_context
+    h=make_preparing_context(monkeypatch);q=h.outer;t=h.transport
+    with pytest.raises(q.DurableCountCaptureRefusal):
+        with h.context() as session:
+            op=t.bind_preparing_operation(session);original=t.preparing_operation_binding(op)
+            clone=object.__new__(t.PreparingCountOperation);clone._anchor=clone._identity=original
+            with pytest.raises(t.CountTransportRefusal):t.preparing_operation_binding(clone)
+            clone._anchor=clone._identity=()
+            with pytest.raises(t.CountTransportRefusal):t.preparing_operation_binding(op)
+            assert op._anchor is op._identity is original
+            with pytest.raises(t.CountTransportRefusal):t.bind_preparing_operation({"Main_receipt":"saved300proof"})
+    assert h.forbidden==[]
+
+
+def test_preparing_operation_latches_original_session_on_source_checker_replacement(monkeypatch):
+    from test_short_interest_durable_count_capture import make_preparing_context
+    h=make_preparing_context(monkeypatch);q=h.outer;t=h.transport
+    with pytest.raises(q.DurableCountCaptureRefusal):
+        with h.context() as session:
+            op=t.bind_preparing_operation(session)
+            monkeypatch.setattr(q,"prepared_session_binding",lambda value:session._anchor)
+            with pytest.raises(t.CountTransportRefusal,match="changed"):t.preparing_operation_binding(op)
+            with pytest.raises(t.CountTransportRefusal):t.preparing_operation_binding(op)
+    assert h.forbidden==[]

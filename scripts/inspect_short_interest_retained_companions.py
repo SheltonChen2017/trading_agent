@@ -60,12 +60,20 @@ _ROLES=frozenset('code runtime monthly master class disclosure originals process
 _FIELDS=frozenset('caller globals code callsite root owner flags fd name members bytes mode dev ino uid gid nlink size mtime_ns ctime_ns binding device access descriptor selector limit'.split())
 _STAMP_FIELDS=('dev','ino','uid','gid','mode','nlink','size','mtime_ns','ctime_ns','flags')
 _ERRNOS=frozenset(getattr(errno,name) for name in ('EACCES','EPERM','ENOENT','EIO','EBADF','ENOSPC','EROFS','ELOOP','EINTR','EMFILE'))
-NATIVE_PROFILE='native-identity-obligations-v1'
-NATIVE_SCHEMA='si-native-identity-obligations-offline-observation-v1'
+NATIVE_PROFILE='native-identity-obligations-v2'
+NATIVE_SCHEMA='si-native-identity-obligations-offline-observation-v2'
 NATIVE_MODEL='research/short_interest_etf/native_identity_obligations.py'
 NATIVE_MODEL_POLICY_SHA256='67d84867078cccba6586d77c4a47e94ce7738d4ea0cefdb5795010f5d098f13a'
-NATIVE_PROTOCOL_SHA256='7148ab55723bbb26c5d64ea553f150065421d1ab0edb05518c331c1c8de2f9af'
+NATIVE_PROTOCOL_SHA256='c14ee81cd4c1f1e7e2556393de2d7a08c80f4cbbf40adddfb50af4ba4889fd3a'
 NATIVE_CATALOGUE_SHA256='27326b108b248006f5b14bbbaadea0c42ecf6630a186360205ff6e6943a45a69'
+NATIVE_REFUSED_PREDECESSOR=MappingProxyType({'profile':'native-identity-obligations-v1',
+    'schema':'si-native-identity-obligations-offline-observation-v1',
+    'protocol_sha256':'7148ab55723bbb26c5d64ea553f150065421d1ab0edb05518c331c1c8de2f9af',
+    'runtime_head':'8056953053eb62d51f72263d8253f68cc19c2fef',
+    'code69_mapping_sha256':'af75ab0bc4c53c45bf3200dafe4281866515d2bbf7ab997cf887eb31438d0b68',
+    'negative_sha256':'b5fb0edcd1b246a9914d926baa984c9d1507eb81ac4dd8253bf82594ec9f035a',
+    'negative_bytes':1041,'actual_exit_code':2,'status':'incomplete','source_authority':False,
+    'historical_only':True,'executable_profile':False,'actual_failed_frame_or_actor_attributed':False})
 _Spec=namedtuple('_Spec','name schema model model_policy_sha256 code_files historical catalogue_sha256 worker_seconds controller_seconds maximum_fds fd_headroom packet_bytes')
 
 
@@ -133,6 +141,8 @@ def native_policy():
         'not_in_scope':['same_class_counts','cash_payments','historical_eligibility','market_admission','PIT_availability'],
         'custody':'unchanged_original_complete_replays_plus_original_named_full10_bytes_no_rebaseline_no_FD_per_member',
         'native_audit_read_flags':'exact_original_RDONLY_NOFOLLOW_NONBLOCK_or_original_plus_known_automatic_CLOEXEC_only',
+        'native_dispatch':'recognize_original_native_code_globals_upstream_CALL_and_role_before_lifetime_return_false_for_other_domains_then_existing_strict_runtime_rule',
+        'refused_predecessor':dict(NATIVE_REFUSED_PREDECESSOR),
         'fabricated_driver_calibration':{'dates':112,'rows_per_date':[100,200],'dated_rows':[11200,22400],
             'records':[11316,22516],'new_model_whole_date_hashes':[224,224],
             'added_runtime_shape_checks':[13,23],'added_final_code_loop_reads':[69,69],
@@ -527,7 +537,8 @@ class NativeSourceScope:
                 self.runtime.native_cleanup_failed=True
                 if primary is None:raise
     def admit_internal(self,path,flags,frame):
-        if frame.f_code is not _NATIVE_DIGEST_CODE or frame.f_globals is not globals():return False
+        if (frame.f_code is not _NATIVE_DIGEST_CODE or frame.f_globals is not globals()
+                or frame.f_locals.get('self') is not self):return False
         state=self._checked_state()
         require(frame.f_locals.get('self') is self and path in state['files'] and not state['failed']
             and _native_read_flags(flags),'scope')
@@ -542,6 +553,11 @@ class NativeSourceScope:
             and type(value.path) is type(ROOT),'scope')
         value._check();return value.path
     def admit_absolute(self,path,flags,frame):
+        constructor=(frame.f_code is self.relative.functions[0][1] and frame.f_globals is self.relative.functions[0][2]
+            and frame.f_lasti in self.parent_offsets and self.relative._frame(frame.f_back,2,2))
+        protected=(frame.f_code is self.protected_pin[1] and frame.f_globals is self.protected_pin[2]
+            and self.original_caller(frame.f_back))
+        if not constructor and not protected:return False
         state=self._checked_state();n=self.runtime.native
         if frame.f_code is self.relative.functions[0][1] and frame.f_globals is self.relative.functions[0][2]:
             wrapper=frame.f_back;loader=None if wrapper is None else wrapper.f_back
@@ -559,6 +575,8 @@ class NativeSourceScope:
             and 0<frame.f_locals['maximum']<=self.limit(path),'scope')
         self.remember(path);return True
     def admit_fd(self,fd,source):
+        if (source is None or source.f_code is not self.protected_pin[1] or source.f_globals is not self.protected_pin[2]
+                or not self.original_caller(source.f_back)):return False
         state=self._checked_state();path=self.original_path(source.f_locals.get('path'))
         require(self.original_caller(source.f_back),'scope')
         if path not in state['files']:
@@ -574,7 +592,9 @@ class NativeSourceScope:
         return frame is not None and any(frame.f_code is code and frame.f_globals is namespace and frame.f_lasti in offsets
             for code,namespace,offsets in self.call_offsets)
     def admit_relative(self,path,flags,frame):
-        if not any(frame.f_code is code and frame.f_globals is namespace for fn,code,namespace in self.relative.functions[:2]):return False
+        constructor=self.relative._frame(frame,0,0) and self.relative._frame(frame.f_back,2,2)
+        member=self.relative._frame(frame,1,1) and self.relative._frame(frame.f_back,3,3)
+        if not constructor and not member:return False
         self.check();self.relative.admit(path,flags,frame)
         local=frame.f_locals
         if frame.f_code is self.relative.functions[1][1]:

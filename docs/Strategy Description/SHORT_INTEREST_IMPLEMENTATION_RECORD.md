@@ -36404,3 +36404,222 @@ stays failed, while the new registered operation must independently satisfy
 its own original bootstrap/Git-byte/full10/source/lane/exit checks. Current
 byte matches and stable reads prove neither actor nor future stability.
 Any actual drift must refuse without retry or rebaseline.
+
+## 184. Actual native obligation observation refused; causal test only (2026-11-07)
+
+Main reverified physical/Git roots, branch, CLEAN exact
+8056953053eb62d51f72263d8253f68cc19c2fef, matching tracking/actual
+origin9aec69ddc05737aea32501e7efda1b7b3db7fbb7, protocol7148 and the
+final69-byte mappingaf75, then invoked183's registered native profile ONCE.
+Known exec98701 actually terminated EXIT2. Quiet original-source replay was
+left untouched; no edit/test/commit/push/signal/duplicate/restart while active.
+
+| Authenticated actual negative | Value |
+| --- | --- |
+| Runtime HEAD / matching remote | 8056953053eb62d51f72263d8253f68cc19c2fef / 9aec69ddc05737aea32501e7efda1b7b3db7fbb7 |
+| Protocol SHA256 | 7148ab55723bbb26c5d64ea553f150065421d1ab0edb05518c331c1c8de2f9af |
+| Current69-byte mapping SHA256 | af75ab0bc4c53c45bf3200dafe4281866515d2bbf7ab997cf887eb31438d0b68 |
+| Original terminal bytes / SHA256 | 1,041 / b5fb0edcd1b246a9914d926baa984c9d1507eb81ac4dd8253bf82594ec9f035a |
+| Status / diagnostic | incomplete / terminal_audit, driver, source, errno null |
+| cleanup_failed / first_denial / every seam | false / null / all0 |
+| New provider requests / key reads / claims / STARTs / charged bytes | 0 / 0 / 0 / 0 / 0 |
+
+The same committed pure packet validator independently authenticated original
+canonical bytes, strict schema/typed authority, HEAD/remote/protocol, fixed
+diagnostic and all-zero seams. No outer validated_worker_failure projection
+was present: the original controller returned the validated worker negative
+after its own wait/EOF/code/runtime/lane route. Main preserved the exact
+original packet O_EXCL0600 under custody_attribution as
+native-identity-obligations-20261107-v1.terminal.private.json. It supplies no
+source lease or input capability. The pinned operation was cleared only after
+known termination, authentication and preservation.
+
+This is a REFUSAL, not qualified native-source closure, readiness or evidence
+that any historical metadata writer was identified. Any provisional work in
+worker memory remains unadmitted. The historical negatives/claims/raw data,
+permanent8 START/16 MiB charge and separate budgets are unchanged. This v1
+invocation will never be restarted or replayed.
+
+### 184.1. Public control-flow defect; actual failed frame not persisted
+
+Root, author and independent peer separately traced a deterministic dispatch
+gap without reading private source or rerunning anything. Successful native
+components finish the native scope. The later terminal runtime audit uses
+the ORIGINAL _Read.after_close, which reopens its original path chain starting
+at /. The hook routes that unregistered absolute open to
+native_scope.admit_absolute BEFORE its existing exact runtime-reopen
+exception. Native admission checks its CLOSED lifetime before determining
+whether that caller belongs to native data at all, and raises this driver's
+source refusal. The legitimate runtime exception is never reached.
+
+This mandatory route, if reached, matches terminal_audit/driver/source with
+zero seam counters/first denial; the coordinator does not install the worker
+hook and can forward that worker negative. Nevertheless, the original failed
+frame was not persisted. This code defect is independently verified; actual
+predicate/actor attribution is not invented from a matching fingerprint.
+The separate011 timestamp observation remains FAILED/actor UNKNOWN.
+
+The test gap is also explicit: native112 fixtures named runtime/denial seams,
+while the original genuine runtime-reopen fixture exercised the default
+profile with no native scope. Neither exercised their closed-scope
+conjunction. No SourceDescriptor, data value or source-usability conclusion
+is inferred from that omission.
+
+SI-DEC-20261107-16 continues SI-AUTH-20261107-01 and authorizes ONLY one bounded
+fabricated conjunction test first. Production bytes stay805-frozen. The
+original runtime _Read/after_close over a tiny temporary binary must meet a
+genuinely finished native scope, with named BEFORE-registration fictional
+root/catalogue/relative-owner boundaries. Prove the current route red before
+changing a predicate. Actual native reads after close and unrelated foreign
+reads must still refuse. No actual source, claim, key, provider, outcome or
+new probe is authorized by that test.
+
+Only after a causal fixture verifies the gap may a narrow routing correction
+be implemented and independently checked. It must recognize the proper
+domain before applying an unrelated expired lifetime, preserving every
+existing original runtime anchor and every closed-native refusal. No root
+prefix/general-read grant, reopened source scope, field masking or original
+reader change. Any later actual observation needs a separately frozen
+corrected successor; the failed v1 remains preserved. No new actual operation
+or provider recovery has been started. Fourteen local commits are unpublished;
+zero pushes. No QC/Safari/Mia or purchases, and no license-document hold.
+
+### 184.2. Causal conjunction reproduced without source data
+
+With production805 bytes unchanged, author added only the missing conjunction
+fixture. Three child scripts RAMcompiled. Original _Read, _OwnedReads and
+_InvocationBinding execute over a tiny temporary binary, after a genuine
+native-scope finish. Explicit BEFORE-registration tiny runtime pins,
+zero-member catalogue, component-frame and relative-owner boundaries are
+fictional; no original4140 replay, protected source or receipt is read.
+
+Known test95185 terminated with1 EXPECTED FAILURE and2 passes,143 deselected,
+2.62 s. Original runtime reopen returned child EXIT2/empty stderr and exactly
+terminal_audit/driver/source, errno/stdin comparison null, all7 seams0 and
+first denial null; original runtime anchors/bytes/digest stayed unchanged.
+Closed native source and foreign runtime reads still refused. Production
+remained byte-exact805. This reproduces the software conjunction; it does not
+recover the missing actual98701 frame or identify a metadata actor.
+
+## 185. Narrow native-domain routing correction preparation (2026-11-07)
+
+SI-DEC-20261107-17 continues the same owner authority after the causal red.
+Only the new observation driver/test and this lane record may change. Every
+older source/capture/custody/reader/helper and the pure model remain frozen.
+The correction must identify an original native code/globals/CALL/caller
+domain BEFORE applying native lifetime checks. An unrelated domain declines
+without acquiring native permission, allowing the already-existing strict
+original runtime exception to verify its own original anchors. Genuine
+native reads after closure and foreign reads still refuse and latch where
+applicable. No general root/prefix/PathLike/FD read grant, native reopen,
+stamp masking, old-reader edit or relaxed original-runtime check.
+
+The corrected native-v2 profile will be separately registered and bind that
+dispatch rule and the preserved v1 refusal. Original v1 schema/protocol7148,
+805 code/mapaf75 and negativeb5 stay historical refused metadata; v1 will not
+be replayed or promoted. Default retained-companion v1/c196 remains unchanged.
+Original112 dates, model policy67, catalogue and69-code scope and resources
+7200/7230 seconds, FD384/headroom64 and64 KiB packet remain unchanged.
+
+Validate the exact conjunction green, closed-native/foreign negatives and a
+RAM-only omission red/restored result first. Then use only the relevant
+affected runtime/lifetime/packet/import/static checks, honest record and a
+new clean code checkpoint before any separately frozen actual successor.
+No repeated calibration, full suite, unregistered probe, original source
+rerun, provider request, key, claim, START, charge, outcome or QC authority
+follows from this software correction. No new actual operation is running.
+
+### 185.1. Corrected domain dispatch verified; v2 frozen
+
+The implemented delta recognizes original native code/globals/upstream CALL
+membership BEFORE accessing native private lifetime for absolute, integer-FD
+and relative admission. Non-native calls return false into the unchanged
+audit dispatcher; false is not read permission. Original runtime reopening
+then reaches its existing exact constructor/caller/owner/path/FD/stamp rule.
+Genuine native matches still enter the SAME closed/failed/owner/FD/name/
+limit checks and permanent latches. Internal digest also selects its original
+self first. No root/prefix/general PathLike exception or old-reader change.
+
+The original runtime reopen after genuinely completed native scope now
+succeeds with its ORIGINAL stamp/bytes/digest unchanged. The strengthened
+closed-native control uses the unchanged original _source_index upstream
+CALL to _protected_bytes and still source-refuses with zero seams; a foreign
+original _Read remains unrelated-read denied. Known test96553 terminated
+EXIT0,3 passed/143 deselected,2.49 s. The fixture's zero-source catalogue,
+tiny interpreter pins, component frame and relative-owner boundaries remain
+explicit fictional BEFORE-registration seams, not an actual source proof.
+
+Author's one bounded affected selection4356 passed38/13.21 s,110 deselected,
+actual EXIT0. It covers runtime/native/guarded prefixes and latches, exact
+default c196, real69-file no-source initialization and old-v1 CLI rejection.
+An internal RAM-only ordering reversal independently restored child EXIT2,
+terminal_audit/driver/source, all7 seams0 and unchanged original anchors;
+on-disk production and restored green controls stayed unchanged. No repeated
+calibration/model/full-file author run was added.
+
+| Frozen corrected successor | Value |
+| --- | --- |
+| Profile / schema | native-identity-obligations-v2 / si-native-identity-obligations-offline-observation-v2 |
+| Driver bytes / SHA256 | 135,949 / 702cfcab6ebaeeffb87d68f84ab1d34b103f57d640de26df9baf8765fba8bc35 |
+| Driver-test bytes / SHA256 | 105,355 / ea37e3b5e797e0994846bb31fdcce6bc4e34892ce1db6a34ae7043fee2a735fb |
+| V2 protocol SHA256 | c14ee81cd4c1f1e7e2556393de2d7a08c80f4cbbf40adddfb50af4ba4889fd3a |
+| Current69-byte mapping SHA256 | ce7b91181972fa9e1179d7e5c38689d4706a7dcdd43583569dca5f8cb3f88569 |
+| Unchanged69-path list SHA256 | 3294a1adbc57731d94bcdc93d64d62e9a8ce65f5fb1e51b5d98c5868f5523996 |
+| Unchanged source-catalogue SHA256 | 27326b108b248006f5b14bbbaadea0c42ecf6630a186360205ff6e6943a45a69 |
+| Unchanged model policy SHA256 | 67d84867078cccba6586d77c4a47e94ce7738d4ea0cefdb5795010f5d098f13a |
+
+Refused-v1 metadata are immutable, historical-only and non-executable. Its
+805/7148/mapaf75/negativeb5/EXIT2 pins are bound in v2 policy without reopening
+or promoting an old source/claim seal. Old v1 CLI selection is rejected; the
+default RETAINED-COMPANION v1 remains active with exact canonical c196 bytes.
+All other68 code files are byte-identical to805. Original data, negatives,
+spent claims, budgets, dates, model, catalogue, resources and scope stay fixed.
+
+Main independently ran the final corrected WORKING bytes based on805:
+144 PASSED,4 already-measured calibration cases deselected,81.50 s, known
+exec49132 terminal EXIT0. No separate stdout/stderr instrumentation or
+metadata-custody result is invented for this unit run. No manual full10
+rebaseline/probe followed the failed011 sample; that sample remains failed.
+
+Main independently verified both registrations, historical-only prior-v1
+metadata, list/catalogue/current69 mapping,69 source+test RAM compilation and
+all other68 working bytes against805. AST comparison confirms default
+policy/authority, generic full10 stamp, stdin device contract, ENTIRE original
+audit dispatcher, and native private state/checked-state/check/digest/finish/
+original-path checks unchanged. Only domain preselection changes which
+original owner receives the call, preserving that owner's exact checks.
+
+Peer independently reviewed the complete final delta and strengthened causal
+controls, verified exact hashes/compilation/registrations/resources/catalogue/
+historical lists/model and mapping under the OS denials, and ACCEPTED v2
+subject to Main's terminal result. No remaining confirmed code finding.
+No peer pytest/calibration/tempfile/source entry or private-source read.
+All author/peer/Main handles are terminal. No full suite or Claude review;
+the owner waiver remains in force.
+
+The actual98701 failed frame is still not persisted, and historical metadata
+actor attribution remains UNKNOWN. These passing fictional controls establish
+the routing correction, not full source qualification, a source permission,
+or count052/production-custody release. No provider/key/claim/START/charge,
+outcome/S1/evaluation/backtest/QC/Safari/Mia/purchase/new terms/credentials.
+
+After relevant active-document/import/diff/status checks and this valid
+record, commit ONLY these three lane files from exact805 with roots/branch/
+HEAD/status and actual matching origin reverified. After the successor is
+CLEAN and every process is terminal, invoke the separately frozen v2 native
+profile ONCE with exact new HEAD/code/protocol/remote. Preserve v1's negative;
+do not replay it. V2 must independently pass every original source/code/
+runtime/lane/owned-exit/EOF/negative/clock condition; any refusal or unknown
+termination vetoes positive/provisional markers. No edit/test/commit/push/
+signal/duplicate/restart while active. Authenticate and preserve its actual
+terminal result before further implementation. No interim push; the final
+matching-lane push remains at actual pre-QC readiness or a concrete
+irreducible owner/external gate. Existing budgets and no-license-document
+decision remain unchanged.
+
+Main's final v2 import-boundary/active-document/counter-review-record selection
+passed98/1.39 s under OS denials, actual EXIT0. Final two source/test hashes
+still matched, both model files stayed byte-identical to805, historical
+record bytes remained an exact prefix and scoped whitespace passed. All test
+and peer handles are terminal before staging. No source operation was added
+by these document checks.

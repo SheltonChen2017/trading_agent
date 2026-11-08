@@ -1051,6 +1051,22 @@ def test_native_profile_keeps_exact_default_policy_and_disjoint_source_scope(mon
     assert profile['semantic_qualifications_not_repeated']==['USB_rows','monthly_market','terminal_ACTIONS','terminal_originals','DAILY','count_recovery']
     assert 'all36' in profile['master_transport'] and 'only_TICKERS_fact_rows_consumed' in profile['master_transport']
     assert profile['effective_spec']['model']==n.NATIVE_MODEL
+    assert n.NATIVE_PROFILE=='native-identity-obligations-v2'
+    assert n.NATIVE_SCHEMA=='si-native-identity-obligations-offline-observation-v2'
+    predecessor=profile['refused_predecessor']
+    assert predecessor['profile']=='native-identity-obligations-v1'
+    assert predecessor['protocol_sha256']=='7148ab55723bbb26c5d64ea553f150065421d1ab0edb05518c331c1c8de2f9af'
+    assert predecessor['runtime_head']=='8056953053eb62d51f72263d8253f68cc19c2fef'
+    assert predecessor['negative_sha256']=='b5fb0edcd1b246a9914d926baa984c9d1507eb81ac4dd8253bf82594ec9f035a'
+    assert predecessor['historical_only'] is True and predecessor['executable_profile'] is False
+    assert predecessor['actual_failed_frame_or_actor_attributed'] is False
+    assert 'before_lifetime_return_false_for_other_domains' in profile['native_dispatch']
+
+
+def test_refused_native_v1_has_no_executable_CLI_selector(monkeypatch):
+    n=fresh_native_driver(monkeypatch)
+    with pytest.raises(SystemExit) as failure:n.main(['--profile','native-identity-obligations-v1',HEAD,REMOTE])
+    assert failure.value.code==2
 
 
 def test_native_read_flags_accept_only_original_and_automatic_CLOEXEC():
@@ -1104,7 +1120,8 @@ def fake_native_scope(monkeypatch,*,empty_catalogue=False,root=None):
     if root is not None:n.ROOT=Path(root);n.NATIVE_PROTOCOL_SHA256=n.digest(n.canonical(n.native_policy()))
     operation=n.Invocation(n.NATIVE_SPEC)
     relative=SimpleNamespace(records={},check_code=lambda:None,final=lambda:None,
-        functions=((native.capture._OwnedOutput.__init__,native.capture._OwnedOutput.__init__.__code__,native.capture.__dict__),))
+        functions=((native.capture._OwnedOutput.__init__,native.capture._OwnedOutput.__init__.__code__,native.capture.__dict__),),
+        _frame=lambda *args:False)
     if empty_catalogue:
         original=n.native_catalogue_payload
         monkeypatch.setattr(n,'native_catalogue_payload',lambda:{**original(),'original_members':0,'child_members':0})
@@ -1559,3 +1576,117 @@ def test_native_lease_cleanup_uses_original_invocation_after_public_provenance_t
     lease.runtime=runtime;lease.dirs=dirs;lease.closed=False;lease.failed=False;operation.lease_operations=original_operations
     monkeypatch.setattr(n.os,'fstat',lambda *args:pytest.fail('private failure latch must precede all FD checks'))
     with pytest.raises(n.RetainedCompanionInspectionRefusal):lease.check()
+
+
+def finished_native_scope_runtime_script(base,case,*,reverse=False):
+    """Original runtime reader plus a genuinely closed zero-member toy scope."""
+    prefix=kernel_script('green').split('runtime=d.Runtime(',1)[0]
+    prefix=prefix.replace('for name in d.CODE_FILES','for name in d.NATIVE_SPEC.code_files')
+    if reverse:
+        # Named PRE-BIRTH RAM-only reversal of domain-before-lifetime ordering.
+        # The original on-disk production code/readers/anchors are untouched.
+        prefix=prefix.replace("exec(compile(path.read_bytes(),str(path),'exec'),d.__dict__)",
+            "raw=path.read_bytes();needle=b'    def admit_absolute(self,path,flags,frame):\\n';assert raw.count(needle)==1\n"
+            "raw=raw.replace(needle,needle+b'        self._checked_state()\\n',1)\nexec(compile(raw,str(path),'exec'),d.__dict__)")
+    body=r'''
+from types import SimpleNamespace
+toy=Path(TMP_LITERAL).resolve();binary=toy/'fabricated-python';invocation=toy/'python';foreign=toy/'late-native.json'
+payload=b'FABRICATED_INTERPRETER_BYTES_ONLY'
+binary.write_bytes(payload);binary.chmod(0o600);invocation.symlink_to(binary)
+foreign.write_bytes(b'FICTIONAL_UNREGISTERED_SOURCE');foreign.chmod(0o600)
+native_parts=toy/'artifacts/short_interest/sharadar_securities_master/sharadar-master-20261012T055800Z/offline-parts-v1'
+native_parts.mkdir(mode=0o700,parents=True)
+for parent in native_parts.parents:
+ if parent==toy:break
+ parent.chmod(0o700)
+native_index=native_parts/'index.private.json';native_index.write_bytes(b'FICTIONAL_CLOSED_SOURCE_NEVER_READ');native_index.chmod(0o600)
+# Named PRE-BIRTH tiny-interpreter and zero-source/relative-owner boundaries.
+# No real native1519/2619, provider, or original source document is read here.
+helper.PYTHON=str(invocation);helper.RUNTIME=str(binary);helper.RUNTIME_BYTES=len(payload);helper.RUNTIME_SHA256=d.digest(payload)
+helper.sys=SimpleNamespace(executable=str(invocation),version_info=(3,13,15),exc_info=sys.exc_info,_getframe=sys._getframe)
+d.PYTHON=helper.PYTHON;d.RUNTIME_BASE=helper.RUNTIME;d.RUNTIME_BYTES=helper.RUNTIME_BYTES;d.RUNTIME_SHA256=helper.RUNTIME_SHA256
+original_catalogue=d.native_catalogue_payload
+def zero_source_catalogue():return {**original_catalogue(),'original_members':0,'child_members':0}
+d.native_catalogue_payload=zero_source_catalogue
+d.NATIVE_SPEC=d.NATIVE_SPEC._replace(catalogue_sha256=d.digest(d.canonical(zero_source_catalogue())))
+d.NATIVE_PROTOCOL_SHA256=d.digest(d.canonical(d.native_policy()))
+OriginalRelative=helper._NativeRelativeReads
+class ZeroSourceRelativeBoundary(OriginalRelative):
+ def final(self):
+  assert not self.records
+  self.finished=True
+helper._NativeRelativeReads=ZeroSourceRelativeBoundary
+exec('def _fixture_empty_original_component(runtime,state):\n runtime.native_scope.activate(sys._getframe())\n yield None\n state["scope_receipt"]=runtime.native_scope.finish()\n',d.__dict__)
+d._NATIVE_COMPONENT_CODE=d._fixture_empty_original_component.__code__
+operation=d.Invocation(d.NATIVE_SPEC)
+runtime=d.Runtime(bodies,primitive,helper,'a'*40,'b'*40,d.Clock(20),invocation=operation)
+held,interpreter=helper._runtime_read(runtime,runtime.clock);runtime.interpreter=interpreter
+original_stamp=interpreter.item.original;original_bytes=interpreter.item.raw;original_digest=interpreter.item.digest
+component_state={};component=d._fixture_empty_original_component(runtime,component_state);component_state['generator']=component
+assert next(component) is None
+try:next(component)
+except StopIteration:pass
+else:raise AssertionError('toy_original_component_not_exhausted')
+assert component.gi_frame is None and len(component_state['scope_receipt'])==64
+binding=d.StdinBinding(invocation=operation);runtime.stdin=binding;d.install_denials(runtime,binding)
+case=CASE_LITERAL;status=0;observation={}
+try:
+ held.close()
+ if case=='runtime_reopen':
+  held.after_close();interpreter.after_close();runtime.check()
+  assert interpreter.item.original==original_stamp and interpreter.item.raw==original_bytes and interpreter.item.digest==original_digest
+  assert runtime.counters==dict.fromkeys(d._SEAMS,0) and runtime.first_denial is None
+  observation={'status':'original_runtime_reopen_after_closed_native_scope_passed','original_anchor_unchanged':True}
+ elif case=='native_refusal':
+  try:runtime.native.capture.native_builder._source_index(toy,'2026-10-12T06:00:00Z')
+  except d.RetainedCompanionInspectionRefusal as error:
+   assert BaseException.args.__get__(error,BaseException)==('source',)
+  else:raise AssertionError('closed_native_scope_admitted_source')
+  assert runtime.counters==dict.fromkeys(d._SEAMS,0) and runtime.first_denial is None
+  try:runtime.native_scope._digest_file(native_index)
+  except d.RetainedCompanionInspectionRefusal:pass
+  else:raise AssertionError('closed_native_failure_latch_lost')
+  observation={'status':'closed_native_source_still_refused'}
+ elif case=='foreign_refusal':
+  try:runtime.reader._Read(foreign,1024,runtime.clock,minimum=0)
+  except d.RetainedCompanionInspectionRefusal:pass
+  else:raise AssertionError('foreign_runtime_scope_admitted')
+  assert runtime.counters['unrelated_read']==1 and runtime.first_denial is not None
+  observation={'status':'foreign_runtime_scope_still_refused'}
+ else:raise AssertionError('fixed_case')
+except d.RetainedCompanionInspectionRefusal as error:
+ status=2
+ observation={'status':'incomplete','diagnostic':d.failure(error,{'stage':'terminal_audit'},runtime),
+  'first_denial':runtime.first_denial,'seam_attempts':runtime.counters,
+  'original_anchor_unchanged':interpreter.item.original==original_stamp and interpreter.item.raw==original_bytes and interpreter.item.digest==original_digest}
+finally:
+ held.close(RuntimeError('fabricated_cleanup_primary'));runtime.close()
+print(json.dumps(observation,sort_keys=True));sys.exit(status)
+'''.replace('TMP_LITERAL',repr(str(base))).replace('CASE_LITERAL',repr(case))
+    return prefix+body
+
+
+@pytest.mark.parametrize('case',('runtime_reopen','native_refusal','foreign_refusal'))
+def test_original_runtime_reopen_after_genuinely_finished_native_scope(tmp_path,case):
+    script=finished_native_scope_runtime_script(tmp_path,case);compile(script,'<finished-native-runtime>','exec')
+    result=subprocess.run([sys.executable,'-I','-B','-c',script],cwd=d.ROOT,stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=30)
+    assert result.stderr==b'',result.stderr.decode()
+    assert result.returncode==0,result.stdout.decode()
+    value=json.loads(result.stdout)
+    if case=='runtime_reopen':assert value=={'status':'original_runtime_reopen_after_closed_native_scope_passed','original_anchor_unchanged':True}
+    elif case=='native_refusal':assert value['status']=='closed_native_source_still_refused'
+    else:assert value['status']=='foreign_runtime_scope_still_refused'
+
+
+def test_ram_domain_order_reversal_reproduces_closed_scope_runtime_refusal(tmp_path):
+    script=finished_native_scope_runtime_script(tmp_path,'runtime_reopen',reverse=True)
+    compile(script,'<finished-native-runtime-reversal>','exec')
+    result=subprocess.run([sys.executable,'-I','-B','-c',script],cwd=d.ROOT,stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=30)
+    assert result.returncode==2 and result.stderr==b''
+    value=json.loads(result.stdout)
+    assert value['status']=='incomplete' and value['diagnostic']['stage']=='terminal_audit'
+    assert value['diagnostic']['family']=='driver' and value['diagnostic']['code']=='source'
+    assert value['first_denial'] is None and value['seam_attempts']==dict.fromkeys(d._SEAMS,0)
+    assert value['original_anchor_unchanged'] is True

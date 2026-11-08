@@ -1125,6 +1125,358 @@ _preparing_begin,_preparing_issue,_preparing_record,_preparing_fail,_preparing_f
 preparing_registered = _install_preparing_entry_checks()
 
 
+def production_stage_a_code_paths():
+    """One explicit joint closure; leaf policies do not call the joint policy."""
+    # scripts is a namespace package: its real search directory/loader are
+    # separately bound, never represented by an invented initializer file.
+    return conservative_preflight_code_paths()
+
+
+# Production-born StageA preparation.  These caps always grant zero source
+# rights; a future separate original issuer may link still-open originals.
+PRODUCTION_PREPARING_PROTOCOL_SHA256 = "206cff69b9c887b2035620c19b436487a75144a532dcb59208cade1d0b5e29f4"
+MAXIMUM_PRODUCTION_PREPARING_SESSIONS = 1
+_PRODUCTION_PREPARING_CODES = frozenset("durable_production_preparing_factory durable_production_preparing_changed durable_production_preparing_phase durable_production_preparing_failed durable_production_preparing_spent durable_production_preparing_floor durable_production_preparing_pending".split())
+_CODES = _CODES | _PRODUCTION_PREPARING_CODES
+
+
+def production_preparing_authority():
+    return {"source_free_preparation_only": True, "source_dispatch_authority": False,
+        "budget_reservation_authority": False, "source_claim_authority": False,
+        "credential_authority": False, "START_authority": False, "HTTP_authority": False,
+        "source_admitted": False, "ready_for_backtest": False, "production_lifecycle_issued": False,
+        "new_STARTs": 0, "new_claims": 0, "provider_HTTP": 0, "credential_reads": 0,
+        "new_charged_bytes": 0, "qc_attempts": 0}
+
+
+def production_preparing_policy():
+    return {"schema": "si-count-production-preparing-session-v1", "root": str(ROOT), "branch": BRANCH,
+        "decision": "SI-DEC-20261107-19", "authority_id": "SI-AUTH-20261107-01",
+        "conservative_policy_sha256": conservative.POLICY_SHA256,
+        "legacy_operator_protocol_sha256": transport.PROTOCOL_SHA256,
+        "code_paths": list(production_stage_a_code_paths()),
+        "scripts_namespace": {"directory": str(ROOT/"scripts"), "loader": "NamespaceLoader", "origin": None, "file": None},
+        "maximum_seconds": 3600,
+        "maximum_sessions": MAXIMUM_PRODUCTION_PREPARING_SESSIONS,
+        "original_basis": "same_closed_archive_genuine_basis9_original_plan9_no_second_mint",
+        "permanent_unknown_STARTs": 8, "permanent_unknown_bytes": 16 * 1024 ** 2,
+        "initial_START_upper_bound": 14000, "initial_byte_upper_bound": 40229897,
+        "remaining_START_upper_bound": 70005, "remaining_byte_upper_bound": 4254737399,
+        "maximum_cumulative_STARTs": 84005, "maximum_cumulative_bytes": 4 * 1024 ** 3,
+        "chunk_extra_limits": "first8_later16", "budget": "not_opened_or_exposed",
+        "operation": "separate_ProductionPreparingCountOperation_no_CountSourceLease_or_LIVE_operation",
+        "state": "original_private_production_birth_PREPARING_only_then_CLOSED_or_permanent_FAILED_no_activation",
+        "future_link_contract": "separate_registered_genuine_issuer_may_create_NEW_sourceviews_over_same_still_open_originals_no_conversion_or_reset",
+        "stage_A": "fixed_source_BLOCKED_worker_opening_ACK_and_drain_only_no_engine_or_link_issuer",
+        "storage": "separate_original_prepared_volume_and_readonly_negative_FD_no_source_files",
+        "old_gate": "052_and_legacy8_entry_unchanged_source_permission_requires_later_genuine_conjunction",
+        "authority": production_preparing_authority()}
+
+
+class ProductionPreparedCountSession:
+    __slots__ = ("_anchor", "_identity")
+    def __init__(self): raise DurableCountCaptureRefusal("REFUSED: durable_production_preparing_factory")
+    def __repr__(self): return "<ProductionPreparedCountSession source-free; no budget or source permission>"
+
+
+def _production_preparing_registry():
+    originals, attempted, failed = {}, set(), set()
+    session_class = ProductionPreparedCountSession
+    def begin(token, basis):
+        frame = sys._getframe(1)
+        require(frame.f_code is _PRODUCTION_PREPARING_CONTEXT_CODE and frame.f_globals is globals(), "durable_production_preparing_factory")
+        require(type(token) is OriginalClosedArchiveToken and type(basis) is conservative.ConservativeCountRecoveryBasis
+            and OriginalClosedArchiveToken.__hash__ is object.__hash__ and OriginalClosedArchiveToken.__eq__ is object.__eq__
+            and conservative.ConservativeCountRecoveryBasis.__hash__ is object.__hash__
+            and conservative.ConservativeCountRecoveryBasis.__eq__ is object.__eq__,
+            "durable_production_preparing_factory")
+        key = token, basis
+        if key in attempted:
+            for session, row in originals.items():
+                if row[0][1] is token and row[0][2] is basis: fail(session)
+        require(key not in attempted and len(attempted) < MAXIMUM_PRODUCTION_PREPARING_SESSIONS, "durable_production_preparing_spent")
+        attempted.add(key)
+    def issue(session, origin, code, guard, phase, previous, frame, clock):
+        caller = sys._getframe(1)
+        require(caller is frame and frame.f_code is _PRODUCTION_PREPARING_CONTEXT_CODE and frame.f_globals is globals()
+            and frame.f_locals.get("session") is session and frame.f_locals.get("origin") is origin
+            and frame.f_locals.get("basis") is origin[2] and (origin[1], origin[2]) in attempted
+            and session not in originals, "durable_production_preparing_factory")
+        originals[session] = origin, code, guard, phase, previous, frame, clock, getattr(clock,"__code__",None)
+    def record(session):
+        require(ProductionPreparedCountSession.__hash__ is object.__hash__ and ProductionPreparedCountSession.__eq__ is object.__eq__, "durable_production_preparing_changed")
+        row = originals.get(session) if type(session) is ProductionPreparedCountSession else None
+        require(type(row) is tuple and len(row) == 8 and type(row[0]) is tuple and len(row[0]) == 14
+            and row[0][0] is session and session._anchor is session._identity is row[0], "durable_production_preparing_changed")
+        require(session not in failed, "durable_production_preparing_failed")
+        return row
+    def fail(session):
+        if type(session) is session_class:
+            failed.add(session)
+            row = originals.get(session)
+            if type(row) is tuple: row[3][0] = "FAILED"
+    def fail_all():
+        for session in tuple(originals): fail(session)
+    return begin, issue, record, fail, fail_all
+
+
+def _production_preparing_floor(plan):
+    require(type(plan) is research_budget.CountRecoveryPlan and len(plan._parts) == 9,
+        "durable_production_preparing_floor")
+    profile = plan.budget_profile()
+    exposed = research_budget.negative_exposure.exposure_binding(plan._parts[8]); extras = exposed[5]
+    require(all(type(profile.get(key)) is int and profile[key] == expected for key, expected in (
+        ("initial_START_upper_bound", 14000), ("initial_byte_upper_bound", 40229897),
+        ("permanent_unknown_START_upper_debits", 8), ("permanent_unknown_byte_debits", 16777216)))
+        and exposed is plan._parts[8]._parts and exposed[1] is plan._parts[1]
+        and type(extras) is tuple and extras == (8,)+(16,)*132
+        and all(type(value) is int for value in extras) and len(plan._parts[3]) == 133,
+        "durable_production_preparing_floor")
+
+
+def production_prepared_session_latch(session):
+    _production_preparing_fail(session)
+
+
+def production_prepared_session_binding(session):
+    """Original14 preparation facts; never a source lease or budget."""
+    try:
+        production_preparing_registered(); row = _production_preparing_record(session); origin, code, guard, phase, previous, frame, clock, clock_code = row
+        require(type(frame) is FrameType and frame.f_code is _PRODUCTION_PREPARING_CONTEXT_CODE and frame.f_globals is globals()
+            and frame.f_locals.get("session") is session and frame.f_locals.get("origin") is origin
+            and frame.f_locals.get("code") is code and phase == ["PREPARING"], "durable_production_preparing_phase")
+        archive = _conservative_archive_binding(origin[1], origin[2])
+        require(archive[3] is origin[3] and archive[4] is origin[4]
+            and type(origin[10]) is _RLOCK_TYPE and origin[5] == ROOT, "durable_production_preparing_changed")
+        with origin[10]:
+            require(time.monotonic is clock and getattr(clock,"__code__",None) is clock_code,"durable_capture_clock_refused")
+            now = clock()
+            require(type(now) in (int,float) and 0 <= origin[12] <= previous[0] <= now <= 2 ** 53
+                and now - origin[12] < 3600, "durable_capture_clock_refused")
+            previous[0] = now; _production_preparing_floor(origin[4]); guard.check(); code.check()
+            require(_code_identity(origin[6], origin[8]) == origin[9], "durable_production_preparing_changed")
+        return origin
+    except BaseException:
+        production_prepared_session_latch(session); raise
+
+
+def production_prepared_session_boundary(session):
+    production_prepared_session_binding(session)
+
+
+def _production_preparing_context_factory():
+    # The real generator closes over this one-time original validator.  The
+    # factory wrapper and exposed __wrapped__ cannot bypass lazy entry/resume.
+    check = check_code = fail_all = None; configured = False
+    error_class = DurableCountCaptureRefusal
+    def validate():
+        if not configured or check.__code__ is not check_code:
+            if fail_all is not None: fail_all()
+            raise error_class("REFUSED: durable_production_preparing_pending")
+        try: check()
+        except BaseException: fail_all(); raise
+    @contextmanager
+    def prepare_production_count_session(token, basis, *, root, runtime_head, actual_remote, complete_code_manifest):
+        """Hold original code/lane/basis for source-free PREPARING; no source engine."""
+        validate(); _production_preparing_begin(token,basis)
+        require(root == ROOT and root.resolve() == root and Path.cwd().resolve() == root,
+            "durable_capture_exact_root_required")
+        archive = _conservative_archive_binding(token,basis); bound = archive[3]; plan = archive[4]
+        _production_preparing_floor(plan)
+        manifest = _manifest_shape_for_production_preparation(complete_code_manifest)
+        guard = lane.LaneGuard(root, expected_head=runtime_head, expected_remote=actual_remote)
+        clock = time.monotonic; began = clock(); started = transport._clock(); previous = [began]; phase = ["PREPARING"]
+        require(type(began) in (int,float) and 0 <= began <= 2 ** 53, "durable_capture_clock_refused")
+        guard.refresh(); session = None
+        def boundary():
+            validate(); guard.check()
+            require(time.monotonic is clock,"durable_capture_clock_refused")
+            now = clock()
+            require(type(now) in (int,float) and began <= previous[0] <= now <= 2 ** 53 and now-began < 3600,
+                "durable_capture_clock_refused")
+            previous[0] = now
+        try:
+            with archive_loader.count.old.cache.HeldFiles(tuple(root/name for name, unused in manifest),
+                    protected=False, boundary=boundary) as code:
+                _audit_code(root,guard,manifest,code)
+                session = object.__new__(ProductionPreparedCountSession)
+                origin = (session,token,basis,bound,plan,root,runtime_head,actual_remote,manifest,
+                    _code_identity(runtime_head,manifest),_thread.RLock(),started,began,object())
+                session._anchor = session._identity = origin
+                _production_preparing_issue(session,origin,code,guard,phase,previous,sys._getframe(),clock)
+                production_prepared_session_binding(session)
+                try: yield session
+                finally: validate()
+                production_prepared_session_binding(session)
+                phase[0] = "CLOSING"; code.check(); guard.refresh(); boundary()
+            validate(); _audit_code(root,guard,manifest); guard.refresh(); boundary(); phase[0] = "CLOSED"
+        except BaseException:
+            if session is not None: production_prepared_session_latch(session)
+            raise
+    def bind(checker, failure):
+        nonlocal check, check_code, fail_all, configured
+        if configured: raise error_class("REFUSED: durable_production_preparing_spent")
+        check, check_code, fail_all, configured = checker, checker.__code__, failure, True
+    return prepare_production_count_session, bind
+
+
+prepare_production_count_session, _bind_production_preparing_context_check = _production_preparing_context_factory()
+
+
+def _manifest_shape_for_production_preparation(manifest):
+    require(type(manifest) is dict and set(manifest) == set(production_stage_a_code_paths())
+        and all(type(name) is str and _digest(digest) for name,digest in manifest.items()),
+        "durable_capture_code_changed")
+    return tuple(sorted(manifest.items()))
+
+
+def _production_preparing_registration():
+    reject, reject_code, error_class = require, require.__code__, DurableCountCaptureRefusal
+    session_class, constructor = ProductionPreparedCountSession, ProductionPreparedCountSession.__init__
+    constructor_code = constructor.__code__
+    names = ("_production_preparing_begin","_production_preparing_issue","_production_preparing_record","_production_preparing_fail",
+        "production_prepared_session_binding","production_prepared_session_boundary","production_prepared_session_latch","_production_preparing_floor",
+        "_manifest_shape_for_production_preparation","_production_preparing_fail_all","production_preparing_policy","production_preparing_authority")
+    pinned = tuple((name,globals()[name],globals()[name].__code__) for name in names)
+    context = prepare_production_count_session, prepare_production_count_session.__wrapped__.__code__
+    def check():
+        if require is not reject or reject.__code__ is not reject_code:
+            raise error_class("REFUSED: durable_production_preparing_pending")
+        reject(globals().get("production_preparing_registered") is check
+            and ProductionPreparedCountSession is session_class and session_class.__init__ is constructor
+            and constructor.__code__ is constructor_code and session_class.__hash__ is object.__hash__ and session_class.__eq__ is object.__eq__
+            and all(globals().get(name) is function and function.__code__ is code for name,function,code in pinned)
+            and prepare_production_count_session is context[0]
+            and prepare_production_count_session.__wrapped__.__code__ is context[1]
+            and _digest(PRODUCTION_PREPARING_PROTOCOL_SHA256) and hash_payload(production_preparing_policy()) == PRODUCTION_PREPARING_PROTOCOL_SHA256,
+            "durable_production_preparing_pending")
+    return check
+
+
+def _install_production_preparing_entry_checks():
+    # Independent original checker/code and private irreversible failure path;
+    # replacing the public registration alias cannot disable this wrapper.
+    check = check_code = None; fail_all = _production_preparing_fail_all
+    error_class = DurableCountCaptureRefusal
+    def wrap(function):
+        def checked(*args,**kwargs):
+            try:
+                if check.__code__ is not check_code:
+                    raise error_class("REFUSED: durable_production_preparing_pending")
+                check(); return function(*args,**kwargs)
+            except BaseException:
+                fail_all(); raise
+        checked.__name__ = function.__name__
+        if hasattr(function,"__wrapped__"): checked.__wrapped__ = function.__wrapped__
+        return checked
+    for name in ("prepare_production_count_session","production_prepared_session_binding","production_prepared_session_boundary"):
+        globals()[name] = wrap(globals()[name])
+    check = _production_preparing_registration(); check_code = check.__code__
+    _bind_production_preparing_context_check(check,fail_all)
+    return check
+
+
+_PRODUCTION_PREPARING_CONTEXT_CODE = prepare_production_count_session.__wrapped__.__code__
+_production_preparing_begin,_production_preparing_issue,_production_preparing_record,_production_preparing_fail,_production_preparing_fail_all = _production_preparing_registry()
+production_preparing_registered = _install_production_preparing_entry_checks()
+
+
+PRODUCTION_STAGE_A_POLICY_SHA256 = "e3377679bdae8ade6c499c75efff67b916e553be35992f2cd57247c69931ed33"
+
+
+def production_stage_a_authority():
+    return {"source_blocked_production_stage_a_only": True, "source_dispatch_authority": False,
+        "SourcePermission_issued": False, "budget_opened": False, "provider_HTTP": 0,
+        "credential_reads": 0, "new_source_claims": 0, "new_STARTs": 0, "new_charged_bytes": 0,
+        "ready_for_backtest": False, "qc_attempts": 0}
+
+
+def production_stage_a_policy():
+    return {"schema":"si-count-production-stage-a-joint-v1", "decision":"SI-DEC-20261107-19",
+        "authority_id":"SI-AUTH-20261107-01", "root":str(ROOT), "branch":BRANCH,
+        "session_policy_sha256":PRODUCTION_PREPARING_PROTOCOL_SHA256,
+        "operator_policy_sha256":transport.PRODUCTION_PREPARING_PROTOCOL_SHA256,
+        "volume_policy_sha256":storage.PRODUCTION_PREPARING_VOLUME_POLICY_SHA256,
+        "negative_policy_sha256":negative.PRODUCTION_PREPARED_PRESERVATION_POLICY_SHA256,
+        "native_lifecycle_policy_sha256":native_main.p.COUNT_PRODUCTION_POLICY_SHA256,
+        "Main_policy_sha256":native_main.COUNT_PRODUCTION_MAIN_POLICY_SHA256,
+        "code_files":list(production_stage_a_code_paths()), "chunk":1,
+        "maximum_seconds":3600,"line_bytes":65536,"pipe_bytes":1024*1024,
+        "owners":["Main_owns_Root_Popen","Root_owns_GUI_kernel","GUI_producer_owns_sourceworker_Popen","worker_owns_original_preparation"],
+        "sequence":["production_opening","main_open_ack","production_acknowledged","main_drain",
+            "worker_source_blocked_closed","producer_source_blocked_closed","root_source_blocked_closed"],
+        "source_worker":"fixed_original_preparation_open_ACK_drain_close_no_callback_or_engine",
+        "deadline":"minimum_original_Main_Root_worker_session_volume_beginnings_never_reset",
+        "legacy_gate":"052_and_legacy8_run_registered_held_default300_and_sourcefreeprep_unchanged",
+        "future":"separate_original_SourcePermission_conjunction_and_actual_retained_USB_sequencing_required",
+        "authority":production_stage_a_authority()}
+
+
+def production_stage_a_registered():
+    require(_digest(PRODUCTION_STAGE_A_POLICY_SHA256)
+        and hash_payload(production_stage_a_policy())==PRODUCTION_STAGE_A_POLICY_SHA256,
+        "durable_preparing_pending")
+    production_preparing_registered();transport.production_preparing_registered()
+    storage.production_preparing_volume_registered();negative.production_prepared_preservation_registered()
+    native_main.p.count_production_registered();native_main.count_production_main_registered()
+
+
+def _production_worker_context_factory():
+    original=production_stage_a_registered;original_code=original.__code__
+    reject,reject_code,error=require,require.__code__,DurableCountCaptureRefusal
+    names=("production_stage_a_policy","production_stage_a_authority","production_stage_a_code_paths")
+    functions=tuple((name,globals()[name],globals()[name].__code__) for name in names)
+    subordinate=tuple((module,name,getattr(module,name),getattr(module,name).__code__) for module,name in (
+        (transport,"production_preparing_registered"),(storage,"production_preparing_volume_registered"),
+        (negative,"production_prepared_preservation_registered"),(native_main.p,"count_production_registered"),
+        (native_main,"count_production_main_registered")))
+    def validate():
+        if (require is not reject or reject.__code__ is not reject_code
+                or production_stage_a_registered is not original or original.__code__ is not original_code
+                or any(globals().get(name) is not function or function.__code__ is not code for name,function,code in functions)
+                or any(getattr(module,name) is not function or function.__code__ is not code for module,name,function,code in subordinate)):
+            raise error("REFUSED: durable_production_preparing_pending")
+        original()
+    @contextmanager
+    def prepare_production_source_blocked_worker(role):
+        """One fixed genuine source-BLOCKED body; no caller operation or callback."""
+        validate(); production_stage_a_registered()
+        facts_raw=native_main.production_source_worker_role_binding(role)
+        facts=json.loads(facts_raw);code,clock=native_main.production_source_worker_context_binding(role)
+        require(type(facts_raw) is bytes and canonical_json(facts).encode()==facts_raw
+            and set(code.manifest)==set(production_stage_a_code_paths()),"durable_production_preparing_changed")
+        head,remote=facts["head"],facts["remote"];code.audit();clock.check()
+        archive_manifest={name:code.manifest[name] for name in archive_loader.code_paths()}
+        token=load_registered_closed_archive(ROOT,runtime_head=head,actual_remote=remote,complete_code_manifest=archive_manifest)
+        basis=freeze_conservative_recovery_from_archive(token)
+        code.audit();clock.check()
+        with prepare_production_count_session(token,basis,root=ROOT,runtime_head=head,actual_remote=remote,
+                complete_code_manifest=dict(code.manifest)) as session:
+            operation=transport.bind_production_preparing_operation(session)
+            with storage.prepare_production_volume_for_prepared_session(ROOT,session=session,operation=operation,
+                    boundary=lambda:production_prepared_session_boundary(session)) as volume:
+                preservation=negative.prepare_production_prepared_preservation_lease(session,operation,volume)
+                source=production_prepared_session_binding(session)
+                original=storage.production_prepared_volume_binding(volume,operation,session)
+                require(type(original) is tuple and len(original)==11,"durable_production_preparing_changed")
+                clock.tighten(min(clock.deadline,source[12]+3600,original[9]));clock.check()
+                negative.production_prepared_preservation_binding(preservation,session,operation,volume)
+                try: yield session,operation,volume,preservation
+                finally: validate()
+                # This is deliberately not a source-engine hook. Only the original
+                # fixed worker may publish ACKed/drain frames while these are held.
+                native_main.production_source_worker_role_binding(role);clock.check()
+                negative.production_prepared_preservation_binding(preservation,session,operation,volume)
+                storage.production_prepared_volume_binding(volume,operation,session)
+                production_prepared_session_binding(session)
+            code.audit();clock.check()
+        # No expired producer callback is reentered after its context has closed.
+        code.audit();clock.check()
+    return prepare_production_source_blocked_worker
+
+
+prepare_production_source_blocked_worker=_production_worker_context_factory()
+
 class CountSourceLease:
     __slots__ = ("_anchor", "_identity")
     def __init__(self): raise DurableCountCaptureRefusal("REFUSED: durable_capture_lease_factory_required")

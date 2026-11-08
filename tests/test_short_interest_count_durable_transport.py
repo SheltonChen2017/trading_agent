@@ -911,3 +911,46 @@ def test_preparing_operation_latches_original_session_on_source_checker_replacem
             with pytest.raises(t.CountTransportRefusal,match="changed"):t.preparing_operation_binding(op)
             with pytest.raises(t.CountTransportRefusal):t.preparing_operation_binding(op)
     assert h.forbidden==[]
+
+
+@pytest.mark.parametrize('api',['original_binding','active_binding','bind_volume','dispatch','authorize_START'])
+def test_production_preparing_op_never_satisfies_old_dispatch_or_default_prepare(monkeypatch,api):
+    from test_short_interest_durable_count_capture import make_preparing_context
+    h=make_preparing_context(monkeypatch,production=True);q=h.outer;t=h.transport
+    with pytest.raises(q.DurableCountCaptureRefusal):
+        with h.context() as session:
+            op=t.bind_production_preparing_operation(session);original=t.production_preparing_operation_binding(op)
+            assert type(op) is not t.CountCaptureOperation and type(op) is not t.PreparingCountOperation
+            with pytest.raises(t.CountTransportRefusal):
+                if api=='original_binding':t.operation_binding(op)
+                elif api=='active_binding':t.active_operation_binding(op)
+                elif api=='bind_volume':t.CountCaptureOperation.bind_volume(op,None)
+                elif api=='dispatch':t.CountCaptureOperation.dispatch(op,None,None,None)
+                elif api=='authorize_START':t.CountCaptureOperation.authorize_start_batch(op,())
+                else:t.preparing_operation_binding(op)
+            with pytest.raises(t.CountTransportRefusal):t.production_preparing_operation_binding(op)
+            assert op._anchor is original
+    assert not h.forbidden and q._LEASES=={} and t._OPERATIONS=={}
+
+
+def test_production_preparing_op_once_and_original_checker_restore_still_refuses(monkeypatch):
+    from test_short_interest_durable_count_capture import make_preparing_context
+    h=make_preparing_context(monkeypatch,production=True);q=h.outer;t=h.transport
+    with pytest.raises(q.DurableCountCaptureRefusal):
+        with h.context() as session:
+            op=t.bind_production_preparing_operation(session);checker=q.production_prepared_session_binding
+            monkeypatch.setattr(q,'production_prepared_session_binding',lambda value:session._anchor)
+            with pytest.raises(t.CountTransportRefusal):t.production_preparing_operation_binding(op)
+            monkeypatch.setattr(q,'production_prepared_session_binding',checker)
+            with pytest.raises(t.CountTransportRefusal):t.production_preparing_operation_binding(op)
+    assert not h.forbidden
+
+
+def test_production_preparing_type_is_not_default_preparing_but_type_error_is_not_LIVE_dispatch(monkeypatch):
+    from test_short_interest_durable_count_capture import make_preparing_context
+    h=make_preparing_context(monkeypatch,production=True);q=h.outer;t=h.transport
+    with h.context() as session:
+        op=t.bind_production_preparing_operation(session);original=t.production_preparing_operation_binding(op)
+        with pytest.raises(t.CountTransportRefusal):t.preparing_operation_binding(op)
+        assert t.production_preparing_operation_binding(op) is original
+    assert not h.forbidden

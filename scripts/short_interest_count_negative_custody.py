@@ -40,6 +40,9 @@ _USED_OPERATIONS, _ATTEMPTED, _CORRUPT, _BLOCKED, _HOLDS = set(), set(), set(), 
 PREPARED_PRESERVATION_POLICY_SHA256 = "5eb0d91bbd89f177487aef6e6446f87d7f3341bcd9a3b6eb8a2102acbc63aba7"
 _PREPARED_LEASES, _PREPARED_PINS, _PREPARED_MINTS = {}, {}, {}
 _PREPARED_USED, _PREPARED_CORRUPT = set(), set()
+PRODUCTION_PREPARED_PRESERVATION_POLICY_SHA256 = "0a9f85d108dabdf002d7098efa6cd6668f9a0b4465619f64710737763b9f9b4c"
+_PRODUCTION_PREPARED_LEASES, _PRODUCTION_PREPARED_PINS, _PRODUCTION_PREPARED_MINTS = {}, {}, {}
+_PRODUCTION_PREPARED_USED, _PRODUCTION_PREPARED_CORRUPT = set(), set()
 _CODES = frozenset("""negative_registration_pending negative_lease_factory_required negative_lease_changed
 negative_lease_spent negative_lease_capacity negative_original_volume_changed negative_original_code_changed
 negative_failed_operation_required negative_observation_required negative_ticket_changed
@@ -78,6 +81,7 @@ def _prepared_entry(function):
         except BaseException:
             for value in ((*args[:1], result)):
                 if type(value) is globals().get("PreparedPreservationLease"): _PREPARED_CORRUPT.add(value)
+                if type(value) is globals().get("ProductionPreparedPreservationLease"): _PRODUCTION_PREPARED_CORRUPT.add(value)
             raise
     guarded.__name__ = function.__name__
     return guarded
@@ -140,6 +144,26 @@ def prepared_preservation_policy():
         "after_session_failure": "independent_original_FD_checks_only_no_source_callback_or_original_session_reset",
         "future_linkage": "SAME_original_prepared_objects_and_FD_not_adoption_reopen_reseal_or_anchor_replacement",
         "activation": False, "observation_API": False, "finalization_API": False, "authority": authority()}
+
+
+@_prepared_entry
+def production_prepared_preservation_policy():
+    return {"schema": "si-production-prepared-count-negative-retention-v1",
+        "volume_policy_sha256": hash_payload(storage.production_preparing_volume_policy()),
+        "operation_policy_sha256": hash_payload(transport.production_preparing_policy()),
+        "type": "distinct_ProductionPreparedPreservationLease_original12",
+        "maximum_leases": 1, "budget_accepted": False,
+        "retention": "one_original_RO_mount_FD_dup_exact_original_production_session14_op13_volume10_code_and_physical_pins",
+        "after_failure": "independent_original_FD_checks_no_expired_source_or_session_callbacks",
+        "future_joint_factory": "separately_registered_NEW_linked_views_over_SAME_open_originals_and_FD_only_no_conversion",
+        "closed_or_default_preparation_conversion": False, "source_permission_issuer": False,
+        "activation_API": False, "observation_API": False, "finalization_API": False, "authority": authority()}
+
+
+@_prepared_entry
+def production_prepared_preservation_registered():
+    require(PRODUCTION_PREPARED_PRESERVATION_POLICY_SHA256 == hash_payload(production_prepared_preservation_policy()),
+        "negative_registration_pending")
 
 
 def _registered():
@@ -268,6 +292,13 @@ class PreparedPreservationLease:
     def __repr__(self): return "<PreparedPreservationLease independent negative-only FD>"
 
 
+class ProductionPreparedPreservationLease:
+    """Production-born independent retention; all source rights remain false."""
+    __slots__ = ("_anchor", "_identity")
+    def __init__(self): raise NegativePreservationRefusal("REFUSED: negative_lease_factory_required")
+    def __repr__(self): return "<ProductionPreparedPreservationLease source-blocked original FD>"
+
+
 def _prepared_code_pins():
     from scripts import capture_short_interest_durable_counts as coordinator
     pins = list(_code_pins())
@@ -279,6 +310,87 @@ def _prepared_code_pins():
             pins.append((coordinator, name, value, value.__code__, value.__defaults__,
                 None if value.__kwdefaults__ is None else tuple(value.__kwdefaults__.items())))
     return tuple(pins)
+
+
+def _production_prepared_code_pins():
+    from scripts import capture_short_interest_durable_counts as coordinator
+    pins = list(_code_pins())
+    for name in ("ProductionPreparedCountSession", "production_prepared_session_binding",
+            "production_prepared_session_boundary", "production_prepared_session_latch"):
+        value = getattr(coordinator, name)
+        if type(value) is type:
+            pins.append((coordinator, name, value, "CLASS", None, tuple(vars(value).items())))
+        else:
+            pins.append((coordinator, name, value, value.__code__, value.__defaults__,
+                None if value.__kwdefaults__ is None else tuple(value.__kwdefaults__.items())))
+    return tuple(pins)
+
+
+@_prepared_entry
+def production_prepared_preservation_binding(lease, session, operation, volume):
+    """Original production12; independent retention even after session failure."""
+    anchor = _PRODUCTION_PREPARED_LEASES.get(lease) if type(lease) is ProductionPreparedPreservationLease else None
+    try:
+        require(_identity_class(ProductionPreparedPreservationLease) and type(anchor) is tuple and len(anchor) == 12
+            and anchor[0] is lease and lease._anchor is lease._identity is anchor
+            and _PRODUCTION_PREPARED_PINS.get(lease) is anchor and _PRODUCTION_PREPARED_MINTS.get(anchor[11]) is anchor
+            and lease not in _PRODUCTION_PREPARED_CORRUPT, "negative_lease_changed")
+        require(anchor[1] is session and anchor[3] is operation and anchor[5] is volume
+            and session._anchor is session._identity is anchor[2]
+            and operation._anchor is operation._identity is anchor[4]
+            and volume._anchor is volume._identity is anchor[6][8], "negative_original_volume_changed")
+        checker = next(pin for pin in anchor[8] if pin[0] is sys.modules[__name__] and pin[1] == "_check_code")
+        require(checker[2].__code__ is checker[3], "negative_original_code_changed"); checker[2](anchor[8])
+        require(hash_payload(production_prepared_preservation_policy()) == anchor[9]
+            and tuple(authority().items()) == anchor[10], "negative_original_code_changed")
+        origin, descriptor = anchor[6], anchor[7]; fd, access, flags = descriptor
+        require(type(fd) is int and fcntl.fcntl(fd, fcntl.F_GETFL) == access and access & os.O_ACCMODE == os.O_RDONLY
+            and fcntl.fcntl(fd, fcntl.F_GETFD) == flags, "negative_original_volume_changed")
+        for info in (os.fstat(fd), origin[2].lstat()):
+            require(_directory(info) == origin[4]
+                and (info.st_dev, info.st_ino, info.st_uid, info.st_gid) == origin[5], "negative_original_volume_changed")
+        native = storage._native_statfs(fd)
+        require(storage._mount_identity(native) == origin[6]
+            and storage._node_pin(origin[6][-1], origin[4][0]) == origin[7], "negative_original_volume_changed")
+        return anchor
+    except BaseException:
+        if type(lease) is ProductionPreparedPreservationLease: _PRODUCTION_PREPARED_CORRUPT.add(lease)
+        raise
+
+
+@_prepared_entry
+def prepare_production_prepared_preservation_lease(session, operation, volume):
+    """One genuine production-born independent FD, no budget/source API."""
+    from scripts import capture_short_interest_durable_counts as coordinator
+    require(PRODUCTION_PREPARED_PRESERVATION_POLICY_SHA256 == hash_payload(production_prepared_preservation_policy()),
+        "negative_registration_pending")
+    source = coordinator.production_prepared_session_binding(session)
+    op = transport.production_preparing_operation_binding(operation)
+    require(type(session) is coordinator.ProductionPreparedCountSession and type(operation) is transport.ProductionPreparingCountOperation
+        and type(op) is tuple and len(op) == 13 and op[1] is session and op[2] is source
+        and type(volume) is storage.ProductionPreparingCountVolume and operation not in _PRODUCTION_PREPARED_USED
+        and not _PRODUCTION_PREPARED_LEASES, "negative_lease_spent")
+    with op[9]:
+        origin = storage.production_prepared_preservation_volume_origin(volume, operation, session)
+        require(type(origin) is tuple and len(origin) == 10 and origin[0] is volume and origin[1] is operation,
+            "negative_original_volume_changed")
+        _PRODUCTION_PREPARED_USED.add(operation); fd = os.dup(origin[3])
+        try:
+            lease = object.__new__(ProductionPreparedPreservationLease)
+            descriptor = fd, fcntl.fcntl(fd, fcntl.F_GETFL), fcntl.fcntl(fd, fcntl.F_GETFD)
+            anchor = (lease, session, source, operation, op, volume, origin, descriptor,
+                _production_prepared_code_pins(), hash_payload(production_prepared_preservation_policy()), tuple(authority().items()), object())
+            lease._anchor = lease._identity = anchor
+            _PRODUCTION_PREPARED_LEASES[lease] = _PRODUCTION_PREPARED_PINS[lease] = anchor
+            _PRODUCTION_PREPARED_MINTS[anchor[11]] = anchor
+            require(storage.production_prepared_preservation_volume_origin(volume, operation, session) is origin,
+                "negative_original_volume_changed")
+            production_prepared_preservation_binding(lease, session, operation, volume); return lease
+        except BaseException:
+            if "lease" in locals(): _PRODUCTION_PREPARED_CORRUPT.add(lease)
+            try: os.close(fd)
+            except OSError: pass
+            raise
 
 
 @_prepared_entry

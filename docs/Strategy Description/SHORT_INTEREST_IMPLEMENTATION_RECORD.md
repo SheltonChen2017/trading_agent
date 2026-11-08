@@ -36842,3 +36842,195 @@ separately attributed. All peer handles are terminal. Claude review remains
 waived by the owner. Commit only these eight lane files and this appended
 record with exact roots/branch/HEAD/status and actual matching origin
 reverified; no interim push or actual preparation/source invocation.
+
+## 188. Distinct source-blocked production live-opening lifecycle (2026-11-07)
+
+SI-DEC-20261107-19 continues SI-AUTH-20261107-01 from clean preparation
+checkpoint 61d5fa6f7cf59df25ddabddffeb102bb4f1429b5, with tracking/actual
+matching origin 9aec69ddc05737aea32501e7efda1b7b3db7fbb7 unchanged. There
+are 17 unpublished continuation commits and zero pushes at this checkpoint.
+The next bounded software tranche builds a genuine live opening/ACK and
+complete original closure path for ONE registered first-chunk operation.
+SourcePermission, budget engine, claim/key/START/GET and actual source
+dispatch remain absent. No actual GUI, image, proof or namespace rehearsal
+is authorized between incomplete software halves.
+
+Public code establishes the concrete gap: native_main.root_export first
+waits for terminal native supervision and only then publishes projection_ready;
+its saved 300-second receipt therefore supplies no still-live production
+authority. New registration must open/acknowledge original creation metadata
+while the producer and source worker contexts/FDs remain open. Main owns and
+waits its original Popen Root controller; Root authenticates its original
+registered launchd GUI/kernel transaction; the GUI producer owns and waits
+one fixed Popen source worker. The source worker alone holds its original
+conservative basis9 and production-born preparation objects and worker-local
+opaque live-opening token. Main cannot claim it waited a launchd-created PID.
+Cross-process JSON carries observations, never reconstructible capability.
+
+The existing default PREPARING volume forbids capture/claim/checkpoint roots
+and rechecks that rule at exit. Its policy and types must remain unchanged.
+The new immutable production-preparation profile is selected at ORIGINAL
+BIRTH, initially source-blocked; no default/closed preparation, saved receipt,
+class cast, copied tuple, caller callback or global profile swap can convert
+into it. A later separately verified SourcePermission conjunction may link
+only the SAME still-held production-born objects and original negative FD;
+this tranche supplies no such issuer or activation API.
+
+The absolute deadline is bounded by the minimum of the original supervisor
+deadline, session beginning+3,600s and volume beginning+3,600s. ACK/opening
+or future permission/budget birth cannot restart a clock. Old 300-second
+profiles retain their exact contracts;3,600s is a maximum, not a demand for
+an hour-long proof. Unknown lifecycle or unread/undurable evidence must
+retain original bytes/FDs/processes and veto closure, rather than being killed
+to manufacture a terminal result. All permanent unknown charges and existing
+count/DAILY budgets remain fixed; retained-USB qualification before more
+downloads remains a separate actual-data sequencing obligation.
+
+Authorized working scope is six lane modules: native supervision, native Main
+receipt, count coordinator/transport, response volume and negative custody;
+their six existing focused tests; and this appended lane record. Source052,
+legacy eight-part entry, original budget module, source/transport economics,
+shared files and all historical source/claim/proof bytes stay frozen. Only
+focused named fabricated ownership/channel/clock/closure/causal controls and
+relevant compile/import/document/diff checks are permitted here. No full
+suite, calibration repeat, actual source/proof/storage operation, QC/Safari/
+Mia, purchase/new terms/credentials, outcome/S1/rank/order/evaluation/backtest,
+new monitor or interim push. No external owner/OS blocker is asserted from
+these implementable code/protocol gaps. Final API, implementation and actual
+validation evidence will follow before any local checkpoint is handed off.
+
+### 188.1 Completed software boundary and corrected real catalogue (2026-11-08)
+
+The source-blocked production lifecycle is implemented, without an actual
+invocation. Main owns its Root Popen; Root owns the original GUI/kernel
+transaction; the GUI producer owns its fixed worker Popen; the worker holds
+the genuine archive/basis9/already-minted plan9 and distinct production-born
+session14, operation13, volume11 and preservation12/origin10. The volume11
+adds ORIGINAL volume beginning/deadline. The absolute bound is the minimum
+of supervisor deadline, original session beginning+3,600s and original volume
+beginning+3,600s. No acknowledgement restarts it.
+
+The fixed sequence is opening→Main ACK→acknowledged while all original worker
+contexts remain held→explicit main_drain→worker close/wait+both EOF→producer
+close/kernel→Root close/wait+both EOF→Main final original audits/closure.
+Main independently opens the fixed mount/root/code readonly against original
+creator observations before ACK. Only bounded metadata travel over original
+worker pipes/GUI PTY/Root pipes; no opening file is added to the strict-empty
+count mount. The worker-local opaque live-opening token comes only from the
+original controlled role/channel and fixed entry body. Serialized facts,
+copied flags/PIDs/nonces or a saved receipt cannot reconstruct it.
+
+Original actor/PID and channel state are privately anchored. Public getters
+and code/kernel/pipe failures permanently latch; restoration cannot revive
+them. Original buffered bytes, transcript, open-FD roster, totals and EOF
+state have original-method-only access, with immutable/copied diagnostics.
+ACK requires live original owners; final drain checks complete positive write
+progress before the legitimate exit, without a racy post-exit live demand.
+Unknown lifecycle/unread evidence uses original preservation/hold rules.
+No owner claims another role's Popen wait.
+
+The production preparation prefix is fixed as
+count-production-preparing-20261107-v1-<planSHA>-chunk001. Its caps always
+grant zero source rights. StageA has no budget engine, SourcePermission,
+claim, credential, START/HTTP, activation or generic caller callback. A later
+separately registered issuer may create NEW source-linked views over the
+SAME still-open production-born origins; default/closed preparation or a
+closed StageA observation cannot be converted. Original data, claims,
+negative evidence, clocks, budget floors and protected dates remain intact.
+
+Pre-release review and causal evidence were retained honestly:
+
+| Issue / investigated condition | Evidence and disposition |
+| --- | --- |
+| SI-PROD-20261107-001 / P2 | A copied production helper initially redefined default _manifest_shape_for_preparation. Existing compatibility control produced1 expected failure/0.84s. Corrected to a production-specific helper; original default identity/AST preserved. |
+| Original capability failure latches / P2 | Direct Root/producer/audit/child getters could raise without poisoning their original state. Corrected private failure states. RAM reversal36438 failed1/1.18s with observed[True,False] versus required[True,True]; fresh restored6724 passed1/1.05s. |
+| Original actor/channel state / P2 | Producer PID mirror and directly exposed PTY/pending buffers could alter identity or inject a canonical frame. Private original PID/buffer/read-event state and original-method access corrected. Main pending injection produced1 expected failure/0.55s before correction; no whole-terminal forgery or actual source failure was claimed. |
+| Real code ordinal coverage / P2 | Production code iteration originally reached the legacy32 component bound before all declared files. A separate production attribution path preserves the original legacy32 contract while checking the full real production catalogue. Original code-loop and causal controls cover the change. |
+| Main draft adapter corrections | Strict JSON/native tuple normalization, including signed32 fsid; exact unique code-observation coverage; original Popen/class/method pins;64KiB canonical parser; complete writes; canonical-module bootstrap and ACKed/drain ordering were corrected before any actual invocation. |
+| SI-PROD-20261108-001 / P2 | Main's941 unit tests passed, but Main's separate REAL-file compile found invented scripts/__init__.py in the93-name production catalogue. It does not exist: scripts is a namespace package. Fake file fixtures had hidden the defect. Removed only the fictional entry; no initializer/shared file was created. The real92-file graph is now compiled and import/namespace checked. |
+| Production bootstrap duplicates / P2 |66434 had3 pass/1 fail/1.94s: ordinary cwd+PYTHONPATH produced two identical namespace portions. Production GUI now uses -I and one fixed ROOT insertion, preserving strict single-location checks and old argv defaults. |
+| Production wrapper zero-exit / P2 |2067 failed1/1.04s on genuine generated GUI argv --help, exit2 with no output: SystemExit0 was caught by the legacy generic wrapper. Only the new production body now requires exact integer zero and exits normally; default wrapper behavior is unchanged. |
+| Withdrawn latch allegation | Peer initially read stale preparation text. Both production latch branches already existed in the first leaf draft; existing negative and direct volume restore controls passed. No red execution or production correction is attributed to that allegation. |
+
+The final canonical bootstrap checks scripts with original PathFinder BEFORE
+any repository import: no cached module, no regular initializer/loader/origin,
+and exactly the sole designated ROOT/scripts namespace portion. After import,
+exact NamespaceLoader/spec/path facts and original directory identity are
+validated. Foreign regular initializers are refused before execution; extra
+namespace portions are refused. Production-only isolated argv removes the
+duplicate-root condition. All declared files are real nonsymlink public
+source paths. The actual generated bootstrap/GUI argv is exercised only with
+--help, which exits before a lifecycle method or source action.
+
+| Final registered binding | SHA256 |
+| --- | --- |
+| Production session | 206cff69b9c887b2035620c19b436487a75144a532dcb59208cade1d0b5e29f4 |
+| Production operation | 5f97d2835105a11750001ccc2ab7882e0adce59a397f68715ca47f93fb1739f6 |
+| Production volume | 9004c661e2715737ca94c36dbf61b789a7376ea2e2d167f3e2f53abc4d6e7846 |
+| Production negative retention | 0a9f85d108dabdf002d7098efa6cd6668f9a0b4465619f64710737763b9f9b4c |
+| Native lifecycle | f949ea40932d4d89f9548e42a5bf8c41bcb50a72033b214f7f4d53ec523b182a |
+| Main lifecycle | ed0e913e9421c3b3f9379b31db79e7be3bad1f45696e0421c0b2cb3c9b713c3f |
+| Joint StageA | e3377679bdae8ade6c499c75efff67b916e553be35992f2cd57247c69931ed33 |
+| Real92-path list | 2ac175b89c517e139bb999b472dc92e2a660236abe87eff5d628f0b305588345 |
+| Final92-code-byte mapping | d92516daf47a311df25c7d6c3eb2672d742e499b46df624b2b14471f52fbc290 |
+
+Main independently ran all six affected files on the earlier frozen snapshot:
+941 PASSED/53.61s, known98456 actual EXIT0. This remains a genuine unit result
+BEFORE the real-catalogue correction, not evidence the fictional path existed.
+After correcting the catalogue/bootstrap/policy chain, Main selected the
+affected production/namespace/bootstrap controls across the same six files:
+125 PASSED/823 deselected/7.64s, known9419 actual EXIT0. No broad941 repeat.
+Both runs had OS source/proof/USB/keychain/network denials, actual artifact/
+Volumes write denials and disk-image/mount/security/launchctl/osascript
+execution denials. Real isolated --help interpreters are source-free import
+tests, not a Root/GUI/source-worker lifecycle rehearsal.
+
+Main's final independent static process terminated EXIT0: all seven new
+policies, four original native profiles, two original Main profiles, default
+preparation and legacy operator registrations passed;92 REAL source plus6
+test files compiled in RAM; old coordinator definitions were AST-identical;
+the entire committed historical record remained a prefix. Main's first
+static attempt used an incorrect profile enum name (harness error, fixed);
+its second exposed the real missing-file defect above. No failed attempt
+was reclassified as a source success.
+
+Delegated author results are separate from Main: p/q/t final corrected57/
+5.29s (593 deselected), real boundary controls5/2.30s, Main affected30/1.39s
+(98 deselected), leaf affected26/0.82s (144 deselected). Earlier Main123/1.69s
+and leaf170/6.04s are prior executions on earlier snapshots. Intermediate
+18121,96011 and37618 fixture failures were retained and corrected without
+relaxing production checks.26501 exited129 without a pytest report and stays
+UNKNOWN; the O_NOCTTY fixture hazard was corrected without claiming it was
+the proven actor/cause. No actual source, GUI or licensed data process was
+lost. A masked negative assertion inside an expected unknown-hold context
+was moved outside that context and causally verified before final freeze.
+
+Independent peer STATIC ACCEPTED all twelve final hashes, corrected real
+catalogue/namespace/argv/exit handling, original actor/channel/deadline and
+closure boundaries. No remaining concrete finding; no peer tests, imports
+or actual operation. All author/peer/Main handles are terminal. Main verified
+all twelve frozen byte hashes before and after testing. No full lane/repo
+suite, calibration repeat, metadata rebaseline or actual workflow invocation.
+
+Next authorized work is the bounded SourcePermission conjunction and
+first-chunk fake-provider transport integration under a separately frozen
+policy. SourceAUTH052/default eight-part entry remain held; this source-
+blocked lifecycle cannot release them by flag, copied JSON, saved receipt
+or a closed proof. Real recovery, retained-USB semantic qualification, whole
+missing DAILY chains and all source/market/cash/actual-input gates remain
+open. No actual provider/key/claim/START/charged bytes, outcome/S1/rank/order/
+evaluation/backtest, QC/Safari/Mia, purchase/new terms/credentials, new monitor
+or interim push. Existing count84,005/4GiB and separate DAILY budgets,
+permanent unknown charges, historical evidence and the license-document
+waiver remain unchanged. No external irreducible blocker has been established.
+
+Main's final import-boundary/active-document/counter-review-record selection
+54045 terminated EXIT0:98 PASSED/1.43s under the same OS denials. All twelve
+final byte hashes still matched after both corrected Main selections;
+historical record prefix and scoped whitespace passed. No actual lifecycle,
+source operation or additional full-suite run was added by the record checks.
+Only these twelve lane files and this appended record may be committed, with
+physical/Git roots, branch, exact HEAD/status and actual matching origin
+reverified immediately before commit. No interim push. All handles are
+terminal; continue the next bounded local-readiness stage from the clean
+checkpoint. Claude review remains waived by the owner.

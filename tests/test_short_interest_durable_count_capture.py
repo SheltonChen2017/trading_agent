@@ -2387,7 +2387,7 @@ def test_current_Main_selector_is_opaque_and_not_a_permission_flag(conservative_
 _PREPARING_TOY_BIRTHS = 0
 
 
-def make_preparing_context(monkeypatch):
+def make_preparing_context(monkeypatch, *, production=False, worker_joint_seam=False, defer_basis=False):
     """Fresh RAM module births and genuine toy basis; explicit code/Git seam.
 
     No actual source, HeldFiles, Git, namespace or provider operation is run.
@@ -2414,16 +2414,26 @@ def make_preparing_context(monkeypatch):
             assert plan.budget_profile()["permanent_unknown_byte_debits"]==16777216
             assert plan.chunk_extra_limit(1)==8
         module._TOY_PREPARATION_FLOOR=toy_floor
-        return body.replace("_PREPARING_CONTEXT_CODE = prepare_conservative_count_session.__wrapped__.__code__",
+        body=body.replace("_PREPARING_CONTEXT_CODE = prepare_conservative_count_session.__wrapped__.__code__",
             "_preparing_floor = _TOY_PREPARATION_FLOOR\n_PREPARING_CONTEXT_CODE = prepare_conservative_count_session.__wrapped__.__code__")
+        if production:body=body.replace("_PRODUCTION_PREPARING_CONTEXT_CODE = prepare_production_count_session.__wrapped__.__code__",
+            "_production_preparing_floor = _TOY_PREPARATION_FLOOR\n_PRODUCTION_PREPARING_CONTEXT_CODE = prepare_production_count_session.__wrapped__.__code__")
+        if production:
+            module._TOY_PRODUCTION_PATHS=lambda:("fictional-preparing-code.py",)
+            body=body.replace('def _production_worker_context_factory():','production_stage_a_code_paths=_TOY_PRODUCTION_PATHS\n\ndef _production_worker_context_factory():')
+        if worker_joint_seam:
+            module._TOY_JOINT_CHECK=lambda:None
+            body=body.replace('def _production_worker_context_factory():','production_stage_a_registered=_TOY_JOINT_CHECK\n\ndef _production_worker_context_factory():')
+        return body
     q=load("_preparing_outer_toy_"+suffix,"scripts/capture_short_interest_durable_counts.py",before)
     monkeypatch.setattr(q,"transport",t);monkeypatch.setattr(t,"_coordinator",lambda:q)
     monkeypatch.setattr(sys.modules[__name__],"outer",q)
     h=conservative_archive.__wrapped__(monkeypatch);h.outer=q;h.transport=t;h.tick=100.;h.fail_guard=h.fail_code_exit=h.fail_audit=False
-    h.root=q.ROOT;h.basis=q.freeze_conservative_recovery_from_archive(h.token)
-    h.plan=q._conservative_archive_binding(h.token,h.basis)[4];h.events=[];h.forbidden=[]
+    h.root=q.ROOT;h.basis=None if defer_basis else q.freeze_conservative_recovery_from_archive(h.token)
+    h.plan=None if defer_basis else q._conservative_archive_binding(h.token,h.basis)[4];h.events=[];h.forbidden=[]
     name="fictional-preparing-code.py";h.raw=b"# fictional committed code boundary\n";h.manifest={name:hash_bytes(h.raw)}
     monkeypatch.setattr(q,"conservative_preflight_code_paths",lambda:(name,))
+
     class Guard:
         def __init__(self,root,*,expected_head,expected_remote):
             assert root==h.root;self.root,self.head,self.remote=root,expected_head,expected_remote
@@ -2454,7 +2464,10 @@ def make_preparing_context(monkeypatch):
             (t.wire,"http"),(q.controls,"prepare_owned_count_claim"),(q.controls,"prepare_owned_count_start"),
             (q.source_scope,"require_dispatch_allowed"),(q.storage,"prepare_registered_volume")):
         monkeypatch.setattr(module,attribute,forbidden)
-    h.context=lambda **kwargs:q.prepare_conservative_count_session(kwargs.pop("token",h.token),kwargs.pop("basis",h.basis),
+    if production:
+        q.PRODUCTION_PREPARING_PROTOCOL_SHA256=hash_payload(q.production_preparing_policy())
+        t.PRODUCTION_PREPARING_PROTOCOL_SHA256=hash_payload(t.production_preparing_policy())
+    h.context=lambda **kwargs:(q.prepare_production_count_session if production else q.prepare_conservative_count_session)(kwargs.pop("token",h.token),kwargs.pop("basis",h.basis),
         root=h.root,runtime_head="c"*40,actual_remote="b"*40,complete_code_manifest=kwargs.pop("manifest",h.manifest),**kwargs)
     return h
 
@@ -2603,3 +2616,160 @@ def test_preparing_actual_generator_resume_rechecks_before_code_audit(monkeypatc
     assert h.events==[] and h.forbidden==[]
     monkeypatch.setattr(q,"preparing_registered",checker)
     with pytest.raises(q.DurableCountCaptureRefusal):q.prepared_session_binding(session)
+
+
+def test_production_preparing_registration_keeps_all_default_policies_and_052_hold():
+    outer.preparing_registered();transport.preparing_registered()
+    outer.production_preparing_registered();transport.production_preparing_registered()
+    assert hash_payload(outer.preparing_policy())==outer.PREPARING_PROTOCOL_SHA256
+    assert hash_payload(transport.preparing_policy())==transport.PREPARING_PROTOCOL_SHA256
+    assert hash_payload(outer.protocol())==outer.RUN_PROTOCOL_SHA256
+    assert hash_payload(transport.policy())==transport.PROTOCOL_SHA256
+    assert len(outer.production_stage_a_code_paths())==92
+    policy=outer.production_preparing_policy()
+    assert policy['maximum_sessions']==1 and policy['initial_START_upper_bound']==14000
+    assert policy['initial_byte_upper_bound']==40229897 and policy['remaining_START_upper_bound']==70005
+    assert policy['remaining_byte_upper_bound']==4254737399 and policy['permanent_unknown_STARTs']==8
+    assert policy['budget']=='not_opened_or_exposed' and policy['authority']['source_dispatch_authority'] is False
+    with pytest.raises(outer.source_scope.CountSourceAuthorityRefusal,match='prior_run_unresolved'):
+        outer.source_scope.require_dispatch_allowed()
+
+
+def test_production_preparing_original9_once_no_budget_or_legacy_capability(monkeypatch):
+    h=make_preparing_context(monkeypatch,production=True);q=h.outer;t=h.transport
+    mints=len(q.research_budget._PLAN_MINTS)
+    with h.context() as session:
+        origin=q.production_prepared_session_binding(session)
+        op=t.bind_production_preparing_operation(session);binding=t.production_preparing_operation_binding(op)
+        assert type(session) is q.ProductionPreparedCountSession and type(op) is t.ProductionPreparingCountOperation
+        assert len(origin)==14 and len(binding)==13 and binding[1] is session and binding[2] is origin
+        assert origin[3][4] is origin[4] is binding[3] is h.plan and len(h.plan._parts)==9
+        assert t.production_preparing_session_for_operation(op) is session
+        assert q._LEASES=={} and t._OPERATIONS=={} and not h.forbidden
+        assert len(q.research_budget._PLAN_MINTS)==mints and not hasattr(op,'dispatch')
+        with pytest.raises(q.DurableCountCaptureRefusal):q.prepared_session_binding(session)
+    with pytest.raises(q.DurableCountCaptureRefusal):q.production_prepared_session_binding(session)
+
+
+@pytest.mark.parametrize('mutation',['clock','guard','code_exit','body','registration_alias','require'])
+def test_production_preparing_failure_is_permanent_and_spends_no_source_budget(monkeypatch,mutation):
+    h=make_preparing_context(monkeypatch,production=True);q=h.outer
+    with pytest.raises((q.DurableCountCaptureRefusal,RuntimeError)):
+        with h.context() as session:
+            if mutation=='clock':h.tick=3700.;q.production_prepared_session_boundary(session)
+            elif mutation=='guard':h.fail_guard=True;q.production_prepared_session_boundary(session)
+            elif mutation=='code_exit':h.fail_code_exit=True
+            elif mutation=='body':raise RuntimeError('NAMED_TOY_BODY_FAILURE')
+            elif mutation=='require':monkeypatch.setattr(q,'require',lambda *args:None);q.production_prepared_session_binding(session)
+            else:monkeypatch.setattr(q,'production_preparing_registered',lambda:None);q.production_prepared_session_binding(session)
+    assert h.forbidden==[] and q._LEASES=={}
+    with pytest.raises(q.DurableCountCaptureRefusal):q.production_prepared_session_binding(session)
+
+
+@pytest.mark.parametrize('entry',['context','raw_generator'])
+def test_production_preparing_lazy_entry_alias_change_cannot_acquire_code(monkeypatch,entry):
+    h=make_preparing_context(monkeypatch,production=True);q=h.outer
+    cm=h.context() if entry=='context' else q.prepare_production_count_session.__wrapped__(h.token,h.basis,
+        root=h.root,runtime_head='c'*40,actual_remote='b'*40,complete_code_manifest=h.manifest)
+    monkeypatch.setattr(q,'production_preparing_registered',lambda:None)
+    with pytest.raises(q.DurableCountCaptureRefusal,match='pending'):
+        cm.__enter__() if entry=='context' else next(cm)
+    assert h.events==[] and not h.forbidden
+
+
+def test_production_preparing_copied_or_closed_session_never_reissues(monkeypatch):
+    h=make_preparing_context(monkeypatch,production=True);q=h.outer;t=h.transport
+    with pytest.raises(q.DurableCountCaptureRefusal):
+        with h.context() as session:
+            op=t.bind_production_preparing_operation(session);original=op._anchor
+            clone=object.__new__(t.ProductionPreparingCountOperation);clone._anchor=clone._identity=original
+            with pytest.raises(t.CountTransportRefusal):t.production_preparing_operation_binding(clone)
+            with pytest.raises(t.CountTransportRefusal):t.production_preparing_operation_binding(op)
+            assert op._anchor is original
+    assert not h.forbidden
+
+
+def test_production_preparing_small_fixture_is_not_a_registered_actual_floor(monkeypatch):
+    original=outer._production_preparing_floor;error=outer.DurableCountCaptureRefusal
+    h=make_preparing_context(monkeypatch,production=True)
+    with pytest.raises(error,match='floor'):original(h.plan)
+
+
+@pytest.mark.parametrize('entry',['context','raw_generator'])
+def test_production_fixed_worker_original_joint_guard_checks_actual_lazy_entry(monkeypatch,entry):
+    h=make_preparing_context(monkeypatch,production=True);q=h.outer
+    cm=q.prepare_production_source_blocked_worker(object()) if entry=='context' else q.prepare_production_source_blocked_worker.__wrapped__(object())
+    monkeypatch.setattr(q,'production_stage_a_registered',lambda:None)
+    with pytest.raises(q.DurableCountCaptureRefusal,match='pending'):
+        cm.__enter__() if entry=='context' else next(cm)
+    assert h.events==[] and not h.forbidden
+
+
+@pytest.mark.parametrize('late_failure',[False,True])
+def test_production_fixed_worker_drains_same_originals_and_min_deadline_no_engine(monkeypatch,late_failure):
+    # Explicit toy joint-code/role/archive/storage seams; genuine9-plan/session/op.
+    h=make_preparing_context(monkeypatch,production=True,worker_joint_seam=True,defer_basis=True);q=h.outer;t=h.transport
+    role=object();facts={'head':'c'*40,'remote':'b'*40}
+    class Code:
+        manifest=h.manifest
+        def audit(self):h.events.append('role_code_audit')
+    class Clock:
+        deadline=3700.
+        def check(self):assert h.tick<=self.deadline;h.events.append('role_clock')
+        def tighten(self,value):assert value<=self.deadline;self.deadline=value
+    clock=Clock();code=Code();volume=object();retained=object();calls=[];mints=len(q.research_budget._PLAN_MINTS)
+    monkeypatch.setattr(q.native_main,'production_source_worker_role_binding',lambda value:canonical_json(facts).encode() if value is role else b'{}')
+    monkeypatch.setattr(q.native_main,'production_source_worker_context_binding',lambda value:(code,clock))
+    monkeypatch.setattr(q,'load_registered_closed_archive',lambda *args,**kwargs:(calls.append('archive') or h.token))
+    monkeypatch.setattr(q.archive_loader,'code_paths',lambda:tuple(h.manifest))
+    # Named toy-code profile binding, before the ORIGINAL basis factory birth.
+    q.CONSERVATIVE_PREFLIGHT_SHA256=hash_payload(q.conservative_preflight_policy())
+    @contextmanager
+    def prepare(root,*,session,operation,boundary):
+        assert root==h.root and t.production_preparing_operation_binding(operation)[1] is session
+        h.session,h.op=session,operation;boundary();calls.append('volume_enter')
+        try:yield volume
+        finally:boundary();calls.append('volume_exit')
+    monkeypatch.setattr(q.storage,'prepare_production_volume_for_prepared_session',prepare)
+    monkeypatch.setattr(q.storage,'production_prepared_volume_binding',lambda v,o,s:(v,o,None,1,None,None,None,None,100.,110.,object()))
+    monkeypatch.setattr(q.negative,'prepare_production_prepared_preservation_lease',lambda s,o,v:(calls.append('retention_once') or retained))
+    def retention(value,session,op,vol):
+        assert value is retained and vol is volume and session is h.session and op is h.op
+        q.production_prepared_session_binding(session);calls.append('retention_original')
+    monkeypatch.setattr(q.negative,'production_prepared_preservation_binding',retention)
+    def consume():
+        with q.prepare_production_source_blocked_worker(role) as originals:
+            assert originals==(h.session,h.op,volume,retained) and clock.deadline==110.
+            assert not h.forbidden and q._LEASES=={} and t._OPERATIONS=={}
+            if late_failure:monkeypatch.setattr(q,'production_stage_a_registered',lambda:None)
+    if late_failure:
+        with pytest.raises(q.DurableCountCaptureRefusal,match='pending'):consume()
+        with pytest.raises(q.DurableCountCaptureRefusal):q.production_prepared_session_binding(h.session)
+    else:consume()
+    assert len(q.research_budget._PLAN_MINTS)==mints+1 and calls.count('retention_once')==1
+    assert calls.index('retention_once')<calls.index('volume_exit')
+    assert not h.forbidden and h.events.count('code_exit')==1
+
+
+def test_production_real_code_catalogue_has_only_existing_declared_python_files():
+    import ast
+    paths=outer.production_stage_a_code_paths();declared=set(paths)
+    assert paths==outer.conservative_preflight_code_paths() and len(paths)==92
+    assert 'scripts/__init__.py' not in declared and not (outer.ROOT/'scripts/__init__.py').exists()
+    assert {'data/__init__.py','ml/__init__.py','research/__init__.py','research/short_interest_etf/__init__.py'}<=declared
+    for name in paths:
+        path=outer.ROOT/name
+        assert path.is_file() and not path.is_symlink() and path.resolve()==path
+        raw=path.read_bytes();compile(raw,str(path),'exec');tree=ast.parse(raw)
+        for node in ast.walk(tree):
+            modules=[]
+            if type(node) is ast.Import:modules=[item.name for item in node.names]
+            elif type(node) is ast.ImportFrom and node.level==0 and node.module:
+                modules=[node.module]
+                if node.module in ('scripts','data','ml','research','research.short_interest_etf'):
+                    modules.extend(node.module+'.'+item.name for item in node.names if item.name!='*')
+            for module in modules:
+                if module.split('.')[0] not in ('scripts','data','ml','research'):continue
+                relative=module.replace('.','/')
+                for candidate in (relative+'.py',relative+'/__init__.py'):
+                    if (outer.ROOT/candidate).is_file():assert candidate in declared,(name,candidate)

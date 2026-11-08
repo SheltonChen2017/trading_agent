@@ -36,7 +36,9 @@ HEAD, REMOTE, OPERATION = "a" * 40, "b" * 40, "c" * 32
 def no_actual_external_operations(monkeypatch):
     def denied(*args, **kwargs):
         raise AssertionError("Actual native/source/credential operation forbidden")
-    for name in ("_native_command", "_launch_worker", "_launch_service", "_platform", "_native_statfs", "_device_node", "_guard"):
+    external_names=("_native_command", "_launch_worker", "_launch_service", "_platform", "_native_statfs", "_device_node", "_guard")
+    original_external={name:getattr(p,name) for name in external_names}
+    for name in external_names:
         monkeypatch.setattr(p, name, denied)
     for name in ("_CHILDREN", "_WAITS", "_OBSERVED", "_AUTHENTICATED"):
         monkeypatch.setattr(m, name, {})
@@ -49,7 +51,7 @@ def no_actual_external_operations(monkeypatch):
     def hold(state):
         holds.append(state); m._HELD.append(state); raise HoldObserved()
     monkeypatch.setattr(m, "_hold", hold)
-    yield SimpleNamespace(holds=holds, HoldObserved=HoldObserved)
+    yield SimpleNamespace(holds=holds, HoldObserved=HoldObserved,original_external=original_external)
     # Explicit test-only descriptor drain of fabricated states; production has
     # no corresponding recovery/disposal route and never resets old evidence.
     for state in holds:
@@ -935,3 +937,516 @@ def test_current_main_cli_refusal_retains_its_exact_birth_profile_and_primary(mo
     assert packet["schema"] == "si-native-main-process-refusal-v2"
     assert packet["storage_profile"] == p._profile_id(p.LOCAL_MAIN_CURRENT_V2)
     assert packet["failure"]["contract_code"] == "main_original" and packet["authority"] == m.authority()
+
+
+# New production-only controls use a freshly compiled public driver with explicit
+# PRE-BIRTH code/Git/native/transport seams. Real readonly tmp FDs and raw pipes
+# exercise the Main observer/collector; they are not APFS, GUI or source proof.
+@pytest.fixture
+def count_main(tmp_path, monkeypatch, request):
+    import ast
+    import importlib.util
+    import sys
+    from types import ModuleType
+    from scripts import short_interest_count_response_volume as storage
+
+    tree = ast.parse(Path(m.__file__).read_bytes())
+    tree.body = [node for node in tree.body if not (
+        isinstance(node, ast.Assign) and any(
+            isinstance(target, ast.Tuple) and any(isinstance(item, ast.Name)
+                and item.id == "_COUNT_BODY_CODES" for item in target.elts)
+            for target in node.targets))]
+    fresh = ModuleType("fictional_count_main_prebirth")
+    fresh.__file__ = m.__file__
+    exec(compile(tree, m.__file__, "exec"), fresh.__dict__)
+    fresh.ROOT = tmp_path
+    state = SimpleNamespace(guard_failure=False, late_code=False, native_failure=False,
+        wait_status=0, stderr=b"", trailing=b"", poll_failure=False, partial=7,
+        zero_write=False, duplicate_code=False, on_ack=None, events=[], clocks=[], codes=[], children=[])
+    class Clock:
+        def __init__(self):
+            self.begin = 100.0; self.deadline = 3700.0; self.failed = False
+            state.clocks.append(self)
+        def check(self):
+            if self.failed: raise fresh.NativeMainReceiptRefusal("REFUSED: main_deadline")
+            return self.deadline - 100.0
+        def tighten(self, deadline):
+            self.deadline = min(self.deadline, deadline); self.check()
+    class Code:
+        def __init__(self, head, remote, clock):
+            self.clock = clock; self.closed = False
+            self.rows = {"fictional/a.py": (None, tuple(range(9)), b"a"),
+                         "fictional/b.py": (None, tuple(range(10,19)), b"b")}
+            self.manifest = {name: hash_bytes(row[2]) for name, row in self.rows.items()}
+            state.codes.append(self)
+        def audit(self):
+            state.events.append("code_audit"); self.clock.check()
+        def close(self):
+            state.events.append("code_close")
+            if state.late_code: raise fresh.NativeMainReceiptRefusal("REFUSED: main_code")
+            self.closed = True
+        def named(self): state.events.append("code_named")
+    def guard(*args):
+        state.events.append("guard")
+        if state.guard_failure: raise fresh.NativeMainReceiptRefusal("REFUSED: main_binding")
+    fakep = SimpleNamespace(**vars(p))
+    fakep._CountProductionClock = Clock; fakep._Code7 = Code; fakep._guard = guard
+    fakep.count_production_registered = lambda: None
+    fresh.p = fakep
+
+    parent = tmp_path / storage.PARENT
+    parent.mkdir(parents=True, mode=0o700)
+    parent.chmod(0o700)
+    namespace = "count-production-preparing-20261107-v1-" + "d"*64 + "-chunk001"
+    directory = parent / namespace; directory.mkdir(mode=0o700)
+    mount = directory / storage.MOUNT_NAME; mount.mkdir(mode=0o700)
+    backing = directory / storage.IMAGE_NAME; backing.write_bytes(b"fictional-image"); backing.chmod(0o600)
+    info = mount.lstat()
+    native = {"fsid": (-123,456), "owner": os.getuid(), "flags": 0, "flags_ext":0,
+        "type":1, "subtype":0, "fstype":"apfs", "mounted_on":str(mount),
+        "mounted_from":"/dev/disk999s1"}
+    node = (1,2,info.st_dev,stat.S_IFBLK|0o600,0,0)
+    def native_statfs(fd):
+        if state.native_failure: return {**native, "fsid": (9,9)}
+        return native
+    monkeypatch.setattr(storage, "_native_statfs", native_statfs)
+    monkeypatch.setattr(storage, "_node_pin", lambda *args: node)
+    descriptor = {"schema":"si-count-production-preparing-volume-descriptor-v1",
+        "policy_sha256":storage.PRODUCTION_PREPARING_VOLUME_POLICY_SHA256,
+        "operator_registration_sha256":"e"*64, "session_code_identity_sha256":"f"*64,
+        "session_code_manifest_sha256":"1"*64, "namespace":namespace, "mount":str(mount),
+        "chunk":1, "plan_sha256":"d"*64, "root_protection4":list(storage._directory(info)),
+        "root_identity4":[info.st_dev,info.st_ino,info.st_uid,info.st_gid],
+        "native_identity9":[list(native["fsid"]),*storage._mount_identity(native)[1:]],
+        "device_node6":list(node), "backing_identity5":list(storage._backing(backing.lstat())),
+        "parents":[[str(item),list(storage._directory(item.lstat()))] for item in (parent,directory)],
+        "original_system_entries":[], "original_begin":100.0, "original_deadline":3700.0,
+        "mutable_container_not_file_evidence_seal":True, "source_or_FD_capability":False,
+        "authority":storage.authority()}
+    def opening(nonce=OPERATION, root_pid=7211, main_pid=None):
+        code = state.codes[-1] if state.codes else Code(HEAD,REMOTE,Clock())
+        value={"schema":fresh._COUNT_SCHEMA,"event":"production_opening","head":HEAD,"remote":REMOTE,
+            "operation":nonce,"main_pid":os.getpid() if main_pid is None else main_pid,
+            "root_pid":root_pid,"producer_pid":7212,"worker_pid":7213,
+            "original_begin":100.0,"original_deadline":3700.0,"code_manifest":dict(code.manifest),
+            "code_observations":[{"path":name,"stamp9":list(row[1]),"sha256":hash_bytes(row[2])}
+                for name,row in sorted(code.rows.items())],"volume_descriptor":json.loads(canonical_json(descriptor)),
+            "retention_sha256":"2"*64,"authority":fakep.count_production_authority()}
+        if state.duplicate_code: value["code_observations"][1]=value["code_observations"][0]
+        value["opening_sha256"]=hash_payload(value)
+        return value
+    class Input:
+        def __init__(self, child):
+            self.child=child; self.readfd,self.fd=os.pipe(); self.closed=False; self.buffer=bytearray()
+        def fileno(self): return self.fd
+        def write(self, raw):
+            if state.zero_write: return 0
+            length=min(state.partial,len(raw));self.buffer.extend(raw[:length])
+            while b"\n" in self.buffer:
+                line,unused,rest=self.buffer.partition(b"\n");self.buffer[:]=rest
+                packet=json.loads(line);state.events.append(packet["event"])
+                if packet["event"]=="main_open_ack":
+                    if state.on_ack is not None:state.on_ack()
+                    self.child.emit(fresh._count_progress(self.child.opening,"production_acknowledged"))
+                elif packet["event"]=="main_drain":
+                    closed={**fresh._count_closed(self.child.opening,"root_source_blocked_closed"),
+                        "worker_stdout_sha256":"3"*64,"worker_stderr_sha256":hash_bytes(b""),"GUI_kernel_exit":0}
+                    self.child.emit(closed)
+                    if state.trailing:os.write(self.child.outwrite,state.trailing)
+                    if state.stderr:os.write(self.child.errwrite,state.stderr)
+                    self.child.finish_writes()
+                else: raise AssertionError("Unexpected fictional command")
+            return length
+        def flush(self): pass
+        def close(self):
+            if not self.closed:
+                os.close(self.fd);os.close(self.readfd);self.closed=True
+    class Child:
+        def __init__(self, argv, **kwargs):
+            assert kwargs["stdin"]==kwargs["stdout"]==kwargs["stderr"]==subprocess.PIPE
+            assert kwargs["shell"] is False and kwargs["close_fds"] is True
+            self.args=argv;self.pid=7211;self.waits=[]
+            ro,self.outwrite=os.pipe();re,self.errwrite=os.pipe()
+            self.stdout=os.fdopen(ro,"rb",buffering=0);self.stderr=os.fdopen(re,"rb",buffering=0)
+            self.stdin=Input(self);state.children.append(self)
+            self.opening=opening(argv[argv.index("--operation")+1],self.pid)
+            self.emit(self.opening)
+        def emit(self, value):os.write(self.outwrite,(canonical_json(value)+"\n").encode())
+        def finish_writes(self):
+            for name in ("outwrite","errwrite"):
+                fd=getattr(self,name)
+                if fd is not None:os.close(fd);setattr(self,name,None)
+        def poll(self):
+            if state.poll_failure:return 7
+            return state.wait_status if self.outwrite is None and self.errwrite is None else None
+        def wait(self, *, timeout):self.waits.append(timeout);state.events.append("actual_wait");return state.wait_status
+    # Named pre-birth transport only. No process, launchd, device, key or source
+    # command is created; all new collector/observer controller bodies are real.
+    fresh.subprocess=SimpleNamespace(Popen=Child,PIPE=subprocess.PIPE)
+    fresh._COUNT_POPEN_TYPE=Child
+    class UnknownHeld(BaseException): pass
+    def hold(*args):
+        state.events.append("unknown_held");fresh._COUNT_HELD.append(args);raise UnknownHeld()
+    fresh._count_unknown_hold=hold
+    # Named fd0/1/2 identity seam is used only by separate role-controller tests;
+    # Main's child and readonly mount/code path FDs remain real ordinary pipes.
+    fresh._count_stdio_pin=lambda fd:(fd,"fictional-owned-pipe")
+    role_mode=getattr(request,"param",None)
+    state.role_writes=[];state.role_messages=[];state.role_caps=[];state.late_source=False
+    state.role_after_ack=None;state.role_after_drain=None
+    if role_mode=="roles":
+        # Explicit pre-birth channel/producer seams for genuine Root/worker
+        # controller and opaque issuer bodies. No caller payload is production
+        # authority, and no source/session/volume is created by this fixture.
+        class Reader:
+            def finish(self):state.events.append("input_EOF")
+        def receive(role,value,event):
+            reader=fresh._COUNT_READERS.setdefault(id(role),Reader())
+            packet=(fresh._count_ack(value,"a"*64) if event=="main_open_ack"
+                else fresh._count_drain(value))
+            packet["main_pid"]=value["main_pid"];state.role_messages.append(event)
+            return packet,reader,(canonical_json(packet)+"\n").encode()
+        fresh._count_receive=receive
+        def write(fd,value):
+            state.role_writes.append(value)
+            if value["event"]=="production_acknowledged" and state.role_after_ack:
+                state.role_after_ack()
+        fresh._count_write=write
+        class Native:
+            def __init__(self,role):self.role=role;self.done=False
+            def opening_packet(self):
+                body=json.loads(fresh.production_root_role_binding(self.role))
+                self.value=opening(body["operation"],os.getpid(),body["main_pid"])
+                return self.value
+            def accept_main_ack(self,cap):
+                raw=fresh.production_main_ack_binding(cap)
+                assert raw.endswith(b"\n") and json.loads(raw)["event"]=="main_open_ack"
+                state.role_caps.append(cap);state.events.append("opaque_ACK")
+                return fresh._count_progress(self.value,"production_acknowledged")
+            def drain(self,cap):
+                assert json.loads(fresh.production_main_drain_binding(cap))["event"]=="main_drain"
+                state.role_caps.append(cap);state.events.append("opaque_DRAIN")
+            def closed_packet(self):
+                assert self.done
+                return {**fresh._count_closed(self.value,"root_source_blocked_closed"),
+                    "worker_stdout_sha256":"3"*64,"worker_stderr_sha256":hash_bytes(b""),"GUI_kernel_exit":0}
+        @contextmanager
+        def root_open(head,remote,role):
+            native=Native(role);yield native
+            native.done=True;state.events.append("GUI_kernel0")
+        fakep.open_count_production_root=root_open
+        from scripts import capture_short_interest_durable_counts as coordinator
+        from scripts import short_interest_count_durable_transport as transport
+        from scripts import short_interest_count_negative_custody as negative
+        objects=tuple(object() for unused in range(4));session,op,vol,retention=objects
+        source=(session,None,None,None,None,tmp_path,HEAD,REMOTE,(),None,None,None,100.0,object())
+        operation=(op,session,source,None,tmp_path,HEAD,REMOTE,"d"*64,1,None,None,None,object())
+        volume=(vol,op,mount,1,"d"*64,None,None,operation,100.0,3700.0,object())
+        keptroot=(vol,op,mount,-1,tuple(descriptor["root_protection4"]),
+            tuple(descriptor["root_identity4"]),tuple(descriptor["native_identity9"]),
+            tuple(descriptor["device_node6"]),object(),object())
+        kept=(retention,session,source,op,operation,vol,keptroot,None,None,"4"*64,None,object())
+        def selected(actual,expected,result):
+            assert actual is expected
+            return result
+        monkeypatch.setattr(coordinator,"production_prepared_session_binding",
+            lambda actual:selected(actual,session,source))
+        monkeypatch.setattr(transport,"production_preparing_operation_binding",
+            lambda actual:selected(actual,op,operation))
+        monkeypatch.setattr(storage,"production_prepared_volume_binding",
+            lambda actual,a,b:selected(actual,vol,volume))
+        monkeypatch.setattr(negative,"production_prepared_preservation_binding",
+            lambda actual,a,b,c:selected(actual,retention,kept))
+        monkeypatch.setattr(storage,"production_prepared_volume_descriptor",
+            lambda *args:canonical_json(descriptor).encode())
+        @contextmanager
+        def worker_body(role):
+            fresh.production_source_worker_role_binding(role);state.events.append("prep_enter")
+            try:yield objects
+            finally:
+                state.events.append("prep_exit")
+                if state.late_source:raise fresh.NativeMainReceiptRefusal("REFUSED: main_original")
+        monkeypatch.setattr(coordinator,"prepare_production_source_blocked_worker",worker_body)
+    fresh.count_production_main_registered,fresh._COUNT_BODY_CODES=fresh._install_count_production_entry_checks()
+    fresh.count_production_main_registered()
+    try:yield SimpleNamespace(m=fresh,state=state,opening=opening,descriptor=descriptor,storage=storage,
+        Clock=Clock,Code=Code,UnknownHeld=UnknownHeld,mount=mount)
+    finally:
+        for child in state.children:
+            child.finish_writes()
+            for stream in (child.stdin,child.stdout,child.stderr):
+                try:stream.close()
+                except BaseException:pass
+        for held in fresh._COUNT_HELD:
+            for item in held:
+                if isinstance(item,fresh._CountOpeningAudit):
+                    for fd in item.fds:
+                        try:os.close(fd)
+                        except OSError:pass
+
+
+def test_count_production_registered_default_policies_remain_separate(no_actual_external_operations,monkeypatch):
+    # Pure registration executes original functions only as identities; it must
+    # not mistake the other tests' deliberate denied-function seams for birth.
+    with monkeypatch.context() as original:
+        for name,function in no_actual_external_operations.original_external.items():
+            original.setattr(p,name,function)
+        m.count_production_main_registered()
+        assert hash_payload(m.count_production_main_policy())==m.COUNT_PRODUCTION_MAIN_POLICY_SHA256
+        assert m.policy()["schema"] != m.count_production_main_policy()["schema"]
+        assert m.MAXIMUM_SECONDS==300
+        assert m.count_production_main_policy()["maximum_seconds"]==3600
+        assert "-m" not in m._count_root_command(HEAD,REMOTE,OPERATION,1,1.,2.)
+        assert "from scripts import short_interest_native_main_receipt as m" in m._COUNT_BOOTSTRAP
+        from scripts import short_interest_count_response_volume as storage
+        from scripts import short_interest_count_negative_custody as negative
+        storage.production_preparing_volume_registered()
+        negative.production_prepared_preservation_registered()
+
+
+def test_count_production_strict_larger_wire_and_signed_native_fsid():
+    raw=(canonical_json({"fixed":"x"*5000})+"\n").encode()
+    assert m._count_json(raw)["fixed"]=="x"*5000
+    for invalid in (b'{"x":1,"x":1}\n',b'{"x":NaN}\n',b' {}\n',b'{}\n\n',b'[]\n',b'{}',b'{"x":"' + b"x"*65536+b'"}\n'):
+        with pytest.raises(m.NativeMainReceiptRefusal):m._count_json(invalid)
+    assert m._count_native9([[-2**31,2**31-1],1,2,3,4,5,"apfs","mount","/dev/disk1s1"])[0]==(-2**31,2**31-1)
+    for pair in ([True,1],[2**31,1],[-2**31-1,1],[1]):
+        with pytest.raises(m.NativeMainReceiptRefusal):m._count_native9([pair,1,2,3,4,5,"apfs","mount","device"])
+
+
+@pytest.mark.parametrize("result", [0, True, None, -1, 100])
+def test_count_production_positive_write_refuses_nonprogress_or_false_lengths(result):
+    file=SimpleNamespace(write=lambda raw:result,flush=lambda:None)
+    with pytest.raises(m.NativeMainReceiptRefusal):m._count_positive_write(file,b"abc")
+
+
+def test_count_production_full_partial_progress_and_readonly_open_before_ack(count_main):
+    h=count_main;q=h.m
+    value=q.coordinate_count_production_stage_a(HEAD,REMOTE);summary=value.public_summary()
+    assert summary["status"]=="closed_source_BLOCKED_production_stage_a"
+    assert summary["Root_actual_wait"]==0 and summary["Root_stderr_sha256"]==hash_bytes(b"")
+    assert summary["authority"]==q.p.count_production_authority()
+    assert summary["authority"]["source_dispatch_authority"] is False
+    assert h.state.events.index("code_audit")<h.state.events.index("main_open_ack")
+    assert h.state.events.index("main_open_ack")<h.state.events.index("main_drain")<h.state.events.index("actual_wait")
+    child=next(iter(q._COUNT_CHILDREN))
+    assert set(item[0] for item in q._COUNT_CHILD_EOF[child])=={"stdout","stderr"}
+    assert child.process.stdin.closed and child.process.stdout.closed and child.process.stderr.closed
+    with pytest.raises(q.NativeMainReceiptRefusal):q.coordinate_count_production_stage_a(HEAD,REMOTE)
+
+
+def test_count_production_opening_code_coverage_is_unique_not_count_only(count_main):
+    h=count_main;q=h.m;code=h.Code(HEAD,REMOTE,h.Clock());opening=h.opening()
+    opening["code_observations"][1]=opening["code_observations"][0]
+    opening["opening_sha256"]=hash_payload({k:v for k,v in opening.items() if k!="opening_sha256"})
+    with pytest.raises(q.NativeMainReceiptRefusal,match="main_code"):q._CountOpeningAudit(opening,code,code.clock)
+
+
+def test_count_production_opening_audit_failure_restore_stays_latched(count_main):
+    h=count_main;q=h.m;code=h.Code(HEAD,REMOTE,h.Clock());audit=q._CountOpeningAudit(h.opening(),code,code.clock)
+    h.state.native_failure=True
+    with pytest.raises(q.NativeMainReceiptRefusal):audit.audit()
+    h.state.native_failure=False;audit.failed=False
+    with pytest.raises(q.NativeMainReceiptRefusal,match="main_latched"):audit.audit()
+    with pytest.raises(q.NativeMainReceiptRefusal):audit.close()
+    assert audit.closed and not audit.fds
+
+
+@pytest.mark.parametrize("fault", ["wait_nonzero","wait_boolean","stderr","trailing","zero_write","late_code"])
+def test_count_production_terminal_vetoes_preserve_unknown_owner(count_main,fault):
+    h=count_main;q=h.m
+    if fault=="wait_nonzero":h.state.wait_status=2
+    if fault=="wait_boolean":h.state.wait_status=True
+    if fault=="stderr":h.state.stderr=b"fixed-fictional-stderr"
+    if fault=="trailing":h.state.trailing=b'{"extra":true}\n'
+    if fault=="zero_write":h.state.zero_write=True
+    if fault=="late_code":h.state.late_code=True
+    with pytest.raises((q.NativeMainReceiptRefusal,h.UnknownHeld)):
+        q.coordinate_count_production_stage_a(HEAD,REMOTE)
+    assert not q._COUNT_CLOSED
+    if fault!="late_code":assert "unknown_held" in h.state.events
+
+
+def test_count_production_direct_child_live_failure_cannot_reset(count_main):
+    h=count_main;q=h.m;observed=[]
+    def while_original_child_live():
+        child=next(iter(q._COUNT_CHILDREN))
+        assert child.process.poll() is None and all(not file.closed
+            for file in (child.process.stdin,child.process.stdout,child.process.stderr))
+        h.state.poll_failure=True
+        with pytest.raises(q.NativeMainReceiptRefusal,match="main_exit"):child.live()
+        h.state.poll_failure=False;child.failed=False
+        assert child.process.poll() is None
+        with pytest.raises(q.NativeMainReceiptRefusal,match="main_latched"):child.live()
+        observed.append(child)
+    h.state.on_ack=while_original_child_live
+    with pytest.raises(h.UnknownHeld):q.coordinate_count_production_stage_a(HEAD,REMOTE)
+    assert len(observed)==1 and not q._COUNT_CLOSED
+
+
+def test_count_production_original_require_rebind_latches_genuine_audit(count_main):
+    h=count_main;q=h.m;code=h.Code(HEAD,REMOTE,h.Clock());audit=q._CountOpeningAudit(h.opening(),code,code.clock)
+    original=q.require;q.require=lambda *args:None
+    with pytest.raises(q.NativeMainReceiptRefusal,match="main_unregistered"):audit.audit()
+    q.require=original;audit.failed=False
+    with pytest.raises(q.NativeMainReceiptRefusal,match="main_latched"):audit.audit()
+    with pytest.raises(q.NativeMainReceiptRefusal):audit.close()
+
+
+def test_count_production_raw_copies_cannot_issue_roles_ack_or_live_opening(count_main):
+    q=count_main.m
+    for cls in (q.CountProductionRootRole,q.CountProductionSourceWorkerRole,q.RootReceivedMainAck,
+            q.RootReceivedMainDrain,q.CountProductionLiveOpening,q.CountProductionStageAObservation):
+        with pytest.raises(q.NativeMainReceiptRefusal):cls()
+    for getter,value in ((q.production_root_role_binding,{}),(q.production_main_ack_binding,{}),
+            (q.production_main_drain_binding,{}),(q.production_live_opening_binding,{})):
+        with pytest.raises(q.NativeMainReceiptRefusal):getter(value)
+
+
+@pytest.mark.parametrize("count_main",["roles"],indirect=True)
+def test_count_production_root_original_roles_opaque_ACK_DRAIN_and_context_expiry(count_main):
+    h=count_main;q=h.m
+    q.count_production_root(HEAD,REMOTE,OPERATION,os.getppid(),100.0,3700.0)
+    assert [item["event"] for item in h.state.role_writes]==[
+        "production_opening","production_acknowledged","root_source_blocked_closed"]
+    assert h.state.role_messages==["main_open_ack","main_drain"]
+    assert h.state.events.index("opaque_ACK")<h.state.events.index("opaque_DRAIN")<h.state.events.index("GUI_kernel0")
+    assert h.state.events.index("GUI_kernel0")<h.state.events.index("code_close")
+    role=next(iter(q._COUNT_ROOT_ROLES.values()))[0]
+    with pytest.raises(q.NativeMainReceiptRefusal):q.production_root_role_binding(role)
+    for cap,getter in zip(h.state.role_caps,(q.production_main_ack_binding,q.production_main_drain_binding)):
+        with pytest.raises(q.NativeMainReceiptRefusal):getter(cap)
+    assert h.state.clocks[0].begin==100.0 and h.state.clocks[0].deadline==3700.0
+
+
+@pytest.mark.parametrize("count_main",["roles"],indirect=True)
+def test_count_production_worker_same_original_objects_opaque_opening_and_expiry(count_main):
+    h=count_main;q=h.m;observed=[]
+    def live_now():
+        row=next(iter(q._COUNT_OPENINGS.values()));cap=row[0]
+        assert q.production_live_opening_binding(cap) is row
+        forged=object.__new__(q.CountProductionLiveOpening);forged._anchor=row
+        with pytest.raises(q.NativeMainReceiptRefusal):q.production_live_opening_binding(forged)
+        observed.append(cap)
+    h.state.role_after_ack=live_now
+    q.count_production_source_worker(HEAD,REMOTE,OPERATION,10,11,os.getppid(),100.0,3700.0)
+    assert [item["event"] for item in h.state.role_writes]==[
+        "production_opening","production_acknowledged","worker_source_blocked_closed"]
+    assert h.state.role_messages==["main_open_ack","main_drain"]
+    assert h.state.events.index("prep_enter")<h.state.events.index("prep_exit")<h.state.events.index("code_close")
+    assert len(observed)==1
+    with pytest.raises(q.NativeMainReceiptRefusal):q.production_live_opening_binding(observed[0])
+    role=next(iter(q._COUNT_WORKER_ROLES.values()))[0]
+    with pytest.raises(q.NativeMainReceiptRefusal):q.production_source_worker_role_binding(role)
+
+
+@pytest.mark.parametrize("count_main",["roles"],indirect=True)
+def test_count_production_worker_original_source_context_late_failure_vetoes_closed(count_main):
+    h=count_main;q=h.m;h.state.late_source=True
+    with pytest.raises(q.NativeMainReceiptRefusal,match="main_original"):
+        q.count_production_source_worker(HEAD,REMOTE,OPERATION,10,11,os.getppid(),100.0,3700.0)
+    assert [item["event"] for item in h.state.role_writes]==["production_opening","production_acknowledged"]
+    cap=next(iter(q._COUNT_OPENINGS.values()))[0]
+    with pytest.raises(q.NativeMainReceiptRefusal):q.production_live_opening_binding(cap)
+
+
+def test_count_production_final_lane_change_after_original_code_close_vetoes_summary(count_main):
+    h=count_main;q=h.m
+    # Code teardown is a named fixture boundary. The original final lane guard
+    # still runs after it and permanently prevents a closed observation.
+    original=h.Code.close
+    def late_close(self):
+        original(self);h.state.guard_failure=True
+    h.Code.close=late_close
+    with pytest.raises(q.NativeMainReceiptRefusal,match="main_binding"):
+        q.coordinate_count_production_stage_a(HEAD,REMOTE)
+    assert not q._COUNT_CLOSED
+
+
+def test_count_production_original_clock_failure_after_wait_vetoes_summary(count_main):
+    h=count_main;q=h.m
+    original=h.Code.named
+    def late_named(self):
+        original(self);self.clock.failed=True
+    h.Code.named=late_named
+    with pytest.raises(q.NativeMainReceiptRefusal,match="main_deadline"):
+        q.coordinate_count_production_stage_a(HEAD,REMOTE)
+    assert not q._COUNT_CLOSED
+
+
+def test_count_production_owned_process_alias_cannot_be_replaced_after_birth(count_main):
+    h=count_main;q=h.m
+    code=h.Code(HEAD,REMOTE,h.Clock());audit=q._CountOpeningAudit(h.opening(),code,code.clock)
+    original=q.subprocess.Popen;q.subprocess.Popen=lambda *a,**k:None
+    with pytest.raises(q.NativeMainReceiptRefusal,match="main_unregistered"):audit.audit()
+    q.subprocess.Popen=original;audit.failed=False
+    with pytest.raises(q.NativeMainReceiptRefusal,match="main_latched"):audit.audit()
+    with pytest.raises(q.NativeMainReceiptRefusal):audit.close()
+
+
+def test_count_production_original_child_refuses_caller_injected_pending_packet(count_main):
+    h=count_main;q=h.m;observed=[]
+    def while_original_child_live():
+        child=next(iter(q._COUNT_CHILDREN))
+        assert child.process.poll() is None
+        assert type(child.pending) is bytes
+        with pytest.raises(q.NativeMainReceiptRefusal):
+            child.pending=bytearray(b'{"caller_forged_packet":true}\n')
+        with pytest.raises(q.NativeMainReceiptRefusal):child.read()
+        observed.append(child)
+    h.state.on_ack=while_original_child_live
+    with pytest.raises(h.UnknownHeld):q.coordinate_count_production_stage_a(HEAD,REMOTE)
+    assert len(observed)==1 and not q._COUNT_CLOSED
+
+
+@pytest.mark.parametrize("tamper",["public_pending","private_accessor"])
+def test_count_production_fd0_pending_and_total_are_original_private_state(count_main,tamper):
+    h=count_main;q=h.m
+    with pytest.raises(q.NativeMainReceiptRefusal), q._count_root_context(HEAD,REMOTE,OPERATION,os.getppid(),100.,3700.) as role:
+        reader=q._CountRoleLines(role)
+        assert type(reader.pending) is bytes and reader.pending==b"" and reader.total==0
+        with pytest.raises(q.NativeMainReceiptRefusal):
+            if tamper=="public_pending":reader.pending=bytearray(b'{"caller_forged_ACK":true}\n')
+            else:q._count_channel_access(reader)
+        reader.failed=False
+        with pytest.raises(q.NativeMainReceiptRefusal):reader.read()
+        assert id(role) in q._COUNT_ROLE_FAILED
+        # The surrounding original context must likewise refuse closure.
+        with pytest.raises(q.NativeMainReceiptRefusal):q.production_root_role_binding(role)
+        raise q.NativeMainReceiptRefusal("REFUSED: main_latched")
+
+
+def test_count_production_real_public_code_catalogue_and_namespace_shape():
+    """Real public repo bytes only; no protected inputs or lifecycle invoked."""
+    import importlib.machinery
+    import scripts
+    names=p._count_production_code_paths()
+    assert len(names)==len(set(names))==92
+    assert "scripts/__init__.py" not in names
+    assert not (m.ROOT/"scripts/__init__.py").exists()
+    for name in names:
+        path=m.ROOT/name
+        assert path.is_file() and not path.is_symlink()
+        compile(path.read_bytes(),str(path),"exec")
+    assert scripts.__spec__.origin is None and scripts.__file__ is None
+    assert type(scripts.__spec__.loader) is importlib.machinery.NamespaceLoader
+    assert scripts.__path__ is scripts.__spec__.submodule_search_locations
+    assert list(scripts.__path__)==[str(m.ROOT/"scripts")]
+
+
+def test_count_production_original_fresh_namespace_bootstrap_help_and_foreign_path(tmp_path):
+    """Original isolated Python help only; no production coordinator action."""
+    prefix=p.count_production_namespace_bootstrap()
+    assert prefix in m._COUNT_BOOTSTRAP and m._COUNT_BOOTSTRAP.index("sys.path.insert")<m._COUNT_BOOTSTRAP.index(prefix)
+    environment={"PATH":"/usr/bin:/bin","PYTHONDONTWRITEBYTECODE":"1"}
+    command=[p.worker.PYTHON,"-I","-B","-c",m._COUNT_BOOTSTRAP,"count-production-root","--help"]
+    result=subprocess.run(command,cwd=m.ROOT,env=environment,stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,stderr=subprocess.PIPE,shell=False,timeout=10)
+    assert type(result.returncode) is int and result.returncode==0 and result.stderr==b""
+    assert b"count-production-root" in result.stdout
+    (tmp_path/"scripts").mkdir()
+    untrusted="import sys;sys.path.insert(0,"+repr(str(tmp_path))+");"+m._COUNT_BOOTSTRAP
+    result=subprocess.run([*command[:4],untrusted,*command[5:]],cwd=m.ROOT,env=environment,
+        stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,shell=False,timeout=10)
+    assert type(result.returncode) is int and result.returncode!=0
+    assert result.stdout==b""  # The foreign namespace refuses before help/target action.

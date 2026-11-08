@@ -33,6 +33,9 @@ def isolated(monkeypatch):
         monkeypatch.setattr(negative, name, set())
     for name in ("_PREPARED_LEASES", "_PREPARED_PINS", "_PREPARED_MINTS"): monkeypatch.setattr(negative, name, {})
     for name in ("_PREPARED_USED", "_PREPARED_CORRUPT"): monkeypatch.setattr(negative, name, set())
+    for name in ("_PRODUCTION_PREPARED_LEASES","_PRODUCTION_PREPARED_PINS","_PRODUCTION_PREPARED_MINTS"):
+        monkeypatch.setattr(negative,name,{})
+    for name in ("_PRODUCTION_PREPARED_USED","_PRODUCTION_PREPARED_CORRUPT"):monkeypatch.setattr(negative,name,set())
     for name, value in (("_BUDGETS", {}), ("_TICKETS", {}), ("_LOCKS", {}), ("_FAILED", set()), ("_CONSUMED", set())):
         monkeypatch.setattr(negative.accounting, name, value)
     for name in ("_OPERATIONS", "_DRAINED", "_OBSERVATIONS", "_DRAIN_ORIGINS", "_DOWNGRADES"):
@@ -107,6 +110,114 @@ def prepared(monkeypatch, tmp_path):
     for descriptor in (*dup_calls, fd):
         try: original_close(descriptor)
         except OSError: pass  # Fabricated fixtures may intentionally close one.
+
+
+@pytest.fixture
+def production(monkeypatch,tmp_path):
+    """Named production issuers/native metadata; genuine tmp RO FD, no budget/Main."""
+    mount=tmp_path/"fictional-original-production-mount";mount.mkdir(mode=0o700)
+    fd=os.open(mount,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW);original_close=os.close
+    info=os.fstat(fd);lock=_thread.RLock();plan=object()
+    session=object.__new__(coordinator.ProductionPreparedCountSession)
+    source=(session,object(),object(),tuple(object() for unused in range(9)),plan,tmp_path,
+        "c"*40,"d"*40,(),"e"*64,lock,"2026-11-07T12:00:00Z",10.0,object())
+    session._anchor=session._identity=source
+    operation=object.__new__(negative.transport.ProductionPreparingCountOperation)
+    op=(operation,session,source,plan,tmp_path,"c"*40,"d"*40,"a"*64,1,lock,
+        negative.transport.PRODUCTION_PREPARING_PROTOCOL_SHA256,"b"*64,object())
+    operation._anchor=operation._identity=op
+    volume=object.__new__(negative.storage.ProductionPreparingCountVolume);volume._anchor=volume._identity=(object(),)
+    native={"fsid":(123,456),"owner":os.getuid(),"flags":0x101000,"flags_ext":0,
+        "type":24,"subtype":0,"fstype":"apfs","mounted_on":str(mount),"mounted_from":"/dev/disk77"}
+    device=(1,2,info.st_dev,stat.S_IFBLK|0o600,os.getuid(),os.getgid());node_current=[device]
+    origin=(volume,operation,mount,fd,negative._directory(info),(info.st_dev,info.st_ino,info.st_uid,info.st_gid),
+        negative.storage._mount_identity(native),device,volume._anchor,object())
+    failed,calls,dup_calls=[False],[],[]
+    def source_binding(value):
+        calls.append("session");assert value is session
+        if failed[0]:raise RuntimeError("fictional_production_source_failure")
+        return source
+    def operation_binding(value):
+        calls.append("operation");assert value is operation;source_binding(session);return op
+    def volume_origin(value,supplied_operation,supplied_session):
+        calls.append("volume");assert value is volume and supplied_operation is operation and supplied_session is session
+        source_binding(session);return origin
+    def native_read(supplied_fd):
+        assert os.fstat(supplied_fd).st_ino==info.st_ino;return dict(native)
+    def node(value,mounted_device):
+        assert value=="/dev/disk77" and mounted_device==info.st_dev;return node_current[0]
+    original_dup=os.dup
+    def duplicate(value):
+        assert value==fd;result=original_dup(value);dup_calls.append(result);return result
+    def forbidden(*args,**kwargs):pytest.fail("production preparation reached default/LIVE/budget/source API")
+    monkeypatch.setattr(coordinator,"production_prepared_session_binding",source_binding)
+    monkeypatch.setattr(coordinator,"production_prepared_session_boundary",lambda value:source_binding(value))
+    monkeypatch.setattr(negative.transport,"production_preparing_operation_binding",operation_binding)
+    monkeypatch.setattr(negative.storage,"production_prepared_preservation_volume_origin",volume_origin)
+    monkeypatch.setattr(negative.storage,"_native_statfs",native_read);monkeypatch.setattr(negative.storage,"_node_pin",node)
+    monkeypatch.setattr(os,"dup",duplicate)
+    for name in ("active_operation_binding","preparing_operation_binding"):monkeypatch.setattr(negative.transport,name,forbidden)
+    monkeypatch.setattr(negative.accounting,"open_durable_count_budget",forbidden)
+    monkeypatch.setattr(negative.accounting.DurableCountBudget,"reserve_start_slot",forbidden)
+    monkeypatch.setattr(negative,"PRODUCTION_PREPARED_PRESERVATION_POLICY_SHA256",hash_payload(negative.production_prepared_preservation_policy()))
+    value=SimpleNamespace(session=session,source=source,operation=operation,op=op,volume=volume,origin=origin,
+        fd=fd,mount=mount,native=native,node=node_current,failed=failed,calls=calls,dup_calls=dup_calls)
+    value.prepare=lambda:negative.prepare_production_prepared_preservation_lease(session,operation,volume)
+    value.binding=lambda lease:negative.production_prepared_preservation_binding(lease,session,operation,volume)
+    yield value
+    for descriptor in (*dup_calls,fd):
+        try:original_close(descriptor)
+        except OSError:pass
+
+
+def test_production_negative_original12_is_distinct_and_has_zero_source_or_conversion_rights(production):
+    h=production;lease=h.prepare();anchor=h.binding(lease)
+    assert type(lease) is negative.ProductionPreparedPreservationLease and len(anchor)==12
+    assert anchor[1] is h.session and anchor[2] is h.source and anchor[3] is h.operation and anchor[4] is h.op
+    assert anchor[5] is h.volume and anchor[6] is h.origin and anchor[7][0]==h.dup_calls[0] and len(h.dup_calls)==1
+    assert anchor is h.binding(lease) and not list(h.mount.iterdir())
+    for action in (lambda:negative.preservation_binding(lease),lambda:negative.finalize_failed_chunk(lease),
+            lambda:negative.preserve_failed_observation(lease,object())):
+        with pytest.raises(negative.NegativePreservationRefusal):action()
+    assert not negative._LEASES and not negative._PREPARED_LEASES and not negative._FINAL_ISSUED
+    with pytest.raises(negative.NegativePreservationRefusal):h.prepare()
+    assert len(h.dup_calls)==1
+
+
+def test_production_negative_own_ROFD_survives_failed_closed_source_without_expired_callbacks(production):
+    h=production;lease=h.prepare();anchor=h.binding(lease)
+    h.failed[0]=True;os.close(h.fd)
+    with pytest.raises(RuntimeError):negative.transport.production_preparing_operation_binding(h.operation)
+    before=tuple(h.calls)
+    assert h.binding(lease) is anchor and tuple(h.calls)==before
+    assert h.failed[0] is True and anchor[7][0]!=h.fd and os.fstat(anchor[7][0]).st_ino==h.mount.stat().st_ino
+
+
+@pytest.mark.parametrize("change",("checker","require"))
+def test_production_negative_original_rejection_functions_cannot_be_rebound(production,monkeypatch,change):
+    h=production;lease=h.prepare();name="_check_code" if change=="checker" else "require";original=getattr(negative,name)
+    monkeypatch.setattr(negative,name,lambda *args:None)
+    with pytest.raises(negative.NegativePreservationRefusal):h.binding(lease)
+    monkeypatch.setattr(negative,name,original)
+    with pytest.raises(negative.NegativePreservationRefusal):h.binding(lease)
+    assert lease in negative._PRODUCTION_PREPARED_CORRUPT
+
+
+@pytest.mark.parametrize("change",("anchor","issuer_clone","default","mode","descriptor","name_inode","native_flags","device"))
+def test_production_negative_originals_never_adopt_or_clear_a_failure(production,change):
+    h=production;lease=h.prepare();anchor=h.binding(lease);fd=anchor[7][0]
+    if change=="anchor":lease._anchor=lease._identity=tuple(list(anchor))
+    elif change=="issuer_clone":negative._PRODUCTION_PREPARED_LEASES[lease]=tuple(list(anchor))
+    elif change=="default":
+        with pytest.raises(negative.NegativePreservationRefusal):negative.prepared_preservation_binding(lease,h.session,h.operation,h.volume)
+    elif change=="mode":h.mount.chmod(0o755)
+    elif change=="descriptor":fcntl.fcntl(fd,fcntl.F_SETFD,anchor[7][2]^fcntl.FD_CLOEXEC)
+    elif change=="name_inode":h.mount.rename(h.mount.with_name("retained-original"));h.mount.mkdir(mode=0o700)
+    elif change=="native_flags":h.native["flags"]|=negative.storage.MNT_RDONLY
+    else:h.node[0]=(999,*h.node[0][1:])
+    with pytest.raises(negative.NegativePreservationRefusal):h.binding(lease)
+    lease._anchor=lease._identity=anchor;negative._PRODUCTION_PREPARED_LEASES[lease]=anchor
+    with pytest.raises(negative.NegativePreservationRefusal):h.binding(lease)
 
 
 def test_prepared_negative_retains_one_original_independent_ROFD_without_budget_or_publication(prepared):

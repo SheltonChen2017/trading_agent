@@ -10,6 +10,7 @@ import textwrap
 import threading
 import stat
 from types import MethodType
+from types import SimpleNamespace
 
 import pytest
 pytest.importorskip("resource")
@@ -62,6 +63,145 @@ def prepared(h, monkeypatch):
     monkeypatch.setattr(transport.accounting, "open_durable_count_budget", forbidden)
     monkeypatch.setattr(transport.accounting.DurableCountBudget, "reserve_start_slot", forbidden)
     return h
+
+
+@pytest.fixture
+def production(h, monkeypatch):
+    """Named production issuer/clock/kernel/command seams; no real image or Main."""
+    session=object.__new__(coordinator.ProductionPreparedCountSession)
+    source=(session,object(),object(),tuple(object() for unused in range(9)),h.plan,h.root,
+        "d"*40,"e"*40,(),"f"*64,h.lock,"2026-11-07T12:00:00Z",10.0,object())
+    session._anchor=session._identity=source
+    operation=object.__new__(transport.ProductionPreparingCountOperation)
+    operation_policy={"schema":"fictional-production-preparing-operation-for-volume-test","budget_accepted":False}
+    protocol=hash_payload(operation_policy)
+    origin=(operation,session,source,h.plan,h.root,"d"*40,"e"*40,"a"*64,1,h.lock,protocol,"c"*64,object())
+    operation._anchor=operation._identity=origin
+    failed=[False]
+    def session_binding(value):
+        assert value is session
+        if failed[0]:raise RuntimeError("fictional_production_session_failed")
+        return source
+    def operation_binding(value):
+        assert value is operation;session_binding(session);return origin
+    monkeypatch.setattr(coordinator,"production_prepared_session_binding",session_binding)
+    monkeypatch.setattr(coordinator,"production_prepared_session_boundary",lambda value:session_binding(value))
+    monkeypatch.setattr(transport,"production_preparing_operation_binding",operation_binding)
+    monkeypatch.setattr(transport,"production_preparing_policy",lambda:operation_policy)
+    monkeypatch.setattr(transport,"PRODUCTION_PREPARING_PROTOCOL_SHA256",protocol)
+    monkeypatch.setattr(volume,"PRODUCTION_PREPARING_VOLUME_POLICY_SHA256",hash_payload(volume.production_preparing_volume_policy()))
+    monkeypatch.setattr(volume,"time",SimpleNamespace(monotonic=h.monotonic))
+    h.clock.value=100.0
+    h.session,h.production_operation,h.production_origin,h.production_source,h.production_failed=session,operation,origin,source,failed
+    h.namespace=h.parent/volume._production_namespace(origin)
+    h.image,h.mount=h.namespace/volume.IMAGE_NAME,h.namespace/volume.MOUNT_NAME
+    h.current_entities[-1]["mount-point"]=str(h.mount)
+    h.prepare_production=lambda:volume.prepare_production_volume_for_prepared_session(h.root,session=session,
+        operation=operation,boundary=h.boundary,monotonic=h.monotonic)
+    def forbidden(*args,**kwargs):pytest.fail("production preparation reached a budget/source/default/LIVE API")
+    for name in ("active_operation_binding","preparing_operation_binding"):
+        monkeypatch.setattr(transport,name,forbidden)
+    monkeypatch.setattr(transport.accounting,"open_durable_count_budget",forbidden)
+    monkeypatch.setattr(transport.accounting.DurableCountBudget,"reserve_start_slot",forbidden)
+    return h
+
+
+def test_production_volume_original11_descriptor_and_root_stay_sourceblocked(production):
+    h=production
+    with h.prepare_production() as cap:
+        original=volume.production_prepared_volume_binding(cap,h.production_operation,h.session)
+        assert type(cap) is volume.ProductionPreparingCountVolume and len(original)==11
+        assert original[6] is cap._anchor and original[7] is h.production_origin and original[8:10]==(100.0,3610.0)
+        origin=volume.production_prepared_preservation_volume_origin(cap,h.production_operation,h.session)
+        assert len(origin)==10 and origin is volume.production_prepared_preservation_volume_origin(cap,h.production_operation,h.session)
+        raw=volume.production_prepared_volume_descriptor(cap,h.production_operation,h.session);value=json.loads(raw)
+        assert raw is volume.production_prepared_volume_descriptor(cap,h.production_operation,h.session)
+        assert value["schema"]=="si-count-production-preparing-volume-descriptor-v1" and len(raw)<=16384
+        assert value["original_begin"]==100.0 and value["original_deadline"]==3610.0
+        assert value["root_protection4"]==list(origin[4]) and value["root_identity4"]==list(origin[5])
+        assert value["native_identity9"]==json.loads(json.dumps(origin[6]))
+        assert value["source_or_FD_capability"] is False and value["authority"]["source_admitted"] is False
+        assert not list(h.mount.iterdir()) and not hasattr(cap,"mountpoint")
+        assert not volume._MINTED and not volume._PREPARING_MINTED and not volume._ATTEMPTED and not volume._PREPARING_ATTEMPTED
+    assert h.namespace.name.startswith("count-production-preparing-20261107-v1-") and h.image.exists() and h.mount.exists()
+    assert not volume._ISSUED
+
+
+@pytest.mark.parametrize("name",("capture","claim","checkpoint","live-opening"))
+def test_production_preparing_root_cannot_gain_source_or_opening_files(production,name):
+    h=production
+    with pytest.raises(volume.CountResponseVolumeRefusal):
+        with h.prepare_production() as cap:
+            (h.mount/name).mkdir(mode=0o700)
+            volume.production_prepared_volume_binding(cap,h.production_operation,h.session)
+    assert id(cap) in volume._PRODUCTION_FAILED and (h.mount/name).exists()
+
+
+def test_production_volume_deadline_never_restarts_at_descriptor_or_check(production):
+    h=production
+    with pytest.raises(volume.CountResponseVolumeRefusal,match="deadline"):
+        with h.prepare_production() as cap:
+            original=volume.production_prepared_volume_binding(cap,h.production_operation,h.session)
+            h.clock.value=3609.0
+            assert volume.production_prepared_volume_binding(cap,h.production_operation,h.session) is original
+            assert json.loads(volume.production_prepared_volume_descriptor(cap,h.production_operation,h.session))["original_deadline"]==3610.0
+            h.clock.value=3610.0
+            volume.production_prepared_volume_binding(cap,h.production_operation,h.session)
+    assert id(cap) in volume._PRODUCTION_FAILED and original[8:10]==(100.0,3610.0)
+
+
+@pytest.mark.parametrize("accessor",("default","LIVE","descriptor_clone","volume_anchor"))
+def test_production_volume_cannot_convert_or_adopt_default_or_copied_origins(production,accessor):
+    h=production
+    with pytest.raises(volume.CountResponseVolumeRefusal):
+        with h.prepare_production() as cap:
+            if accessor=="default":volume.prepared_volume_binding(cap,h.production_operation,h.session)
+            elif accessor=="LIVE":volume.volume_binding(cap,live=True)
+            elif accessor=="descriptor_clone":
+                original=volume._PRODUCTION_DESCRIPTORS[id(cap)]
+                volume._PRODUCTION_DESCRIPTORS[id(cap)]=tuple(list(original))
+                volume.production_prepared_volume_descriptor(cap,h.production_operation,h.session)
+            else:
+                cap._anchor=cap._identity=(object(),)
+                volume.production_prepared_volume_binding(cap,h.production_operation,h.session)
+
+
+@pytest.mark.parametrize("phase",("enter","exit"))
+def test_production_lazy_context_require_drift_precedes_all_physical_work(production,monkeypatch,phase):
+    h=production;context=h.prepare_production();cap=None;original=volume.require
+    if phase=="exit":cap=context.__enter__()
+    before=len(h.calls),len(h.native_reads),len(h.node_reads),len(volume._PRODUCTION_MINTED)
+    try:
+        monkeypatch.setattr(volume,"require",lambda *args:None)
+        with pytest.raises(volume.CountResponseVolumeRefusal):
+            context.__enter__() if phase=="enter" else context.__exit__(None,None,None)
+    finally:monkeypatch.setattr(volume,"require",original)
+    assert (len(h.calls),len(h.native_reads),len(h.node_reads),len(volume._PRODUCTION_MINTED))==before
+    if phase=="enter":assert not h.calls and not h.namespace.exists()
+    else:assert id(cap) in volume._PRODUCTION_FAILED
+
+
+def test_production_volume_require_rebind_then_restore_never_restores_capability(production,monkeypatch):
+    h=production;original=volume.require
+    with pytest.raises(volume.CountResponseVolumeRefusal):
+        with h.prepare_production() as cap:
+            before=len(h.native_reads)
+            try:
+                monkeypatch.setattr(volume,"require",lambda *args:None)
+                with pytest.raises(volume.CountResponseVolumeRefusal):volume.production_prepared_volume_binding(cap,h.production_operation,h.session)
+            finally:monkeypatch.setattr(volume,"require",original)
+            with pytest.raises(volume.CountResponseVolumeRefusal):volume.production_prepared_volume_binding(cap,h.production_operation,h.session)
+            assert len(h.native_reads)==before and id(cap) in volume._PRODUCTION_FAILED
+
+
+def test_production_namespace_cannot_be_recycled_and_closed_objects_cannot_reenter(production):
+    h=production
+    with h.prepare_production() as cap:pass
+    before=len(h.calls)
+    with pytest.raises(volume.CountResponseVolumeRefusal):volume.production_prepared_volume_binding(cap,h.production_operation,h.session)
+    with pytest.raises(volume.CountResponseVolumeRefusal):
+        with h.prepare_production():pytest.fail("production namespace recycled")
+    assert len(h.calls)==before
 
 
 def test_preparing_fresh_volume_is_distinct_and_has_only_original_prepared_bindings(prepared, monkeypatch):
@@ -191,6 +331,11 @@ def h(tmp_path, monkeypatch):
         monkeypatch.setattr(volume, name, {})
     for name in ("_PREPARING_ATTEMPTED", "_PREPARING_FAILED"): monkeypatch.setattr(volume, name, set())
     monkeypatch.setattr(volume, "_PREPARING_PLAN", None)
+    for name in ("_PRODUCTION_MINTED","_PRODUCTION_STATES","_PRODUCTION_STATE_PINS","_PRODUCTION_BINDINGS",
+            "_PRODUCTION_ORIGINS","_PRODUCTION_ORIGIN_PINS","_PRODUCTION_DESCRIPTORS","_PRODUCTION_DESCRIPTOR_PINS"):
+        monkeypatch.setattr(volume,name,{})
+    for name in ("_PRODUCTION_ATTEMPTED","_PRODUCTION_FAILED"):monkeypatch.setattr(volume,name,set())
+    monkeypatch.setattr(volume,"_PRODUCTION_PLAN",None)
     namespace = volume.NAMESPACE_PREFIX + "-" + "a" * 64 + "-chunk001"
     # Reuse the established fabricated native/device/command fixture, with
     # only its expected fixed volume name adapted. No actual image is made.

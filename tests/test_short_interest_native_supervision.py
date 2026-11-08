@@ -3218,3 +3218,356 @@ def test_current_main_negative_child_kernel_and_final_close_never_issue_positive
         monkeypatch.setattr(proof._OriginalRead, "close", close)
     with pytest.raises(BaseException): h.coordinate_main()
     assert proof._CLOSED == {}
+
+
+_COUNT_STAGE_A_BIRTHS=0
+
+
+def count_stage_a_fixture(monkeypatch, *, reverse_latch=False, reverse_component=False, actual_tty=False):
+    """Named RAM code/config/kernel/pipe seams; no actual GUI or source."""
+    import importlib.util
+    global _COUNT_STAGE_A_BIRTHS
+    _COUNT_STAGE_A_BIRTHS+=1
+    path=Path(__file__).resolve().parents[1]/'scripts/prove_short_interest_native_supervision.py'
+    name='_count_stage_a_fixture_'+str(_COUNT_STAGE_A_BIRTHS)
+    spec=importlib.util.spec_from_file_location(name,path);p=importlib.util.module_from_spec(spec)
+    monkeypatch.setitem(sys.modules,name,p)
+    h=SimpleNamespace(p=p,tick=100.,events=[],loaded=False,started=False,terminal=False,kernel_fail=False,
+        late_code=False,late_config=False,worker_dead=False,hold=[],queue=[],sent=[],kernel_pid=777)
+    monkeypatch.setattr(proof.time,'monotonic',lambda:h.tick)
+    class Code:
+        def __init__(self,*unused):self.manifest={key:hash_bytes(b'toy code') for key in p._count_production_code_paths()}
+        def audit(self):
+            h.events.append('code_audit')
+            if h.late_code:raise p.SupervisionRefusal('REFUSED: supervision_code')
+            return self.manifest
+        def named(self):self.audit()
+        def close(self):h.events.append('code_close')
+    class Config:
+        def audit(self,**unused):
+            h.events.append('config_audit')
+            if h.late_config:raise p.SupervisionRefusal('REFUSED: supervision_original')
+        def close(self):h.events.append('config_close')
+        def named(self):self.audit()
+    class TTY:
+        def __init__(self,*args,**kwargs):self.pending=bytearray()
+        def read(self):h.events.append('read_'+h.queue[0]['event']);return h.queue.pop(0)
+        def send(self,packet):h.sent.append(packet);h.events.append('send_'+packet['event'])
+    def kernel(*args,**kwargs):
+        if h.kernel_fail:raise p.SupervisionRefusal('REFUSED: supervision_kernel')
+        if not h.loaded:return None
+        if h.terminal:return {'runs':1,'state':'not running','active_count':0,'pid':None,'exit':0,'pending':False}
+        return {'runs':int(h.started),'state':'running' if h.started else 'not running','active_count':int(h.started),
+            'pid':h.kernel_pid if h.started else None,'exit':None,'pending':False}
+    def launch(role,**kwargs):
+        h.events.append(role)
+        if role=='load':h.loaded=True
+        if role=='start':h.started=True
+        return subprocess.CompletedProcess([],0,b'777\n' if role=='start' else b'',b'')
+    class Transaction(Config):
+        def __init__(self,*args,**kwargs):pass
+    def closed_hold(*items):h.hold.append(items);raise RuntimeError('NAMED_TEST_ONLY_UNKNOWN_HOLD')
+    h.root_role,h.ack_cap,h.drain_cap=object(),object(),object()
+    facts={'head':HEAD,'remote':REMOTE,'operation':'c'*32,'main_pid':os.getpid()+10,'root_pid':os.getpid(),
+        'original_begin':100.,'original_deadline':3700.}
+    h.facts=facts
+    def packet(event):return {'schema':'si-count-production-stage-a-v1',**facts,'event':event,
+        'producer_pid':777,'worker_pid':778,'opening_sha256':'d'*64}
+    h.packet=packet
+    def raw_packet(event):return (canonical_json(packet(event))+'\n').encode()
+    class Child:
+        def __init__(self):self.process=SimpleNamespace(pid=778);self.finished=False
+        def read(self):return h.child_queue.pop(0)
+        def live(self):
+            h.events.append('child_live')
+            if h.worker_dead:raise p.SupervisionRefusal('REFUSED: supervision_unknown')
+        def send(self,value):self.live();h.events.append('worker_ACK');self.live()
+        def send_drain(self,value):self.live();h.events.append('worker_drain')
+        def finish(self):h.events.append('worker_wait_EOF');self.finished=True;return (0,True,'e'*64,'f'*64)
+        def close(self):assert self.finished;h.events.append('worker_close')
+    def spawn(scope):
+        origin=p.production_producer_binding(scope);assert len(origin)==12 and origin[9]==['LIVE']
+        h.scope=scope;h.child=Child();return h.child
+    main=SimpleNamespace(
+        production_root_role_binding=lambda role:canonical_json(facts).encode() if role is h.root_role else (_ for _ in ()).throw(p.SupervisionRefusal('REFUSED: supervision_factory')),
+        production_root_context_binding=lambda role:(h.code,h.clock),
+        production_main_ack_binding=lambda cap:raw_packet('main_open_ack') if cap is h.ack_cap else b'{}\n',
+        production_main_drain_binding=lambda cap:raw_packet('main_drain') if cap is h.drain_cap else b'{}\n',
+        _count_validate_opening=lambda *args:None,launch_count_production_source_worker=spawn)
+    hooks={'_Code7':Code,'_CountProductionTTY':TTY,'_query_service':kernel,'_launch_service':launch,
+        '_LoadTransaction':Transaction,'prepare_bootstrap':lambda *a,**kw:{'spec_sha256':'1'*64},
+        '_read_config':lambda *a,**kw:(Config(),Config()),'_count_main_module':lambda:main,
+        '_read_count_production_config':lambda *a,**kw:(Config(),Config(),facts),'_count_hold_unknown':closed_hold,
+        '_guard':lambda *args:None}
+    if actual_tty:
+        del hooks['_CountProductionTTY']
+        hooks['prepare_bootstrap']=lambda *a,**kw:(h.on_bootstrap(a[2]) or {'spec_sha256':'1'*64})
+    p._TEST_STAGE_A_HOOKS=hooks
+    body=path.read_text()
+    if reverse_latch:body=body.replace('except BaseException:latch();raise','except BaseException:raise')
+    if reverse_component:body=body.replace('_code_component(_profile_of(self), ordinal)','_component("code_file", ordinal)')
+    marker='_COUNT_PRODUCTION_GUARD=_count_production_seal()'
+    body=body.replace(marker,'globals().update(_TEST_STAGE_A_HOOKS)\n'+marker)
+    exec(compile(body,str(path),'exec'),p.__dict__)
+    p.COUNT_PRODUCTION_POLICY_SHA256=hash_payload(p.count_production_policy())
+    h.clock=p._CountProductionClock();h.code=Code();h.config=Config();h.main=main
+    h.queue=[packet('production_opening'),packet('production_acknowledged'),packet('producer_source_blocked_closed')]
+    return h
+
+
+def test_count_production_original_root_open_ACKed_drain_then_kernel_closure(monkeypatch):
+    h=count_stage_a_fixture(monkeypatch);p=h.p
+    with p.open_count_production_root(HEAD,REMOTE,h.root_role) as opening:
+        assert opening.opening_packet()['event']=='production_opening'
+        assert opening.accept_main_ack(h.ack_cap)['event']=='production_acknowledged'
+        assert not h.terminal and opening._anchor[9]==['ACKED']
+        opening.drain(h.drain_cap);h.terminal=True
+    assert opening.closed_packet()['event']=='root_source_blocked_closed'
+    assert [item['event'] for item in h.sent]==['main_open_ack','main_drain']
+    assert h.events.index('send_main_open_ack')<h.events.index('read_production_acknowledged')<h.events.index('send_main_drain')
+    assert not h.hold
+
+
+@pytest.mark.parametrize('failure',['kernel','late_clock','getter_restore','late_config'])
+def test_count_production_root_failure_cannot_restore_or_emit_closure(monkeypatch,failure):
+    h=count_stage_a_fixture(monkeypatch);p=h.p;observed=[];phases=[]
+    def refuses(call):
+        try:call()
+        except p.SupervisionRefusal:return True
+        return False
+    with pytest.raises((p.SupervisionRefusal,RuntimeError)):
+        with p.open_count_production_root(HEAD,REMOTE,h.root_role) as opening:
+            if failure in ('kernel','getter_restore'):
+                h.kernel_fail=True;observed.append(refuses(opening.opening_packet));phases.append(opening._anchor[9][0])
+                h.kernel_fail=False;observed.append(refuses(opening.opening_packet))
+            elif failure=='late_clock':h.tick=3701.;observed.append(refuses(lambda:opening.accept_main_ack(h.ack_cap)))
+            else:
+                opening.accept_main_ack(h.ack_cap);opening.drain(h.drain_cap);h.terminal=True;h.late_config=True
+    # Outside the expected-error context: its unknown-hold cannot mask these.
+    if failure in ('kernel','getter_restore'):assert observed==[True,True] and phases==['FAILED']
+    elif failure=='late_clock':assert observed==[True]
+    assert p._COUNT_ROOT_CLOSED=={}
+
+
+def test_count_production_public_getter_failure_latch_causal_reversal(monkeypatch):
+    h=count_stage_a_fixture(monkeypatch,reverse_latch=True);p=h.p
+    with p.open_count_production_root(HEAD,REMOTE,h.root_role) as opening:
+        h.kernel_fail=True
+        with pytest.raises(p.SupervisionRefusal):opening.opening_packet()
+        h.kernel_fail=False
+        assert opening._anchor[9]==['OPENING']  # Reversed old behavior, never production policy.
+        opening.accept_main_ack(h.ack_cap);opening.drain(h.drain_cap);h.terminal=True
+    assert opening.closed_packet()['event']=='root_source_blocked_closed'
+
+
+def test_count_production_GUI_owns_worker_wait_before_producer_close(monkeypatch):
+    h=count_stage_a_fixture(monkeypatch);p=h.p
+    h.loaded=h.started=True
+    monkeypatch.setattr(p.os,'getpid',lambda:777)
+    monkeypatch.setattr(p.startup,'_tty_check',lambda *args:None)
+    h.queue=[h.packet('main_open_ack'),h.packet('main_drain')]
+    h.child_queue=[h.packet('production_opening'),h.packet('production_acknowledged'),h.packet('worker_source_blocked_closed')]
+    observer={'nonce':'c'*32,'terminal':[1,2,3,4,5,6],'slave_path':'/dev/ttys999'}
+    assert p.run_count_production_stage_a(HEAD,REMOTE,'1'*64,observer)==0
+    assert h.events.index('worker_ACK')<h.events.index('worker_drain')<h.events.index('worker_wait_EOF')<h.events.index('send_producer_source_blocked_closed')
+    assert h.scope._anchor[9]==['CLOSED'] and h.child.finished and not h.hold
+
+
+def test_count_production_child_exit_after_ready_before_ACK_never_closes(monkeypatch):
+    h=count_stage_a_fixture(monkeypatch);p=h.p
+    h.loaded=h.started=True;monkeypatch.setattr(p.os,'getpid',lambda:777)
+    monkeypatch.setattr(p.startup,'_tty_check',lambda *args:None)
+    h.queue=[h.packet('main_open_ack')];h.child_queue=[h.packet('production_opening')]
+    original=h.main.launch_count_production_source_worker
+    def launch(scope):
+        child=original(scope);read=child.read
+        def ready():value=read();h.worker_dead=True;return value
+        child.read=ready;return child
+    h.main.launch_count_production_source_worker=launch
+    with pytest.raises(RuntimeError,match='UNKNOWN_HOLD'):
+        p.run_count_production_stage_a(HEAD,REMOTE,'1'*64,{'nonce':'c'*32,'terminal':[1,2,3,4,5,6],'slave_path':'/dev/ttys999'})
+    assert h.scope._anchor[9]==['FAILED'] and h.hold
+    assert 'worker_ACK' not in h.events and not any(item['event']=='producer_source_blocked_closed' for item in h.sent)
+
+
+def test_count_production_clock_private_birth_cannot_reset_or_adopt(monkeypatch):
+    h=count_stage_a_fixture(monkeypatch);p=h.p;clock=h.clock
+    clock.tighten(101.);assert clock.deadline==101.
+    with pytest.raises(AttributeError):clock.deadline=99999.
+    clone=object.__new__(p._CountProductionClock);clone._anchor=clock._anchor
+    with pytest.raises(p.SupervisionRefusal):clone.check()
+    h.tick=102.
+    with pytest.raises(p.SupervisionRefusal):clock.check()
+    h.tick=100.
+    with pytest.raises(p.SupervisionRefusal):clock.check()
+
+
+@pytest.mark.parametrize('entry',['context','raw_generator'])
+def test_count_production_root_actual_lazy_entry_guard_precedes_code(monkeypatch,entry):
+    h=count_stage_a_fixture(monkeypatch);p=h.p
+    cm=p.open_count_production_root(HEAD,REMOTE,h.root_role) if entry=='context' else p.open_count_production_root.__wrapped__(HEAD,REMOTE,h.root_role)
+    p.count_production_registered=lambda:None
+    with pytest.raises(p.SupervisionRefusal,match='unregistered'):
+        cm.__enter__() if entry=='context' else next(cm)
+    assert h.events==[] and not h.loaded
+
+
+def test_count_production_92_original_Code7_rows_preserve_legacy32_limit(tmp_path,monkeypatch):
+    # Genuine Code7 FD/bytes/stamp loops; only current Git/root/lane are toy seams.
+    paths=proof._count_production_code_paths();assert len(paths)==92
+    monkeypatch.setattr(proof,'ROOT',tmp_path);monkeypatch.setattr(proof,'_guard',lambda *a:None)
+    for name in paths:
+        path=tmp_path/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(b'# committed toy\n')
+    monkeypatch.setattr(proof,'_git',lambda args:(tmp_path/args[1].split(':',1)[1]).read_bytes())
+    clock=proof._CountProductionClock();code=proof._Code7(HEAD,REMOTE,clock)
+    try:assert len(code.manifest)==92 and code.audit()==code.manifest;code.named()
+    finally:code.close()
+    with pytest.raises(proof.SupervisionRefusal):proof._component('code_file',33)
+    with pytest.raises(proof.SupervisionRefusal):proof._code_component(proof.COUNT_PRODUCTION_STAGE_A,93)
+
+
+def test_count_production_policy_has_separate_namespaces_and_no_source_factory():
+    scope=proof.count_production_policy()
+    assert scope['maximum_seconds']==3600 and scope['line_bytes']==65536 and scope['pipe_bytes']==1048576
+    assert scope['authority']['SourcePermission_issued'] is False and scope['authority']['provider_HTTP']==0
+    assert scope['volume_root']=='empty_except_original_system_entries_no_opening_files'
+    assert proof.MAXIMUM_SECONDS==300
+    assert proof.COUNT_PRODUCTION_STAGE_A not in (proof.LEGACY_V4,proof.LOCAL_MAIN_V1,proof.LOCAL_MAIN_CURRENT_V2)
+
+
+@pytest.mark.parametrize('mutation',['phase','root_registry','opening_bytes','observer','producer_pid'])
+def test_count_production_root_mirror_mutation_restore_cannot_revive(monkeypatch,mutation):
+    h=count_stage_a_fixture(monkeypatch);p=h.p;refused=[]
+    def observe(opening):
+        try:opening.opening_packet()
+        except p.SupervisionRefusal:refused.append(True)
+        else:refused.append(False)
+    with pytest.raises((p.SupervisionRefusal,RuntimeError)):
+        with p.open_count_production_root(HEAD,REMOTE,h.root_role) as opening:
+            row=opening._anchor;table=dict(p._COUNT_ROOTS);phase=row[9][0];raw=row[10][0];observer=dict(row[6])
+            if mutation=='phase':row[9][0]='DRAINED'
+            elif mutation=='root_registry':p._COUNT_ROOTS.clear()
+            elif mutation=='opening_bytes':row[10][0]=canonical_json(h.packet('forged')).encode()
+            elif mutation=='observer':row[6]['nonce']='f'*32
+            else:row[11][0]=h.kernel_pid=888
+            observe(opening)
+            p._COUNT_ROOTS.update(table);row[9][0]=phase;row[10][0]=raw;row[6].update(observer);row[11][0]=h.kernel_pid=777;observe(opening)
+    assert refused==[True,True] and not p._COUNT_ROOT_CLOSED
+
+
+def test_count_production_original_owned_PTY_bytes_ACK_and_drain(monkeypatch):
+    # Real owned PTY FDs/reads/full writes, fake GUI kernel/code, no subprocess.
+    import threading
+    h=count_stage_a_fixture(monkeypatch,actual_tty=True);p=h.p;h.thread_errors=[]
+    def start(observer):
+        def writer():
+            fd=None
+            try:
+                fd=os.open(observer['slave_path'],os.O_RDWR|os.O_NOFOLLOW|os.O_NOCTTY)
+                def send(event):
+                    raw=(canonical_json(h.packet(event))+'\n').encode();assert os.write(fd,raw)==len(raw)
+                def receive():
+                    raw=bytearray()
+                    while not raw.endswith(b'\n'):
+                        block=os.read(fd,1)
+                        if not block:raise OSError('OWNED_TEST_PTY_CLOSED')
+                        raw.extend(block)
+                    return json.loads(raw)
+                send('production_opening');assert receive()['event']=='main_open_ack'
+                send('production_acknowledged');assert receive()['event']=='main_drain'
+                h.terminal=True;send('producer_source_blocked_closed')
+            except BaseException as error:h.thread_errors.append(error)
+            finally:
+                if fd is not None:os.close(fd)
+        h.thread=threading.Thread(target=writer,daemon=True);h.thread.start()
+    h.on_bootstrap=start
+    with p.open_count_production_root(HEAD,REMOTE,h.root_role) as opening:
+        opening.accept_main_ack(h.ack_cap);opening.drain(h.drain_cap)
+    h.thread.join(timeout=3)
+    assert not h.thread.is_alive() and not h.thread_errors
+    assert opening.closed_packet()['event']=='root_source_blocked_closed'
+
+
+def test_count_production_genuine_Code7_old32_rule_causally_refuses_at33(tmp_path,monkeypatch):
+    paths=proof._count_production_code_paths();monkeypatch.setattr(proof,'ROOT',tmp_path)
+    monkeypatch.setattr(proof,'_guard',lambda *a:None)
+    for name in paths:
+        path=tmp_path/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(b'# committed toy\n')
+    monkeypatch.setattr(proof,'_git',lambda args:(tmp_path/args[1].split(':',1)[1]).read_bytes())
+    seen=[]
+    def old_rule(profile,ordinal):seen.append(ordinal);proof._component('code_file',ordinal)
+    monkeypatch.setattr(proof,'_code_component',old_rule)
+    with pytest.raises(proof.SupervisionRefusal,match='supervision_arguments'):
+        proof._Code7(HEAD,REMOTE,proof._CountProductionClock())
+    assert seen==list(range(1,34))
+
+
+def test_count_production_role_bootstrap_dispatches_same_canonical_module(monkeypatch):
+    h=count_stage_a_fixture(monkeypatch);calls=[]
+    monkeypatch.setattr(proof,'run_count_production_stage_a',lambda *args:(calls.append(args) or 17))
+    observer={'nonce':'c'*32,'terminal':[1,2,3,4,5,6],'slave_path':'/dev/ttys999'}
+    result=h.p._count_production_service_cli(['run-count-production-stage-a','--head',HEAD,'--remote',REMOTE,
+        '--spec-sha256','1'*64,'--observer',canonical_json(observer)])
+    assert result==17 and calls==[(HEAD,REMOTE,'1'*64,observer)] and not h.events
+
+
+def test_count_production_delegated_registrar_rejects_original_helper_replacement(monkeypatch):
+    h=count_stage_a_fixture(monkeypatch);p=h.p
+    p._guard=lambda *args:None
+    with pytest.raises(p.SupervisionRefusal,match='unregistered'):p.count_production_registered()
+    assert h.events==[] and not h.loaded
+
+
+def test_count_production_private_TTY_buffers_cannot_escape_to_external_frame(monkeypatch):
+    h=count_stage_a_fixture(monkeypatch,actual_tty=True);p=h.p;refused=[]
+    # Original Root creates the channel. A fixed in-memory peer supplies only
+    # ready; no real sourceworker, GUI process or arbitrary external records.
+    import threading
+    h.thread_errors=[]
+    def start(observer):
+        def writer():
+            fd=None
+            try:
+                fd=os.open(observer['slave_path'],os.O_RDWR|os.O_NOFOLLOW|os.O_NOCTTY)
+                raw=(canonical_json(h.packet('production_opening'))+'\n').encode();os.write(fd,raw)
+                os.read(fd,1)  # Original Root close ends this bounded peer.
+            except OSError:pass
+            finally:
+                if fd is not None:os.close(fd)
+        h.thread=threading.Thread(target=writer,daemon=True);h.thread.start()
+    h.on_bootstrap=start
+    with pytest.raises((p.SupervisionRefusal,RuntimeError)):
+        with p.open_count_production_root(HEAD,REMOTE,h.root_role) as opening:
+            channel=opening._anchor[7]
+            for call in (lambda:p._count_tty_record(channel),channel.read):
+                try:call()
+                except p.SupervisionRefusal:refused.append(True)
+                else:refused.append(False)
+    h.thread.join(timeout=3)
+    assert refused==[True,True] and not h.thread.is_alive() and not p._COUNT_ROOT_CLOSED
+
+
+@pytest.mark.parametrize('shadow',['none','regular','extra_namespace'])
+def test_count_production_namespace_prefix_rejects_shadow_before_initializer(tmp_path,shadow):
+    # Actual fresh interpreter resolves only namespace metadata; no role/workflow.
+    root=Path(__file__).resolve().parents[1];setup='import sys\nsys.path.insert(0,'+repr(str(root))+')\n'
+    if shadow!='none':
+        package=tmp_path/'shadow'/'scripts';package.mkdir(parents=True)
+        if shadow=='regular':(package/'__init__.py').write_text("raise AssertionError('FOREIGN_INITIALIZER_MUST_NOT_EXECUTE')\n")
+        setup+='sys.path.append('+repr(str(package.parent))+')\n'
+    body=setup+proof.count_production_namespace_bootstrap()+"print('namespace_only_closed')\n"
+    result=subprocess.run([proof.worker.PYTHON,'-I','-B','-c',body],cwd=root,stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=False,timeout=10,env=proof.worker._environment())
+    assert result.returncode==(0 if shadow=='none' else 2)
+    assert result.stderr==b''
+    assert result.stdout==(b'namespace_only_closed\n' if shadow=='none' else b'')
+
+
+def test_count_production_generated_GUI_argv_help_has_successful_original_exit():
+    observer={'nonce':'c'*32,'terminal':[1,2,3,4,5,6],'slave_path':'/dev/ttys999'}
+    profile=proof.COUNT_PRODUCTION_STAGE_A
+    value=proof.build_launchd_plist(HEAD,REMOTE,'1'*64,observer,profile=profile)
+    argv=value['ProgramArguments'];assert argv[1:4]==['-I','-B','-c']
+    result=subprocess.run([*argv,'--help'],cwd=proof.ROOT,env=value['EnvironmentVariables'],stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=False,timeout=10)
+    assert result.returncode==0 and b'run-count-production-stage-a' in result.stdout and result.stderr==b''

@@ -51,6 +51,14 @@ _PREPARING_MINTED, _PREPARING_STATES, _PREPARING_STATE_PINS = {}, {}, {}
 _PREPARING_BINDINGS, _PREPARING_ORIGINS, _PREPARING_ORIGIN_PINS = {}, {}, {}
 _PREPARING_ATTEMPTED, _PREPARING_FAILED = set(), set()
 _PREPARING_PLAN = None
+PRODUCTION_PREPARING_NAMESPACE_PREFIX = "count-production-preparing-20261107-v1"
+PRODUCTION_PREPARING_VOLUME_POLICY_SHA256 = "9004c661e2715737ca94c36dbf61b789a7376ea2e2d167f3e2f53abc4d6e7846"
+MAXIMUM_PRODUCTION_DESCRIPTOR_BYTES = 16 * 1024
+_PRODUCTION_MINTED, _PRODUCTION_STATES, _PRODUCTION_STATE_PINS = {}, {}, {}
+_PRODUCTION_BINDINGS, _PRODUCTION_ORIGINS, _PRODUCTION_ORIGIN_PINS = {}, {}, {}
+_PRODUCTION_DESCRIPTORS, _PRODUCTION_DESCRIPTOR_PINS = {}, {}
+_PRODUCTION_ATTEMPTED, _PRODUCTION_FAILED = set(), set()
+_PRODUCTION_PLAN = None
 SYSTEM_ENTRY_NAMES = frozenset((".fseventsd",))
 _APPLICATION_ROOT_NAMES = frozenset(("capture", "claim", "checkpoint"))
 _SYSTEM_ORIGINS, _SYSTEM_PINS = {}, {}
@@ -110,6 +118,7 @@ def _preparing_entry(function):
         except BaseException:
             for value in ((*args[:1], result)):
                 if type(value) is globals().get("PreparingCountVolume"): _PREPARING_FAILED.add(id(value))
+                if type(value) is globals().get("ProductionPreparingCountVolume"): _PRODUCTION_FAILED.add(id(value))
             raise
     guarded.__name__ = function.__name__
     return guarded
@@ -213,6 +222,62 @@ def preparing_policy():
         "future_linkage": "original_prepared_objects_and_FDs_only_never_replacement_adoption_reopen_or_reseal",
         "source_authority": False, "budget_accepted": False, "new_claims": 0, "new_STARTs": 0,
         "provider_HTTP": 0, "credential_reads": 0, "authority": authority()}
+
+
+@_preparing_entry
+def production_preparing_volume_policy():
+    from scripts import short_interest_count_durable_transport as transport
+    require(PRODUCTION_PREPARING_NAMESPACE_PREFIX == "count-production-preparing-20261107-v1"
+        and MAXIMUM_PRODUCTION_DESCRIPTOR_BYTES == 16384, "count_volume_policy_changed")
+    return {"schema": "si-count-production-preparing-volume-policy-v1",
+        "physical_policy_sha256": hash_payload(policy()),
+        "operation_policy_sha256": hash_payload(transport.production_preparing_policy()),
+        "namespace_prefix": PRODUCTION_PREPARING_NAMESPACE_PREFIX, "chunk": 1,
+        "type": "distinct_ProductionPreparingCountVolume_original11_no_default_or_LIVE_conversion",
+        "root_membership": "strict_empty_except_THIS_original_system_tuple_no_source_or_opening_files",
+        "deadline": "minimum_original_session_begin_plus3600_and_original_volume_begin_plus3600_same_clock_no_reset",
+        "descriptor": "bounded_original_creator_identity_native_protection_facts_only_not_FD_or_source_capability",
+        "maximum_descriptor_bytes": MAXIMUM_PRODUCTION_DESCRIPTOR_BYTES,
+        "future_joint_factory": "separately_registered_new_SourcePermission_linked_views_over_SAME_still_open_production_origins_only",
+        "StageA_source_permission_issuer": False, "activation_API": False, "source_engine": False,
+        "closed_or_default_preparation_conversion": False, "budget_accepted": False,
+        "source_authority": False, "new_claims": 0, "new_STARTs": 0, "provider_HTTP": 0,
+        "credential_reads": 0, "authority": authority()}
+
+
+@_preparing_entry
+def production_preparing_volume_registered():
+    require(PRODUCTION_PREPARING_VOLUME_POLICY_SHA256 == hash_payload(production_preparing_volume_policy()),
+        "count_volume_policy_changed")
+
+
+@_preparing_entry
+def _production_operation_origin(operation, session):
+    from scripts import short_interest_count_durable_transport as transport
+    from scripts import capture_short_interest_durable_counts as coordinator
+    require(type(operation) is transport.ProductionPreparingCountOperation
+        and type(session) is coordinator.ProductionPreparedCountSession, "count_volume_capability_changed")
+    origin = transport.production_preparing_operation_binding(operation)
+    source = coordinator.production_prepared_session_binding(session)
+    require(type(source) is tuple and len(source) == 14 and source[0] is session
+        and type(origin) is tuple and len(origin) == 13 and origin[0] is operation and origin[1] is session
+        and origin[2] is source and origin[3] is source[4] and type(origin[4]) is type(ROOT)
+        and origin[4] == ROOT and origin[5:7] == source[6:8] and type(origin[8]) is int and origin[8] == 1
+        and type(origin[9]) is _RLOCK_TYPE and origin[9] is source[10]
+        and all(type(origin[index]) is str and re.fullmatch(r"[0-9a-f]{64}", origin[index]) for index in (7, 10, 11))
+        and origin[10] == transport.PRODUCTION_PREPARING_PROTOCOL_SHA256, "count_volume_capability_changed")
+    return origin
+
+
+@_preparing_entry
+def _production_record(state):
+    original = _PRODUCTION_STATES.get(id(state))
+    require(type(original) is tuple and len(original) == 4 and original[0] is state
+        and _PRODUCTION_STATE_PINS.get(id(state)) is original
+        and _production_operation_origin(original[3][0], original[1]) is original[3]
+        and original[3][2] is original[2] and state["operation_origin"] is original[3],
+        "count_volume_capability_changed")
+    return original
 
 
 @_preparing_entry
@@ -333,11 +398,18 @@ def _source_lock(state):
     require(type(original) is tuple and len(original) == 3 and original[0] is state
         and original[1] is state["operation_origin"] and original[2] is state["boundary"],
         "count_volume_capability_changed")
+    if id(state) in _PRODUCTION_STATES: return _production_record(state)[3][9]
     return (_preparing_record(state)[3][9] if id(state) in _PREPARING_STATES else original[1][11])
 
 
 def _check_operation(state):
     origin = state["operation_origin"]
+    if id(state) in _PRODUCTION_STATES:
+        original = _production_record(state)
+        require(origin is original[3] and state["namespace_name"] == _production_namespace(origin)
+            and state["chunk"] == origin[8] and state["plan_sha256"] == origin[7]
+            and state["operator_protocol_sha256"] == origin[10], "count_volume_capability_changed")
+        return
     if id(state) in _PREPARING_STATES:
         original = _preparing_record(state)
         require(origin is original[3] and state["namespace_name"] == _preparing_namespace(origin)
@@ -351,6 +423,10 @@ def _check_operation(state):
 
 def _preparing_namespace(origin):
     return PREPARING_NAMESPACE_PREFIX + "-" + origin[7] + "-chunk001"
+
+
+def _production_namespace(origin):
+    return PRODUCTION_PREPARING_NAMESPACE_PREFIX + "-" + origin[7] + "-chunk001"
 
 
 def _fixed_state(state):
@@ -376,6 +452,11 @@ def _fixed_state(state):
         original = _preparing_record(state)
         result["preparing_policy_sha256"] = state["preparing_policy_sha256"]
         result["preparing_registration_sha256"] = original[3][11]
+    if id(state) in _PRODUCTION_STATES:
+        original = _production_record(state)
+        result["production_preparing_policy_sha256"] = state["production_preparing_policy_sha256"]
+        result["production_registration_sha256"] = original[3][11]
+        result["production_deadline"] = state["production_deadline"]
     return result
 
 
@@ -451,6 +532,8 @@ def _tick(state):
     require(type(current) in (int, float) and not isinstance(current, bool) and math.isfinite(current)
         and state["begin"] <= state["last"] <= current, "count_volume_clock_refused")
     require(current - state["begin"] < MAXIMUM_SECONDS, "count_volume_deadline")
+    if id(state) in _PRODUCTION_STATES:
+        require(current < state["production_deadline"], "count_volume_deadline")
     state["last"] = current
     _CLOCKS[id(state)] = state, original[1], current, original[3], original[4]
     return current
@@ -466,6 +549,11 @@ def _boundary(state):
             require(state["preparing_policy_sha256"] == PREPARING_VOLUME_POLICY_SHA256
                 == hash_payload(preparing_policy()), "count_volume_policy_changed")
             coordinator.prepared_session_boundary(_preparing_record(state)[1]); _tick(state)
+        if id(state) in _PRODUCTION_STATES:
+            from scripts import capture_short_interest_durable_counts as coordinator
+            require(state["production_preparing_policy_sha256"] == PRODUCTION_PREPARING_VOLUME_POLICY_SHA256
+                == hash_payload(production_preparing_volume_policy()), "count_volume_policy_changed")
+            coordinator.production_prepared_session_boundary(_production_record(state)[1]); _tick(state)
 
 
 def _arguments(state, verb):
@@ -876,6 +964,108 @@ class PreparingCountVolume:
             raise
 
 
+class ProductionPreparingCountVolume:
+    """Production-born storage preparation; still no source or activation API."""
+    __slots__ = ("_anchor", "_identity")
+    def __init__(self): raise CountResponseVolumeRefusal("count_volume_factory_required")
+    def __repr__(self): return "<ProductionPreparingCountVolume source-blocked original epoch>"
+    @_preparing_entry
+    def _guarded(self, action):
+        entry = _PRODUCTION_MINTED.get(id(self)) if type(self) is ProductionPreparingCountVolume else None
+        try:
+            require(type(entry) is tuple and len(entry) == 3 and entry[0] is self
+                and self._anchor is self._identity is entry[1] and type(entry[1]) is tuple and len(entry[1]) == 1,
+                "count_volume_capability_changed")
+            require(id(self) not in _PRODUCTION_FAILED, "count_volume_failure_latched")
+            with _source_lock(entry[2]):
+                state = entry[2]; _original_state(state)
+                require(state["phase"] == "PREPARING", "count_volume_phase_changed")
+                _check_preparing_root(state); result = action(state); _check_preparing_root(state)
+                return result
+        except BaseException:
+            if type(entry) is tuple and entry[0] is self: _PRODUCTION_FAILED.add(id(self))
+            raise
+
+
+@_preparing_entry
+def production_prepared_volume_binding(volume, operation, session):
+    """Original11, including immutable creator beginnings, never a LIVE token."""
+    require(type(volume) is ProductionPreparingCountVolume, "count_volume_capability_changed")
+    def authenticate(state):
+        prepared = _production_record(state); original = _PRODUCTION_BINDINGS.get(id(volume))
+        require(prepared[1] is session and prepared[3][0] is operation
+            and type(original) is tuple and len(original) == 11 and original[0] is volume and original[1] is operation
+            and original[2] is state["mount"] and original[3:6] ==
+                (state["chunk"], state["plan_sha256"], state["operator_protocol_sha256"])
+            and original[6] is volume._anchor and original[7] is prepared[3]
+            and original[8] == state["begin"] and original[9] == state["production_deadline"]
+            and original[9] == min(original[8] + MAXIMUM_SECONDS, prepared[2][12] + 3600),
+            "count_volume_capability_changed")
+        _check_parents(state); _check_mount(state, state["mount_fd"])
+        return original
+    return volume._guarded(authenticate)
+
+
+@_preparing_entry
+def production_prepared_preservation_volume_origin(volume, operation, session):
+    """Same original production10 for exactly one independent RO FD duplicate."""
+    require(type(volume) is ProductionPreparingCountVolume, "count_volume_preservation_binding_changed")
+    def original(state):
+        production_prepared_volume_binding(volume, operation, session)
+        require(fcntl.fcntl(state["mount_fd"], fcntl.F_GETFL) & os.O_ACCMODE == os.O_RDONLY,
+            "count_volume_readonly_required")
+        origin = _PRODUCTION_ORIGINS.get(volume)
+        if origin is None:
+            origin = (volume, operation, state["mount"], state["mount_fd"], state["mount_pin"],
+                state["root_creation_pin"][:4], state["mount_native"], state["device_node_pin"], volume._anchor, object())
+            _PRODUCTION_ORIGINS[volume] = origin
+            _PRODUCTION_ORIGIN_PINS[volume] = origin, volume._anchor, state["operation_origin"], session
+        pin = _PRODUCTION_ORIGIN_PINS.get(volume)
+        require(type(origin) is tuple and len(origin) == 10 and type(pin) is tuple and len(pin) == 4
+            and pin[0] is origin and pin[1] is volume._anchor and pin[2] is state["operation_origin"] and pin[3] is session
+            and origin[0] is volume and origin[1] is operation and origin[2] is state["mount"]
+            and origin[3] == state["mount_fd"] and origin[4] is state["mount_pin"]
+            and origin[5] == state["root_creation_pin"][:4] and origin[6] is state["mount_native"]
+            and origin[7] is state["device_node_pin"] and origin[8] is volume._anchor,
+            "count_volume_preservation_binding_changed")
+        return origin
+    return volume._guarded(original)
+
+
+@_preparing_entry
+def _production_descriptor_payload(state):
+    prepared = _production_record(state); source = prepared[2]
+    return {"schema": "si-count-production-preparing-volume-descriptor-v1",
+        "policy_sha256": state["production_preparing_policy_sha256"],
+        "operator_registration_sha256": prepared[3][11], "session_code_identity_sha256": source[9],
+        "session_code_manifest_sha256": hash_payload(dict(source[8])),
+        "namespace": state["namespace_name"], "mount": str(state["mount"]), "chunk": state["chunk"],
+        "plan_sha256": state["plan_sha256"], "root_protection4": state["mount_pin"],
+        "root_identity4": state["root_creation_pin"][:4], "native_identity9": state["mount_native"],
+        "device_node6": state["device_node_pin"], "backing_identity5": state["backing_pin"],
+        "parents": tuple((str(path), pin) for path, fd, pin in state["directories"]),
+        "original_system_entries": _system_record(state)[1], "original_begin": state["begin"],
+        "original_deadline": state["production_deadline"], "mutable_container_not_file_evidence_seal": True,
+        "source_or_FD_capability": False, "authority": authority()}
+
+
+@_preparing_entry
+def production_prepared_volume_descriptor(volume, operation, session):
+    """Original bounded metadata bytes; never a newly sampled seal/capability."""
+    require(type(volume) is ProductionPreparingCountVolume, "count_volume_capability_changed")
+    def original(state):
+        production_prepared_volume_binding(volume, operation, session)
+        issued = _PRODUCTION_DESCRIPTORS.get(id(volume))
+        require(type(issued) is tuple and len(issued) == 5 and issued[0] is volume
+            and issued[1] is volume._anchor and _PRODUCTION_DESCRIPTOR_PINS.get(id(volume)) is issued
+            and type(issued[2]) is bytes and 0 < len(issued[2]) <= MAXIMUM_PRODUCTION_DESCRIPTOR_BYTES
+            and hash_bytes(issued[2]) == issued[3]
+            and canonical_json(_production_descriptor_payload(state)).encode() == issued[2],
+            "count_volume_capability_changed")
+        return issued[2]
+    return volume._guarded(original)
+
+
 @_preparing_entry
 def _check_preparing_root(state):
     _check_system_entries(state, state["mount_fd"])
@@ -1040,11 +1230,30 @@ def prepare_volume_for_prepared_session(root, *, session, operation, boundary, m
 
 
 @contextmanager
+@_preparing_entry
+def prepare_production_volume_for_prepared_session(root, *, session, operation, boundary, monotonic=time.monotonic):
+    """New immutable production birth profile, with every source right false."""
+    require(PRODUCTION_PREPARING_VOLUME_POLICY_SHA256 == hash_payload(production_preparing_volume_policy())
+        and monotonic is time.monotonic, "count_volume_policy_changed")
+    origin = _production_operation_origin(operation, session)
+    with _prepare_fresh_volume(root, operation, origin, boundary, monotonic, session) as capability:
+        yield capability
+
+
+@contextmanager
 def _prepare_fresh_volume(root, operation, origin, boundary, monotonic, session):
     """Shared original physical creation; distinct typed issuers select phases."""
-    global _PLAN, _PREPARING_PLAN, _LAST_ASSOCIATION
+    global _PLAN, _PREPARING_PLAN, _PRODUCTION_PLAN, _LAST_ASSOCIATION
     preparing = session is not None
+    production = False
     if preparing:
+        from scripts import short_interest_count_durable_transport as transport
+        production = type(operation) is getattr(transport, "ProductionPreparingCountOperation", None)
+    if production:
+        require(_production_operation_origin(operation, session) is origin, "count_volume_capability_changed")
+        plan, plan_sha, chunk, protocol, lock = origin[3], origin[7], origin[8], origin[10], origin[9]
+        attempted, previous = _PRODUCTION_ATTEMPTED, _PRODUCTION_PLAN
+    elif preparing:
         require(_preparing_operation_origin(operation, session) is origin, "count_volume_capability_changed")
         plan, plan_sha, chunk, protocol, lock = origin[3], origin[7], origin[8], origin[10], origin[9]
         attempted, previous = _PREPARING_ATTEMPTED, _PREPARING_PLAN
@@ -1057,7 +1266,8 @@ def _prepare_fresh_volume(root, operation, origin, boundary, monotonic, session)
             "count_volume_capability_changed")
         require((plan_sha, chunk) not in attempted and len(attempted) < (1 if preparing else 133),
             "count_volume_already_used")
-        if preparing: _PREPARING_PLAN = plan, plan_sha
+        if production: _PRODUCTION_PLAN = plan, plan_sha
+        elif preparing: _PREPARING_PLAN = plan, plan_sha
         else: _PLAN = plan, plan_sha
         attempted.add((plan_sha, chunk))
     _platform(); require(type(root) is type(ROOT) and root == ROOT and root.is_absolute()
@@ -1067,7 +1277,7 @@ def _prepare_fresh_volume(root, operation, origin, boundary, monotonic, session)
     begin = monotonic()
     require(type(begin) in (int, float) and not isinstance(begin, bool) and math.isfinite(begin),
         "count_volume_clock_refused")
-    namespace_name = _preparing_namespace(origin) if preparing else _namespace(origin)
+    namespace_name = _production_namespace(origin) if production else (_preparing_namespace(origin) if preparing else _namespace(origin))
     parent, namespace = root / PARENT, root / PARENT / namespace_name
     state = {"begin": begin, "last": begin, "monotonic": monotonic, "boundary": boundary,
         "operation_origin": origin, "namespace_name": namespace_name, "chunk": chunk,
@@ -1077,7 +1287,14 @@ def _prepare_fresh_volume(root, operation, origin, boundary, monotonic, session)
     _CLOCKS[id(state)] = state, begin, begin, monotonic, boundary
     _COMMANDS[id(state)] = state, ()
     _OPERATIONS[id(state)] = state, origin, boundary
-    if preparing:
+    if production:
+        require(type(origin[2][12]) in (int, float) and not isinstance(origin[2][12], bool)
+            and math.isfinite(origin[2][12]) and 0 <= origin[2][12] <= begin, "count_volume_clock_refused")
+        state["production_preparing_policy_sha256"] = PRODUCTION_PREPARING_VOLUME_POLICY_SHA256
+        state["production_deadline"] = min(begin + MAXIMUM_SECONDS, origin[2][12] + 3600)
+        issued = state, session, origin[2], origin
+        _PRODUCTION_STATES[id(state)] = _PRODUCTION_STATE_PINS[id(state)] = issued
+    elif preparing:
         state["preparing_policy_sha256"] = PREPARING_VOLUME_POLICY_SHA256
         issued = state, session, origin[2], origin
         _PREPARING_STATES[id(state)] = _PREPARING_STATE_PINS[id(state)] = issued
@@ -1154,17 +1371,28 @@ def _prepare_fresh_volume(root, operation, origin, boundary, monotonic, session)
         _check_parents(state); _check_mount(state, mount_fd)
         _capture_system_entries(state, mount_fd)  # Before capability/source/claim/START creation.
         _FROZEN[id(state)] = state, hash_payload(_fixed_state(state))
-        capability = object.__new__(PreparingCountVolume if preparing else CountResponseVolume); anchor = (object(),)
+        capability = object.__new__(ProductionPreparingCountVolume if production else
+            (PreparingCountVolume if preparing else CountResponseVolume)); anchor = (object(),)
         capability._anchor = capability._identity = anchor
-        minted = _PREPARING_MINTED if preparing else _MINTED
-        bindings = _PREPARING_BINDINGS if preparing else _VOLUME_BINDINGS
+        minted = _PRODUCTION_MINTED if production else (_PREPARING_MINTED if preparing else _MINTED)
+        bindings = _PRODUCTION_BINDINGS if production else (_PREPARING_BINDINGS if preparing else _VOLUME_BINDINGS)
         minted[id(capability)] = capability, anchor, state
-        bindings[id(capability)] = (capability, operation, state["mount"], chunk, plan_sha, protocol, anchor, origin, object())
+        if production:
+            bindings[id(capability)] = (capability, operation, state["mount"], chunk, plan_sha, protocol, anchor,
+                origin, begin, state["production_deadline"], object())
+            raw = canonical_json(_production_descriptor_payload(state)).encode()
+            require(0 < len(raw) <= MAXIMUM_PRODUCTION_DESCRIPTOR_BYTES, "count_volume_capability_changed")
+            descriptor = capability, anchor, raw, hash_bytes(raw), object()
+            _PRODUCTION_DESCRIPTORS[id(capability)] = _PRODUCTION_DESCRIPTOR_PINS[id(capability)] = descriptor
+        else:
+            bindings[id(capability)] = (capability, operation, state["mount"], chunk, plan_sha, protocol, anchor, origin, object())
         state["phase"] = "PREPARING" if preparing else "LIVE"
-        if preparing: prepared_volume_binding(capability, operation, session)
+        if production: production_prepared_volume_binding(capability, operation, session)
+        elif preparing: prepared_volume_binding(capability, operation, session)
         else: capability.check()
         yield capability
-        if preparing: prepared_volume_binding(capability, operation, session)
+        if production: production_prepared_volume_binding(capability, operation, session)
+        elif preparing: prepared_volume_binding(capability, operation, session)
         else: capability.check()
         _check_mount(state, mount_fd, info=True)
         state["phase"] = "CLOSING"
@@ -1175,7 +1403,7 @@ def _prepare_fresh_volume(root, operation, origin, boundary, monotonic, session)
             except OSError: close_failed = True
         require(not close_failed, "count_volume_close_failed")
         _readonly_original_check(state)
-        failed = _PREPARING_FAILED if preparing else _FAILED
+        failed = _PRODUCTION_FAILED if production else (_PREPARING_FAILED if preparing else _FAILED)
         require(id(capability) not in failed and state["phase"] == "CLOSING", "count_volume_phase_changed")
         state["phase"] = "CLOSED"
         if not preparing:
@@ -1185,7 +1413,7 @@ def _prepare_fresh_volume(root, operation, origin, boundary, monotonic, session)
         primary_failed = True
         state["phase"] = "REFUSED"
         if capability is not None:
-            (_PREPARING_FAILED if preparing else _FAILED).add(id(capability))
+            (_PRODUCTION_FAILED if production else (_PREPARING_FAILED if preparing else _FAILED)).add(id(capability))
             if not preparing: _ISSUED.pop(id(capability), None)
         raise
     finally:
@@ -1195,7 +1423,7 @@ def _prepare_fresh_volume(root, operation, origin, boundary, monotonic, session)
             except OSError: close_failed = True
         if close_failed:
             if capability is not None:
-                (_PREPARING_FAILED if preparing else _FAILED).add(id(capability))
+                (_PRODUCTION_FAILED if production else (_PREPARING_FAILED if preparing else _FAILED)).add(id(capability))
                 if not preparing: _ISSUED.pop(id(capability), None)
             if not preparing or not primary_failed:
                 raise CountResponseVolumeRefusal("count_volume_close_failed")

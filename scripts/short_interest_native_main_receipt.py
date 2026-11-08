@@ -8,6 +8,10 @@ This module grants no provider, budget-release, strategy or QC authority.
 import argparse
 from contextlib import contextmanager
 import errno
+try:
+    import fcntl
+except ImportError:  # Legacy pure parsing remains importable on non-POSIX hosts.
+    fcntl = None
 import json
 import math
 import os
@@ -968,7 +972,924 @@ def load_registered(head, remote, *, profile=None):
             if primary is None: raise
 
 
+
+COUNT_PRODUCTION_MAIN_POLICY_SHA256 = "ed0e913e9421c3b3f9379b31db79e7be3bad1f45696e0421c0b2cb3c9b713c3f"
+_COUNT_SCHEMA = "si-count-production-stage-a-v1"
+_COUNT_LINE_BYTES, _COUNT_PIPE_BYTES = 65536, 1024 * 1024
+_COUNT_INVOCATIONS, _COUNT_ROOT_ROLES, _COUNT_WORKER_ROLES = {}, {}, {}
+_COUNT_CHILDREN, _COUNT_WAITS, _COUNT_OPENINGS, _COUNT_CLOSED = {}, {}, {}, {}
+_COUNT_HELD = []
+_COUNT_ROLE_FAILED, _COUNT_OPENING_FAILED = set(), set()
+_COUNT_ACKS, _COUNT_DRAINS, _COUNT_CHILD_EOF = {}, {}, {}
+_COUNT_ROLE_STATES, _COUNT_READERS, _COUNT_CHILD_FAILED = {}, {}, set()
+_COUNT_AUDIT_FAILED=set()
+_COUNT_POPEN_TYPE = subprocess.Popen
+_COUNT_BOOTSTRAP = ("import sys;sys.path.insert(0," + repr(str(ROOT)) + ")\n"
+    + p.count_production_namespace_bootstrap()
+    + "from scripts import short_interest_native_main_receipt as m;raise SystemExit(m.main(sys.argv[1:]))")
+
+
+def count_production_main_policy():
+    return {"schema": _COUNT_SCHEMA + "-Main-policy", "native_lifecycle_policy_sha256": p.COUNT_PRODUCTION_POLICY_SHA256,
+        "roles": ["Main", "Root", "GUI_producer", "source_worker"], "maximum_seconds": 3600,
+        "line_bytes": _COUNT_LINE_BYTES, "pipe_bytes": _COUNT_PIPE_BYTES,
+        "opening": "Main_original_readonly_opens_creator_derived_root_native_code_identity_before_ACK",
+        "bootstrap_sha256":hash_bytes(_COUNT_BOOTSTRAP.encode()),
+        "CLI_roles":["count-production-coordinate","count-production-root","count-production-worker"],
+        "events":["production_opening","main_open_ack","production_acknowledged","main_drain",
+            "worker_source_blocked_closed","producer_source_blocked_closed","root_source_blocked_closed"],
+        "opaque_receivers":"Root_original_fd0_pipe_role_frame_nonce_issued_ACK_and_drain_not_raw_JSON_caps",
+        "readonly_observer":"original_root4_gid4_native9_signed_int32_fsid_node6_backing5_parents_system_tuple_and_exact_unique_all_code_stamp9_SHA_no_root_full9_claim",
+        "identity": "private_owned_Popen_pipes_GUI_kernel_nonce_and_original_creation_not_saved_JSON_or_local_FDnumber",
+        "deadline": "original_minimum_Main_Root_worker_session_volume_no_ACK_reset",
+        "closure": "sourceworker_original_wait0_bothEOF_Root_GUI_kernel0_Main_original_Root_wait0_bothEOF_original_audits",
+        "worker_action": "fixed_source_BLOCKED_body_no_callback_permission_budget_or_engine",
+        "authority": p.count_production_authority()}
+
+
+def count_production_main_registered():
+    require(type(COUNT_PRODUCTION_MAIN_POLICY_SHA256) is str and re.fullmatch(r"[0-9a-f]{64}",COUNT_PRODUCTION_MAIN_POLICY_SHA256)
+        and hash_payload(count_production_main_policy())==COUNT_PRODUCTION_MAIN_POLICY_SHA256,"main_unregistered")
+    p.count_production_registered()
+
+
+def _count_json(raw):
+    require(type(raw) is bytes and 0<len(raw)<=_COUNT_LINE_BYTES and raw.endswith(b"\n"),"main_wire")
+    def pairs(items):
+        result={}
+        for key,value in items:
+            require(type(key) is str and key not in result,"main_wire");result[key]=value
+        return result
+    try:value=json.loads(raw,object_pairs_hook=pairs,parse_constant=lambda unused:require(False,"main_wire"))
+    except (ValueError,UnicodeError,RecursionError):raise NativeMainReceiptRefusal("REFUSED: main_wire") from None
+    require(type(value) is dict and (canonical_json(value)+"\n").encode()==raw,"main_wire")
+    return value
+
+
+def _count_write(fd,value):
+    raw=(canonical_json(value)+"\n").encode();require(len(raw)<=_COUNT_LINE_BYTES,"main_wire")
+    offset=0
+    while offset<len(raw):
+        count=os.write(fd,raw[offset:]);require(type(count) is int and 0<count<=len(raw)-offset,"main_wire");offset+=count
+
+
+def _count_common(value,head,remote,nonce):
+    require(type(value) is dict and value.get("schema")==_COUNT_SCHEMA and value.get("head")==head
+        and value.get("remote")==remote and value.get("operation")==nonce,"main_binding")
+
+
+def _count_positive_write(file,raw):
+    require(type(raw) is bytes and 0<len(raw)<=_COUNT_LINE_BYTES,"main_wire")
+    offset=0
+    while offset<len(raw):
+        count=file.write(raw[offset:]);require(type(count) is int and 0<count<=len(raw)-offset,"main_wire");offset+=count
+    file.flush()
+
+
+def _count_pipe_pin(file):
+    fd=file.fileno();info=os.fstat(fd)
+    require(type(fd) is int and fd>=0 and stat.S_ISFIFO(info.st_mode),"main_factory")
+    return file,fd,info.st_dev,info.st_ino,info.st_uid,info.st_gid,info.st_mode,fcntl.fcntl(fd,fcntl.F_GETFL),fcntl.fcntl(fd,fcntl.F_GETFD)
+
+
+def _count_pipe_check(original,*,closed=False):
+    file,fd,*unused=original
+    if closed:
+        require(file.closed is True,"main_closed");return
+    require(file.closed is False and file.fileno()==fd and _count_pipe_pin(file)==original,"main_factory")
+
+
+class _CountOwnedChild(_Latched):
+    """Original process and privately retained original pipe transcript."""
+    def __init__(self,process,argv,environment,clock,owner,role,frame):
+        caller=sys._getframe(1)
+        require(caller is frame and caller.f_code is _count_spawn.__code__ and caller.f_globals is globals(),"main_factory")
+        super().__init__();self.process,self.clock,self.owner,self.role=process,clock,owner,role
+        opened={process.stdout.fileno():"stdout",process.stderr.fileno():"stderr"}
+        for fd in opened:os.set_blocking(fd,False)
+        pins=tuple(_count_pipe_pin(file) for file in (process.stdin,process.stdout,process.stderr))
+        origin=(self,process,tuple(argv),hash_payload(environment),clock,owner,role,frame,pins,process.pid,object())
+        self.origin=origin;_COUNT_CHILDREN[self]=origin;self.input_closed=False
+        _count_channel_access(self,birth={"stdout":bytearray(),"stderr":bytearray(),"pending":bytearray(),
+            "blocks":[],"open":opened,"EOF":(),"failed":False,"origin":origin})
+        _COUNT_CHILD_EOF[self]=()
+    @property
+    def stdout(self):return bytes(_count_channel_access(self)["stdout"])
+    @property
+    def stderr(self):return bytes(_count_channel_access(self)["stderr"])
+    @property
+    def pending(self):return bytes(_count_channel_access(self)["pending"])
+    @pending.setter
+    def pending(self,unused):_COUNT_CHILD_FAILED.add(self);raise NativeMainReceiptRefusal("REFUSED: main_original")
+    @property
+    def open(self):return dict(_count_channel_access(self)["open"])
+    @property
+    def blocks(self):return tuple(_count_channel_access(self)["blocks"])
+    def _run(self,action):
+        state=_count_channel_access(self)
+        require(not state["failed"] and self not in _COUNT_CHILD_FAILED and not self.failed,"main_latched")
+        try:return action()
+        except BaseException:state["failed"]=True;_COUNT_CHILD_FAILED.add(self);self.failed=True;raise
+    def _origin(self):
+        state=_count_channel_access(self);original=state["origin"]
+        require(_COUNT_CHILDREN.get(self) is original and original is self.origin and original[0] is self
+            and original[1] is self.process and type(self.process) is _COUNT_POPEN_TYPE
+            and tuple(self.process.args)==original[2] and type(self.process.pid) is int and self.process.pid==original[9]
+            and original[4] is self.clock and original[5] is self.owner and original[6]==self.role,"main_factory")
+        frame=original[7]
+        require(type(frame) is FrameType and frame.f_code is _count_spawn.__code__ and frame.f_globals is globals()
+            and frame.f_locals.get("process") is self.process and frame.f_locals.get("owner") is self.owner
+            and tuple(frame.f_locals.get("argv",()))==original[2]
+            and hash_payload(frame.f_locals.get("environment"))==original[3],"main_factory")
+        for index,file in enumerate((self.process.stdin,self.process.stdout,self.process.stderr)):
+            require(file is original[8][index][0],"main_factory")
+            _count_pipe_check(original[8][index],closed=(index==0 and self.input_closed))
+        require(_COUNT_CHILD_EOF.get(self) is state["EOF"],"main_original")
+        return original
+    def live(self):
+        def action():
+            self._origin();self.clock.check();require(self.process.poll() is None,"main_exit")
+            require(not self.stderr,"main_negative")
+        return self._run(action)
+    def _step(self):
+        self._origin();self.clock.check();state=_count_channel_access(self)
+        ready,unused,unused2=select.select(list(state["open"]),[],[],min(.25,self.clock.check()))
+        for fd in ready:
+            try:block=os.read(fd,_COUNT_LINE_BYTES)
+            except BlockingIOError:continue
+            if not block:
+                _count_record_EOF(self,fd,state["open"][fd],block);del state["open"][fd];continue
+            role=state["open"][fd];state["blocks"].append((role,block))
+            state[role].extend(block)
+            if role=="stdout":state["pending"].extend(block)
+            require(len(state[role])<=_COUNT_PIPE_BYTES and not state["stderr"],"main_negative")
+    def read(self):
+        def action():
+            state=_count_channel_access(self);self._origin()
+            while True:
+                index=state["pending"].find(b"\n")
+                if index>=0:
+                    require(index+1<=_COUNT_LINE_BYTES,"main_wire")
+                    raw=bytes(state["pending"][:index+1]);del state["pending"][:index+1];return _count_json(raw)
+                require(len(state["pending"])<_COUNT_LINE_BYTES and self.process.stdout.fileno() in state["open"],"main_wire")
+                self._step()
+        return self._run(action)
+    def send(self,value):
+        def action():
+            self.live();require(not self.input_closed,"main_closed")
+            raw=(canonical_json(value)+"\n").encode();require(len(raw)<=_COUNT_LINE_BYTES,"main_wire")
+            _count_positive_write(self.process.stdin,raw);self.live()
+        return self._run(action)
+    def send_drain(self,value):
+        def action():
+            self.live();require(not self.input_closed and type(value) is dict and value.get("event")=="main_drain","main_closed")
+            raw=(canonical_json(value)+"\n").encode();_count_positive_write(self.process.stdin,raw)
+            self.process.stdin.close();self.input_closed=True;self.clock.check()
+        return self._run(action)
+    def finish(self):
+        def action():
+            state=_count_channel_access(self);self._origin();require(not state["pending"],"main_wire")
+            while state["open"]:self._step();require(not state["pending"],"main_wire")
+            observed=state["EOF"]
+            require(type(observed) is tuple and len(observed)==2 and {entry[0] for entry in observed}=={"stdout","stderr"},"main_factory")
+            for role,fd,frame in observed:
+                require(frame.f_code is _count_record_EOF.__code__ and frame.f_globals is globals()
+                    and frame.f_locals.get("child") is self and frame.f_locals.get("role")==role
+                    and frame.f_locals.get("fd")==fd and frame.f_locals.get("block")==b"","main_factory")
+            require(not state["stderr"],"main_negative");status=self.process.wait(timeout=max(.001,self.clock.check()))
+            require(type(status) is int and status==0,"main_exit");self.clock.check()
+            require(self not in _COUNT_WAITS,"main_factory")
+            witness=(self.origin,status,hash_bytes(bytes(state["stdout"])),hash_bytes(bytes(state["stderr"])),sys._getframe(),object())
+            _COUNT_WAITS[self]=witness;return witness
+        return self._run(action)
+    def close(self):
+        state=_count_channel_access(self)
+        require(self in _COUNT_WAITS and not state["open"] and not state["pending"] and not state["stderr"],"main_closed")
+        for file in (self.process.stdin,self.process.stdout,self.process.stderr):
+            if file is not None:file.close()
+        self.input_closed=True
+
+
+def _count_record_EOF(child,fd,role,block):
+    caller=sys._getframe(1)
+    require(caller.f_code is _CountOwnedChild._step.__code__ and caller.f_globals is globals()
+        and caller.f_locals.get("self") is child and type(block) is bytes and block==b""
+        and role in ("stdout","stderr") and child.process in (child.origin[1],)
+        and fd==child.origin[8][1 if role=="stdout" else 2][1],"main_factory")
+    state=_count_channel_access(child);previous=state["EOF"]
+    require(type(previous) is tuple and not any(item[0]==role for item in previous),"main_factory")
+    state["EOF"]=(*previous,(role,fd,sys._getframe()));_COUNT_CHILD_EOF[child]=state["EOF"]
+
+
+def _count_spawn(argv,clock,owner,role):
+    """Only the two fixed production owners can create their one child."""
+    caller=sys._getframe(1)
+    expected=(_COUNT_BODY_CODES["coordinate_count_production_stage_a"] if role=="Root" else _COUNT_BODY_CODES["launch_count_production_source_worker"])
+    require(role in ("Root","source_worker") and caller.f_code is expected
+        and caller.f_globals is globals(),"main_factory")
+    if role=="Root":
+        require(_COUNT_INVOCATIONS.get(id(owner)) is owner and owner[6] is caller.f_locals.get("code")
+            and owner[7] is clock and owner[8] is caller,"main_factory")
+        expected_argv=_count_root_command(owner[0],owner[1],owner[2],owner[3],owner[4],owner[5])
+    else:
+        source=p.production_producer_binding(owner)
+        require(source[7] is clock and caller.f_locals.get("scope") is owner,"main_factory")
+        expected_argv=_count_worker_command(source)
+    require(type(argv) is list and argv==expected_argv,"main_factory")
+    environment=p.worker._environment()
+    process=subprocess.Popen(argv,cwd=ROOT,env=environment,stdin=subprocess.PIPE,stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,shell=False,close_fds=True)
+    require(type(process) is _COUNT_POPEN_TYPE and type(process.pid) is int and process.pid>0
+        and all(file is not None for file in (process.stdin,process.stdout,process.stderr)),"main_factory")
+    return _CountOwnedChild(process,argv,environment,clock,owner,role,sys._getframe())
+
+
+def _count_unknown_hold(owner,*originals):
+    # Unknown process outcome never closes its only owned channels/contexts.
+    state=(owner,originals,sys._getframe());_COUNT_HELD.append(state)
+    while True:time.sleep(1)
+
+
+def _count_root_command(head,remote,operation,main_pid,begin,deadline):
+    return [p.worker.PYTHON,"-I","-B","-c",_COUNT_BOOTSTRAP,"count-production-root","--head",head,"--remote",remote,
+        "--operation",operation,"--main-pid",str(main_pid),"--original-begin",repr(begin),"--original-deadline",repr(deadline)]
+
+
+def _count_worker_command(source):
+    require(type(source) is tuple and len(source)==12,"main_factory")
+    body=_count_json(source[5]+b"\n")
+    require(set(body)=={"head","remote","operation","main_pid","root_pid","original_begin","original_deadline"},"main_shape")
+    return [p.worker.PYTHON,"-I","-B","-c",_COUNT_BOOTSTRAP,"count-production-worker","--head",source[1],"--remote",source[2],
+        "--operation",body["operation"],"--main-pid",str(body["main_pid"]),"--root-pid",str(body["root_pid"]),
+        "--producer-pid",str(source[8]),"--original-begin",repr(body["original_begin"]),
+        "--original-deadline",repr(min(body["original_deadline"],source[7].deadline))]
+
+
+def launch_count_production_source_worker(scope):
+    source=p.production_producer_binding(scope)
+    return _count_spawn(_count_worker_command(source),source[7],scope,"source_worker")
+
+
+def _count_ack(opening,audit_sha):
+    return {"schema":_COUNT_SCHEMA,"event":"main_open_ack","head":opening["head"],"remote":opening["remote"],
+        "operation":opening["operation"],"main_pid":os.getpid(),"root_pid":opening["root_pid"],
+        "producer_pid":opening["producer_pid"],"worker_pid":opening["worker_pid"],
+        "opening_sha256":opening["opening_sha256"],"main_audit_sha256":audit_sha,
+        "original_deadline":opening["original_deadline"]}
+
+
+def _count_drain(opening):
+    return {"schema":_COUNT_SCHEMA,"event":"main_drain","head":opening["head"],"remote":opening["remote"],
+        "operation":opening["operation"],"main_pid":opening["main_pid"],"root_pid":opening["root_pid"],
+        "producer_pid":opening["producer_pid"],"worker_pid":opening["worker_pid"],
+        "opening_sha256":opening["opening_sha256"],"original_deadline":opening["original_deadline"]}
+
+
+class CountProductionRootRole:
+    __slots__=("_anchor",)
+    def __init__(self):raise NativeMainReceiptRefusal("REFUSED: main_factory")
+
+
+class CountProductionSourceWorkerRole:
+    __slots__=("_anchor",)
+    def __init__(self):raise NativeMainReceiptRefusal("REFUSED: main_factory")
+
+
+class RootReceivedMainAck:
+    __slots__=("_anchor",)
+    def __init__(self):raise NativeMainReceiptRefusal("REFUSED: main_factory")
+
+
+class RootReceivedMainDrain:
+    __slots__=("_anchor",)
+    def __init__(self):raise NativeMainReceiptRefusal("REFUSED: main_factory")
+
+
+class CountProductionLiveOpening:
+    __slots__=("_anchor",)
+    def __init__(self):raise NativeMainReceiptRefusal("REFUSED: main_factory")
+
+
+def _count_stdio_pin(fd):
+    info=os.fstat(fd)
+    require(type(fd) is int and fd in (0,1,2) and stat.S_ISFIFO(info.st_mode),"main_factory")
+    return fd,info.st_dev,info.st_ino,info.st_uid,info.st_gid,info.st_mode,fcntl.fcntl(fd,fcntl.F_GETFL),fcntl.fcntl(fd,fcntl.F_GETFD)
+
+
+def _count_role_row(role):
+    registry=(_COUNT_ROOT_ROLES if type(role) is CountProductionRootRole else
+        _COUNT_WORKER_ROLES if type(role) is CountProductionSourceWorkerRole else {})
+    row=registry.get(id(role))
+    try:
+        require(type(row) is tuple and len(row)==8 and row[0] is role and role._anchor is row
+            and id(role) not in _COUNT_ROLE_FAILED and _COUNT_ROLE_STATES.get(id(role))=="LIVE","main_factory")
+        frame=row[6]
+        expected=(_count_root_context.__wrapped__.__code__ if type(role) is CountProductionRootRole
+            else _count_worker_context.__wrapped__.__code__)
+        require(type(frame) is FrameType and frame.f_code is expected and frame.f_globals is globals()
+            and frame.f_locals.get("role") is role and frame.f_locals.get("row") is row
+            and frame.f_locals.get("code") is row[2] and frame.f_locals.get("clock") is row[3]
+            and os.getppid()==row[5],"main_factory")
+        for original in row[4]:require(_count_stdio_pin(original[0])==original,"main_factory")
+        row[3].check();row[2].audit();return row
+    except BaseException:_COUNT_ROLE_FAILED.add(id(role));raise
+
+
+def production_root_role_binding(role):
+    require(type(role) is CountProductionRootRole,"main_factory");return _count_role_row(role)[1]
+
+
+def production_root_context_binding(role):
+    require(type(role) is CountProductionRootRole,"main_factory");row=_count_role_row(role);return row[2],row[3]
+
+
+def production_source_worker_role_binding(role):
+    require(type(role) is CountProductionSourceWorkerRole,"main_factory");return _count_role_row(role)[1]
+
+
+def production_source_worker_context_binding(role):
+    require(type(role) is CountProductionSourceWorkerRole,"main_factory");row=_count_role_row(role);return row[2],row[3]
+
+
+def _count_role_arguments(head,remote,operation,main_pid,begin,deadline):
+    require(_head(head) and _head(remote) and type(operation) is str and re.fullmatch(r"[0-9a-f]{32}",operation)
+        and type(main_pid) is int and main_pid>0 and type(begin) in (int,float) and type(deadline) in (int,float)
+        and math.isfinite(begin) and math.isfinite(deadline) and 0<=begin<=deadline<=begin+3600,"main_arguments")
+
+
+@contextmanager
+def _count_root_context(head,remote,operation,main_pid,begin,deadline):
+    _count_role_arguments(head,remote,operation,main_pid,begin,deadline)
+    require(main_pid==os.getppid() and not _COUNT_ROOT_ROLES,"main_factory")
+    count_production_main_registered();p._guard(head,remote);clock=p._CountProductionClock();clock.tighten(deadline)
+    code=p._Code7(head,remote,clock);role=None;primary=None
+    try:
+        role=object.__new__(CountProductionRootRole)
+        body={"head":head,"remote":remote,"operation":operation,"main_pid":main_pid,"root_pid":os.getpid(),
+            "original_begin":begin,"original_deadline":clock.deadline}
+        row=role,canonical_json(body).encode(),code,clock,tuple(_count_stdio_pin(fd) for fd in (0,1,2)),os.getppid(),sys._getframe(),object()
+        role._anchor=row;_COUNT_ROOT_ROLES[id(role)]=row;_COUNT_ROLE_STATES[id(role)]="LIVE"
+        production_root_role_binding(role);yield role;production_root_role_binding(role)
+    except BaseException as error:
+        primary=error
+        if role is not None:_COUNT_ROLE_FAILED.add(id(role))
+        raise
+    finally:
+        if role is not None:_COUNT_ROLE_STATES[id(role)]="CLOSING"
+        try:
+            code.close();code.named();p._guard(head,remote);clock.check()
+        except BaseException:
+            if role is not None:_COUNT_ROLE_FAILED.add(id(role))
+            if primary is None:raise
+        finally:
+            if role is not None:_COUNT_ROLE_STATES[id(role)]="CLOSED"
+
+
+@contextmanager
+def _count_worker_context(head,remote,operation,main_pid,root_pid,producer_pid,begin,deadline):
+    _count_role_arguments(head,remote,operation,main_pid,begin,deadline)
+    require(all(type(value) is int and value>0 for value in (root_pid,producer_pid))
+        and producer_pid==os.getppid() and not _COUNT_WORKER_ROLES,"main_factory")
+    count_production_main_registered();p._guard(head,remote);clock=p._CountProductionClock();clock.tighten(deadline)
+    code=p._Code7(head,remote,clock);role=None;primary=None
+    try:
+        role=object.__new__(CountProductionSourceWorkerRole)
+        body={"head":head,"remote":remote,"operation":operation,"main_pid":main_pid,"root_pid":root_pid,
+            "producer_pid":producer_pid,"worker_pid":os.getpid(),"original_begin":begin,"original_deadline":clock.deadline}
+        row=role,canonical_json(body).encode(),code,clock,tuple(_count_stdio_pin(fd) for fd in (0,1,2)),os.getppid(),sys._getframe(),object()
+        role._anchor=row;_COUNT_WORKER_ROLES[id(role)]=row;_COUNT_ROLE_STATES[id(role)]="LIVE"
+        production_source_worker_role_binding(role);yield role;production_source_worker_role_binding(role)
+    except BaseException as error:
+        primary=error
+        if role is not None:_COUNT_ROLE_FAILED.add(id(role))
+        raise
+    finally:
+        if role is not None:_COUNT_ROLE_STATES[id(role)]="CLOSING"
+        try:
+            code.close();code.named();p._guard(head,remote);clock.check()
+        except BaseException:
+            if role is not None:_COUNT_ROLE_FAILED.add(id(role))
+            if primary is None:raise
+        finally:
+            if role is not None:_COUNT_ROLE_STATES[id(role)]="CLOSED"
+
+
+class _CountRoleLines(_Latched):
+    def __init__(self,role):
+        super().__init__();self.role=role
+        require(id(role) not in _COUNT_READERS,"main_factory");_count_role_row(role);_COUNT_READERS[id(role)]=self
+        _count_channel_access(self,birth={"role":role,"pending":bytearray(),"total":0,"failed":False})
+    @property
+    def pending(self):return bytes(_count_channel_access(self)["pending"])
+    @pending.setter
+    def pending(self,unused):
+        _COUNT_ROLE_FAILED.add(id(self.role));raise NativeMainReceiptRefusal("REFUSED: main_original")
+    @property
+    def total(self):return _count_channel_access(self)["total"]
+    def _run(self,action):
+        state=_count_channel_access(self)
+        require(not state["failed"] and not self.failed and state["role"] is self.role,"main_latched")
+        try:return action()
+        except BaseException:state["failed"]=True;self.failed=True;_COUNT_ROLE_FAILED.add(id(state["role"]));raise
+    def read(self):
+        def action():
+            state=_count_channel_access(self);row=_count_role_row(state["role"]);clock=row[3]
+            while True:
+                index=state["pending"].find(b"\n")
+                if index>=0:
+                    raw=bytes(state["pending"][:index+1]);del state["pending"][:index+1];return _count_json(raw)
+                require(len(state["pending"])<_COUNT_LINE_BYTES,"main_wire")
+                ready,unused,unused2=select.select([0],[],[],min(.25,clock.check()))
+                if ready:
+                    block=os.read(0,_COUNT_LINE_BYTES-len(state["pending"]));require(type(block) is bytes and bool(block),"main_wire")
+                    state["pending"].extend(block);state["total"]+=len(block);require(state["total"]<=_COUNT_PIPE_BYTES,"main_wire")
+                _count_role_row(state["role"])
+        return self._run(action)
+    def finish(self):
+        def action():
+            state=_count_channel_access(self);require(not state["pending"],"main_wire");clock=_count_role_row(state["role"])[3]
+            while True:
+                ready,unused,unused2=select.select([0],[],[],min(.25,clock.check()))
+                if ready:require(os.read(0,1)==b"","main_wire");return
+        return self._run(action)
+
+
+def _count_receive(role,opening,event):
+    row=_count_role_row(role);reader=_COUNT_READERS.get(id(role))
+    if reader is None:reader=_CountRoleLines(role)
+    value=reader.read();_count_common(value,opening["head"],opening["remote"],opening["operation"])
+    expected=set(_count_drain(opening))|({"main_audit_sha256"} if event=="main_open_ack" else set())
+    require(set(value)==expected and value["event"]==event
+        and all(_exact(value[name],opening[name]) for name in ("main_pid","root_pid","producer_pid","worker_pid","opening_sha256","original_deadline"))
+        and (event!="main_open_ack" or _digest(value["main_audit_sha256"])),"main_binding")
+    return value,reader,(canonical_json(value)+"\n").encode()
+
+
+def _count_root_message(role,opening,event):
+    caller=sys._getframe(1)
+    require(caller.f_code is _COUNT_BODY_CODES["count_production_root"] and caller.f_globals is globals(),"main_factory")
+    value,reader,raw=_count_receive(role,opening,event)
+    cls=RootReceivedMainAck if event=="main_open_ack" else RootReceivedMainDrain
+    cap=object.__new__(cls);row=cap,role,_count_role_row(role),opening["opening_sha256"],raw,reader,sys._getframe(),object()
+    cap._anchor=row;(_COUNT_ACKS if event=="main_open_ack" else _COUNT_DRAINS)[id(cap)]=row
+    return cap
+
+
+def _count_root_message_binding(cap,cls,registry):
+    row=registry.get(id(cap)) if type(cap) is cls else None
+    require(type(row) is tuple and len(row)==8 and row[0] is cap and cap._anchor is row
+        and _count_role_row(row[1]) is row[2] and _COUNT_READERS.get(id(row[1])) is row[5],"main_factory")
+    frame=row[6]
+    require(frame.f_code is _count_root_message.__code__ and frame.f_globals is globals()
+        and frame.f_locals.get("cap") is cap and frame.f_locals.get("row") is row
+        and frame.f_locals.get("raw") is row[4],"main_factory")
+    return row[4]
+
+
+def production_main_ack_binding(cap):return _count_root_message_binding(cap,RootReceivedMainAck,_COUNT_ACKS)
+
+
+def production_main_drain_binding(cap):return _count_root_message_binding(cap,RootReceivedMainDrain,_COUNT_DRAINS)
+
+
+def _count_validate_opening(value,head,remote,nonce,root_pid):
+    _count_common(value,head,remote,nonce)
+    require(set(value)=={"schema","event","head","remote","operation","main_pid","root_pid","producer_pid","worker_pid",
+        "original_begin","original_deadline","code_manifest","code_observations","volume_descriptor","retention_sha256","opening_sha256","authority"}
+        and value["event"]=="production_opening" and value["root_pid"]==root_pid
+        and all(type(value[key]) is int and value[key]>0 for key in ("main_pid","root_pid","producer_pid","worker_pid")),"main_shape")
+    candidate={key:item for key,item in value.items() if key!="opening_sha256"}
+    require(hash_payload(candidate)==value["opening_sha256"] and _exact(value["authority"],p.count_production_authority()),"main_binding")
+    require(type(value["original_begin"]) in (int,float) and type(value["original_deadline"]) in (int,float)
+        and math.isfinite(value["original_begin"]) and math.isfinite(value["original_deadline"])
+        and 0<=value["original_begin"]<=value["original_deadline"]<=value["original_begin"]+3600,"main_deadline")
+
+
+def _count_native9(value):
+    require(type(value) is list and len(value)==9 and type(value[0]) is list and len(value[0])==2
+        and all(type(number) is int and -(2**31)<=number<2**31 for number in value[0])
+        and all(type(value[index]) is int and 0<=value[index]<2**64 for index in range(1,6))
+        and value[6]=="apfs" and all(type(value[index]) is str for index in (6,7,8)),"main_shape")
+    return (tuple(value[0]),*value[1:])
+
+
+def _count_volume_descriptor(value):
+    from scripts import short_interest_count_response_volume as storage
+    keys={"schema","policy_sha256","operator_registration_sha256","session_code_identity_sha256",
+        "session_code_manifest_sha256","namespace","mount","chunk","plan_sha256","root_protection4",
+        "root_identity4","native_identity9","device_node6","backing_identity5","parents","original_system_entries",
+        "original_begin","original_deadline","mutable_container_not_file_evidence_seal","source_or_FD_capability","authority"}
+    require(type(value) is dict and set(value)==keys
+        and value["schema"]=="si-count-production-preparing-volume-descriptor-v1"
+        and value["policy_sha256"]==storage.PRODUCTION_PREPARING_VOLUME_POLICY_SHA256
+        and all(_digest(value[name]) for name in ("policy_sha256","operator_registration_sha256","session_code_identity_sha256",
+            "session_code_manifest_sha256","plan_sha256"))
+        and type(value["chunk"]) is int and value["chunk"]==1
+        and value["mutable_container_not_file_evidence_seal"] is True and value["source_or_FD_capability"] is False
+        and _exact(value["authority"],storage.authority()),"main_shape")
+    namespace="count-production-preparing-20261107-v1-"+value["plan_sha256"]+"-chunk001"
+    path=ROOT/storage.PARENT/namespace/storage.MOUNT_NAME
+    require(value["namespace"]==namespace and value["mount"]==str(path),"main_binding")
+    for name,length in (("root_protection4",4),("root_identity4",4),("device_node6",6),("backing_identity5",5)):
+        require(type(value[name]) is list and len(value[name])==length
+            and all(type(number) is int and 0<=number<2**64 for number in value[name]),"main_shape")
+    native=_count_native9(value["native_identity9"])
+    require(native[7]==str(path) and re.fullmatch(r"/dev/disk[0-9]+(?:s[0-9]+)+",native[8]) is not None,"main_shape")
+    require(type(value["parents"]) is list and len(value["parents"])==2,"main_shape")
+    for record,expected in zip(value["parents"],(ROOT/storage.PARENT,path.parent)):
+        require(type(record) is list and len(record)==2 and record[0]==str(expected)
+            and type(record[1]) is list and len(record[1])==4
+            and all(type(number) is int and 0<=number<2**64 for number in record[1]),"main_shape")
+    require(type(value["original_system_entries"]) is list and len(value["original_system_entries"])<=1,"main_shape")
+    for record in value["original_system_entries"]:
+        require(type(record) is list and len(record)==2 and record[0]==".fseventsd"
+            and type(record[1]) is list and len(record[1])==5
+            and all(type(number) is int and 0<=number<2**64 for number in record[1]),"main_shape")
+    require(type(value["original_begin"]) in (int,float) and type(value["original_deadline"]) in (int,float)
+        and math.isfinite(value["original_begin"]) and math.isfinite(value["original_deadline"])
+        and 0<=value["original_begin"]<=value["original_deadline"]<=value["original_begin"]+3600,"main_deadline")
+    return path,native
+
+
+class _CountOpeningAudit(_Latched):
+    """Main's readonly opens against original creator observations, not reseals."""
+    def __init__(self,opening,code,clock):
+        super().__init__();self.fds=[];self.opening=opening;self.code=code;self.clock=clock
+        self.opening_raw=canonical_json(opening).encode();self.parents=[];self.backing=None;self.closed=False
+        from scripts import short_interest_count_response_volume as storage
+        descriptor=opening["volume_descriptor"]
+        path,native=_count_volume_descriptor(descriptor)
+        require(path.resolve()==path,"main_directory")
+        try:
+            for parent,pin in descriptor["parents"]:
+                parent=Path(parent);require(parent.resolve()==parent,"main_directory")
+                fd=os.open(parent,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW);self.fds.append(fd)
+                self.parents.append((parent,fd,tuple(pin)))
+            fd=os.open(storage.IMAGE_NAME,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK,dir_fd=self.parents[-1][1]);self.fds.append(fd)
+            self.backing=fd,tuple(descriptor["backing_identity5"])
+            fd=os.open(path,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW);self.fds.append(fd)
+            self.original=(fd,tuple(descriptor["root_protection4"]),tuple(descriptor["root_identity4"]),native,tuple(descriptor["device_node6"]))
+            self.audit()
+        except BaseException:
+            self.failed=True;_COUNT_AUDIT_FAILED.add(self);remaining=[]
+            for fd in self.fds:
+                try:os.close(fd)
+                except BaseException:remaining.append(fd)
+            self.fds=remaining;raise
+    def _run(self,action):
+        require(self not in _COUNT_AUDIT_FAILED and not self.failed,"main_latched")
+        try:return action()
+        except BaseException:self.failed=True;_COUNT_AUDIT_FAILED.add(self);raise
+    def audit(self):
+        return self._run(self._audit)
+    def _audit(self):
+        from scripts import short_interest_count_response_volume as storage
+        require(not self.closed and not self.failed and canonical_json(self.opening).encode()==self.opening_raw,"main_original")
+        self.clock.check();fd,pin,identity,native,node=self.original
+        for info in (os.fstat(fd),os.lstat(self.opening["volume_descriptor"]["mount"])):
+            require(storage._directory(info)==pin and (info.st_dev,info.st_ino,info.st_uid,info.st_gid)==identity,"main_original")
+        require(storage._mount_identity(storage._native_statfs(fd))==native
+            and storage._node_pin(native[-1],pin[0])==node,"main_original")
+        for path,descriptor,original in self.parents:
+            require(storage._directory(os.fstat(descriptor))==storage._directory(path.lstat())==original,"main_original")
+        require(tuple(sorted(os.listdir(self.parents[-1][1])))==(storage.IMAGE_NAME,storage.MOUNT_NAME),"main_original")
+        require(storage._backing(os.fstat(self.backing[0]))==storage._backing(os.stat(storage.IMAGE_NAME,
+            dir_fd=self.parents[-1][1],follow_symlinks=False))==self.backing[1],"main_original")
+        expected=self.opening["volume_descriptor"]["original_system_entries"]
+        require(tuple(sorted(os.listdir(fd)))==tuple(record[0] for record in expected),"main_original")
+        for name,original in expected:
+            info=os.stat(name,dir_fd=fd,follow_symlinks=False)
+            require((info.st_dev,info.st_ino,info.st_uid,info.st_gid,info.st_mode)==tuple(original),"main_original")
+        require(_exact(self.code.manifest,self.opening["code_manifest"]),"main_code")
+        require(type(self.opening["code_observations"]) is list and len(self.opening["code_observations"])==len(self.code.rows),"main_code")
+        observed=self.opening["code_observations"]
+        require(all(type(record) is dict and set(record)=={"path","stamp9","sha256"}
+            and type(record["path"]) is str for record in observed)
+            and len({record["path"] for record in observed})==len(observed)
+            and {record["path"] for record in observed}==set(self.code.rows),"main_code")
+        for record in observed:
+            require(type(record) is dict and set(record)=={"path","stamp9","sha256"} and record["path"] in self.code.rows,"main_code")
+            unused,stamp,raw=self.code.rows[record["path"]]
+            require(tuple(record["stamp9"])==stamp and hash_bytes(raw)==record["sha256"],"main_code")
+        self.code.audit();self.clock.check()
+        return hash_payload({"opening_sha256":self.opening["opening_sha256"],"root":list(pin),"native":list(native),"code":self.code.manifest})
+    def close(self):
+        if self.closed:return
+        first=None
+        try:self.audit()
+        except BaseException as error:first=error
+        remaining=[]
+        for fd in reversed(self.fds):
+            try:os.close(fd)
+            except BaseException as error:
+                remaining.append(fd)
+                if first is None:first=error
+        self.fds=list(reversed(remaining));self.closed=not self.fds
+        if first is None:
+            try:
+                from scripts import short_interest_count_response_volume as storage
+                for path,unused,original in self.parents:require(storage._directory(path.lstat())==original,"main_original")
+                descriptor=self.opening["volume_descriptor"];root=Path(descriptor["mount"])
+                require(storage._directory(root.lstat())==self.original[1]
+                    and storage._backing((root.parent/storage.IMAGE_NAME).lstat())==self.backing[1],"main_original")
+                self.code.named();self.clock.check()
+            except BaseException as error:first=error
+        if first is not None:self.failed=True;_COUNT_AUDIT_FAILED.add(self);raise first
+
+
+def _count_progress(opening,event):
+    return {**_count_drain(opening),"event":event,"authority":p.count_production_authority()}
+
+
+def _count_validate_progress(value,opening,event):
+    require(_exact(value,_count_progress(opening,event)),"main_binding")
+
+
+def _count_closed(opening,event):
+    return {"schema":_COUNT_SCHEMA,"event":event,"head":opening["head"],"remote":opening["remote"],
+        "operation":opening["operation"],"main_pid":opening["main_pid"],"root_pid":opening["root_pid"],
+        "producer_pid":opening["producer_pid"],"worker_pid":opening["worker_pid"],
+        "opening_sha256":opening["opening_sha256"],"authority":p.count_production_authority()}
+
+
+def _count_validate_root_closed(value,opening):
+    expected=_count_closed(opening,"root_source_blocked_closed")
+    require(type(value) is dict and set(value)==set(expected)|{"worker_stdout_sha256","worker_stderr_sha256","GUI_kernel_exit"}
+        and all(_exact(value[name],item) for name,item in expected.items())
+        and _digest(value["worker_stdout_sha256"]) and value["worker_stderr_sha256"]==hash_bytes(b"")
+        and type(value["GUI_kernel_exit"]) is int and value["GUI_kernel_exit"]==0,"main_closed")
+
+
+def count_production_root(head,remote,operation,main_pid,begin,deadline):
+    """Root owns GUI/kernel evidence; Main owns this Root process and its pipes."""
+    with _count_root_context(head,remote,operation,main_pid,begin,deadline) as role:
+        clock=production_root_context_binding(role)[1]
+        with p.open_count_production_root(head,remote,role) as native:
+            opening=native.opening_packet();_count_validate_opening(opening,head,remote,operation,os.getpid())
+            require(opening["main_pid"]==main_pid and opening["original_deadline"]<=clock.deadline,"main_binding")
+            clock.tighten(opening["original_deadline"]);_count_write(1,opening)
+            ack=_count_root_message(role,opening,"main_open_ack")
+            acknowledged=native.accept_main_ack(ack);_count_validate_progress(acknowledged,opening,"production_acknowledged")
+            _count_write(1,acknowledged)
+            drain=_count_root_message(role,opening,"main_drain");native.drain(drain)
+            _COUNT_READERS[id(role)].finish()
+        closed=native.closed_packet();_count_validate_root_closed(closed,opening)
+        production_root_role_binding(role);_count_write(1,closed);clock.check()
+
+
+def _count_worker_opening(role,objects):
+    from scripts import capture_short_interest_durable_counts as coordinator
+    from scripts import short_interest_count_durable_transport as transport
+    from scripts import short_interest_count_response_volume as storage
+    from scripts import short_interest_count_negative_custody as negative
+    require(type(objects) is tuple and len(objects)==4,"main_factory")
+    session,operation,volume,retention=objects
+    source=coordinator.production_prepared_session_binding(session);op=transport.production_preparing_operation_binding(operation)
+    original=storage.production_prepared_volume_binding(volume,operation,session)
+    kept=negative.production_prepared_preservation_binding(retention,session,operation,volume)
+    row=_count_role_row(role);body=_count_json(row[1]+b"\n");clock=row[3];code=row[2]
+    require(op[1] is session and op[2] is source and original[7] is op and kept[2] is source and kept[4] is op
+        and source[6]==body["head"] and source[7]==body["remote"],"main_binding")
+    clock.tighten(min(source[12]+3600,original[9]));body["original_deadline"]=clock.deadline
+    raw=storage.production_prepared_volume_descriptor(volume,operation,session)
+    descriptor=_count_json(raw+b"\n");_count_volume_descriptor(descriptor)
+    observations=[{"path":name,"stamp9":list(values[1]),"sha256":hash_bytes(values[2])} for name,values in sorted(code.rows.items())]
+    candidate={"schema":_COUNT_SCHEMA,"event":"production_opening",**body,"code_manifest":dict(code.manifest),
+        "code_observations":observations,"volume_descriptor":descriptor,
+        "retention_sha256":hash_payload({"policy":kept[9],"root":kept[6][4],"root_identity":kept[6][5],
+            "native":kept[6][6],"node":kept[6][7],"readonly_independent_FD":True}),
+        "authority":p.count_production_authority()}
+    value={**candidate,"opening_sha256":hash_payload(candidate)}
+    _count_validate_opening(value,body["head"],body["remote"],body["operation"],body["root_pid"])
+    return value,(source,op,original,kept)
+
+
+def _count_make_live_opening(role,objects,origins,opening,ack,reader):
+    caller=sys._getframe(1)
+    require(caller.f_code is _COUNT_BODY_CODES["count_production_source_worker"] and caller.f_globals is globals()
+        and _COUNT_READERS.get(id(role)) is reader,"main_factory")
+    cap=object.__new__(CountProductionLiveOpening)
+    anchor=cap,role,_count_role_row(role),objects,origins,canonical_json(opening).encode(),canonical_json(ack).encode(),reader,sys._getframe(),object()
+    cap._anchor=anchor;_COUNT_OPENINGS[id(cap)]=anchor
+    production_live_opening_binding(cap);return cap
+
+
+def production_live_opening_binding(cap):
+    row=_COUNT_OPENINGS.get(id(cap)) if type(cap) is CountProductionLiveOpening else None
+    try:
+        require(type(row) is tuple and len(row)==10 and row[0] is cap and cap._anchor is row
+            and id(cap) not in _COUNT_OPENING_FAILED and _count_role_row(row[1]) is row[2]
+            and _COUNT_READERS.get(id(row[1])) is row[7],"main_factory")
+        frame=row[8]
+        require(frame.f_code is _count_make_live_opening.__code__ and frame.f_globals is globals()
+            and frame.f_locals.get("cap") is cap and frame.f_locals.get("anchor") is row,"main_factory")
+        from scripts import capture_short_interest_durable_counts as coordinator
+        from scripts import short_interest_count_durable_transport as transport
+        from scripts import short_interest_count_response_volume as storage
+        from scripts import short_interest_count_negative_custody as negative
+        session,operation,volume,retention=row[3]
+        current=(coordinator.production_prepared_session_binding(session),transport.production_preparing_operation_binding(operation),
+            storage.production_prepared_volume_binding(volume,operation,session),
+            negative.production_prepared_preservation_binding(retention,session,operation,volume))
+        require(all(new is old for new,old in zip(current,row[4])),"main_original")
+        return row
+    except BaseException:_COUNT_OPENING_FAILED.add(id(cap));raise
+
+
+def count_production_source_worker(head,remote,operation,main_pid,root_pid,producer_pid,begin,deadline):
+    """Only fixed source-BLOCKED preparation/ACK/drain; never an engine callback."""
+    from scripts import capture_short_interest_durable_counts as coordinator
+    opening=None;live=None
+    with _count_worker_context(head,remote,operation,main_pid,root_pid,producer_pid,begin,deadline) as role:
+        clock=production_source_worker_context_binding(role)[1]
+        with coordinator.prepare_production_source_blocked_worker(role) as objects:
+            opening,origins=_count_worker_opening(role,objects);_count_write(1,opening)
+            ack,reader,unused=_count_receive(role,opening,"main_open_ack")
+            live=_count_make_live_opening(role,objects,origins,opening,ack,reader)
+            _count_write(1,_count_progress(opening,"production_acknowledged"))
+            _count_receive(role,opening,"main_drain");reader.finish();production_live_opening_binding(live)
+        _COUNT_OPENING_FAILED.add(id(live))
+        production_source_worker_role_binding(role);_count_write(1,_count_closed(opening,"worker_source_blocked_closed"));clock.check()
+
+
+def coordinate_count_production_stage_a(head,remote):
+    """Main owns ONLY Root Popen; Root/GUI each attest their own child/kernel."""
+    count_production_main_registered();require(not _COUNT_INVOCATIONS,"main_latched");p.count_production_registered();p._guard(head,remote)
+    clock=p._CountProductionClock();code=p._Code7(head,remote,clock)
+    operation=secrets.token_hex(16);child=audit=None;failure=None
+    invocation=(head,remote,operation,os.getpid(),clock.begin,clock.deadline,code,clock,sys._getframe(),object())
+    _COUNT_INVOCATIONS[id(invocation)]=invocation
+    try:
+        argv=_count_root_command(head,remote,operation,os.getpid(),clock.begin,clock.deadline)
+        child=_count_spawn(argv,clock,invocation,"Root")
+        opening=child.read();_count_validate_opening(opening,head,remote,operation,child.process.pid)
+        require(opening["main_pid"]==os.getpid() and opening["original_deadline"]<=clock.deadline,"main_binding")
+        clock.tighten(opening["original_deadline"])
+        child.live();audit=_CountOpeningAudit(opening,code,clock);audit_sha=audit.audit();child.live()
+        child.send(_count_ack(opening,audit_sha))
+        acknowledged=child.read();_count_validate_progress(acknowledged,opening,"production_acknowledged")
+        audit.audit();child.live();child.send_drain(_count_drain(opening))
+        closed=child.read();_count_validate_root_closed(closed,opening)
+        wait=child.finish();audit.audit();code.audit();p._guard(head,remote)
+        audit.close();audit=None;code.close();code.named();clock.check();child.close()
+        p._guard(head,remote);clock.check()
+        summary={"schema":_COUNT_SCHEMA+"-Main-closed","status":"closed_source_BLOCKED_production_stage_a",
+            "runtime_head":head,"actual_remote":remote,"operation":operation,"opening_sha256":opening["opening_sha256"],
+            "Root_actual_wait":wait[1],"Root_stdout_sha256":wait[2],"Root_stderr_sha256":wait[3],
+            "original_begin":clock.begin,"original_deadline":clock.deadline,"authority":p.count_production_authority()}
+        value=object.__new__(CountProductionStageAObservation);record=(value,canonical_json(summary).encode(),invocation,child,wait,sys._getframe(),object())
+        value._anchor=record;_COUNT_CLOSED[id(value)]=record;return value
+    except BaseException as error:
+        failure=error
+        if child is not None and child not in _COUNT_WAITS:_count_unknown_hold(invocation,child,audit,code,error)
+        raise
+    finally:
+        if failure is not None and (child is None or child in _COUNT_WAITS):
+            if audit is not None:
+                try:audit.close()
+                except BaseException:pass
+            try:code.close()
+            except BaseException:pass
+
+
+def _count_wait_binding(child):
+    row=_COUNT_WAITS.get(child);origin=_COUNT_CHILDREN.get(child)
+    require(type(row) is tuple and len(row)==6 and row[0] is origin and type(row[1]) is int and row[1]==0
+        and row[2]==hash_bytes(bytes(child.stdout)) and row[3]==hash_bytes(bytes(child.stderr))
+        and not child.open and not child.pending and not child.stderr,"main_exit")
+    frame=row[4]
+    require(type(frame) is FrameType and frame.f_code is _COUNT_FINISH_ACTION_CODE and frame.f_globals is globals()
+        and frame.f_locals.get("self") is child and frame.f_locals.get("witness") is row
+        and type(frame.f_locals.get("status")) is int and frame.f_locals["status"]==0,"main_factory")
+    return row
+
+
+class CountProductionStageAObservation:
+    __slots__=("_anchor",)
+    def __init__(self):raise NativeMainReceiptRefusal("REFUSED: main_factory")
+    def public_summary(self):
+        row=_COUNT_CLOSED.get(id(self));require(type(row) is tuple and row[0] is self and self._anchor is row,"main_factory")
+        frame=row[5];require(frame.f_code is _COUNT_BODY_CODES["coordinate_count_production_stage_a"] and frame.f_globals is globals()
+            and frame.f_locals.get("value") is self and frame.f_locals.get("record") is row,"main_factory")
+        require(_count_wait_binding(row[3]) is row[4],"main_exit")
+        return json.loads(row[1])
+
+
+def _count_main(argv):
+    parser=argparse.ArgumentParser(description="Fixed source-BLOCKED count production lifecycle")
+    parser.add_argument("role",choices=("count-production-coordinate","count-production-root","count-production-worker"))
+    parser.add_argument("--head",required=True);parser.add_argument("--remote",required=True)
+    parser.add_argument("--operation");parser.add_argument("--main-pid",type=int)
+    parser.add_argument("--root-pid",type=int);parser.add_argument("--producer-pid",type=int)
+    parser.add_argument("--original-begin",type=float);parser.add_argument("--original-deadline",type=float)
+    args=parser.parse_args(argv)
+    try:
+        if args.role=="count-production-coordinate":
+            value=coordinate_count_production_stage_a(args.head,args.remote)
+            _count_write(1,value.public_summary())
+        elif args.role=="count-production-root":
+            count_production_root(args.head,args.remote,args.operation,args.main_pid,args.original_begin,args.original_deadline)
+        else:
+            count_production_source_worker(args.head,args.remote,args.operation,args.main_pid,args.root_pid,args.producer_pid,
+                args.original_begin,args.original_deadline)
+    except BaseException as error:
+        _count_write(1,{"schema":_COUNT_SCHEMA,"event":"process_refused","role":args.role,
+            "failure":failure_summary(error),"authority":p.count_production_authority()})
+        return 2
+    return 0
+
+
+def _count_channel_issuer():
+    reject,reject_code=require,require.__code__
+    states={}
+    methods=tuple((cls,method.__code__) for cls in (_CountOwnedChild,_CountRoleLines)
+        for item in vars(cls).values()
+        for method in ([item.fget,item.fset] if isinstance(item,property) else [item])
+        if method is not None and hasattr(method,"__code__"))
+    nested=tuple((cls,constant) for cls,code in methods for constant in code.co_consts
+        if isinstance(constant,CodeType))
+    allowed=methods+nested
+    def access(value,*,birth=None):
+        caller=sys._getframe(1)
+        valid=(caller.f_globals is globals() and any(type(value) is cls and caller.f_code is code
+            and caller.f_locals.get("self") is value for cls,code in allowed))
+        if type(value) is _CountOwnedChild and caller.f_code is _count_record_EOF.__code__:
+            valid=(caller.f_globals is globals() and caller.f_locals.get("child") is value)
+        if require is not reject or reject.__code__ is not reject_code or not valid:
+            if type(value) is _CountOwnedChild:_COUNT_CHILD_FAILED.add(value)
+            elif type(value) is _CountRoleLines:_COUNT_ROLE_FAILED.add(id(value.role))
+            reject(False,"main_factory")
+        if birth is not None:
+            reject(caller.f_code is type(value).__init__.__code__ and value not in states
+                and type(birth) is dict,"main_factory")
+            states[value]=birth
+        reject(value in states,"main_factory")
+        return states[value]
+    return access
+
+
+def _install_count_production_entry_checks():
+    """Original new-profile checks; legacy300 entry points remain untouched."""
+    reject,reject_code,error_class=require,require.__code__,NativeMainReceiptRefusal
+    process_module,process_class=subprocess,_COUNT_POPEN_TYPE
+    process_methods=tuple((name,getattr(process_class,name),getattr(process_class,name).__code__)
+        for name in ("__init__","poll","wait"))
+    check=check_code=None
+    functions=("coordinate_count_production_stage_a","count_production_root","count_production_source_worker",
+        "launch_count_production_source_worker","production_root_role_binding","production_root_context_binding",
+        "production_source_worker_role_binding","production_source_worker_context_binding","production_main_ack_binding",
+        "production_main_drain_binding","production_live_opening_binding")
+    bodies={name:globals()[name].__code__ for name in functions}
+    original_bodies=tuple((globals()[name],globals()[name].__code__) for name in functions)
+    def fail(args):
+        if not args:return
+        value=args[0]
+        if type(value) in (CountProductionRootRole,CountProductionSourceWorkerRole):_COUNT_ROLE_FAILED.add(id(value))
+        elif type(value) is CountProductionLiveOpening:_COUNT_OPENING_FAILED.add(id(value))
+        elif type(value) is _CountOwnedChild:_COUNT_CHILD_FAILED.add(value)
+        elif type(value) is _CountOpeningAudit:_COUNT_AUDIT_FAILED.add(value)
+    def wrap(function):
+        def checked(*args,**kwargs):
+            try:
+                if check.__code__ is not check_code:raise error_class("REFUSED: main_unregistered")
+                check();return function(*args,**kwargs)
+            except BaseException:fail(args);raise
+        checked.__name__=function.__name__
+        return checked
+    for name in functions:globals()[name]=wrap(globals()[name])
+    for cls in (_CountOwnedChild,_CountOpeningAudit,_CountRoleLines):cls._run=wrap(cls._run)
+    namespace=globals()
+    pinned=tuple((name,value,value.__code__) for name,value in tuple(namespace.items())
+        if (name.startswith("_count_") or name.startswith("production_") or name.startswith("count_production_"))
+        and callable(value) and hasattr(value,"__code__") and name!="count_production_main_registered")
+    methods=tuple((cls,name,value,value.__code__) for cls in (_CountOwnedChild,_CountOpeningAudit,_CountRoleLines)
+        for name,value in tuple(vars(cls).items()) if hasattr(value,"__code__"))
+    properties=tuple((cls,name,value,value.fget,value.fget.__code__,value.fset,
+        None if value.fset is None else value.fset.__code__)
+        for cls in (_CountOwnedChild,_CountRoleLines) for name,value in vars(cls).items() if isinstance(value,property))
+    def registration():
+        if require is not reject or reject.__code__ is not reject_code or NativeMainReceiptRefusal is not error_class:
+            raise error_class("REFUSED: main_unregistered")
+        reject(namespace.get("count_production_main_registered") is registration
+            and all(namespace.get(name) is function and function.__code__ is code for name,function,code in pinned)
+            and all(function.__code__ is code for function,code in original_bodies)
+            and all(vars(cls).get(name) is method and method.__code__ is code for cls,name,method,code in methods)
+            and all(vars(cls).get(name) is prop and getter.__code__ is getcode
+                and (setter is None or setter.__code__ is setcode)
+                for cls,name,prop,getter,getcode,setter,setcode in properties)
+            and subprocess is process_module and subprocess.Popen is process_class and _COUNT_POPEN_TYPE is process_class
+            and all(getattr(process_class,name) is method and method.__code__ is code
+                for name,method,code in process_methods)
+            and _digest(COUNT_PRODUCTION_MAIN_POLICY_SHA256)
+            and hash_payload(count_production_main_policy())==COUNT_PRODUCTION_MAIN_POLICY_SHA256,"main_unregistered")
+        p.count_production_registered()
+    check=registration;check_code=registration.__code__
+    return registration,bodies
+
 def main(argv=None):
+    arguments=sys.argv[1:] if argv is None else argv
+    if arguments and type(arguments[0]) is str and arguments[0].startswith("count-production-"):
+        return _count_main(arguments)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("role", choices=("root-export", "coordinate", "load"))
     parser.add_argument("--head", required=True); parser.add_argument("--remote", required=True)
@@ -992,6 +1913,9 @@ def main(argv=None):
 
 _PUMP_WAIT_CODE = next(item for item in _Pump.finish.__code__.co_consts if isinstance(item, CodeType) and item.co_name == "action")
 _COORDINATE_CODE, _LOAD_CODE = coordinate_registered.__code__, load_registered.__wrapped__.__code__
+_COUNT_FINISH_ACTION_CODE=next(item for item in _CountOwnedChild.finish.__code__.co_consts if isinstance(item,CodeType) and item.co_name=="action")
+_count_channel_access=_count_channel_issuer()
+count_production_main_registered,_COUNT_BODY_CODES=_install_count_production_entry_checks()
 
 
 if __name__ == "__main__":

@@ -1,11 +1,10 @@
 # Insider Buying ETF Strategy — implementation and session record
 
-Status: **389 IS CLAUDE'S REVIEW OF 6eaffd07..6ff255da (12 CODEX COMMITS,
-SECTIONS 384-388). ALL ACCEPTED; NO P0/P1. FOUR OF THE FIVE P2s LEFT OPEN IN
-388 ARE FIXED AND ONE IS NARROWED; FOUR MORE P2s ARE FOUND AND FIXED. THE SAVED
-DOSSIER NOW LOCKS ONLY THE CODE THAT READS IT, NOT THE STRATEGY PACKAGE. THREE
-STRATEGY RULES NEED AN OWNER DECISION. HISTORICAL AVAILABILITY/PIT EVIDENCE IS
-STILL MISSING; ALL READINESS GATES REMAIN FALSE. NO PURCHASES OR QC.**
+Status: **390 APPLIES THREE OWNER DECISIONS: A 30-SESSION AMENDMENT BLOCK, AN
+18-SLOT QC ACCOUNT, AND NO PROJECTED PAST ALPHA IN THE PRIMARY RETURN. 389
+REVIEWED 6eaffd07..6ff255da AND FIXED EIGHT P2s. THE FROZEN POLICY HASH CHANGED;
+NO LOOK HAS BEEN SPENT. HISTORICAL AVAILABILITY/PIT EVIDENCE IS STILL MISSING;
+ALL READINESS GATES REMAIN FALSE. NO PURCHASES OR QC.**
 
 Branch: `codex/strategy-insider-buying`
 
@@ -77,6 +76,7 @@ Section 383 is Claude's review of sections 371-382; it adds tests only and
 changes no gate.
 Section 389 is Claude's review of sections 384-388; it fixes strategy code and
 changes no gate.
+Section 390 applies three owner decisions to the study rules; it changes no gate.
 
 ## 1. Canonical V1 contract
 
@@ -103,6 +103,12 @@ The initial event family is deliberately narrow:
   seed exposure >=5%; and
 - weekly top 3-5 long-only ETFs, max 25% per ETF, 40% sector/theme cap, 35%
   overlap-cluster cap, cash permitted, and no leverage.
+
+Owner decisions of 2026-12-31 (section 390) add three rules: a 4/A blocks its
+issuer for the 30 regular sessions before an entry; the QC study account has 18
+slots of $4,500 above a $10,000 reserve and never cuts an entry down; and the
+primary return does not project a stock's fitted past alpha, which is reported
+only as a variant.
 
 Sales, gifts, awards, derivatives, options, Form 5, indirect ownership, price
 ranges, joint owners, and amendments are explicit exclusions or quarantines;
@@ -343,6 +349,7 @@ Append one row before every push. Never rewrite earlier rows.
 | 2026-11-08 | Claude review (macOS session) and corrections | `478fbff7` -> `a92e6839` -> this review record | Review of `f99c66eb..478fbff7`: 18 commits, zero merges. Section 375 reviewed the code of `cf82f573`, `9aa1a4fe`, `c2d34967` and `ab7eb151`; this review adds the record commits `9b12e0eb` and `19060da1`, and covers every commit from `84a1be4d` to `478fbff7`. | All 16 Codex commits accepted; the two Windows-session Claude commits keep their section 376 counter-review. 24 guards could be deleted with every existing test green; three new test files catch all 24 mutants. Code defects in 177-image-bound modules recorded as successor rules. No provider API call, credential read or SEC request in the range; the only new private files are the five dossier-epoch leaves. | 573 new and changed tests pass in the plain sandbox; strict harness 490 passed with the 83 known fork-dependent failures; new files 18 passed plain, strict and with default temp; guards 179 with the 2 known SEP-2 failures; network and Keychain exec denied. No complete suite. No backtest. | IBPIT-TEST38301, IBDOSSIER-TEST38302, IBRUN-TEST38303 fixed; P3 IBPIT-OBS38304, IBPIT-OBS38305, IBDOSSIER-OBS38306, IBTRANS-OBS38307, IBRUN-OBS38308, IBPRIV-OBS38309 open | Codex counter-reviews 383; the next use of these modules carries the 383 successor rules |
 | 2026-11-07 owner-local | Codex counter-review ONLY | 478fbff7..6eaffd07, TWO incoming/zero merges; correction/scope commit follows | Both commits dispositioned; narrow21-case unbound installer/direct-entry tests and current-tree subscription-date minimization; no177-bound production edits | Accepted/accepted-after-qualification384; source-only probes confirm scoped limitations and generalized runtime prefix P2. Historical actual receipts/readback preserved; no DATA replay |18 incoming tests PASS1.17s;532 baseline focused PASS6.47s;21 new PASS1.17s;3 incoming sensitivity reversals catch4 reds/1control;2 added-test reversals catch3 reds/8controls; final combined/boundary below |16 OPEN P2s including new IBPIT-POLICY-CCR38401; six383 P3 groups retained with precise scopes/partial test/privacy mitigation; no open P0/P1 | NO next milestone. Future actual reuse needs qualified successor safety controls and missing archive/PIT inputs. Separate385 handoff, then ONE final matching-lane push; no purchase/QC/mail/monitor. |
 | 2026-12-31 | Claude review (macOS session) and corrections | `6ff255da` -> `c6c10c7f` -> this review record | Review of `6eaffd07..6ff255da`: 12 Codex commits, zero merges (sections 384-388) | All 12 accepted. Fixed: control issuer contradiction, placebo shifts, duplicate-date calendar, Form 4 field paths, attempt source binding, document-level 10b5-1 flag, purchases counted twice, reader lock scope, reader record cap. | 23 of 23 mutants caught; 1,692 of 1,693 affected tests then the one fixture-literal failure corrected and rerun; 699 dependent and guard tests with the 2 known SEP-2 failures; native reader health passed; network and Keychain exec denied. No complete suite. No backtest. | Closed: IBRESUME-ANALYSIS-02/03, IBRESUME-FORM4-01, IBRESUME-ATTEMPT-01, IBFORM4-CR38901, IBLOT-CR38902, IBREAD-CR38903/38904; narrowed: IBRESUME-ANALYSIS-01; open: 389.5 | Owner decides the three rules in 389.5; Codex counter-reviews 389 |
+| 2026-12-31 | Claude implementation of owner decisions (macOS session) | `638514cc` -> `cd6ec672` -> this record | Owner accepted all three 389.5 recommendations: amendment block length, QC slots, past alpha | 30-session amendment block in all four aggregation paths, with a refusal for source windows that do not cover it; 18 QC slots and no cut-down entries; intercept fitted but not projected, with the projected version reported beside it. Policy, population name and pins updated. | 2,510 affected and guard tests: 2,508 passed plus the 2 known SEP-2 failures; 17 of 17 mutants caught; prepared readback 60 passed; network and Keychain exec denied. No complete suite. No backtest; looks 0. | IBAMEND-OBS38905, IBQC-CASH-OBS38906, IBFACTOR-OBS38907 closed | Codex counter-reviews 389 and 390 |
 
 ## 6. Claude review - shared remediation synchronization (2026-08-28)
 
@@ -47538,3 +47545,65 @@ The 16 P2s carried from 384 keep their scopes. No P0 or P1.
   `--readback` was not run.
 - All tests and mutants ran with network and `/usr/bin/security` exec denied.
   No complete lane suite. No backtest, QC or trading action.
+
+
+## 390. Owner decisions on amendments, QC slots and past alpha (2026-12-31 UTC)
+
+### 390.1 Authority
+
+The owner answered the three questions in 389.5 with "go with your suggestions
+on all three, then push once". The suggestions fixed the slot count at 18 and
+left one number to choose, the amendment lookback. It is **30 regular
+sessions**, because the frozen score lookback and the source windows already use
+30. No outcome was seen before these choices and no look has been spent.
+
+### 390.2 What changed in `cd6ec672`
+
+| Decision | Rule now | Where |
+|---|---|---|
+| Amendment block (`IBAMEND-OBS38905`) | A 4/A accepted at or after the open 30 sessions before an entry blocks that issuer. An older one does not. A 4/A is still never read as a purchase. | Full study, pilot, and both score pipelines, through one shared function |
+| Window coverage | The full study refuses a source window that does not reach 30 sessions before its first event session. Each window must therefore also load the quarter holding its lookback; repeated quarters are already checked and counted once. The pilot needs no new check: its production composition already requires a source starting exactly 30 sessions before the entry. | `backtest_event_study_manifest.py` |
+| QC account (`IBQC-CASH-OBS38906`) | 18 slots of $4,500 plus the $10,000 reserve commit $91,000 of $100,000. An entry that cannot get its full $4,500 refuses the run. | QC source, canonical candidate, package and both pipelines |
+| Past alpha (`IBFACTOR-OBS38907`) | The regression still fits an intercept, but the expected return leaves it out. `past_alpha_variant` reports the confirmation-sample mean both ways, and the horizon and cost tables carry both. The variant is never confirmatory. | `backtest_registered_analysis.py` |
+
+### 390.3 Pins
+
+- The analysis policy records the amendment and past-alpha rules. The slot count
+  is pinned in the QC sources and the study package instead, not in the policy.
+  The event-population name is now
+  `...-refiled-once-amendment30sessions-v2`, which also names the 389
+  double-count rule.
+- The standalone QC source is now `23c05c68...` (was `c80ff4f5...`). It stays
+  disabled by default.
+- The pilot's parent-policy hash is updated, so a newly built pilot plan has a
+  new hash. The FirstRate USB qualification stays pinned to the old plan
+  `f74310ad...`. Its recorded result stands, but its actual mode cannot run
+  again without a new registration.
+- `research/insider_buying_pilot_2021_2025.py` was among the 177 receipt-bound
+  files. It holds strategy settings only, so the reader now treats it like the
+  strategy package.
+
+### 390.4 Limits
+
+- The cushion is $9,000. If open and closed trades together lose more than about
+  11% of a fully invested account, a later entry refuses and the run stops.
+- Loading the lookback quarter does not relax the older rule that a filing
+  reporting a purchase from before the loaded source refuses the full study
+  (IBDEC-141-06). Real quarters contain such filings, so that rule needs a
+  decision before a full-study build.
+
+### 390.5 Validation
+
+- 2,510 affected and guard tests: 2,508 passed, plus the 2 known SEP-2
+  failures.
+- 17 mutants, covering the amendment, window, slot, full-slot, past-alpha and
+  reader-release rules: all caught.
+- The prepared-readback file passes 60 of 60. It must run as the venv's
+  `bin/python3.13 -I -S -B`; any other interpreter path fails 4 tests.
+- Test fixtures now supply a lookback quarter and 18 signals. Two tests that
+  stopped refusing were traced to fixture rows that no longer existed.
+- One defect in this change was found by its own test and fixed before commit:
+  the older score pipeline tried to parse an expired amendment as a purchase.
+- Network and `/usr/bin/security` exec denied. No complete lane suite: one
+  was started by mistake, stopped after about 8 minutes, and not used as
+  evidence. No backtest, QC, provider or trading action.

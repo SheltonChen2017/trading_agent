@@ -312,6 +312,7 @@ def test_pre_source_facts_outside_target_preserve_complete_source_and_ordered_ac
         expected = hash_bytes(b"".join(m._raw(row) + b"\n" for row in descriptors))
         assert expected != hash_bytes(b"".join(m._raw(row) + b"\n" for row in reversed(descriptors)))
         assert body[prefix + "_counts"]["pre_source_facts_outside_target_first_open"] == 2
+        assert body[prefix + "_exclusion_reason_counts"][m.base.LATE_PURCHASE_EXCLUSION] == 2
         assert body[prefix + "_pre_source_outside_target_rows_sha256"] == expected
         assert source.to_payload()["source_submission_count"] == body["source_submission_count"]
         assert len(source.quarter_receipts()) == 2
@@ -319,8 +320,10 @@ def test_pre_source_facts_outside_target_preserve_complete_source_and_ordered_ac
     assert body["canonical_exclusion_reason_counts"]["known_amendment_identity_retained_eligibility_not_evaluated"] == 2
 
 
-def _pre_window(body, view="canonical"):
-    return (body[view + "_exclusion_reason_counts"].get(m.base.PRE_WINDOW_PURCHASE_EXCLUSION, 0),
+def _late_and_pre_window_audit(body, view="canonical"):
+    counts = body[view + "_exclusion_reason_counts"]
+    assert m.base.PRE_WINDOW_PURCHASE_EXCLUSION not in counts
+    return (counts.get(m.base.LATE_PURCHASE_EXCLUSION, 0),
             body[view + "_counts"]["pre_source_facts_outside_target_first_open"])
 
 
@@ -332,28 +335,28 @@ def test_target_relevant_pre_source_purchase_is_excluded_whatever_its_value(ingr
     result = m.compose_pilot_entry_events(**_pair(ingredients, registered, shares=shares, transaction_days={3:"2022-09-30"}))
     body = result.to_payload()
     assert body["disposition"] == "SOURCE_EVENTS_MOO_COMPATIBLE"
-    assert _pre_window(body) == _pre_window(body, "provisional") == (1, 0)
+    assert _late_and_pre_window_audit(body) == _late_and_pre_window_audit(body, "provisional") == (1, 0)
     assert all(lot["transaction_date"] != "2022-09-30" for row in result.event_lineage() for lot in row["payload"]["lots"])
 
 
-def test_purchase_on_the_first_source_day_is_not_treated_as_pre_window(ingredients, registered):
+def test_purchase_on_first_source_day_is_excluded_for_lateness_alone(ingredients, registered):
     result = m.compose_pilot_entry_events(**_pair(ingredients, registered, shares={3:500}, transaction_days={3:"2022-10-01"}))
-    assert _pre_window(result.to_payload()) == (0, 0)
-    assert "2022-10-01" in {lot["transaction_date"] for row in result.event_lineage() for lot in row["payload"]["lots"]}
+    assert _late_and_pre_window_audit(result.to_payload()) == (1, 0)
+    assert "2022-10-01" not in {lot["transaction_date"] for row in result.event_lineage() for lot in row["payload"]["lots"]}
 
 
 def test_every_member_of_a_pre_source_lot_is_excluded(ingredients, registered):
     body = m.compose_pilot_entry_events(**_pair(ingredients, registered, entry="2023-01-19",
         transaction_days={3:"2022-09-30",6:"2022-09-30"})).to_payload()
-    assert body["disposition"] == "SOURCE_EVENTS_MOO_COMPATIBLE" and _pre_window(body) == (1, 1)
+    assert body["disposition"] == "SOURCE_EVENTS_MOO_COMPATIBLE" and _late_and_pre_window_audit(body) == (2, 1)
 
 
 @pytest.mark.parametrize("stamp,in_interval", [("20230113092959",False), ("20230113093000",True)])
-def test_pre_source_target_interval_includes_exact_previous_open(ingredients, registered, stamp, in_interval):
+def test_late_pre_source_audit_distinguishes_exact_previous_open(ingredients, registered, stamp, in_interval):
     body = m.compose_pilot_entry_events(**_pair(ingredients, registered, entry="2023-01-16", stamps={3:stamp},
                                               transaction_days={3:"2022-09-30"})).to_payload()
     assert body["disposition"] == "SOURCE_EVENTS_MOO_COMPATIBLE"
-    assert _pre_window(body) == ((1, 0) if in_interval else (0, 1))
+    assert _late_and_pre_window_audit(body) == (1, 0 if in_interval else 1)
 
 
 def test_pre_source_fact_at_exact_target_open_cannot_rewrite_finalized_event(ingredients, registered):
@@ -366,6 +369,8 @@ def test_pre_source_fact_at_exact_target_open_cannot_rewrite_finalized_event(ing
     assert body["provisional_counts"]["pre_source_facts_outside_target_first_open"] == 0
     assert body["canonical_counts"]["pre_source_facts_outside_target_first_open"] == 1
     assert body["provisional_pre_source_outside_target_rows_sha256"] == hash_bytes(b"")
+    assert _late_and_pre_window_audit(body, "provisional") == (0, 0)
+    assert _late_and_pre_window_audit(body) == (1, 1)
 
 
 def test_post_moo_pre_source_member_is_excluded_without_changing_the_event(ingredients, registered):
@@ -378,7 +383,7 @@ def test_post_moo_pre_source_member_is_excluded_without_changing_the_event(ingre
     result = m.compose_pilot_entry_events(**arguments)
     body = result.to_payload()
     assert body["disposition"] == "SOURCE_EVENTS_MOO_COMPATIBLE"
-    assert _pre_window(body, "provisional") == (0, 0) and _pre_window(body) == (1, 0)
+    assert _late_and_pre_window_audit(body, "provisional") == (0, 0) and _late_and_pre_window_audit(body) == (1, 0)
     assert result.event_lineage()[0]["payload"]["lots"][0]["purchase_value_usd"] == "50000"
 
 
@@ -598,3 +603,18 @@ def test_pilot_amendment_block_uses_the_shared_rule_at_the_target_open(monkeypat
     monkeypatch.setattr(m.base, "recently_amended", expired)
     assert m.compose_pilot_entry_events(**arguments).to_payload()["canonical_event_count"] == 1
     assert set(seen) == {(m.base._utc("2023-01-13T13:59:00Z"), target)}
+
+
+@pytest.mark.parametrize("trade_day, late", [("2022-12-02", False), ("2022-12-01", True)])
+def test_pilot_report_delay_cutoff_is_the_same_in_both_causal_views(ingredients, registered, trade_day, late):
+    result = m.compose_pilot_entry_events(**_pair(
+        ingredients, registered, shares={3: 500}, transaction_days={3: trade_day}
+    ))
+    body = result.to_payload()
+    assert body["disposition"] == "SOURCE_EVENTS_MOO_COMPATIBLE"
+    for view in ("provisional", "canonical"):
+        counts = body[view + "_exclusion_reason_counts"]
+        assert counts.get("purchase_reported_more_than_30_trading_sessions_late", 0) == int(late)
+        assert counts.get(m.base.PRE_WINDOW_PURCHASE_EXCLUSION, 0) == 0
+    days = {lot["transaction_date"] for row in result.event_lineage() for lot in row["payload"]["lots"]}
+    assert days == ({"2023-01-13"} if late else {"2023-01-13", trade_day})

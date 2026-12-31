@@ -171,12 +171,17 @@ def build_stream_stock_pipeline(*, source_evidence: StreamSourceEvidence, source
             continue
         if row["transaction_date"] is None:
             base._refuse("eligible purchase has no transaction date")
-        if row["transaction_date"] < source["source_start"]:
-            excluded[base.PRE_WINDOW_PURCHASE_EXCLUSION] = excluded.get(base.PRE_WINDOW_PURCHASE_EXCLUSION, 0) + 1
+        accepted = base._utc(row["accepted_at_utc"])
+        reason = base.purchase_filing_exclusion(
+            sessions=sessions, trade_day=row["transaction_date"], accepted=accepted,
+            source_start=source["source_start"],
+        )
+        if reason is not None:
+            excluded[reason] = excluded.get(reason, 0) + 1
             continue
         candidates = index.get((row["issuer_cik"], row["security_title_raw"], row["issuer_symbol_raw"]), ())
         candidates = [item for item in candidates if item["mapping_first_session"] <= row["transaction_date"] < item["mapping_last_session"]
-                      and base._utc(item["knowledge_at_utc"]) <= base._utc(row["accepted_at_utc"])]
+                      and base._utc(item["knowledge_at_utc"]) <= accepted]
         if len(candidates) != 1:
             base._refuse("missing, future or ambiguous exact transaction security mapping")
         mapping = candidates[0]
@@ -193,8 +198,6 @@ def build_stream_stock_pipeline(*, source_evidence: StreamSourceEvidence, source
         if mapping["qc_symbol_id"] not in eligible_ids:
             excluded["failed_stock_price_liquidity_context"] = excluded.get("failed_stock_price_liquidity_context", 0) + 1
             continue
-        if row["transaction_date"] > base._utc(row["accepted_at_utc"]).astimezone(base.ZoneInfo("America/New_York")).date().isoformat():
-            base._refuse("transaction date follows public availability")
         owner = row["reporting_owners"][0]["owner_cik"]
         key = owner, mapping["qc_symbol_id"], row["transaction_date"]
         group = grouped.setdefault(key, {"owner_cik": owner, "qc_symbol_id": key[1], "transaction_date": key[2],
@@ -268,6 +271,8 @@ def build_stream_stock_pipeline(*, source_evidence: StreamSourceEvidence, source
                 "outcome_vintage_sha256": auth["outcome_vintage_sha256"], "sessions": sessions,
                 "signals": sorted(signals, key=lambda s: (s["decision_session"], s["signal_id"]))}
     summary = {"kind": VERSION, **trust_roots.to_payload(), "source_stream_sha256": source_evidence.sha256,
+               "maximum_purchase_report_delay_sessions": base.MAX_PURCHASE_REPORT_DELAY_SESSIONS,
+               "purchase_report_delay_clock": base.PURCHASE_REPORT_DELAY_CLOCK,
                "artifact_calendar_sha256": trust_roots.calendar_sha256, "calendar_sha256": calendar_hash,
                "registered_look_id": auth["registered_look_id"], "rights_record_sha256": auth["rights_record_sha256"],
                "outcome_vintage_sha256": auth["outcome_vintage_sha256"], "source_window_start": source["source_start"],

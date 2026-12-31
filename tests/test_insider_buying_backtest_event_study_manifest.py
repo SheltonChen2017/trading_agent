@@ -223,22 +223,20 @@ def _purchase_dated(day, **options):
         mapping_first_session="2022-01-01", knowledge_at_utc="2022-01-01T00:00:00Z"), crossbind=True)
 
 
-@pytest.mark.parametrize("day,excluded", [("2022-09-30", True), ("2022-10-01", False)])
-def test_purchase_dated_before_the_source_window_is_excluded_and_counted(day, excluded):
-    # The source starts 2022-10-01. The second filing's purchase must be unaffected.
+@pytest.mark.parametrize("day", ["2022-09-30", "2022-10-01"])
+def test_provably_late_purchase_has_one_reason_on_both_sides_of_source_start(day):
     specs = (("4", "2023-01-15", "123456", "0000123456-23-000001", "20230115101112"),
              ("4", "2023-02-20", "123456", "0000123456-23-000002", "20230220101112"))
     result = module.build_source_event_study_manifest(**_purchase_dated(day, specs=specs))
     counts = result.to_payload()["excluded_reason_counts"]
-    assert counts.get(module.base.PRE_WINDOW_PURCHASE_EXCLUSION, 0) == (1 if excluded else 0)
-    assert len(result.events()) == (1 if excluded else 2)
+    assert counts.get(module.base.PRE_WINDOW_PURCHASE_EXCLUSION, 0) == 0
+    assert counts[module.base.LATE_PURCHASE_EXCLUSION] == 1
     lots = [lot for row in result.event_lineage() for lot in row["payload"]["lots"]]
-    assert ("2022-10-01" in {lot["transaction_date"] for lot in lots}) is (not excluded)
-    assert all(lot["transaction_date"] >= "2022-10-01" for lot in lots)
+    assert {lot["transaction_date"] for lot in lots} == {"2023-02-20"}
     assert result.to_payload()["source_submission_count"] == 3
 
 
-def test_a_window_with_only_pre_window_purchases_is_still_not_an_event_population():
+def test_a_window_with_only_late_purchases_is_still_not_an_event_population():
     with pytest.raises(module.EventStudyManifestError, match="no nonempty"):
         module.build_source_event_study_manifest(**_purchase_dated("2022-09-30",
             specs=(("4", "2023-01-15", "123456", "0000123456-23-000001", "20230115101112"),)))
@@ -598,3 +596,16 @@ def test_source_window_shorter_than_the_amendment_lookback_is_refused():
     kwargs["event_first_session"] = "2022-10-03"
     with pytest.raises(module.EventStudyManifestError, match="does not cover the amendment lookback"):
         module.build_source_event_study_manifest(**kwargs)
+
+
+@pytest.mark.parametrize("trade_day, late", [("2022-12-02", False), ("2022-12-01", True)])
+def test_full_study_excludes_purchases_reported_over_30_sessions_late(trade_day, late):
+    # Sunday's SEC acceptance adds no session after Friday, January 13.
+    specs = (("4", "2023-01-15", "123456", "0000123456-23-000001", "20230115101112"),
+             ("4", "2023-02-20", "123456", "0000123456-23-000002", "20230220101112"))
+    result = module.build_source_event_study_manifest(**_purchase_dated(trade_day, specs=specs))
+    counts = result.to_payload()["excluded_reason_counts"]
+    assert counts.get("purchase_reported_more_than_30_trading_sessions_late", 0) == int(late)
+    assert counts.get(module.base.PRE_WINDOW_PURCHASE_EXCLUSION, 0) == 0
+    lot_days = {lot["transaction_date"] for row in result.event_lineage() for lot in row["payload"]["lots"]}
+    assert lot_days == ({"2023-02-20"} if late else {"2023-02-20", trade_day})

@@ -31,6 +31,9 @@ from decimal import Decimal, InvalidOperation, localcontext
 from statistics import NormalDist
 
 from data.financial_primitives import to_decimal
+from research.insider_buying.backtest_evidence_pipeline import (
+    EVENT_POPULATION_POLICY, MAX_PURCHASE_REPORT_DELAY_SESSIONS, PURCHASE_REPORT_DELAY_CLOCK,
+)
 
 
 SCHEMA = "insider-registered-stock-analysis-v1"
@@ -244,7 +247,9 @@ def frozen_analysis_policy() -> dict:
             "etf_reserve_transferable": False, "valid_stock_null_closes_family": True,
             "etf_can_rescue_stock_null": False, "qc_can_rescue_stock_null": False,
             "event_clock": "first-regular-session-open-strictly-after-full-public-availability",
-            "event_population": "causal-owner-security-transaction-date-first50k-crossing-firstopen-snapshot-no-late-reset-issuer-entrydate-merge-refiled-once-amendment30sessions-prewindow-excluded-v3",
+            "event_population": EVENT_POPULATION_POLICY,
+            "maximum_purchase_report_delay_sessions": MAX_PURCHASE_REPORT_DELAY_SESSIONS,
+            "purchase_report_delay_clock": PURCHASE_REPORT_DELAY_CLOCK,
             "minimum_prior_regular_listing_sessions": 253,
             "primary_statistic": "mean-matched-factor-adjusted-20s-net-10bps-per-side",
             "hypothetical_cost_model": "10bps-of-traded-entry-and-split-adjusted-exit-notional-no-fee-on-cash-distributions",

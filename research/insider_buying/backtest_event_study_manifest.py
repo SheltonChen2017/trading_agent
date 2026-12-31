@@ -41,7 +41,7 @@ VERSION = "insider-source-causal-firstopen-manifest-v1"
 ZERO_WINDOW_VERSION = "insider-source-causal-firstopen-zero-window-v1"
 VERSION_V2 = "insider-source-causal-firstopen-manifest-v2"
 ZERO_WINDOW_VERSION_V2 = "insider-source-causal-firstopen-zero-window-v2"
-EVENT_POPULATION_POLICY = "causal-owner-security-transaction-date-first50k-crossing-firstopen-snapshot-no-late-reset-issuer-entrydate-merge-refiled-once-amendment30sessions-prewindow-excluded-v3"
+EVENT_POPULATION_POLICY = base.EVENT_POPULATION_POLICY
 PRIMARY_SEASONING_EXCLUSION = "primary_factor_calibration_listing_seasoning_below_253_sessions"
 MAX_REFERENCE_BYTES = analysis.MAX_BYTES
 MAX_REFERENCE_MANIFEST_BYTES = 512 * 1024
@@ -483,11 +483,16 @@ def _build_source_event_study_manifest(
                 for outcome in outcomes:
                     exclude(outcome)
                 continue
-            if row["transaction_date"] < source["source_start"]:
-                exclude(base.PRE_WINDOW_PURCHASE_EXCLUSION)
+            try:
+                reason = base.purchase_filing_exclusion(
+                    sessions=sessions, trade_day=row["transaction_date"], accepted=accepted,
+                    source_start=source["source_start"],
+                )
+            except base.EvidencePipelineError as exc:
+                raise EventStudyManifestError(str(exc)) from exc
+            if reason is not None:
+                exclude(reason)
                 continue
-            _need(row["transaction_date"] <= accepted.astimezone(base.ZoneInfo("America/New_York")).date().isoformat(),
-                  "transaction date follows public availability")
             candidates = mapping_index.get((row["issuer_cik"], row["security_title_raw"], row["issuer_symbol_raw"]), ())
             candidates = [item for item in candidates if item["mapping_first_session"] <= row["transaction_date"] < item["mapping_last_session"]
                           and base._utc(item["knowledge_at_utc"]) <= accepted]

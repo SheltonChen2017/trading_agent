@@ -16,6 +16,7 @@ timezone conversion. Date-only, ambiguous/nonexistent local times fail closed.
 """
 from __future__ import annotations
 
+from bisect import bisect_right
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, localcontext
@@ -43,6 +44,13 @@ MAX_ARTIFACT_BYTES = 8 * 1024 * 1024
 MAX_PARENTS = 256
 MAX_PARENT_BYTES = 64 * 1024 * 1024
 AMENDMENT_LOOKBACK_SESSIONS = 30
+MAX_PURCHASE_REPORT_DELAY_SESSIONS = 30
+PURCHASE_REPORT_DELAY_CLOCK = "regular-session-dates-after-trade-through-eastern-sec-acceptance"
+LATE_PURCHASE_EXCLUSION = "purchase_reported_more_than_30_trading_sessions_late"
+EVENT_POPULATION_POLICY = (
+    "causal-owner-security-transaction-date-first50k-crossing-firstopen-snapshot-no-late-reset-"
+    "issuer-entrydate-merge-refiled-once-amendment30sessions-prewindow-and-late30-excluded-v4"
+)
 REPEATED_PURCHASE_EXCLUSION = "purchase_already_reported_in_another_original_filing"
 # A purchase traded before the loaded source starts may have earlier reports we
 # cannot see, so its lot is incomplete. Lots are keyed by trade date: dropping
@@ -265,6 +273,26 @@ def _acceptance(raw: str, official: object) -> datetime:
     return actual
 
 
+def purchase_filing_exclusion(
+    *, sessions: list[str], trade_day: str, accepted: datetime, source_start: str,
+) -> str | None:
+    """Return the date-based exclusion using the verified regular-session calendar."""
+    filing_day = accepted.astimezone(ZoneInfo("America/New_York")).date().isoformat()
+    if trade_day > filing_day:
+        _refuse("transaction date follows public availability")
+
+    # Uncovered dates can only increase the delay. A known lower bound above
+    # the cap proves lateness even if this lot predates the loaded source.
+    delay = bisect_right(sessions, filing_day) - bisect_right(sessions, trade_day)
+    if delay > MAX_PURCHASE_REPORT_DELAY_SESSIONS:
+        return LATE_PURCHASE_EXCLUSION
+    if trade_day < source_start:
+        return PRE_WINDOW_PURCHASE_EXCLUSION
+    if trade_day != filing_day and (trade_day < sessions[0] or filing_day > sessions[-1]):
+        _refuse("calendar does not cover the purchase reporting delay")
+    return None
+
+
 def recently_amended(accepted: datetime | None, opens: list[datetime], entry_index: int) -> bool:
     """Whether the issuer's latest amendment still blocks an entry at this open.
 
@@ -478,20 +506,22 @@ lies outside the lookback; missing source/mapping data never becomes a zero.
                 for outcome in transaction.outcomes:
                     excluded[outcome.value] = excluded.get(outcome.value, 0) + 1
                 continue
-            if transaction.transaction_date > accepted.astimezone(ZoneInfo("America/New_York")).date():
-                _refuse("transaction date is after public filing availability")
-            if transaction.transaction_date < source_start:
-                excluded[PRE_WINDOW_PURCHASE_EXCLUSION] = excluded.get(PRE_WINDOW_PURCHASE_EXCLUSION, 0) + 1
+            trade_day = transaction.transaction_date.isoformat()
+            reason = purchase_filing_exclusion(
+                sessions=sessions, trade_day=trade_day, accepted=accepted, source_start=source_start.isoformat(),
+            )
+            if reason is not None:
+                excluded[reason] = excluded.get(reason, 0) + 1
                 continue
             candidates = [item for item in mappings if item["issuer_cik"] == row["issuer_comparison_key"]
                           and item["security_title"] == transaction.security_title_raw
                           and item["ticker"] == filing.envelope.issuer_symbol_raw
-                          and item["mapping_first_session"] <= transaction.transaction_date.isoformat() < item["mapping_last_session"]
+                          and item["mapping_first_session"] <= trade_day < item["mapping_last_session"]
                           and _utc(item["knowledge_at_utc"]) <= accepted]
             if len(candidates) != 1:
                 _refuse("exact title/share-class/ticker mapping is missing, future or ambiguous")
             mapping = candidates[0]
-            key = (owner.owner_cik, mapping["qc_symbol_id"], transaction.transaction_date.isoformat())
+            key = (owner.owner_cik, mapping["qc_symbol_id"], trade_day)
             group = grouped.setdefault(key, {"owner_cik": owner.owner_cik, "qc_symbol_id": mapping["qc_symbol_id"],
                 "transaction_date": key[2], "values": [], "member_ids": [], "available": accepted, "reported": {}})
             if repeats_reported_purchase(group["reported"], filing.envelope.accession_number, transaction.shares,
@@ -570,6 +600,8 @@ lies outside the lookback; missing source/mapping data never becomes a zero.
         "outcome_vintage_sha256": auth["outcome_vintage_sha256"], "sessions": sessions,
         "signals": sorted(signals, key=lambda item: (item["decision_session"], item["signal_id"]))}
     summary = {"kind": PIPELINE_VERSION, "trust_scope": scope, "coverage_sha256": coverage.sha256,
+               "maximum_purchase_report_delay_sessions": MAX_PURCHASE_REPORT_DELAY_SESSIONS,
+               "purchase_report_delay_clock": PURCHASE_REPORT_DELAY_CLOCK,
         "source_manifest_sha256": trust_roots.source_manifest_sha256, "security_master_sha256": trust_roots.security_master_sha256,
         "artifact_calendar_sha256": trust_roots.calendar_sha256, "calendar_sha256": calendar_hash,
         "authorization_sha256": trust_roots.authorization_sha256, "outcome_vintage_sha256": auth["outcome_vintage_sha256"],

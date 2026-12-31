@@ -515,3 +515,43 @@ def test_purchase_dated_before_the_loaded_quarter_is_excluded_and_counted(day, e
     assert sorted(days) == (["2023-01-13"] if excluded else ["2023-01-01", "2023-01-13"])
     counts = result.to_payload()["excluded_reason_counts"]
     assert counts.get(module.PRE_WINDOW_PURCHASE_EXCLUSION, 0) == (1 if excluded else 0)
+
+
+@pytest.mark.parametrize("trade_day, late", [("2023-01-03", False), ("2023-01-02", True)])
+def test_report_delay_cutoff_counts_and_excludes_only_the_late_purchase(trade_day, late):
+    result = module.build_evidence_pipeline(**make_pipeline_fixture(
+        {"filed": {0: "2023-02-14"}, "transaction_day": {0: trade_day}}
+    ))
+    counts = result.to_payload()["excluded_reason_counts"]
+    assert counts.get("purchase_reported_more_than_30_trading_sessions_late", 0) == int(late)
+    assert counts.get(module.PRE_WINDOW_PURCHASE_EXCLUSION, 0) == 0
+    days = {row["transaction_date"] for row in result.admitted_events() if row["qc_symbol_id"] == "SID00"}
+    assert days == ({"2023-01-13"} if late else {"2023-01-13", trade_day})
+
+
+def test_reporting_calendar_can_prove_lateness_but_cannot_assume_missing_sessions():
+    kwargs = make_pipeline_fixture({"stocks": 1, "members": 1})
+    sessions, _, _, _ = module._calendar(json.loads(kwargs["calendar"]))
+    accepted = datetime(2023, 2, 15, 1, 0, tzinfo=timezone.utc)  # February 14 Eastern
+    for trade_day, expected in (("2023-01-03", None), ("2023-01-02", module.LATE_PURCHASE_EXCLUSION)):
+        assert module.purchase_filing_exclusion(
+            sessions=sessions, trade_day=trade_day, accepted=accepted, source_start="2023-01-01",
+        ) == expected
+    truncated = sessions[sessions.index("2023-01-04"):]
+    assert module.purchase_filing_exclusion(
+        sessions=truncated, trade_day="2022-12-30",
+        accepted=accepted, source_start="2023-01-01",
+    ) == module.PRE_WINDOW_PURCHASE_EXCLUSION
+    with pytest.raises(module.EvidencePipelineError, match="calendar does not cover"):
+        module.purchase_filing_exclusion(
+            sessions=truncated, trade_day="2023-01-03",
+            accepted=accepted, source_start="2023-01-01",
+        )
+    assert module.purchase_filing_exclusion(
+        sessions=sessions[sessions.index("2023-01-03"):], trade_day="2023-01-02",
+        accepted=accepted, source_start="2023-01-01",
+    ) == module.LATE_PURCHASE_EXCLUSION
+    with pytest.raises(module.EvidencePipelineError, match="transaction date follows public availability"):
+        module.purchase_filing_exclusion(
+            sessions=sessions, trade_day="2023-02-15", accepted=accepted, source_start="2023-01-01",
+        )

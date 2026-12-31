@@ -217,26 +217,21 @@ def _replay(*, source, mappings, calendar_raw, calendar_sha256, exceptions_raw, 
             if outcomes not in (["eligible_for_lot_aggregation"], ["exclude_non_common_stock"]):
                 reasons.update(outcomes)
                 continue
-            if row["transaction_date"] < metadata["source_start"]:
-                # A threshold can cross only upon a lot member's acceptance.
-                # Any unseen pre-source member predates this complete source
-                # scope. An outside-interval row could affect this target only
-                # through an inside-interval member of the SAME old lot; that
-                # member is excluded and counted by name, whatever its value.
-                # Thus no old lot is initialized, reset, replayed or carried in.
-                if previous_open <= accepted < target_open:
-                    reasons[base.PRE_WINDOW_PURCHASE_EXCLUSION] += 1
-                    continue
-                pre_source_outside_target_count += 1
-                # The genuine source still owns the full row and its original
-                # parent inventory. Bind this small projection through that
-                # row's full-content digest without copying footnotes/output.
-                descriptor = {name:row[name] for name in
-                              ("event_id", "transaction_sha256", "accepted_at_utc", "transaction_date")}
-                pre_source_outside_target_digest.update(_raw(descriptor) + b"\n")
+            reason = base.purchase_filing_exclusion(
+                sessions=sessions, trade_day=row["transaction_date"], accepted=accepted,
+                source_start=metadata["source_start"],
+            )
+            if reason is not None:
+                if reason != base.PRE_WINDOW_PURCHASE_EXCLUSION or previous_open <= accepted < target_open:
+                    reasons[reason] += 1
+                if row["transaction_date"] < metadata["source_start"] and not previous_open <= accepted < target_open:
+                    # Keep the existing outside-target projection on the complete
+                    # original inventory even when the row is also provably late.
+                    pre_source_outside_target_count += 1
+                    descriptor = {name:row[name] for name in
+                                  ("event_id", "transaction_sha256", "accepted_at_utc", "transaction_date")}
+                    pre_source_outside_target_digest.update(_raw(descriptor) + b"\n")
                 continue
-            _need(row["transaction_date"] <= accepted.astimezone(base.ZoneInfo("America/New_York")).date().isoformat(),
-                  "transaction_date_after_availability")
             candidates = [item for item in mapping_index.get(
                 (row["issuer_cik"], row["security_title_raw"], row["issuer_symbol_raw"]), ())
                 if item["mapping_first_session"] <= row["transaction_date"] < item["mapping_last_session"]
@@ -427,6 +422,8 @@ def _compose(entry_source, first_open_source, security_master_raw, calendar_raw,
         "canonical_lineage_sha256": hash_payload(canonical["lineage"]),
         "provisional_counts": provisional["counts"], "canonical_counts": canonical["counts"],
         "pre_source_target_relevance_policy": PRE_SOURCE_TARGET_RELEVANCE_POLICY,
+        "maximum_purchase_report_delay_sessions": base.MAX_PURCHASE_REPORT_DELAY_SESSIONS,
+        "purchase_report_delay_clock": base.PURCHASE_REPORT_DELAY_CLOCK,
         "provisional_pre_source_outside_target_rows_sha256": provisional["pre_source_outside_target_rows_sha256"],
         "canonical_pre_source_outside_target_rows_sha256": canonical["pre_source_outside_target_rows_sha256"],
         "historical_pre_source_lot_replay_or_carryin_used": False,

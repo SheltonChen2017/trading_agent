@@ -262,3 +262,56 @@ def test_stream_amendment_blocks_only_thirty_sessions_before_entry(filed, blocke
     else:
         result = module.build_stream_stock_pipeline(**kwargs)
         assert result.admitted_events()[0]["purchase_value_usd"] == "100000"
+
+
+@pytest.mark.parametrize("trade_day, late", [("2023-01-03", False), ("2023-01-02", True)])
+def test_stream_report_delay_cutoff_counts_and_excludes_only_the_late_purchase(monkeypatch, trade_day, late):
+    import test_insider_buying_backtest_source_stream as source_tests
+
+    original = source_tests._record
+
+    def record(period, spec, **options):
+        if spec[3].endswith("-000001"):
+            options["raw_change"] = lambda raw: raw.replace(
+                b"<transactionDate><value>2023-02-14</value>",
+                f"<transactionDate><value>{trade_day}</value>".encode(),
+            )
+        return original(period, spec, **options)
+
+    monkeypatch.setattr(source_tests, "_record", record)
+    result = module.build_stream_stock_pipeline(**make_stream_pipeline_fixture(
+        specs=_specs(count=2, filed="2023-02-14")
+    ))
+    counts = result.to_payload()["excluded_reason_counts"]
+    assert counts.get("purchase_reported_more_than_30_trading_sessions_late", 0) == int(late)
+    assert counts.get(module.base.PRE_WINDOW_PURCHASE_EXCLUSION, 0) == 0
+    days = {row["transaction_date"] for row in result.admitted_events()}
+    assert days == ({"2023-02-14"} if late else {"2023-02-14", trade_day})
+
+
+def test_stream_provably_late_purchase_has_same_disposition_when_prior_quarter_is_loaded(monkeypatch):
+    import test_insider_buying_backtest_source_stream as source_tests
+
+    original = source_tests._record
+
+    def record(period, spec, **options):
+        if period == "2023Q1" and spec[3].endswith("-000001"):
+            options["raw_change"] = lambda raw: raw.replace(
+                b"<transactionDate><value>2023-01-15</value>",
+                b"<transactionDate><value>2022-12-01</value>",
+            )
+        return original(period, spec, **options)
+
+    monkeypatch.setattr(source_tests, "_record", record)
+    for periods, decision in ((("2023Q1",), "2023-02-24"), (("2022Q4", "2023Q1"), "2023-01-20")):
+        result = module.build_stream_stock_pipeline(**make_stream_pipeline_fixture(
+            count=2, periods=periods, decision=decision,
+        ))
+        summary = result.to_payload()
+        assert summary["source_window_start"] == ("2023-01-01" if len(periods) == 1 else "2022-10-01")
+        assert summary["excluded_reason_counts"][module.base.LATE_PURCHASE_EXCLUSION] == 1
+        assert module.base.PRE_WINDOW_PURCHASE_EXCLUSION not in summary["excluded_reason_counts"]
+        expected_days = {"2023-01-15"}
+        if len(periods) == 2:
+            expected_days.add("2022-12-15")
+        assert {row["transaction_date"] for row in result.admitted_events()} == expected_days

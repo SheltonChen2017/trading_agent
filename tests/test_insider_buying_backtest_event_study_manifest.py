@@ -35,15 +35,20 @@ def _reanchor(kwargs):
     return result
 
 
-def make_causal_fixture(*, specs=None, raw_changes=None, title="Common Stock"):
+def make_causal_fixture(*, specs=None, raw_changes=None, title="Common Stock", earlier=None):
     specs = _specs(count=3) if specs is None else specs
-    stream, ordered_specs = make_stream_fixture(specs_by_period={"2023Q1": specs}, title=title)
-    records = [_record(*item, title=title, raw_change=None if raw_changes is None else raw_changes.get(index))
+    # The previous quarter covers the 30-session amendment lookback. Its Form 3
+    # is source accounting only and never a purchase.
+    earlier = earlier or (("3", "2022-12-15", "123456", "0000123456-22-000001", "20221215101112"),)
+    stream, ordered_specs = make_stream_fixture(periods=("2022Q4", "2023Q1"), lookback="2022-11-21",
+        specs_by_period={"2022Q4": earlier, "2023Q1": specs}, title=title)
+    previous = sum(period == "2022Q4" for period, _spec in ordered_specs)
+    records = [_record(*item, title=title, raw_change=None if raw_changes is None else raw_changes.get(index - previous))
                for index, item in enumerate(ordered_specs)]
     digest = hashlib.sha256()
-    for record in records:
+    for record in records[previous:]:
         digest.update(record.entry_bytes + b"\n")
-    stream = _edit_manifest(stream, lambda body: body["quarters"][0].update(
+    stream = _edit_manifest(stream, lambda body: body["quarters"][1].update(
         ordered_parent_inventory_sha256=digest.hexdigest()))
     stream["parent_records"] = iter(records)
     evidence = build_stream_source_evidence(**stream)
@@ -61,6 +66,8 @@ def make_causal_fixture(*, specs=None, raw_changes=None, title="Common Stock"):
     dates = [row["session"] for row in calendar["sessions"]]
     entry_dates = set()
     for fact in evidence.parent_facts():
+        if fact["period"] == "2022Q4":
+            continue  # The lookback quarter supplies amendments, not entries.
         available = module.base._utc(fact["accepted_at_utc"])
         entry_dates.add(next(row["session"] for row in calendar["sessions"] if module.base._utc(row["open_utc"]) > available))
     dictionary = {"schema": "insider-common-equity-exceptions-v2", "trust_scope": "fixture", "exceptions": []}
@@ -209,13 +216,30 @@ def test_reanchored_reference_or_registration_contents_do_not_disable_actual_gat
         module.build_source_event_study_manifest(**_edit(kwargs, role, edit))
 
 
-def test_potential_economic_lot_before_source_scope_requires_real_historical_context():
+def _purchase_dated(day, **options):
     kwargs = make_causal_fixture(raw_changes={0: lambda raw: raw.replace(
-        b"<transactionDate><value>2023-01-15</value>", b"<transactionDate><value>2022-12-01</value>")})
-    kwargs = _edit(kwargs, "security_master", lambda body: body["mappings"][0].update(
+        b"<transactionDate><value>2023-01-15</value>", f"<transactionDate><value>{day}</value>".encode())}, **options)
+    return _edit(kwargs, "security_master", lambda body: body["mappings"][0].update(
         mapping_first_session="2022-01-01", knowledge_at_utc="2022-01-01T00:00:00Z"), crossbind=True)
-    with pytest.raises(module.EventStudyManifestError, match="economic lot.*source scope"):
-        module.build_source_event_study_manifest(**kwargs)
+
+
+@pytest.mark.parametrize("day", ["2022-09-30", "2022-10-01"])
+def test_provably_late_purchase_has_one_reason_on_both_sides_of_source_start(day):
+    specs = (("4", "2023-01-15", "123456", "0000123456-23-000001", "20230115101112"),
+             ("4", "2023-02-20", "123456", "0000123456-23-000002", "20230220101112"))
+    result = module.build_source_event_study_manifest(**_purchase_dated(day, specs=specs))
+    counts = result.to_payload()["excluded_reason_counts"]
+    assert counts.get(module.base.PRE_WINDOW_PURCHASE_EXCLUSION, 0) == 0
+    assert counts[module.base.LATE_PURCHASE_EXCLUSION] == 1
+    lots = [lot for row in result.event_lineage() for lot in row["payload"]["lots"]]
+    assert {lot["transaction_date"] for lot in lots} == {"2023-02-20"}
+    assert result.to_payload()["source_submission_count"] == 3
+
+
+def test_a_window_with_only_late_purchases_is_still_not_an_event_population():
+    with pytest.raises(module.EventStudyManifestError, match="no nonempty"):
+        module.build_source_event_study_manifest(**_purchase_dated("2022-09-30",
+            specs=(("4", "2023-01-15", "123456", "0000123456-23-000001", "20230115101112"),)))
 
 
 def test_missing_no_filing_context_is_not_a_zero_or_an_event_exclusion():
@@ -438,7 +462,7 @@ def test_v3_first_day_nonfiling_listing_with_empty_earnings_does_not_break_full_
     kwargs=make_v3_causal_fixture(empty_earnings=("SID19",))
     if streaming:kwargs,_=stream_reference_fixture(kwargs)
     result=module.build_source_event_study_manifest(**kwargs); fact=result.entry_reference_facts()[0]
-    assert result.to_payload()["event_count"]==1 and result.to_payload()["source_submission_count"]==3
+    assert result.to_payload()["event_count"]==1 and result.to_payload()["source_submission_count"]==4
     assert fact["eligible_security_ids"]==[f"SID{i:02d}" for i in range(19)]
     assert fact["prior_listing_session_lower_bound_by_security_id"]["SID19"]==0
     assert fact["primary_seasoning_excluded_security_ids"]==["SID19"]
@@ -457,7 +481,7 @@ def test_v3_primary_seasoning_restriction_is_separate_from_sixty_session_context
     assert fact["primary_seasoning_excluded_security_ids"]==[f"SID{i:02d}" for i in range(13,19)]
     assert fact["eligibility_exclusion_reason_counts"]["insufficient_60_session_history"]==3
     assert fact["eligibility_exclusion_reason_counts"][module.PRIMARY_SEASONING_EXCLUSION]==6
-    assert result.to_payload()["source_submission_count"]==3 and result.to_payload()["minimum_prior_regular_listing_sessions"]==253
+    assert result.to_payload()["source_submission_count"]==4 and result.to_payload()["minimum_prior_regular_listing_sessions"]==253
     assert result.to_payload()["fixture_v2_context_compatibility_not_listing_proof"] is False
 
 
@@ -468,7 +492,7 @@ def test_v3_actual_source_event_exclusion_boundary_preserves_original_population
     base=make_causal_fixture(specs=specs,raw_changes={1:lambda raw:raw.replace(b"<issuerTradingSymbol>T00",b"<issuerTradingSymbol>T19")})
     kwargs=make_v3_causal_fixture({"SID19":age},base_kwargs=base)
     result=module.build_source_event_study_manifest(**kwargs)
-    assert result.to_payload()["source_submission_count"]==2 and len(kwargs["source_evidence"].transaction_rows())==2
+    assert result.to_payload()["source_submission_count"]==3 and len(kwargs["source_evidence"].transaction_rows())==2
     assert result.to_payload()["event_count"]==event_count
     assert result.to_payload()["excluded_reason_counts"].get(module.PRIMARY_SEASONING_EXCLUSION,0)==(1 if age==252 else 0)
 
@@ -522,3 +546,66 @@ def test_production_causal_context_cannot_silently_use_v2_fixture_listing_compat
     mappings=json.loads(kwargs["security_master"])["mappings"]
     with pytest.raises(module.EventStudyManifestError,match="production causal reference requires"):
         module._reference(reference_enc(reference),roots,mappings,calendar_raw,sessions,opens,closes,None)
+
+
+def _same_holdings(raw):
+    start = raw.index(b"<sharesOwnedFollowingTransaction><value>")
+    end = raw.index(b"</sharesOwnedFollowingTransaction>", start)
+    return raw[:start] + b"<sharesOwnedFollowingTransaction><value>12000</value>" + raw[end:]
+
+
+def test_refiled_purchase_cannot_reach_the_threshold_by_being_counted_twice():
+    def half(raw):
+        return raw.replace(b"<transactionShares><value>500</value>", b"<transactionShares><value>300</value>")
+    specs = _specs(count=2)
+    separate = module.build_source_event_study_manifest(**make_causal_fixture(specs=specs, raw_changes=dict.fromkeys(range(2), half)))
+    assert separate.event_lineage()[0]["payload"]["lots"][0]["purchase_value_usd"] == "60000"
+    with pytest.raises(module.EventStudyManifestError, match="nonempty"):
+        module.build_source_event_study_manifest(**make_causal_fixture(
+            specs=specs, raw_changes=dict.fromkeys(range(2), lambda raw: _same_holdings(half(raw)))))
+
+
+def test_refiled_purchase_keeps_one_event_and_a_named_count():
+    result = module.build_source_event_study_manifest(**make_causal_fixture(
+        specs=_specs(count=2), raw_changes=dict.fromkeys(range(2), _same_holdings)))
+    lot = result.event_lineage()[0]["payload"]["lots"][0]
+    assert lot["purchase_value_usd"] == "50000" and len(lot["member_event_ids"]) == 1
+    assert result.to_payload()["excluded_reason_counts"][module.base.REPEATED_PURCHASE_EXCLUSION] == 1
+
+
+def _amended_earlier(stamp):
+    return (("4/A", "2022-12-05", "123456", "0000123456-22-000001", stamp),)
+
+
+@pytest.mark.parametrize("stamp,blocked", [("20221205093000", True), ("20221205092959", False)])
+def test_amendment_blocks_exactly_the_thirty_sessions_before_entry(stamp, blocked):
+    # The entry is 2023-01-16; the 30th session before it opens 2022-12-05 09:30.
+    kwargs = make_causal_fixture(earlier=_amended_earlier(stamp))
+    if blocked:
+        with pytest.raises(module.EventStudyManifestError, match="nonempty"):
+            module.build_source_event_study_manifest(**kwargs)
+        return
+    result = module.build_source_event_study_manifest(**kwargs)
+    assert [event["entry_session"] for event in result.events()] == ["2023-01-16"]
+    assert "amendment_already_public_before_first_entry" not in result.to_payload()["excluded_reason_counts"]
+
+
+def test_source_window_shorter_than_the_amendment_lookback_is_refused():
+    # 30 sessions before 2022-10-03 is in August, before this source begins.
+    kwargs = make_causal_fixture()
+    kwargs["event_first_session"] = "2022-10-03"
+    with pytest.raises(module.EventStudyManifestError, match="does not cover the amendment lookback"):
+        module.build_source_event_study_manifest(**kwargs)
+
+
+@pytest.mark.parametrize("trade_day, late", [("2022-12-02", False), ("2022-12-01", True)])
+def test_full_study_excludes_purchases_reported_over_30_sessions_late(trade_day, late):
+    # Sunday's SEC acceptance adds no session after Friday, January 13.
+    specs = (("4", "2023-01-15", "123456", "0000123456-23-000001", "20230115101112"),
+             ("4", "2023-02-20", "123456", "0000123456-23-000002", "20230220101112"))
+    result = module.build_source_event_study_manifest(**_purchase_dated(trade_day, specs=specs))
+    counts = result.to_payload()["excluded_reason_counts"]
+    assert counts.get("purchase_reported_more_than_30_trading_sessions_late", 0) == int(late)
+    assert counts.get(module.base.PRE_WINDOW_PURCHASE_EXCLUSION, 0) == 0
+    lot_days = {lot["transaction_date"] for row in result.event_lineage() for lot in row["payload"]["lots"]}
+    assert lot_days == ({"2023-02-20"} if late else {"2023-02-20", trade_day})

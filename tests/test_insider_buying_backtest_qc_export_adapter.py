@@ -132,7 +132,7 @@ def inputs():
 def test_native_orders_events_and_source_derive_real_terminal_values_without_retrieval_claim(inputs):
     result = module.adapt_qc_export(**inputs)
     summary, terminal = result.to_payload(), json.loads(result.terminal_bytes())
-    assert summary["native_order_count"] == 40 and summary["native_order_event_count"] == 80
+    assert summary["native_order_count"] == 36 and summary["native_order_event_count"] == 72
     assert summary["complete_order_path"] is True and result.analysis()["order_path_verified"] is True
     assert terminal["fills"][0]["quantity"] == 10 and terminal["fills"][0]["price"] == "100"
     assert terminal["fills"][0]["order_id"] == "1" and terminal["final_positions"] == []
@@ -178,7 +178,7 @@ def test_reanchored_invented_capture_still_crossbinds_every_context(inputs, fiel
 @pytest.mark.parametrize("edit", [lambda b: b["backtest"].update(projectId=True), lambda b: b["backtest"].update(backtestId="other"),
     lambda b: b["backtest"].update(completed=1), lambda b: b["backtest"].update(hasInitializeError=0),
     lambda b: b["backtest"].update(status="Running"), lambda b: b["backtest"].update(status=[]),
-    lambda b: b["backtest"]["statistics"].update({"Total Orders": "39"}), lambda b: b["backtest"]["statistics"].update({"Total Orders": 40}),
+    lambda b: b["backtest"]["statistics"].update({"Total Orders": "35"}), lambda b: b["backtest"]["statistics"].update({"Total Orders": 36}),
     lambda b: b.update(success=1), lambda b: b.update(errors=["native API refused"]), lambda b: b["backtest"].update(approved=True)])
 def test_native_backtest_types_errors_counts_and_unknown_promotions_refuse(inputs, edit):
     with pytest.raises(module.QcExportAdapterError): module.adapt_qc_export(**_edit(inputs, "native_backtest", edit))
@@ -225,7 +225,7 @@ def test_pagination_completeness_is_not_native_returned_length_or_caller_flag(in
     elif change == "bool": capture["order_pages"][0]["start"] = False
     elif change == "too_wide": capture["order_pages"][0]["end"] = 100
     else:
-        changed = _edit(inputs, "order_pages", lambda b: b.update(length=40))
+        changed = _edit(inputs, "order_pages", lambda b: b.update(length=36))
         capture = json.loads(changed["capture_manifest"])
     with pytest.raises(module.QcExportAdapterError): module.adapt_qc_export(**_capture(changed, capture))
 
@@ -254,7 +254,7 @@ def test_completed_alone_does_not_prove_full_source_session_or_order_path(inputs
             if change == "missing_end": body["logs"].pop(); body["length"] = 1
             elif change == "wrong_look": body["logs"][1] = body["logs"][1].replace("invented-study-1", "other-study")
             elif change == "duplicate_end": body["logs"].append(body["logs"][1]); body["length"] = 3
-            else: body["logs"][1] = body["logs"][1].replace("entries=20", "entries=19")
+            else: body["logs"][1] = body["logs"][1].replace("entries=18", "entries=17")
         changed = _edit(inputs, "logs_pages", edit)
     assert module.adapt_qc_export(**changed).analysis()["order_path_verified"] is False
 
@@ -296,7 +296,7 @@ def test_full_native_lifecycle_can_represent_failure_with_pending_exits_and_resi
     changed = _edit(changed, "native_backtest", lambda b: b["backtest"].update(status="Runtime Error", error="invented failure"))
     result = module.adapt_qc_export(**changed)
     terminal = json.loads(result.terminal_bytes())
-    assert len(terminal["fills"]) == 20 and len(terminal["final_positions"]) == 20
+    assert len(terminal["fills"]) == 18 and len(terminal["final_positions"]) == 18
     assert all(row["quantity"] == 10 for row in terminal["final_positions"])
     assert "native_order_not_fully_filled" in terminal["errors"]
     assert result.analysis()["order_path_verified"] is False
@@ -360,7 +360,7 @@ def test_native_log_completeness_and_response_types_are_enforced(inputs, edit):
 
 
 def test_native_log_marker_must_be_unique_correctly_ordered_and_source_bound(inputs):
-    wrong_input = _edit(inputs, "logs_pages", lambda b: b["logs"].__setitem__(0, b["logs"][0].replace("signals=20", "signals=19")))
+    wrong_input = _edit(inputs, "logs_pages", lambda b: b["logs"].__setitem__(0, b["logs"][0].replace("signals=18", "signals=17")))
     with pytest.raises(module.QcExportAdapterError): module.adapt_qc_export(**wrong_input)
     reversed_logs = _edit(inputs, "logs_pages", lambda b: b["logs"].reverse())
     assert module.adapt_qc_export(**reversed_logs).analysis()["order_path_verified"] is False
@@ -423,8 +423,8 @@ def _registered_inputs(monkeypatch, *, compatible=True):
     from research.insider_buying import backtest_registered_analysis as registered
     original_fixture = package_fixtures.make_pipeline_fixture
     def fixture():
-        options = {"filed": {i: "2023-02-24" for i in range(40)},
-                   "acceptance": {i: "20230224120000" for i in range(40)}} if compatible else None
+        options = {"filed": {i: "2023-02-24" for i in range(36)},
+                   "acceptance": {i: "20230224120000" for i in range(36)}} if compatible else None
         kwargs = original_fixture(options)
         rows, current, eastern = [], date(2022, 1, 3), ZoneInfo("America/New_York")
         while len(rows) < 600:
@@ -481,7 +481,7 @@ def test_native_to_registered_terminal_bridge_preserves_real_instants_prices_ids
     result = module.adapt_qc_export(**inputs)
     raw = result.registered_terminal_bytes(**_bridge_kwargs(registration, manifest, implementation))
     terminal = json.loads(raw)
-    assert terminal["schema"] == "insider-stock-event-study-terminal-v1" and len(terminal["fills"]) == 40
+    assert terminal["schema"] == "insider-stock-event-study-terminal-v1" and len(terminal["fills"]) == 36
     native = result.native_fills()[0]; exported = terminal["fills"][0]
     assert exported["filled_at_utc"] == native["filled_at_utc"] == "2023-02-27T14:30:00Z"
     assert exported["security_id"] == native["qc_symbol_id"] and exported["quantity"] == native["quantity"]

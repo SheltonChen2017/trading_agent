@@ -185,7 +185,7 @@ def test_default_policy_nontransfer_null_closure_and_preoutcome_count():
 def test_preoutcome_seasoned_stock_candidate_registry_does_not_replace_actual_training():
     policy = mod.frozen_analysis_policy()
     assert policy["minimum_prior_regular_listing_sessions"] == 253
-    assert policy["factor_model"] == "252-pre-entry-open-to-open-intervals-ols-intercept-six-factors-with-riskfree"
+    assert policy["factor_model"] == "252-pre-entry-open-to-open-intervals-ols-intercept-six-factors-with-riskfree-intercept-not-projected-v2"
     plan = mod.analysis_plan_descriptors(implementation_sha256="a" * 64)
     assert "253 prior listed sessions" in plan["primary_statistic"]["definition"]
     assert "252 actual prior open intervals mandatory" in plan["primary_statistic"]["definition"]
@@ -683,7 +683,7 @@ def test_parent_to_scored_package_native_bridge_to_registered_analysis_is_execut
         terminal_raw=terminal_raw, panel_raw=panel_raw,
         trust_roots=mod.RegisteredAnalysisTrustRoots("fixture", tuple((role, sha(raw[role])) for role in mod.ROLES)),
         expected_implementation_sha256=implementation)
-    assert result["counts"]["events"] == 20 and result["counts"]["submitted_orders"] == 40
+    assert result["counts"]["events"] == 18 and result["counts"]["submitted_orders"] == 36
     assert result["horizon_cost_diagnostics"]["20"]["0"]["raw"]["mean"] == "0"
     assert result["order_path_verified"] is True and result["software_statistical_disposition"] == "FIXTURE_INSUFFICIENT"
     assert result["ib5_pass"] is result["backtesting_ready"] is result["actual_outcome_access_performed"] is False
@@ -1233,3 +1233,107 @@ def test_stream_rejects_reanchored_source_event_order_before_outcome_iterator():
         def __iter__(self): raise AssertionError("reordered source population consumed outcomes")
     with pytest.raises(mod.RegisteredAnalysisError, match="source event inventory"):
         stream_evaluate(raw, Explodes())
+
+
+@pytest.mark.parametrize("make", [fixture, dynamic_fixture])
+def test_event_security_cannot_become_its_own_control_under_another_issuer(make):
+    def with_event_in_pool(issuer):
+        value = make()
+        manifest, event = value["manifest"], value["manifest"]["events"][0]
+        day, sid = event["entry_session"], event["security_id"]
+        row = next(item for item in value["panel"]["control_pools"][day] if item["security_id"] == "control-1")
+        row.update(security_id=sid, issuer_id=issuer)
+        members = sorted(sid if item == "control-1" else item for item in manifest["eligible_control_security_ids"])
+        manifest["eligible_control_security_ids"] = members
+        if "eligible_control_security_ids_by_entry_session" in manifest:
+            manifest["eligible_control_security_ids_by_entry_session"] = {day: list(members)}
+        return value, event
+
+    value, event = with_event_in_pool("issuer-1")
+    assert event["issuer_id"] == "issuer-1"
+    assert event["security_id"] not in evaluate(value)["matched_control_ids"][event["signal_id"]]
+    value, _event = with_event_in_pool("invented-other-issuer")
+    with pytest.raises(mod.RegisteredAnalysisError, match="contradicts same-day event security"):
+        evaluate(value)
+
+
+def test_calendar_with_two_sessions_on_one_date_is_refused():
+    value = fixture()
+    rows = value["manifest"]["sessions"]
+    first = rows[100]
+    rows[100:101] = [{**first, "close_utc": first["session"] + "T15:00:00Z"},
+                     {**first, "open_utc": first["session"] + "T16:00:00Z"}]
+    with pytest.raises(mod.RegisteredAnalysisError, match="calendar ordering"):
+        evaluate(value)
+
+
+def _placebo(securities, *, issuers=None, days=None):
+    sessions = tuple(business_days())
+    count = len(securities)
+    issuers = issuers or ["issuer-" + str(i) for i in range(count)]
+    days = days or [270 + 3 * i for i in range(count)]
+    descriptors = tuple({"signal_id": "event-" + str(i), "issuer_id": issuers[i], "security_id": securities[i],
+                         "industry": "industrial", "size_bucket": "small", "entry_session": sessions[days[i]],
+                         "source_event_sha256": format(i, "064x"), "pit_context_available_at_utc": "2019-12-01T00:00:00Z"}
+                        for i in range(count))
+    result = mod.build_negative_control_schedules(descriptors=descriptors, sessions=sessions,
+        session_open_utc=tuple(utc(day) for day in sessions), source_inventory_sha256="3" * 64)
+    return {row["signal_id"]: row for row in descriptors}, result
+
+
+@pytest.mark.parametrize("securities", [["a", "a"], ["a", "b", "a", "a"], ["a", "a", "b"]])
+def test_security_placebo_without_a_changing_shift_is_reported_unavailable(securities):
+    _source, result = _placebo(securities)
+    assert not [row for row in result["schedules"] if row["recipe"] == "security-within-industry-size"]
+    unavailable = [row for row in result["unavailable_groups"] if row["recipe"] == "security-within-industry-size"]
+    assert [row["reason"] for row in unavailable] == ["no-cyclic-shift-changes-every-target"]
+    assert sorted(unavailable[0]["signal_ids"]) == ["event-" + str(i) for i in range(len(securities))]
+
+
+@pytest.mark.parametrize("securities", [list("abab"), list("aabc"), list("cabacb"), list("aaabbbcc"), list("abcdefg")])
+def test_every_placebo_changes_its_own_target_even_with_repeated_events(securities):
+    source, result = _placebo(securities)
+    rows = [row for row in result["schedules"] if row["recipe"] == "security-within-industry-size"]
+    assert len(rows) == len(securities)
+    assert all(row["target_security_id"] != source[row["source_signal_id"]]["security_id"] for row in rows)
+    assert sorted(row["target_security_id"] for row in rows) == sorted(securities)
+
+    # One issuer with two events per date: the date shuffle obeys the same rule.
+    days = [270 + 3 * "abcdefg".index(name) for name in securities]
+    source, result = _placebo(["sid-" + str(i) for i in range(len(securities))],
+                              issuers=["issuer-0"] * len(securities), days=days)
+    rows = [row for row in result["schedules"] if row["recipe"] == "filing-date-within-issuer"]
+    assert len(rows) == len(securities)
+    assert all(row["entry_session"] != source[row["source_signal_id"]]["entry_session"] for row in rows)
+
+
+def test_past_drift_is_not_projected_into_the_primary_result():
+    dates, entry = business_days(), 270
+    value = instrument(dates, entry, "stock-1", "issuer-1", exits=("100", "100", "100"))
+    training = value["factor_training"]
+    # The fixture already fits +0.01% a day; make the fitted drift -0.10% a day.
+    training["stock_excess_returns"] = [format(Decimal(item) - Decimal("0.0011"), "f") for item in training["stock_excess_returns"]]
+    with localcontext() as arithmetic:
+        arithmetic.prec = 50
+        result = mod._instrument(value, opening=mod._utc(utc(dates[entry])), sessions=tuple(dates), entry=entry)
+    # The stock stops falling: that alone is no excess return.
+    assert abs(result["factor"][20]) < Decimal("1e-20")
+    expected = 1 - (1 - Decimal("0.001")) ** 20
+    assert abs(result["factor_with_past_alpha"][20] - expected) < Decimal("1e-12")
+    assert Decimal("0.0198") < result["factor_with_past_alpha"][20] < Decimal("0.0199")
+
+
+def test_report_shows_the_past_alpha_version_beside_the_primary_result():
+    value = fixture()
+    training = value["panel"]["events"][0]["stock"]["factor_training"]
+    training["stock_excess_returns"] = [format(Decimal(item) - Decimal("0.0011"), "f") for item in training["stock_excess_returns"]]
+    result = evaluate(value)
+    beside = result["past_alpha_variant"]
+    costs = result["horizon_cost_diagnostics"]["20"]["10"]
+    assert beside["confirmatory"] is False and beside["confirmation_events"] == 1
+    assert beside["primary_mean_matched_net10"] == costs["matched_factor_adjusted"]["mean"] == "0.0779"
+    assert beside["variant_mean_matched_net10"] == costs["matched_factor_adjusted_with_past_alpha"]["mean"]
+    # The controls keep their +0.01% drift, so the variant flatters the event.
+    gap = Decimal(beside["variant_mean_matched_net10"]) - Decimal(beside["primary_mean_matched_net10"])
+    assert Decimal("0.0218") < gap < Decimal("0.0219")
+    assert mod.frozen_analysis_policy()["amendment_block_sessions_before_entry"] == 30

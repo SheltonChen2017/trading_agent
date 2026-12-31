@@ -152,10 +152,34 @@ def _first(element: ElementTree.Element, name: str):
     return matches[0] if matches else None
 
 
-def _text(element: ElementTree.Element | None, name: str) -> str | None:
+def _at(element: ElementTree.Element, path: tuple[str, ...]):
+    """Return the field at its exact ownership-schema path, or None if absent.
+
+    A uniquely named field under any other parent is refused. Accepting it by
+    name alone would let, say, a code in an unrelated wrapper classify a row.
+    """
+
+    target = _first(element, path[-1])
+    if target is None:
+        return None
+    node = element
+    for step in path:
+        matches = _children(node, step)
+        if len(matches) != 1:
+            raise Form4ParseError(
+                f"REFUSED: XML schema field is misplaced: {path[-1]}"
+            )
+        node = matches[0]
+    if node is not target:
+        raise Form4ParseError(f"REFUSED: XML schema field is misplaced: {path[-1]}")
+    return node
+
+
+def _text(element: ElementTree.Element | None, *path: str) -> str | None:
     if element is None:
         return None
-    target = _first(element, name)
+    name = path[-1]
+    target = _at(element, path)
     if target is None:
         return None
     if list(target) or (target.tail is not None and target.tail.strip()):
@@ -168,8 +192,9 @@ def _text(element: ElementTree.Element | None, name: str) -> str | None:
     return value or None
 
 
-def _value(element: ElementTree.Element, container_name: str) -> str | None:
-    container = _first(element, container_name)
+def _value(element: ElementTree.Element, *path: str) -> str | None:
+    container_name = path[-1]
+    container = _at(element, path)
     if container is None:
         return None
     if (
@@ -564,7 +589,7 @@ def parse_form4_xml(
             "REFUSED: form type and amendment-lineage metadata disagree"
         )
 
-    issuer = _first(root, "issuer")
+    issuer = _at(root, ("issuer",))
     if issuer is None:
         raise Form4ParseError("REFUSED: issuer block is missing")
     issuer_cik = _normalize_cik(_required_text(issuer, "issuerCik"), "issuer CIK")
@@ -572,9 +597,12 @@ def parse_form4_xml(
     issuer_symbol = _text(issuer, "issuerTradingSymbol")
 
     owners: list[ReportingOwner] = []
-    for block in _descendants(root, "reportingOwner"):
-        owner_id = _first(block, "reportingOwnerId")
-        relationship = _first(block, "reportingOwnerRelationship")
+    owner_blocks = _children(root, "reportingOwner")
+    if len(owner_blocks) != len(_descendants(root, "reportingOwner")):
+        raise Form4ParseError("REFUSED: reporting owner block is misplaced")
+    for block in owner_blocks:
+        owner_id = _at(block, ("reportingOwnerId",))
+        relationship = _at(block, ("reportingOwnerRelationship",))
         if owner_id is None:
             raise Form4ParseError("REFUSED: reporting owner identity is missing")
         owners.append(
@@ -632,7 +660,7 @@ def parse_form4_xml(
         ("nonDerivativeTable", "nonDerivativeTransaction", False),
         ("derivativeTable", "derivativeTransaction", True),
     ):
-        for table in _descendants(root, table_name):
+        for table in _children(root, table_name):
             transaction_nodes.extend(
                 (row, derivative) for row in _children(table, row_name)
             )
@@ -647,18 +675,25 @@ def parse_form4_xml(
             "REFUSED: transaction XML structure is incomplete or ambiguous"
         )
 
+    # The SEC schema carries this flag once per document, not per transaction:
+    # it says at least one reported transaction was made under a plan.
+    aff10b5_one = _parse_bool(_text(root, "aff10b5One"))
     transactions: list[ParsedTransaction] = []
     for row_index, (row, derivative) in enumerate(transaction_nodes):
         security_title = _value(row, "securityTitle")
         transaction_date = _parse_date(_value(row, "transactionDate"))
-        transaction_code = _text(row, "transactionCode")
-        acquired_disposed = _value(row, "transactionAcquiredDisposedCode")
-        shares = _parse_decimal(_value(row, "transactionShares"))
-        price = _parse_decimal(_value(row, "transactionPricePerShare"))
-        shares_owned_after = _parse_decimal(
-            _value(row, "sharesOwnedFollowingTransaction")
+        transaction_code = _text(row, "transactionCoding", "transactionCode")
+        acquired_disposed = _value(
+            row, "transactionAmounts", "transactionAcquiredDisposedCode"
         )
-        direct_indirect = _value(row, "directOrIndirectOwnership")
+        shares = _parse_decimal(_value(row, "transactionAmounts", "transactionShares"))
+        price = _parse_decimal(
+            _value(row, "transactionAmounts", "transactionPricePerShare")
+        )
+        shares_owned_after = _parse_decimal(
+            _value(row, "postTransactionAmounts", "sharesOwnedFollowingTransaction")
+        )
+        direct_indirect = _value(row, "ownershipNature", "directOrIndirectOwnership")
         references = _footnote_references(row)
         unresolved = any(reference not in footnote_map for reference in references)
         texts = tuple(footnote_map[item] for item in references if item in footnote_map)
@@ -670,7 +705,6 @@ def parse_form4_xml(
         price_range_mentioned = any(item[0] for item in features)
         private_purchase_mentioned = any(item[1] for item in features)
         plan_mentioned = any(item[2] for item in features)
-        aff10b5_one = _parse_bool(_text(row, "aff10b5One"))
         purchase_value = _multiply_decimals(shares, price)
         outcomes = _classify(
             form_type=form_type,

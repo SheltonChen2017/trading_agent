@@ -428,9 +428,8 @@ def test_owner_relationship_boolean_requires_exact_xml_schema_lexical_form(
 def test_10b5_boolean_requires_exact_xml_schema_lexical_form(raw_flag):
     payload = _replace_once(
         _fixture("form4_original.xml"),
-        b"<transactionCoding><transactionCode>P</transactionCode>",
-        f"<transactionCoding><aff10b5One>{raw_flag}</aff10b5One>"
-        f"<transactionCode>P</transactionCode>".encode(),
+        b"<nonDerivativeTable>",
+        f"<aff10b5One>{raw_flag}</aff10b5One><nonDerivativeTable>".encode(),
     )
     transaction = _parse_original(payload).transactions[0]
     assert transaction.eligible_for_lot_aggregation
@@ -971,8 +970,8 @@ def test_non_range_footnote_does_not_become_a_price_range(non_range_text):
 def test_private_and_10b5_1_purchases_are_retained_as_features_not_excluded():
     payload = _replace_once(
         _fixture("form4_original.xml"),
-        b"<transactionCoding><transactionCode>P</transactionCode>",
-        b"<transactionCoding><aff10b5One>1</aff10b5One><transactionCode>P</transactionCode>",
+        b"<nonDerivativeTable>",
+        b"<aff10b5One>1</aff10b5One><nonDerivativeTable>",
     )
     payload = _replace_once(
         payload,
@@ -1075,9 +1074,8 @@ def test_footnote_tokens_remain_mentions_when_structured_10b5_value_is_false(
     payload = _with_footnote(footnote_text)
     payload = _replace_once(
         payload,
-        b"<transactionCoding><transactionCode>P</transactionCode>",
-        b"<transactionCoding><aff10b5One>0</aff10b5One>"
-        b"<transactionCode>P</transactionCode>",
+        b"<nonDerivativeTable>",
+        b"<aff10b5One>0</aff10b5One><nonDerivativeTable>",
     )
     transaction = _parse_original(payload).transactions[0]
     assert transaction.eligible_for_lot_aggregation
@@ -1284,3 +1282,89 @@ def test_conflicting_xml_encoding_declaration_cannot_corrupt_utf8_text():
     source = source.replace("Fixture Manufacturing, Inc.", "Café, Inc.", 1)
     with pytest.raises(Form4ParseError, match="declaration.*UTF-8"):
         _parse_original(source.encode("utf-8"))
+
+
+_MISPLACED_FIELDS = (
+    (b"<transactionCode>P</transactionCode>", "transactionCode"),
+    (b"<transactionShares><value>5000</value></transactionShares>", "transactionShares"),
+    (
+        b"<transactionPricePerShare><value>12.50</value></transactionPricePerShare>",
+        "transactionPricePerShare",
+    ),
+    (
+        b"<transactionAcquiredDisposedCode><value>A</value></transactionAcquiredDisposedCode>",
+        "transactionAcquiredDisposedCode",
+    ),
+    (
+        b"<sharesOwnedFollowingTransaction><value>15000</value></sharesOwnedFollowingTransaction>",
+        "sharesOwnedFollowingTransaction",
+    ),
+    (
+        b"<directOrIndirectOwnership><value>D</value></directOrIndirectOwnership>",
+        "directOrIndirectOwnership",
+    ),
+    (b"<transactionDate><value>2026-08-18</value></transactionDate>", "transactionDate"),
+    (b"<securityTitle><value>Common Stock</value></securityTitle>", "securityTitle"),
+    (b"<isOfficer>1</isOfficer>", "isOfficer"),
+    (b"<rptOwnerCik>987654</rptOwnerCik>", "rptOwnerCik"),
+    (b"<issuerCik>123456</issuerCik>", "issuerCik"),
+    (b"<documentType>4</documentType>", "documentType"),
+)
+
+
+@pytest.mark.parametrize("field,name", _MISPLACED_FIELDS)
+def test_uniquely_named_field_outside_its_schema_path_is_refused(field, name):
+    payload = _replace_once(
+        _fixture("form4_original.xml"),
+        field,
+        b"<unrelated>" + field + b"</unrelated>",
+    )
+    with pytest.raises(Form4ParseError, match="misplaced: " + name):
+        _parse_original(payload)
+
+
+@pytest.mark.parametrize("block", [b"reportingOwner", b"issuer", b"reportingOwnerId"])
+def test_identity_block_outside_its_schema_parent_is_refused(block):
+    payload = _fixture("form4_original.xml")
+    payload = _replace_once(payload, b"<" + block + b">", b"<unrelated><" + block + b">")
+    payload = _replace_once(payload, b"</" + block + b">", b"</" + block + b"></unrelated>")
+    with pytest.raises(Form4ParseError, match="misplaced"):
+        _parse_original(payload)
+
+
+def test_transaction_table_outside_the_document_root_is_refused():
+    payload = _fixture("form4_original.xml")
+    payload = _replace_once(payload, b"<nonDerivativeTable>", b"<unrelated><nonDerivativeTable>")
+    payload = _replace_once(payload, b"</nonDerivativeTable>", b"</nonDerivativeTable></unrelated>")
+    with pytest.raises(Form4ParseError, match="incomplete or ambiguous"):
+        _parse_original(payload)
+
+
+def test_repeated_schema_parent_cannot_supply_a_split_transaction():
+    payload = _replace_once(
+        _fixture("form4_original.xml"),
+        b"<transactionPricePerShare>",
+        b"</transactionAmounts><transactionAmounts><transactionPricePerShare>",
+    )
+    with pytest.raises(Form4ParseError, match="misplaced"):
+        _parse_original(payload)
+
+
+def test_10b5_1_flag_is_read_from_the_document_not_a_transaction_row():
+    flagged = _replace_once(
+        _fixture("form4_original.xml"),
+        b"<nonDerivativeTable>",
+        b"<aff10b5One>1</aff10b5One><nonDerivativeTable>",
+    )
+    transaction = _parse_original(flagged).transactions[0]
+    assert transaction.aff10b5_one is True
+    assert transaction.diagnostics == (TransactionDiagnostic.TEN_B5_1_PLAN,)
+    assert transaction.eligible_for_lot_aggregation
+
+    in_row = _replace_once(
+        _fixture("form4_original.xml"),
+        b"<transactionCoding>",
+        b"<transactionCoding><aff10b5One>1</aff10b5One>",
+    )
+    with pytest.raises(Form4ParseError, match="misplaced: aff10b5One"):
+        _parse_original(in_row)

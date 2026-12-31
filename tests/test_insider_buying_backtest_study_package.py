@@ -138,7 +138,7 @@ def _analyze(package, obj):
 
 def test_genuine_admission_to_nonempty_fixture_bundle_is_content_bound_disabled_and_unadjudicated(package):
     payload, files = package.to_payload(), package.files()
-    assert payload["signal_count"] == 20 and payload["input_bundle_verified"] is True
+    assert payload["signal_count"] == 18 and payload["input_bundle_verified"] is True
     assert payload["trust_scope"] == "fixture" and payload["production_input_bundle_verified"] is False
     assert payload["candidate_configured"] is True and payload["candidate_enabled"] is False
     assert payload["analysis_implementations_verified"] is False
@@ -404,6 +404,18 @@ def test_completed_order_path_closes_candidate_but_does_not_pass_statistics(pack
     assert status["statistical_gate"] == "UNADJUDICATED"
 
 
+def test_terminal_result_cannot_finish_an_attempt_begun_with_other_source(package):
+    payload = package.to_payload()
+    ledger = module.new_attempt_ledger(candidate_id=payload["candidate_id"], registered_look_id=payload["registered_look_id"], trust_scope="fixture")
+    pending = json.loads(module.begin_attempt(ledger_raw=ledger, expected_ledger_sha256=_sha(ledger), package=package, attempt_id="attempt-1"))
+    pending["attempts"][0]["source_sha256"] = "f" * 64
+    pending = module.canonical_bytes(pending)
+    raw = module.canonical_bytes(_terminal(package))
+    with pytest.raises(module.StudyPackageError, match="pending candidate"):
+        module.finish_attempt(ledger_raw=pending, expected_ledger_sha256=_sha(pending), package=package,
+                              result_raw=raw, expected_result_sha256=_sha(raw))
+
+
 def test_ledger_anchor_prevents_replacing_prior_attempts(package):
     ledger = module.new_attempt_ledger(candidate_id="invented-stock-candidate", registered_look_id="invented-study-1", trust_scope="fixture")
     with pytest.raises(module.StudyPackageError, match="anchor"):
@@ -471,3 +483,13 @@ def test_package_source_has_no_access_or_qc_entry_imports():
     assert not any(name and (name.startswith("AlgorithmImports") or name.endswith("insider_buying_qc_stock_order_study")) for name in imports)
     calls = [node.func.attr for node in ast.walk(tree) if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)]
     assert not set(calls) & {"read_bytes", "write_bytes", "open", "connect", "launch", "upload", "backtest"}
+
+
+def test_nineteenth_same_day_signal_exceeds_the_eighteen_slot_account(package):
+    manifest = json.loads(package.files()["signals.json"])
+    assert len(module.verify_signal_manifest(module.canonical_bytes(manifest))["signals"]) == 18
+    extra = {**manifest["signals"][-1], "signal_id": manifest["signals"][-1]["signal_id"] + "z",
+             "ticker": "ZZZZ", "qc_symbol_id": "SID-NINETEENTH"}
+    manifest["signals"].append(extra)
+    with pytest.raises(module.StudyPackageError, match="capacity exceeded"):
+        module.verify_signal_manifest(module.canonical_bytes(manifest))

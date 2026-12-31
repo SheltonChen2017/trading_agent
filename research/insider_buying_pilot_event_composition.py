@@ -11,9 +11,18 @@ or required reference was not fully known at MOO. No affected event is silently
 dropped, delayed or replaced. All canonical lineage remains in the private
 assessment even on temporal refusal.
 
+The clock is the frozen SEC acceptance MODEL. These mathematical cutoff
+checks do not authenticate historical public availability at either cutoff;
+separately qualified filing/version known-by evidence remains required.
+
 The economic replay matches the frozen first50k, pre-open additions, consumed
 lot, known-amendment and issuer/entry merge policy. Existing pure Decimal,
 classification, first-open and v3 reference validators remain unchanged.
+Pre-source economic-lot facts are projected only when their acceptance cannot
+have this target as its literal first open. They stay in the genuine complete
+source inventory and ordered row accounting. A target-interval member of any
+pre-source lot still refuses the whole window: missing historical threshold
+or consumed state is never supplied as zero or as an invented carry-in.
 No files, artifacts, transport, credentials, QC, outcomes or orders are read
 or executed. Actual source/reference authenticity, 252-open factor history,
 both retrospective earnings diagnostics, final population/look registration
@@ -25,6 +34,7 @@ from bisect import bisect_right
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field, fields
 from decimal import Decimal, localcontext
+import hashlib
 import heapq
 import json
 import weakref
@@ -41,6 +51,7 @@ from research.insider_buying import backtest_source_stream as source_factory
 
 SCHEMA = "insider-pilot-firstopen-two-cutoff-composition-v1"
 REFERENCE_SCHEMA = SCHEMA + "/entry-reference"
+PRE_SOURCE_TARGET_RELEVANCE_POLICY = "literal-first-open-interval-no-historical-carryin-excluded-and-counted-v2"
 MAX_REFERENCE_BYTES = clock.MAX_BYTES
 MAX_OUTPUT_BYTES = 128 * 1024 * 1024
 _TOKEN = object()
@@ -97,10 +108,16 @@ def _reference(*, raw, roots, calendar_raw, sessions, opens, target, mappings):
     known = base._utc(reference["knowledge_at_utc"])
     _need(known < opening and reference["regime"] in {"bull", "bear", "sideways"},
           "preopen_reference_knowledge_and_regime_required")
-    active = tuple(item["qc_symbol_id"] for item in mappings
-                   if base._utc(item["knowledge_at_utc"]) < opening
-                   and item["mapping_first_session"] <= target < item["mapping_last_session"])
-    _need(active, "complete_active_security_cohort_required")
+    active_mappings = [item for item in mappings
+                       if item["mapping_first_session"] <= target < item["mapping_last_session"]]
+    _need(active_mappings, "complete_active_security_cohort_required")
+    # A mapping first known at the open cannot be excluded to present a
+    # smaller cohort as complete. Preopen late mappings are retained in the
+    # cohort and checked against the earlier MOO cutoff by the caller.
+    mapping_knowledge = [base._utc(item["knowledge_at_utc"]) for item in active_mappings]
+    _need(all(known_at < opening for known_at in mapping_knowledge),
+          "active_security_mapping_not_known_before_first_open")
+    active = tuple(item["qc_symbol_id"] for item in active_mappings)
     context_raw = _raw(reference["stock_context"])
     _need(hash_bytes(context_raw) == reference["stock_context_sha256"], "stock_context_root_differs")
     # The unchanged v3 validator accepts an opening-time validation cutoff and
@@ -117,8 +134,7 @@ def _reference(*, raw, roots, calendar_raw, sessions, opens, target, mappings):
                       if row["eligible"] and row["qc_symbol_id"] not in seasoning)
     _same(reference["eligible_control_security_ids"], eligible, "complete_eligible_cohort_differs")
     _need(len(eligible) >= 3, "complete_control_cohort_underfilled")
-    latest = max(known, base._utc(checked["latest_prerequisite_knowledge_at_utc"]),
-                 *(base._utc(item["knowledge_at_utc"]) for item in mappings if item["qc_symbol_id"] in active))
+    latest = max(known, base._utc(checked["latest_prerequisite_knowledge_at_utc"]), *mapping_knowledge)
     return {"eligible_security_ids": eligible, "seasoning_excluded_security_ids": sorted(seasoning),
         "regime": reference["regime"], "reference_sha256": roots.entry_reference_sha256,
         "stock_context_sha256": reference["stock_context_sha256"],
@@ -139,10 +155,14 @@ def _replay(*, source, mappings, calendar_raw, calendar_sha256, exceptions_raw, 
     for item in mappings:
         mapping_index[(item["issuer_cik"], item["security_title"], item["ticker"])].append(item)
     excluded_issuers = set(context["source_excluded_issuers"])
-    lots, pending, amended, grouped = {}, [], set(), defaultdict(list)
+    lots, pending, amended, grouped = {}, [], {}, defaultdict(list)
     reasons = Counter()
     late_members = ordinary_overrides = 0
     target_index = sessions.index(target)
+    _need(target_index > 0, "previous_regular_open_for_target_relevance_required")
+    previous_open, target_open = opens[target_index - 1], opens[target_index]
+    pre_source_outside_target_count = 0
+    pre_source_outside_target_digest = hashlib.sha256()
 
     def finalize(until):
         while pending and pending[0][0] <= until:
@@ -153,7 +173,7 @@ def _replay(*, source, mappings, calendar_raw, calendar_sha256, exceptions_raw, 
             if day != target:
                 reasons["first_threshold_outside_target_entry"] += 1
                 continue
-            if lot["issuer_cik"] in amended:
+            if base.recently_amended(amended.get(lot["issuer_cik"]), opens, target_index):
                 reasons["amendment_already_public_before_first_entry"] += 1
                 continue
             mapping = lot["mapping"]
@@ -183,7 +203,7 @@ def _replay(*, source, mappings, calendar_raw, calendar_sha256, exceptions_raw, 
         # event. This ordering is identical to the canonical causal policy.
         finalize(accepted)
         if fact["form_type"] == "4/A":
-            amended.add(fact["issuer_cik"])
+            amended[fact["issuer_cik"]] = accepted
             reasons["known_amendment_identity_retained_eligibility_not_evaluated"] += 1
             continue
         for row in parent_rows.get(fact["accession_number"], ()):
@@ -197,9 +217,21 @@ def _replay(*, source, mappings, calendar_raw, calendar_sha256, exceptions_raw, 
             if outcomes not in (["eligible_for_lot_aggregation"], ["exclude_non_common_stock"]):
                 reasons.update(outcomes)
                 continue
-            _need(metadata["source_start"] <= row["transaction_date"], "economic_lot_precedes_complete_source_scope")
-            _need(row["transaction_date"] <= accepted.astimezone(base.ZoneInfo("America/New_York")).date().isoformat(),
-                  "transaction_date_after_availability")
+            reason = base.purchase_filing_exclusion(
+                sessions=sessions, trade_day=row["transaction_date"], accepted=accepted,
+                source_start=metadata["source_start"],
+            )
+            if reason is not None:
+                if reason != base.PRE_WINDOW_PURCHASE_EXCLUSION or previous_open <= accepted < target_open:
+                    reasons[reason] += 1
+                if row["transaction_date"] < metadata["source_start"] and not previous_open <= accepted < target_open:
+                    # Keep the existing outside-target projection on the complete
+                    # original inventory even when the row is also provably late.
+                    pre_source_outside_target_count += 1
+                    descriptor = {name:row[name] for name in
+                                  ("event_id", "transaction_sha256", "accepted_at_utc", "transaction_date")}
+                    pre_source_outside_target_digest.update(_raw(descriptor) + b"\n")
+                continue
             candidates = [item for item in mapping_index.get(
                 (row["issuer_cik"], row["security_title_raw"], row["issuer_symbol_raw"]), ())
                 if item["mapping_first_session"] <= row["transaction_date"] < item["mapping_last_session"]
@@ -217,10 +249,14 @@ def _replay(*, source, mappings, calendar_raw, calendar_sha256, exceptions_raw, 
             ordinary_overrides += classified["ordinary_share_exception_applied"]
             key = row["reporting_owners"][0]["owner_cik"], mapping["qc_symbol_id"], row["transaction_date"]
             lot = lots.setdefault(key, {"total_value": Decimal(0), "member_ids": [], "issuer_cik": row["issuer_cik"],
-                "mapping": mapping, "available_at_utc": row["accepted_at_utc"], "consumed": False, "entry_index": None})
+                "mapping": mapping, "available_at_utc": row["accepted_at_utc"], "consumed": False, "entry_index": None, "reported": {}})
             _need(len(lots) <= causal.MAX_LOTS, "economic_lot_population_bound_refused")
             if lot["consumed"]:
                 late_members += 1
+                continue
+            if base.repeats_reported_purchase(lot["reported"], row["accession_number"], row["shares"],
+                                              row["price_per_share"], row["shares_owned_after"]):
+                reasons[base.REPEATED_PURCHASE_EXCLUSION] += 1
                 continue
             value = Decimal(row["purchase_value_usd"])
             _need(value.is_finite() and value > 0, "finite_positive_exact_purchase_required")
@@ -264,7 +300,10 @@ def _replay(*, source, mappings, calendar_raw, calendar_sha256, exceptions_raw, 
         "counts": {"economic_lots_at_target": sum(len(row["payload"]["lots"]) for row in lineage),
             "below_threshold_lots": sum(lot["entry_index"] is None for lot in lots.values()),
             "late_members_not_reset_or_retraded": late_members, "ordinary_share_exception_count": ordinary_overrides,
-            "pending_first_opens_after_target": len(pending)}, "reason_counts": dict(sorted(reasons.items()))}
+            "pending_first_opens_after_target": len(pending),
+            "pre_source_facts_outside_target_first_open": pre_source_outside_target_count},
+        "pre_source_outside_target_rows_sha256": pre_source_outside_target_digest.hexdigest(),
+        "reason_counts": dict(sorted(reasons.items()))}
 
 
 @dataclass(frozen=True, slots=True, weakref_slot=True, eq=False)
@@ -365,18 +404,29 @@ def _compose(entry_source, first_open_source, security_master_raw, calendar_raw,
         reasons.append("canonical_lot_or_entry_changed_after_moo_cutoff")
     if base._utc(context["latest_prerequisite_knowledge_at_utc"]) > cutoff:
         reasons.append("required_prerequisite_after_moo_cutoff")
-    schedule = entry["entry_context_assessment"]
+    # Window exclusions belong to the genuine plan's fixed phase schedule.
+    # The separately retained entry-context assessment describes ONE security;
+    # its listing age cannot exclude every other event in this window. Actual
+    # per-security seasoning remains enforced by _reference and _replay above.
+    schedule = next(row for row in plan["scheduled_entries"] if row["entry_session"] == target)
     disposition = ("REFUSED_TEMPORAL_INCOMPATIBILITY" if reasons else "PILOT_SCHEDULE_EXCLUDED"
-                   if schedule["metadata_disposition"] == "EXCLUDED_METADATA" else "SOURCE_EVENTS_MOO_COMPATIBLE")
+                   if schedule["schedule_disposition"] == "EXCLUDED" else "SOURCE_EVENTS_MOO_COMPATIBLE")
     summary = {"schema": SCHEMA, "trust_scope": roots.trust_scope, **hashes,
+        "event_clock_basis": "SEC_ACCEPTANCE_MODEL", "historical_public_known_by_verified_here": False,
         "pilot_registration_sha256": entry["pilot_registration_sha256"], "entry_session": target,
         "asof_moo_cutoff_utc": before["decision_cutoff_utc"], "canonical_corroboration_cutoff_utc": after["decision_cutoff_utc"],
         "disposition": disposition, "whole_window_refusal_reasons": reasons,
-        "pilot_schedule_exclusion_reasons": schedule["exclusion_reasons"],
+        "pilot_schedule_exclusion_reasons": schedule["schedule_exclusion_reasons"],
         "provisional_event_count": len(provisional["events"]), "canonical_event_count": len(canonical["events"]),
         "canonical_event_inventory_sha256": hash_payload(canonical["events"]),
         "canonical_lineage_sha256": hash_payload(canonical["lineage"]),
         "provisional_counts": provisional["counts"], "canonical_counts": canonical["counts"],
+        "pre_source_target_relevance_policy": PRE_SOURCE_TARGET_RELEVANCE_POLICY,
+        "maximum_purchase_report_delay_sessions": base.MAX_PURCHASE_REPORT_DELAY_SESSIONS,
+        "purchase_report_delay_clock": base.PURCHASE_REPORT_DELAY_CLOCK,
+        "provisional_pre_source_outside_target_rows_sha256": provisional["pre_source_outside_target_rows_sha256"],
+        "canonical_pre_source_outside_target_rows_sha256": canonical["pre_source_outside_target_rows_sha256"],
+        "historical_pre_source_lot_replay_or_carryin_used": False,
         "provisional_exclusion_reason_counts": provisional["reason_counts"], "canonical_exclusion_reason_counts": canonical["reason_counts"],
         "all_six_form_source_counts": before["source_form_counts"], "source_submission_count": before["source_submission_count"],
         "relevant_original_count": before["stream_corroborated_form4_count"],

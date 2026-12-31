@@ -296,7 +296,7 @@ def test_manifest_accepts_exact_capacity_and_reuse_after_filled_exit(
     study: types.ModuleType,
 ) -> None:
     sessions = [(FIRST + dt.timedelta(days=i)).isoformat() for i in range(43)]
-    rows = [_row(f"A{chr(65 + i)}", f"S{i:02d}") for i in range(20)]
+    rows = [_row(f"A{chr(65 + i)}", f"S{i:02d}") for i in range(18)]
     rows.append(_row(
         "AZ", "S20", decision_session=sessions[21], entry_session=sessions[22],
         exit_session=sessions[42],
@@ -308,7 +308,16 @@ def test_manifest_accepts_exact_capacity_and_reuse_after_filled_exit(
         ).hexdigest(),
     )
     parsed = study.parse_study_manifest(raw, hashlib.sha256(raw).hexdigest())
-    assert len(parsed.signals) == 21
+    assert len(parsed.signals) == 19
+
+    over = _manifest(
+        [_row(f"A{chr(65 + i)}", f"S{i:02d}") for i in range(19)], sessions=sessions,
+        calendar_sha256=hashlib.sha256(
+            json.dumps(sessions, separators=(",", ":")).encode()
+        ).hexdigest(),
+    )
+    with pytest.raises(study.StockStudyRefusal, match="capacity"):
+        study.parse_study_manifest(over, hashlib.sha256(over).hexdigest())
 
 
 def test_manifest_refuses_impossible_fixed_cash_slot_capacity(
@@ -594,3 +603,21 @@ def test_order_submission_refuses_malformed_quantity_or_direction(
     with pytest.raises(study.StockStudyRefusal, match=reason):
         algorithm._submit(row, symbol, side, quantity, row.decision_session)
     assert algorithm.orders == []
+
+
+@pytest.mark.parametrize("cash,quantity", [(14_500, 42), (14_499, None)])
+def test_entry_gets_its_full_slot_or_the_run_refuses(study: types.ModuleType, cash: int, quantity: int | None) -> None:
+    algorithm = _configured(study, [_row()])
+    algorithm.portfolio.cash = cash
+    if quantity is None:
+        with pytest.raises(study.StockStudyRefusal, match="cash-reserve capacity underfill"):
+            algorithm._after_market_close()
+        assert algorithm.orders == []
+    else:
+        algorithm._after_market_close()
+        assert [order[1] for order in algorithm.orders] == [quantity]
+
+
+def test_eighteen_slots_leave_the_registered_loss_cushion(study: types.ModuleType) -> None:
+    committed = study.MAX_POSITIONS * study.SLOT_BUDGET + study.CASH_RESERVE
+    assert study.MAX_POSITIONS == 18 and study.STARTING_CASH - committed == 9_000

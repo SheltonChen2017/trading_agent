@@ -24,7 +24,7 @@ def roots(kwargs):
         "source_manifest", "security_master", "calendar", "authorization", "common_equity_exceptions", "stock_context")))
 
 
-def make_stream_pipeline_fixture(count=300, *, periods=("2023Q1",), decision="2023-02-24", title="Common Stock", future=False):
+def make_stream_pipeline_fixture(count=300, *, periods=("2023Q1",), decision="2023-02-24", title="Common Stock", future=False, specs=None):
     kwargs = make_pipeline_fixture()
     calendar = json.loads(kwargs["calendar"])
     if len(periods) > 1:
@@ -40,7 +40,7 @@ def make_stream_pipeline_fixture(count=300, *, periods=("2023Q1",), decision="20
         calendar["sessions"] = days
     sessions = calendar["sessions"]
     i = [row["session"] for row in sessions].index(decision)
-    specifications = None
+    specifications = None if specs is None else {"2023Q1": specs}
     if future:
         specifications = list(_specs(count=count))
         specifications[-1] = ("4/A", "2023-03-01", "123456", specifications[-1][3], "20230301101112")
@@ -193,19 +193,22 @@ def test_stream_package_must_rebind_every_twelve_role_byte_image(role):
         package.build_backtest_study_package(**{**args, "evidence_artifacts": artifacts})
 
 
-def test_transaction_preceding_source_scope_cannot_claim_complete_economic_lot():
-    """Full source quarter is not complete prior same-owner/security/date lots."""
+@pytest.mark.parametrize("day,excluded", [("2022-12-31", True), ("2023-01-01", False)])
+def test_purchase_dated_before_source_window_is_excluded_and_counted(day, excluded):
+    """Its earlier reports are unseen, so only the in-window purchase scores."""
     import hashlib
-    args = make_stream_pipeline_fixture(1)
+    args = make_stream_pipeline_fixture(2)
     prior = args["source_evidence"].to_payload()
-    stream, specs = make_stream_fixture(count=1, lookback=prior["lookback_start_session"],
+    stream, specs = make_stream_fixture(count=2, lookback=prior["lookback_start_session"],
                                        decision=prior["decision_session"])
     record = _record(*specs[0], raw_change=lambda raw: raw.replace(
         b"<transactionDate><value>2023-01-15</value>",
-        b"<transactionDate><value>2022-12-01</value>"))
+        f"<transactionDate><value>{day}</value>".encode()))
+    records = [record, _record(*specs[1])]
     stream = _edit_manifest(stream, lambda body: body["quarters"][0].update(
-        ordered_parent_inventory_sha256=hashlib.sha256(record.entry_bytes + b"\n").hexdigest()))
-    stream["parent_records"] = iter([record])
+        ordered_parent_inventory_sha256=hashlib.sha256(
+            b"".join(item.entry_bytes + b"\n" for item in records)).hexdigest()))
+    stream["parent_records"] = iter(records)
     args["source_evidence"] = build_stream_source_evidence(**stream)
     args["source_manifest"] = stream["population_manifest"]
     master = json.loads(args["security_master"])
@@ -216,8 +219,10 @@ def test_transaction_preceding_source_scope_cannot_claim_complete_economic_lot()
                 security_master_sha256=hash_bytes(args["security_master"]))
     args["authorization"] = enc(auth)
     args["trust_roots"] = roots(args)
-    with pytest.raises(ValueError, match="economic.*source|source.*economic"):
-        module.build_stream_stock_pipeline(**args)
+    result = module.build_stream_stock_pipeline(**args)
+    assert result.to_payload()["excluded_reason_counts"].get(module.base.PRE_WINDOW_PURCHASE_EXCLUSION, 0) == (1 if excluded else 0)
+    assert sorted((event["transaction_date"], event["purchase_value_usd"]) for event in result.admitted_events()) == (
+        [] if excluded else [(day, "50000")]) + [("2023-01-15", "50000")]
 
 
 def test_equal_mutable_byte_facade_is_not_the_exact_factory_payload():
@@ -225,3 +230,88 @@ def test_equal_mutable_byte_facade_is_not_the_exact_factory_payload():
     object.__setattr__(result, "_bytes", bytearray(result._bytes))
     with pytest.raises(ValueError, match="reconstructed|altered"):
         result.to_payload()
+
+
+@pytest.mark.parametrize("separate_purchases", [True, False])
+def test_stream_scores_count_a_refiled_purchase_once(monkeypatch, separate_purchases):
+    import test_insider_buying_backtest_source_stream as source_tests
+    original = source_tests._record
+    def record(period, spec, **options):
+        def change(raw):
+            if separate_purchases:
+                return raw
+            start = raw.index(b"<sharesOwnedFollowingTransaction><value>")
+            end = raw.index(b"</sharesOwnedFollowingTransaction>", start)
+            return raw[:start] + b"<sharesOwnedFollowingTransaction><value>12000</value>" + raw[end:]
+        return original(period, spec, **options, raw_change=change)
+    monkeypatch.setattr(source_tests, "_record", record)
+    result = module.build_stream_stock_pipeline(**make_stream_pipeline_fixture(count=3))
+    event = result.admitted_events()[0]
+    excluded = result.to_payload()["excluded_reason_counts"]
+    assert event["purchase_value_usd"] == ("150000" if separate_purchases else "50000")
+    assert excluded.get(module.base.REPEATED_PURCHASE_EXCLUSION, 0) == (0 if separate_purchases else 2)
+
+
+@pytest.mark.parametrize("filed,blocked", [("2023-01-17", True), ("2023-01-13", False)])
+def test_stream_amendment_blocks_only_thirty_sessions_before_entry(filed, blocked):
+    # The entry is 2023-02-27, so the block reaches back to the 2023-01-16 open.
+    specs = (*_specs(count=2), ("4/A", filed, "123456", "0000123456-23-000003", filed.replace("-", "") + "101112"))
+    kwargs = make_stream_pipeline_fixture(specs=specs)
+    if blocked:
+        with pytest.raises(ValueError, match="nonempty stock primary"): module.build_stream_stock_pipeline(**kwargs)
+    else:
+        result = module.build_stream_stock_pipeline(**kwargs)
+        assert result.admitted_events()[0]["purchase_value_usd"] == "100000"
+
+
+@pytest.mark.parametrize("trade_day, late", [("2023-01-03", False), ("2023-01-02", True)])
+def test_stream_report_delay_cutoff_counts_and_excludes_only_the_late_purchase(monkeypatch, trade_day, late):
+    import test_insider_buying_backtest_source_stream as source_tests
+
+    original = source_tests._record
+
+    def record(period, spec, **options):
+        if spec[3].endswith("-000001"):
+            options["raw_change"] = lambda raw: raw.replace(
+                b"<transactionDate><value>2023-02-14</value>",
+                f"<transactionDate><value>{trade_day}</value>".encode(),
+            )
+        return original(period, spec, **options)
+
+    monkeypatch.setattr(source_tests, "_record", record)
+    result = module.build_stream_stock_pipeline(**make_stream_pipeline_fixture(
+        specs=_specs(count=2, filed="2023-02-14")
+    ))
+    counts = result.to_payload()["excluded_reason_counts"]
+    assert counts.get("purchase_reported_more_than_30_trading_sessions_late", 0) == int(late)
+    assert counts.get(module.base.PRE_WINDOW_PURCHASE_EXCLUSION, 0) == 0
+    days = {row["transaction_date"] for row in result.admitted_events()}
+    assert days == ({"2023-02-14"} if late else {"2023-02-14", trade_day})
+
+
+def test_stream_provably_late_purchase_has_same_disposition_when_prior_quarter_is_loaded(monkeypatch):
+    import test_insider_buying_backtest_source_stream as source_tests
+
+    original = source_tests._record
+
+    def record(period, spec, **options):
+        if period == "2023Q1" and spec[3].endswith("-000001"):
+            options["raw_change"] = lambda raw: raw.replace(
+                b"<transactionDate><value>2023-01-15</value>",
+                b"<transactionDate><value>2022-12-01</value>",
+            )
+        return original(period, spec, **options)
+
+    monkeypatch.setattr(source_tests, "_record", record)
+    for periods, decision in ((("2023Q1",), "2023-02-24"), (("2022Q4", "2023Q1"), "2023-01-20")):
+        result = module.build_stream_stock_pipeline(**make_stream_pipeline_fixture(
+            count=2, periods=periods, decision=decision,
+        ))
+        summary = result.to_payload()
+        assert summary["source_window_start"] == ("2023-01-01" if len(periods) == 1 else "2022-10-01")
+        assert summary["excluded_reason_counts"][module.base.LATE_PURCHASE_EXCLUSION] == 1
+        assert module.base.PRE_WINDOW_PURCHASE_EXCLUSION not in summary["excluded_reason_counts"]
+        expected_days = {"2023-01-15"}
+        if len(periods) == 2:
+            expected_days.add("2022-12-15")
+        assert {row["transaction_date"] for row in result.admitted_events()} == expected_days

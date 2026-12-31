@@ -70,7 +70,10 @@ def _record(period, spec, *, title="Common Stock", raw_change=None):
         .replace(b"<issuerCik>0000123456", b"<issuerCik>" + issuer.zfill(10).encode())
         .replace(b"<TYPE>4\n", f"<TYPE>{form}\n".encode())
         .replace(b"<documentType>4</documentType>", f"<documentType>{form}</documentType>".encode())
-        .replace(b"Common Stock", title.encode()))
+        .replace(b"Common Stock", title.encode())
+        # Separate purchases leave separate holdings; a repeat is one purchase.
+        .replace(b"<sharesOwnedFollowingTransaction><value>10000<",
+                 b"<sharesOwnedFollowingTransaction><value>%d<" % (10000 + 500 * int(accession[-6:]))))
     if raw_change is not None:
         raw = raw_change(raw)
     parent = project_sec_complete_submission(target, raw)

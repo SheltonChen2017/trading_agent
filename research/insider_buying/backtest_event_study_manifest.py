@@ -41,7 +41,7 @@ VERSION = "insider-source-causal-firstopen-manifest-v1"
 ZERO_WINDOW_VERSION = "insider-source-causal-firstopen-zero-window-v1"
 VERSION_V2 = "insider-source-causal-firstopen-manifest-v2"
 ZERO_WINDOW_VERSION_V2 = "insider-source-causal-firstopen-zero-window-v2"
-EVENT_POPULATION_POLICY = "causal-owner-security-transaction-date-first50k-crossing-firstopen-snapshot-no-late-reset-issuer-entrydate-merge-v1"
+EVENT_POPULATION_POLICY = base.EVENT_POPULATION_POLICY
 PRIMARY_SEASONING_EXCLUSION = "primary_factor_calibration_listing_seasoning_below_253_sessions"
 MAX_REFERENCE_BYTES = analysis.MAX_BYTES
 MAX_REFERENCE_MANIFEST_BYTES = 512 * 1024
@@ -351,9 +351,9 @@ def _build_source_event_study_manifest(
     """Build a causal nonempty source-derived manifest before outcome access.
 
     The selected event window is explicit and contained in the complete source
-    scope. A potentially eligible transaction preceding that scope refuses:
-    earlier reports of the same economic lot cannot be manufactured or assumed
-    absent. Missing context is not liquidity zero or an event exclusion.
+    scope. A potentially eligible transaction preceding that scope is excluded
+    and counted: earlier reports of the same economic lot cannot be manufactured
+    or assumed absent. Missing context is not liquidity zero or an event exclusion.
     """
     _need(type(trust_roots) is EventStudyManifestTrustRoots, "exact event-study roots required")
     _need(type(allow_zero_event_window) is bool, "zero-window mode requires an exact explicit boolean")
@@ -416,7 +416,13 @@ def _build_source_event_study_manifest(
     for mapping in mappings:
         mapping_index.setdefault((mapping["issuer_cik"], mapping["security_title"], mapping["ticker"]), []).append(mapping)
     excluded_issuers = {row["issuer_cik"] for row in master["source_exclusions"]}
-    lots, pending, amended, grouped_entries, exclusion_counts = {}, [], set(), {}, {}
+    # Every entry must see the same amendment lookback, wherever this source
+    # window happens to start. A shorter window would admit a blocked issuer.
+    first_index = sessions.index(event_first_session)
+    _need(first_index >= base.AMENDMENT_LOOKBACK_SESSIONS
+          and source["source_start"] <= sessions[first_index - base.AMENDMENT_LOOKBACK_SESSIONS],
+          "source window does not cover the amendment lookback before the first event session")
+    lots, pending, amended, grouped_entries, exclusion_counts = {}, [], {}, {}, {}
     late_members = ordinary_overrides = 0
 
     def exclude(reason, count=1):
@@ -432,7 +438,7 @@ def _build_source_event_study_manifest(
             if not event_first_session <= day <= event_last_session:
                 exclude("first_threshold_entry_outside_registered_event_window")
                 continue
-            if lot["issuer_cik"] in amended:
+            if base.recently_amended(amended.get(lot["issuer_cik"]), opens, entry_index):
                 exclude("amendment_already_public_before_first_entry")
                 continue
             _need(day in entry_contexts, "required first-open PIT entry reference is missing")
@@ -462,7 +468,7 @@ def _build_source_event_study_manifest(
         accepted = base._utc(fact["accepted_at_utc"])
         finalize(accepted)
         if fact["form_type"] == "4/A":
-            amended.add(fact["issuer_cik"])
+            amended[fact["issuer_cik"]] = accepted
             exclude("known_amendment_identity_retained_eligibility_not_evaluated")
             continue
         for row in parent_rows.get(fact["accession_number"], ()):
@@ -477,9 +483,16 @@ def _build_source_event_study_manifest(
                 for outcome in outcomes:
                     exclude(outcome)
                 continue
-            _need(source["source_start"] <= row["transaction_date"], "economic lot transaction precedes complete historical source scope")
-            _need(row["transaction_date"] <= accepted.astimezone(base.ZoneInfo("America/New_York")).date().isoformat(),
-                  "transaction date follows public availability")
+            try:
+                reason = base.purchase_filing_exclusion(
+                    sessions=sessions, trade_day=row["transaction_date"], accepted=accepted,
+                    source_start=source["source_start"],
+                )
+            except base.EvidencePipelineError as exc:
+                raise EventStudyManifestError(str(exc)) from exc
+            if reason is not None:
+                exclude(reason)
+                continue
             candidates = mapping_index.get((row["issuer_cik"], row["security_title_raw"], row["issuer_symbol_raw"]), ())
             candidates = [item for item in candidates if item["mapping_first_session"] <= row["transaction_date"] < item["mapping_last_session"]
                           and base._utc(item["knowledge_at_utc"]) <= accepted]
@@ -497,10 +510,14 @@ def _build_source_event_study_manifest(
             ordinary_overrides += classification["ordinary_share_exception_applied"]
             key = row["reporting_owners"][0]["owner_cik"], mapping["qc_symbol_id"], row["transaction_date"]
             lot = lots.setdefault(key, {"total_value": Decimal(0), "member_ids": [], "issuer_cik": row["issuer_cik"],
-                "mapping": mapping, "available_at_utc": row["accepted_at_utc"], "consumed": False, "entry_index": None})
+                "mapping": mapping, "available_at_utc": row["accepted_at_utc"], "consumed": False, "entry_index": None, "reported": {}})
             _need(len(lots) <= MAX_LOTS, "economic lot population exceeds finite bound")
             if lot["consumed"]:
                 late_members += 1
+                continue
+            if base.repeats_reported_purchase(lot["reported"], row["accession_number"], row["shares"],
+                                              row["price_per_share"], row["shares_owned_after"]):
+                exclude(base.REPEATED_PURCHASE_EXCLUSION)
                 continue
             lot["total_value"] = exact_decimal_sum(
                 (lot["total_value"], Decimal(row["purchase_value_usd"])),

@@ -33,7 +33,7 @@ MAX_SIGNALS = 20_000
 MAX_MANIFEST_BYTES = 16_000_000
 MAX_GATE_BYTES = 4_096
 STARTING_CASH = 100_000
-MAX_POSITIONS = 20
+MAX_POSITIONS = 18
 CASH_RESERVE = _Decimal("10000")
 SLOT_BUDGET = _Decimal("4500")
 OPEN_GAP_PAD = _Decimal("1.05")
@@ -526,12 +526,12 @@ class InsiderBuyingStockOrderStudy(QCAlgorithm):  # type: ignore[name-defined]
             )
             if position_count >= MAX_POSITIONS:
                 raise StockStudyRefusal("REFUSED: position capacity underfill")
-            spendable = cash - CASH_RESERVE - batch_reserved
-            budget = min(SLOT_BUDGET, spendable)
-            if budget <= 0:
+            # Eighteen slots leave a loss cushion. Past it, refuse the run: a
+            # cut-down entry would make sizes depend on earlier results.
+            if cash - CASH_RESERVE - batch_reserved < SLOT_BUDGET:
                 raise StockStudyRefusal("REFUSED: cash-reserve capacity underfill")
             unit_cost = price * OPEN_GAP_PAD
-            quantity = int(budget // unit_cost)
+            quantity = int(SLOT_BUDGET // unit_cost)
             if quantity <= 0:
                 raise StockStudyRefusal("REFUSED: one share exceeds protected budget; underfill")
             batch_reserved += unit_cost * quantity

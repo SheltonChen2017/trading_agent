@@ -15,7 +15,7 @@ from research.insider_buying import backtest_registered_analysis as analysis
 from research.insider_buying import backtest_study_package as study
 from research.insider_buying.backtest_source_stream import build_stream_source_evidence
 from test_insider_buying_backtest_event_study_manifest import make_v3_causal_fixture
-from test_insider_buying_backtest_source_stream import make_stream_fixture
+from test_insider_buying_backtest_source_stream import _specs, make_stream_fixture
 from test_insider_buying_backtest_realized_earnings_diagnostic import causal_v2
 from test_insider_buying_backtest_qc_canonical_candidate import LEGACY, native_inputs
 from test_insider_buying_provider_rights_evidence import records, admit, project, NOW
@@ -35,7 +35,9 @@ def production_shape(value):
 
 @pytest.fixture(scope="module")
 def inputs():
-    stream, _ = make_stream_fixture()
+    earlier = (("3", "2022-12-15", "123456", "0000123456-22-000001", "20221215101112"),)
+    stream, _ = make_stream_fixture(periods=("2022Q4", "2023Q1"), lookback="2022-11-21",
+                                    specs_by_period={"2022Q4": earlier, "2023Q1": _specs(count=3)})
     population = json.loads(stream["population_manifest"])
     population.update(trust_scope="production", origin="sec-original-complete-submission")
     stream.update(population_manifest=enc(population), population_sha256=sha(enc(population)), trust_scope="production")
@@ -290,9 +292,8 @@ def test_pure_import_surface_contains_no_io_provider_or_execution_entrypoint():
 
 
 def test_per_event_full_quantities_cannot_cancel_across_repeated_sid_events(inputs):
-    # Typed native parser-kernel control, NOT a sealed production-result proof.
-    # Unchanged legacy completion already checks each pair; this successor
-    # must do so before sealing its own native result/finishing an attempt.
+    # Exercise the native parser shared by the fixture and configured paths.
+    # Independently full orders must make a full round trip for each signal.
     from types import SimpleNamespace
     configured = configure(inputs); files = configured.batch_files(0)
     manifest = json.loads(files["signals.json"]); second = deepcopy(manifest["signals"][0])
@@ -309,9 +310,9 @@ def test_per_event_full_quantities_cannot_cancel_across_repeated_sid_events(inpu
             if event["status"] == "filled": event["fillQuantity"] = quantity
     events = [event for order in orders for event in order["events"]]
     clock = {row["session"]: (analysis._utc(row["open_utc"]), analysis._utc(row["close_utc"])) for row in manifest["sessions"]}
-    fills, _ = canonical._canonical_order_fills(orders, events, json.loads(call["capture_manifest"]), manifest, clock)
-    assert len(fills) == 4 and sum(row["quantity"] for row in fills) == 0
-    with pytest.raises(ValueError, match="per-event"): module._paired_full_quantities(fills)
+    assert sum(order["quantity"] for order in orders) == 0
+    with pytest.raises(canonical.CanonicalQcCandidateError, match="per-event"):
+        canonical._canonical_order_fills(orders, events, json.loads(call["capture_manifest"]), manifest, clock)
 
 
 @pytest.mark.parametrize("expires", ["2026-10-06T12:01:00Z", "2026-10-07T12:01:00Z"])

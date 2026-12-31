@@ -65,6 +65,12 @@ def _sector(value: object) -> str:
     return value
 
 
+def _fill_cash_reference(order_id: str, cumulative_quantity: int) -> str:
+    # Slash is excluded from caller-supplied SYN action IDs. Keep generated
+    # fill cash lineage disjoint without rejecting a legitimate later sale.
+    return f"SYN-FILL/{order_id}/{cumulative_quantity}"
+
+
 def _at(value: object) -> datetime:
     if type(value) is not datetime or value.tzinfo is None or value.utcoffset() != timedelta(0):
         raise SimulationError("timestamp must be an explicit aware UTC datetime")
@@ -558,7 +564,7 @@ class Simulation:
             self._state["orders"][order.order_id] = updated
             if order.side == "buy":
                 self._state["cash"] = sub(self._state["cash"], add(notional, fee))
-                self._state["cash_movements"].append({"kind": "buy_fill", "reference": f"{order.order_id}-{updated.filled_quantity}",
+                self._state["cash_movements"].append({"kind": "buy_fill", "reference": _fill_cash_reference(order.order_id, updated.filled_quantity),
                                                       "at": minute.at, "delta": sub(ZERO, add(notional, fee)),
                                                       "balance": self._state["cash"]})
                 position = self._state["positions"].get(order.issuer)
@@ -596,10 +602,10 @@ class Simulation:
                 fee_shortfall = max(ZERO, sub(fee, notional))
                 self._state["cash"] = sub(self._state["cash"], fee_shortfall)
                 if fee_shortfall:
-                    self._state["cash_movements"].append({"kind": "exit_fee_shortfall", "reference": f"{order.order_id}-{updated.filled_quantity}",
+                    self._state["cash_movements"].append({"kind": "exit_fee_shortfall", "reference": _fill_cash_reference(order.order_id, updated.filled_quantity),
                                                           "at": minute.at, "delta": sub(ZERO, fee_shortfall),
                                                           "balance": self._state["cash"]})
-                self._state["receivables"].append({"id": f"{order.order_id}-{updated.filled_quantity}",
+                self._state["receivables"].append({"id": _fill_cash_reference(order.order_id, updated.filled_quantity),
                                                    "kind": "sale", "amount": max(ZERO, sub(notional, fee)),
                                                    "pay_session": minute.settlement_session})
             self._state["daily_used"][used_key] = add(self._state["daily_used"].get(used_key, ZERO), notional)

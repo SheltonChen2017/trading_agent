@@ -582,6 +582,49 @@ class SimulationTests(unittest.TestCase):
         self.assertIn("SYN-DIV", snapshot["corporate_actions"])
         self.assertEqual(snapshot["receivables"], [])
 
+    def test_dividend_id_cannot_alias_a_later_sale_receipt_or_block_risk_reduction(self):
+        _, entry = self.held()
+        # Source action IDs are arbitrary SYN identifiers. This text equals
+        # the legacy generated receipt for the next order's final fill.
+        action_id = f"SYN-ORDER-000002-{entry.quantity}"
+        self.sim.credit_dividend(action_id, "SYN-A", D("1"),
+            self.sessions[1].opens_at, self.sessions[2].day)
+        self.sim.request_exit("SYN-A", self.at(1), "guidance_invalidation", ADV)
+        exits = self.sim.process_minute(self.minute(session=1))
+        self.assertEqual([fill.quantity for fill in exits], [entry.quantity])
+        snapshot = self.sim.snapshot()
+        self.assertEqual(len(snapshot["receivables"]), 2)
+        references = [row["id"] for row in snapshot["receivables"]]
+        self.assertEqual(len(set(references)), 2)
+        self.assertIn(action_id, references)
+        self.sim.advance(self.sessions[2].opens_at)
+        movements = [row for row in self.sim.snapshot()["cash_movements"] if row["kind"] == "settlement"]
+        self.assertEqual(len({row["reference"] for row in movements}), 2)
+        self.assertEqual(self.sim.positions, ())
+
+    def test_later_action_preserves_distinct_prior_buy_and_sale_cash_references(self):
+        for side in ("buy", "sell"):
+            with self.subTest(side=side):
+                self.sim = Simulation(self.sessions)
+                _, entry = self.held()
+                if side == "buy":
+                    action_id = f"{entry.order_id}-{entry.quantity}"
+                    ex_index = 1
+                else:
+                    self.sim.request_exit("SYN-A", self.at(1), "trim", ADV, quantity=1)
+                    sale = self.sim.process_minute(self.minute(session=1))[0]
+                    action_id = f"{sale.order_id}-{sale.quantity}"
+                    ex_index = 2
+                self.sim.credit_dividend(action_id, "SYN-A", D("1"),
+                    self.sessions[ex_index].opens_at, self.sessions[ex_index + 1].day)
+                self.sim.advance(self.sessions[ex_index + 1].opens_at)
+                journal = self.sim.snapshot()["cash_movements"]
+                fill_reference = next(row["reference"] for row in journal
+                    if row["kind"] == ("buy_fill" if side == "buy" else "settlement"))
+                action_reference = next(row["reference"] for row in journal
+                    if row["kind"] == "settlement" and row["reference"] == action_id)
+                self.assertNotEqual(fill_reference, action_reference)
+
     def test_tiny_exit_fee_does_not_suppress_risk_reduction(self):
         self.held()
         self.sim.close_session(self.sessions[0].day, {"SYN-A": D("0.001")})

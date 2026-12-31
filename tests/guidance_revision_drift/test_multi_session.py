@@ -63,6 +63,55 @@ def action(data, kind, *, index=1, security="INVENTED-SEC", cash=None, ratio=Non
 
 
 class MultiSessionTests(unittest.TestCase):
+    def test_repeated_invalidation_keeps_an_already_scheduled_final_session_exit(self):
+        data = inputs(count=2)
+        withdraw(data, at(data["first_session"], 17))
+        result = run_replay(**data)
+        exits = [row for row in result["strategy"]["fills"] if row["side"] == "sell"]
+        self.assertEqual([row["quantity"] for row in exits], [495])
+        self.assertEqual(exits[0]["exit_reason"], "guidance_invalidation")
+        self.assertEqual(result["strategy"]["positions"], [])
+        self.assertNotIn("INVENTED-SEC", result["unresolved"])
+
+    def test_late_final_session_invalidation_never_blocks_a_preexisting_risk_exit(self):
+        data = inputs(count=2)
+        first, last = data["first_session"], data["last_session"]
+        edit_bars(data, lambda row: row.update(raw_close="9")
+            if row["security_id"] == "INVENTED-SEC" and row["session_date"] == first.isoformat() else None)
+        withdraw(data, at(last, 10) + timedelta(seconds=30))
+        result = run_replay(**data)
+        exits = [row for row in result["strategy"]["fills"] if row["side"] == "sell"]
+        self.assertEqual([row["quantity"] for row in exits], [495])
+        self.assertEqual(exits[0]["exit_reason"], "position_stop")
+        self.assertEqual(result["strategy"]["positions"], [])
+        self.assertNotIn("INVENTED-SEC", result["unresolved"])
+
+    def test_final_session_invalidation_without_a_prior_exit_does_not_accelerate_exit(self):
+        data = inputs(count=2)
+        withdraw(data, at(data["last_session"], 11))
+        result = run_replay(**data)
+        self.assertEqual([row for row in result["strategy"]["fills"] if row["side"] == "sell"], [])
+        self.assertEqual(result["strategy"]["positions"][0]["quantity"], 495)
+        self.assertEqual(result["unresolved"]["INVENTED-SEC"], "invalidation_exit_outside_replay_window")
+        self.assertFalse(result["complete_software_replay"])
+
+    def test_action_and_sale_receipts_remain_distinct_when_source_ids_match(self):
+        data = inputs(count=3)
+        day0 = data["first_session"]
+        withdraw(data, at(day0, 17))
+        dividend = action(data, "dividend", cash="1")
+        dividend["action_id"] = "OFFLINE-ORDER-3:495"
+        replay = MultiSessionReplay(**data, actions=(dividend,))
+        replay.step_session(replay.days[0])
+        replay.step_session(replay.days[1])
+        result = replay.snapshot()
+        self.assertEqual([row["quantity"] for row in result["strategy"]["fills"]
+                          if row["side"] == "sell"], [495])
+        receipts = result["strategy"]["receivables"]
+        self.assertEqual({row["kind"] for row in receipts}, {"dividend", "sale"})
+        self.assertEqual(len({row["receipt_id"] for row in receipts}), 2)
+        self.assertIn(dividend["action_id"], result["actions"])
+
     def test_actual_full_replay_reconciles_cash_and_both_order_based_sleeves(self):
         data = inputs()
         result = run_replay(**data)

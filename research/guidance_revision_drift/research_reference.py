@@ -304,6 +304,9 @@ class ReferenceBook:
         if reference is not None:
             if reference["status"] != "listed":
                 reasons.append("security_not_listed")
+            listed_on = day(reference["listed_on"])
+            if listed_on > entry_session:
+                reasons.append("security_not_yet_listed")
             if role == "stock":
                 if reference["exchange"] not in ("NYSE", "NASDAQ", "NYSE_AMERICAN"):
                     reasons.append("ineligible_exchange")
@@ -311,7 +314,6 @@ class ReferenceBook:
                     reasons.append("not_primary_common_share")
                 if reference["sector"] is None:
                     reasons.append("missing_dated_sector")
-                listed_on = day(reference["listed_on"])
                 completed_listing_sessions = sum(
                     listed_on <= session.session_date < entry_session for session in calendar.sessions
                 )

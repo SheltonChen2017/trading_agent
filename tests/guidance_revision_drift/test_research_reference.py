@@ -196,6 +196,31 @@ class ReferenceBookTests(unittest.TestCase):
         wrong = ReferenceBook.from_dict(body).eligibility(self.calendar, "PERM-A", self.entry, role="benchmark")
         self.assertIn("benchmark_identity_or_type_mismatch", wrong["reasons"])
 
+    def test_future_listing_date_refuses_both_roles_without_benchmark_history_floor(self):
+        body = self.book.to_dict()
+        future = self.calendar.sessions[76].session_date.isoformat()
+        for security, role in (("PERM-A", "stock"), ("PERM-SPY", "benchmark")):
+            changed = deepcopy(body)
+            reference = next(row for row in changed["references"] if row["security_id"] == security)
+            reference["listed_on"] = future
+            result = ReferenceBook.from_dict(changed).eligibility(
+                self.calendar, security, self.entry, role=role)
+            with self.subTest(role=role):
+                self.assertFalse(result["eligible"])
+                self.assertIn("security_not_yet_listed", result["reasons"])
+                # The refusal is dated reference consistency, not missing or
+                # inadequate market observations.
+                self.assertIsNotNone(result["adv20"])
+
+        # SPY has no stock-only 60-session listing rule. A supplied listing
+        # effective on the entry day is consistent with its dated reference.
+        changed = deepcopy(body)
+        changed["references"][1]["listed_on"] = self.entry.isoformat()
+        result = ReferenceBook.from_dict(changed).eligibility(
+            self.calendar, "PERM-SPY", self.entry, role="benchmark")
+        self.assertTrue(result["eligible"])
+        self.assertIsNone(result["completed_listing_sessions"])
+
     def test_hash_binding_clock_order_and_invalid_inputs(self):
         self.assertEqual(ReferenceBook.from_bytes(self.book.canonical_bytes).sha256, self.book.sha256)
         body = self.book.to_dict()

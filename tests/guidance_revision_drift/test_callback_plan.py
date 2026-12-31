@@ -297,6 +297,30 @@ class AccountAuditTests(unittest.TestCase):
         with self.assertRaisesRegex(CallbackPlanError, "terminal status"):
             self.audit(rows, rows)
 
+    def test_observed_blockers_are_retained_against_a_clean_expected_account(self):
+        for index in (40, len(self.rows) - 1):
+            with self.subTest(index=index):
+                value = module._decode(self.rows[index], module.MAX_ACCOUNT_ROW_BYTES)
+                value["comparator"].update(permanent_blockers=["unmatched_terminal"], terminal_complete=False)
+                rows = list(self.rows)
+                rows[index] = encoded(value)
+                report = self.audit(tuple(rows))
+                self.assertFalse(report["fixture_consistency_complete"])
+                self.assertTrue(any(item["session"] == self.days[index].isoformat()
+                    and "unmatched_terminal" in item["reasons"]
+                    for item in report["permanent_blockers"]))
+                self.assertEqual(report["terminal_flat_and_settled"], index != len(self.rows) - 1)
+
+    def test_missing_or_open_observed_terminal_cannot_inherit_expected_flatness(self):
+        report = self.audit(self.rows[:-1])
+        self.assertFalse(report["terminal_flat_and_settled"])
+        value = module._decode(self.rows[-1], module.MAX_ACCOUNT_ROW_BYTES)
+        value["strategy"].update(holdings=[{"issuer": "SYN-ISSUER-A", "quantity": 1}],
+            marks={"SYN-ISSUER-A": "50"}, nav="100050", terminal_complete=False)
+        report = self.audit(self.rows[:-1] + (encoded(value),))
+        self.assertFalse(report["terminal_flat_and_settled"])
+        self.assertFalse(report["fixture_consistency_complete"])
+
     def _flat_first_close_projection(self):
         corpus = example_corpus()
         day = corpus.schedule.sessions[0].session_date

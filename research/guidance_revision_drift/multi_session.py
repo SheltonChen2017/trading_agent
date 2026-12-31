@@ -308,6 +308,13 @@ class MultiSessionReplay:
                 self._cancel(order, at)
         for security, position in self._state["positions"].items():
             if position["event_sha256"] not in active and security not in self._state["terminal"]:
+                existing = self._state["due"].get(security, {}).get("guidance_invalidation")
+                if existing is not None:
+                    # A later callback must not discard an earlier valid
+                    # receipt-cutoff decision merely because no later cutoff
+                    # remains inside the replay. Retain racing fill quantity.
+                    existing["quantity"] = max(existing["quantity"], position["quantity"])
+                    continue
                 future = [d for d in self.days if _at(d, 10) >= at and self.calendar.cutoff(d) >= at]
                 if future:
                     self._schedule(security, future[0], "guidance_invalidation", position["quantity"])
@@ -483,7 +490,9 @@ class MultiSessionReplay:
             if order["session_date"] == today and order["execution_after"] < at:
                 by_security.setdefault(order["security_id"], []).append(order)
         for security, orders in sorted(by_security.items()):
-            if security in self._state["terminal"] or security in self._state["unresolved"]:
+            unresolved = self._state["unresolved"].get(security)
+            if (security in self._state["terminal"]
+                    or unresolved is not None and unresolved not in _EXIT_WINDOW_UNRESOLVED):
                 self._refuse("terminal_or_unreconciled_action_blocks_execution", at, security,
                              parity=sleeve == "comparator")
                 continue
@@ -493,6 +502,10 @@ class MultiSessionReplay:
                 continue
             capacity = None
             for order in sorted(orders, key=lambda row: (row["side"] != "sell", row["submitted_at"], row["sequence"])):
+                if unresolved in _EXIT_WINDOW_UNRESOLVED and order["side"] == "buy":
+                    self._refuse("unresolved_exit_window_blocks_new_exposure", at, order["order_id"],
+                                 parity=sleeve == "comparator")
+                    continue
                 if sleeve == "comparator" and order["side"] == "buy" and self._state["tranches"][order["tranche_id"]]["source_security_id"] in self._state["terminal"]:
                     self._cancel(order, at)
                     self._refuse("source_terminal_cancels_unmatched_comparator_entry", at, order["tranche_id"], parity=True)
@@ -546,6 +559,8 @@ class MultiSessionReplay:
                         if held["quantity"] == 0:
                             del self._state["positions"][security]
                             self._state["due"].pop(security, None)
+                            if self._state["unresolved"].get(security) in _EXIT_WINDOW_UNRESOLVED:
+                                self._state["unresolved"].pop(security)
                         elif security in self._state["due"]:
                             for reason, request in tuple(self._state["due"][security].items()):
                                 request["quantity"] = max(0, request["quantity"] - quantity)
@@ -564,7 +579,7 @@ class MultiSessionReplay:
                     self._state["cash"][sleeve] = sub(self._state["cash"][sleeve], add(notional, fee))
                 else:
                     self._state["cash"][sleeve] = sub(self._state["cash"][sleeve], max(ZERO, sub(fee, notional)))
-                    self._state["receivables"].append({"receipt_id": order["order_id"] + ":" + str(order["filled_quantity"] + quantity),
+                    self._state["receivables"].append({"receipt_id": "fill/" + order["order_id"] + ":" + str(order["filled_quantity"] + quantity),
                         "sleeve": sleeve, "amount": max(ZERO, sub(notional, fee)), "pay_date": settlement, "kind": "sale"})
                 order["filled_quantity"] += quantity
                 order["remaining"] -= quantity
@@ -677,7 +692,9 @@ class MultiSessionReplay:
         quantity = sum(row["quantity"] for row in tranches) if security == self.spy else (held["quantity"] if held else 0)
         if quantity:
             pay = day(value["pay_date"])
-            self._state["receivables"].append({"receipt_id": key, "sleeve": "comparator" if security == self.spy else "strategy",
+            # The original action ID remains in the actions/source inventory;
+            # typed receipt namespaces cannot alias generated sale receipts.
+            self._state["receivables"].append({"receipt_id": "action/" + key, "sleeve": "comparator" if security == self.spy else "strategy",
                 "amount": mul(Decimal(quantity), amount(value["cash_per_share"])), "pay_date": pay, "kind": kind})
         if kind == "terminal_cash":
             self._state["terminal"].add(security)

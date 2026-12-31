@@ -80,7 +80,9 @@ def _atomic(method):
     def wrapped(self, *args, **kwargs):
         before = deepcopy(self._state)
         try:
-            return method(self, *args, **kwargs)
+            # Frozen records can still be modified with object.__setattr__.
+            # Public results must not alias retained order/fill accounting.
+            return deepcopy(method(self, *args, **kwargs))
         except Exception:
             self._state = before
             raise
@@ -302,7 +304,7 @@ class LocalExecutionAdapter:
         _quantity(quantity)
         if type(liquidity) is not LiquidityReference:
             _fail('exact_liquidity_reference_required')
-        LiquidityReference(**asdict(liquidity))
+        liquidity = LiquidityReference(**asdict(liquidity))
         session = self._session(submitted_at)
         if (security_id != liquidity.security_id or session.session_date != liquidity.session_date
                 or liquidity.known_at > submitted_at):
@@ -523,7 +525,7 @@ class MatchedSpyBudgetLedger:
     def register_strategy_buy(self, fill: LocalFill):
         if type(fill) is not LocalFill or fill.sleeve != 'strategy' or fill.side != 'buy':
             _fail('actual_modeled_strategy_buy_fill_required')
-        LocalFill(**asdict(fill))
+        fill = LocalFill(**asdict(fill))
         existing = self._entries.get(fill.fill_id)
         if existing is not None:
             if existing['fill'] != fill:
@@ -537,7 +539,7 @@ class MatchedSpyBudgetLedger:
             _fail('unknown_matched_source_budget')
         if type(fill) is not LocalFill or fill.sleeve != 'benchmark' or fill.symbol != 'SPY' or fill.side != 'buy':
             _fail('independently_modeled_SPY_buy_fill_required')
-        LocalFill(**asdict(fill))
+        fill = LocalFill(**asdict(fill))
         key = fill.fill_id
         existing = self._spy_fills.get(key)
         if existing is not None:

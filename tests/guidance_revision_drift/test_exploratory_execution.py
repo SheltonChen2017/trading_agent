@@ -84,6 +84,76 @@ def submit(adapter, *, identity='ORDER1', side='buy', quantity=250, limit='11', 
 
 
 class ExploratoryExecutionTests(unittest.TestCase):
+    def test_submitted_order_and_caller_liquidity_are_detached_from_account_state(self):
+        for target in ('supplied_liquidity', 'returned_order', 'replayed_order'):
+            with self.subTest(target=target):
+                adapter = book()
+                supplied = liquidity()
+                fields = dict(order_id='ORDER1', security_id=SEC, symbol='INVENTED', side='buy',
+                    quantity=10, submitted_at=at(), liquidity=supplied, limit=D('11'))
+                returned = adapter.submit(**fields)
+                if target == 'replayed_order':
+                    returned = adapter.submit(**fields)
+                before = adapter.snapshot()
+                if target == 'supplied_liquidity':
+                    object.__setattr__(supplied, 'adv20_dollars', D('100000000000'))
+                else:
+                    object.__setattr__(returned, 'remaining', 1000)
+                    object.__setattr__(returned.liquidity, 'adv20_dollars', D('100000000000'))
+                self.assertEqual(adapter.snapshot(), before)
+                self.assertEqual(adapter.process('ORDER1', market(), callback_at=at(minute=1)).quantity, 10)
+
+    def test_cancellation_and_fill_returns_cannot_rewrite_account_history(self):
+        for transition in ('request', 'request_retry', 'ack', 'ack_retry', 'fill'):
+            with self.subTest(transition=transition):
+                adapter = book()
+                submit(adapter, quantity=10)
+                if transition == 'fill':
+                    returned = adapter.process('ORDER1', market(), callback_at=at(minute=1))
+                else:
+                    returned = adapter.request_cancel('ORDER1', at(second=1))
+                    if transition == 'request_retry':
+                        returned = adapter.request_cancel('ORDER1', at(second=1))
+                    elif transition.startswith('ack'):
+                        returned = adapter.acknowledge_cancel('ORDER1', at(second=2))
+                        if transition == 'ack_retry':
+                            returned = adapter.acknowledge_cancel('ORDER1', at(second=2))
+                before = adapter.snapshot()
+                if transition == 'fill':
+                    object.__setattr__(returned, 'notional', D('0'))
+                else:
+                    object.__setattr__(returned, 'status', 'open')
+                    object.__setattr__(returned, 'remaining', 1000)
+                self.assertEqual(adapter.snapshot(), before)
+
+    def test_matched_SPY_ledger_detaches_registered_fill_inputs(self):
+        for target in ('strategy', 'benchmark'):
+            with self.subTest(target=target):
+                strategy = book()
+                submit(strategy, quantity=100)
+                source = strategy.process('ORDER1', market(), callback_at=at(minute=1))
+                benchmark = book(sleeve='benchmark')
+                submit(benchmark, identity='SPYBUY', security='SPY-SEC', symbol='SPY', quantity=100,
+                    limit='6', when=at(minute=1))
+                spy = benchmark.process('SPYBUY', market(security='SPY-SEC', symbol='SPY',
+                    role='benchmark', price='5'), callback_at=at(minute=2))
+                matched = MatchedSpyBudgetLedger()
+                matched.register_strategy_buy(source)
+                matched.record_spy_buy(source.fill_id, spy)
+                original = replace(source if target == 'strategy' else spy)
+                before = matched.snapshot()
+                object.__setattr__(source if target == 'strategy' else spy, 'fee', D('3'))
+                self.assertEqual(matched.snapshot(), before)
+                if target == 'strategy':
+                    matched.register_strategy_buy(original)
+                    with self.assertRaisesRegex(ExploratoryExecutionError, 'conflicting_source_fill_budget_replay'):
+                        matched.register_strategy_buy(source)
+                else:
+                    matched.record_spy_buy(source.fill_id, original)
+                    with self.assertRaisesRegex(ExploratoryExecutionError, 'SPY_fill_reused_or_changed'):
+                        matched.record_spy_buy(source.fill_id, spy)
+                self.assertEqual(matched.snapshot(), before)
+
     def test_no_submission_quote_or_unclosed_minute_fill(self):
         adapter = book()
         submit(adapter)

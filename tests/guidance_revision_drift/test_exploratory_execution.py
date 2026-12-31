@@ -372,6 +372,7 @@ class ExploratoryExecutionTests(unittest.TestCase):
                     if first == 'fill':
                         adapter.register_cash_entitlement(**fields, observed_at=at(minute=1))
                     state = adapter.snapshot()
+                    self.assertEqual(state['schema'], 'gdr.exploratory-local-execution.v2')
                     receipts = {row['kind']: row['receipt_id'] for row in state['receivables']}
                     self.assertEqual(receipts['dividend'], 'action/' + identity + '_F10')
                     self.assertEqual(receipts.get('sale'), 'fill/' + identity + '_F10' if side == 'sell' else None)

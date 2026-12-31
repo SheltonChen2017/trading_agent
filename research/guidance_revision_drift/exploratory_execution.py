@@ -481,7 +481,7 @@ class LocalExecutionAdapter:
     def snapshot(self):
         """Detached accounting state; no valuation, return or parity inference."""
         state = deepcopy(self._state)
-        return _project({'schema': 'gdr.exploratory-local-execution.v1', 'sleeve': self._sleeve,
+        return _project({'schema': 'gdr.exploratory-local-execution.v2', 'sleeve': self._sleeve,
             'mode': self._mode, 'at': state['at'], 'settled_cash': state['cash'],
             'reserved_cash': self._reserved(), 'positions': state['positions'],
             'orders': [asdict(row) for _, row in sorted(state['orders'].items())],

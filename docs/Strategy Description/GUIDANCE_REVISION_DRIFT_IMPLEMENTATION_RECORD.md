@@ -2,7 +2,7 @@
 
 Status: **Independent Claude review of `6375401b..8c602fd1` recorded in section 79, 2026-12-30.
 All 19 commits are accepted as offline software after one P2 correction (GDR-CR79-001) and regression pins; no strategy rule changes.
-Codex counter-review of section 79 pending. The lane is not backtesting ready.
+Codex counter-review of section 79 completed in section 80. The lane is not backtesting ready.
 Owner-requested full Guidance Revision Drift lane audit and verified corrections in section 78, 2026-12-30 America/Los_Angeles / 2026-12-31 UTC.
 All 61 lane Python modules are inspected; six verified issues are corrected.
 Final frozen-source full lane validation passes 1,078 methods and 2,844 subtests, with zero failures/errors/skips.
@@ -214,7 +214,7 @@ established. The original economic, empirical, account and trading gates remain
 closed; the scoped EODHD direction (40.3) and the account-metadata checks
 (46.2) are not verified entitlement, PIT evidence, processing or QC-upload
 rights, or real-data evaluation authority.**
-Current scope/evidence are sections 17 through 79. Sections 2 through 6 preserve
+Current scope/evidence are sections 17 through 80. Sections 2 through 6 preserve
 the initial GDR-0A snapshot and its then-current restrictions; section 7
 supersedes only its stop-for-review and no-push sequencing for this batch, and
 section 12 records the owner's 2026-10-07 application of the standing lane
@@ -13129,3 +13129,42 @@ SPY exit parity, quotes beyond 09:59 to 10:06, and refreshed data access.
 
 This round gets one push, guarded on the remote head still being `8c602fd1`;
 never force.
+
+
+## 80. Codex counter-review of section 79 and pilot preparation, 2026-12-30
+
+### 80.1 Review and dispositions
+
+Claude published `ec4e8a134676bbcff7aa8b4b844deda096c9c240` on the matching
+lane, including correction `6655e740e5fce6e7a4b26ff39b09f12adf04b154`.
+The published review explicitly closes the review of baseline
+`8c602fd17e633f2af62ccc8aa88a9f50bac7e847`. That baseline and the two new
+commits are contiguous. Local HEAD and live origin agreed at the start.
+
+| Commit | Disposition | Evidence |
+|---|---|---|
+| `6655e740e5fce6e7a4b26ff39b09f12adf04b154` | Accepted after correction | The old exact source fails all four action/fill collision subtests. The reviewed implementation passes them and preserves public fill IDs. Added valid/invalid tests in the adapter, inputs and prior fixes pass. GDR-CR80-001 versions the changed accounting snapshot. |
+| `ec4e8a134676bbcff7aa8b4b844deda096c9c240` | Accepted after record closure | The 19 dispositions match the original reviewed range. The ledger counts agree with the listed findings. Section 79 distinguishes author test evidence from execution readiness. Its pending status and test have been advanced to this completed counter-review. |
+
+| ID | Severity and disposition | Evidence and correction |
+|---|---|---|
+| GDR-CR79-001 | P2 confirmed and resolved | Reproduced from the prior module bytes in memory. Disjoint action and fill references preserve risk exits regardless of registration order. Cumulative positive fill quantity identifies each fill within its order, and caller IDs cannot contain slash. |
+| GDR-CR80-001 | P3 corrected | The changed `receipt_id` field and settlement references still advertised the old v1 snapshot. Emit v2 to distinguish new snapshots from old projections. The existing collision regression failed all four schema assertions before the bump. There is no in-tree historical snapshot loader or migration. |
+| GDR-CR79-004 | P3 retained for the runner | The pre-existing sell fee shortfall and incomplete settlement inventory scenarios remain explicit. Runner work must honor dated settlement and available cash while keeping unresolved risk visible. |
+
+The date and fiscal-period integration limitations GDR-CR65-015 and -016
+remain inputs to the runner work. For the exploratory lane only, the exact
+subscription audit receipt `artifacts/guidance_revision_drift/subscription-verification-20261231/audit-v1.json`
+has SHA-256 `faf9e6466e395f3ed915ec3dc5896ee886704daacdf4eafa2659749773c090ca`.
+It records dated account access observations, including Basic-compatible Alpaca
+historical SIP spot checks. It establishes neither full exit window coverage
+nor storage and execution rights for other uses. All raw market data stays local.
+
+The owner authorized the remaining pilot coverage audit and runner preparation
+in this round, then one push at completion. The existing synthetic candidate
+and both QC attempt ledgers are separate. No actual-data backtest is authorized.
+
+Focused validation passed on Python 3.13.15 with 155 tests and 524 subtests
+in 1.61 seconds. An additional independent focused read and run passed the
+four new callback, simulation and multi-session regressions. The source after
+this counter-review is `3460517a2ea930bd4ad6a0a593d7254b32a60c97e3276d1c687b48e428dd16e8`.

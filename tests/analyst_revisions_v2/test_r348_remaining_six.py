@@ -9,7 +9,11 @@ from types import SimpleNamespace
 
 import pytest
 
+from scripts import arv2_r348_legacy_result_checks as result_checks
 from scripts import run_arv2_r348_remaining_six as m
+
+from .test_r348_legacy_result import fixture, refresh
+from .test_r348_legacy_result_checks import consistent_fixture
 
 ORG,USER='a'*32,71
 OWNER={'uid':USER,'owner':True,'name':'synthetic owner','publicId':'synthetic-owner',
@@ -181,6 +185,7 @@ class API:
         self.state,self.store,self.calls=state,store,[]
         self.created_status='In Progress...';self.statuses=['In Progress...','Completed.']
         self.extra_stat=False;self.source_drift=False;self.foreign_owner=False
+        self.statistics={name:'{}' for name in m.STATISTICS}
     def row(self,status):
         op=self.state['operation']
         return {'projectId':op.project_id,'compileId':op.compile_id,'backtestId':'synthetic-run',
@@ -209,7 +214,7 @@ class API:
             status=self.statuses.pop(0) if len(self.statuses)>1 else self.statuses[0]
             packet.update(backtests=[self.row(status)],count=1)
         elif endpoint=='backtests/read':
-            stats={name:'{}' for name in m.STATISTICS}
+            stats=dict(self.statistics)
             if self.extra_stat:stats['ARV2_UNEXPECTED']='{}'
             packet['backtest']={**self.row('Completed.'),'statistics':stats}
         return packet
@@ -220,16 +225,32 @@ class Validator:
     def validate_statistics(self,statistics,*,candidate_record,evaluation_sessions):
         assert self.store.events[-1][0].startswith('statistic-')
         assert len(statistics)==4 and evaluation_sessions==('synthetic-session',)
-        return {'accepted':self.accepted,'run_valid':self.accepted,**m.FLAGS}
+        sources = result_operation(None)
+        source = m.result_sources(source_packet(sources, None), sources)
+        return {
+            'schema': result_checks.SCHEMA,
+            'validation': 'supplied_statistic_consistency_with_fee_and_calendar_reconciliation',
+            'candidate_id': candidate_record['candidate_id'], 'ar_percent': 80,
+            'accepted': self.accepted, 'run_valid': self.accepted,
+            'statistics_pins': {name: m.pin(text.encode('ascii')) for name, text in statistics.items()},
+            'source_vector_pin': source['source_inventory_pin'],
+            'evaluation_session_count': 1451,
+            'evaluation_sessions_sha256': result_checks.EVALUATION_SESSIONS_SHA256,
+            'subperiod_path_metrics_independently_recomputed': False,
+            'independent_historical_snapshot_authenticated': False,
+            'preliminary': True, 'backtest_only': True, **m.FLAGS,
+        }
 
 
-def operate(*,accepted=True,api_change=None):
+def operate(*,accepted=True,api_change=None,validator=None,evaluation_sessions=('synthetic-session',)):
     state={'operation':None};store=Store();api=API(state,store)
     if api_change:api_change(api)
-    submission=SimpleNamespace(candidates=(Candidate(),),uploads=(),evaluation_sessions=('synthetic-session',),
+    submission=SimpleNamespace(candidates=(Candidate(),),uploads=(),evaluation_sessions=evaluation_sessions,
         source_identity_json=m.canonical({'current_QC_admission_granted':False}))
     sleeps=[]
-    value=m.operate(submission,'R343-AR080',engine=Engine,validator=Validator(store,accepted),api=api,
+    if validator is None:
+        validator=Validator(store,accepted)
+    value=m.operate(submission,'R343-AR080',engine=Engine,validator=validator,api=api,
         secret={'QC_USER_ID':str(USER),'QC_API_TOKEN':'synthetic-not-a-real-token'},store=store,
         deadline=time.monotonic()+m.SECONDS-1,state=state,sleep=sleeps.append)
     return value,api,store,sleeps
@@ -244,6 +265,40 @@ def test_in_progress_waits_for_completed_before_one_selected_result_and_one_cell
     assert value['look_accounting']['shared_look_delta']==value['look_accounting']['development_look_delta']==1
     assert value['look_accounting']['accepted_result_cell_delta']==1
     assert store.look_accounting()['accepted_result_cell_delta']==0
+
+
+def test_completed_arm_real_stricter_result_matches_retained_output(consistent_fixture):
+    supplied = consistent_fixture
+    candidate = supplied['candidate']
+    candidate.update(candidate_id='R343-AR080', ar_percent=80)
+    candidate['sources'] = [{'project_path': name, **m.pin(text.encode('ascii'))}
+        for name, text in sorted(result_operation(None).sources.items())]
+    supplied['aggregate']['comparison_arm'] = 'ar_on80'
+    supplied['diagnostic']['arm'] = 'ar_on80'
+    supplied['period']['ar_percent'] = 80
+    refresh(supplied)
+    result, api, _, _ = operate(
+        api_change=lambda api: setattr(api, 'statistics', supplied['statistics']),
+        validator=result_checks, evaluation_sessions=supplied['sessions'],
+    )
+    bound = {'schema': m.SCHEMA, 'candidate_id': candidate['candidate_id'], 'attempt': 1,
+        'expected_head': 'a'*40, 'caller_sha256': 'b'*64, 'plan_sha256': 'c'*64, 'profile_sha256': 'd'*64}
+    record = {'schema': m.SCHEMA+'-result', 'binding': bound, 'attempt_consumed': True, 'result': result}
+    record['report_pin'] = m.pin(m.canonical(record))
+    assert m.validate_original_stdout(m.canonical(record)+b'\n', actual_exit=0, expected_binding=bound) == record
+    assert result['look_accounting']['accepted_result_cell_delta'] == 1
+    assert sum(endpoint == 'backtests/read' for endpoint, _ in api.calls) == 1
+
+
+def test_completed_arm_refuses_stale_validator_result_before_accepted_stage():
+    def validate(statistics, *, candidate_record, evaluation_sessions):
+        result = Validator(SimpleNamespace(events=[('statistic-', None)])).validate_statistics(
+            statistics, candidate_record=candidate_record, evaluation_sessions=evaluation_sessions)
+        return {**result, 'schema': 'arv2-r348-legacy-six-result-validation-v1'}
+
+    with pytest.raises(m.Refused, match='^semantic$'):
+        operate(validator=SimpleNamespace(validate_statistics=validate))
+    assert m.STAGE == 'semantic'
 
 
 @pytest.mark.parametrize('failure',['runtime','source','owner','unexpected_stat','semantic'])
@@ -276,6 +331,46 @@ def test_original_stdout_requires_actual_zero_exit_and_accepted_matching_result(
     record['report_pin']=m.pin(m.canonical({key:item for key,item in record.items() if key!='report_pin'}))
     with pytest.raises(m.Refused,match='output'):
         m.validate_original_stdout(m.canonical(record)+b'\n',actual_exit=0,expected_binding=bound)
+
+
+
+@pytest.mark.parametrize(
+    ('location', 'field', 'replacement'),
+    [
+        ('validation', 'schema', 'arv2-r348-legacy-six-result-validation-v1'),
+        ('validation', 'validation', 'not-the-selected-validator'),
+        ('validation', 'candidate_id', 'R343-AR120'),
+        ('validation', 'ar_percent', 120),
+        ('validation', 'ar_percent', 80.0),
+        ('validation', 'statistics_pins', {}),
+        ('validation', 'source_vector_pin', {'byte_count': 1, 'sha256': '7' * 64}),
+        ('validation', 'evaluation_session_count', 1450),
+        ('validation', 'evaluation_session_count', 1451.0),
+        ('validation', 'evaluation_sessions_sha256', '0' * 64),
+        ('validation', 'point_in_time_proven', True),
+        ('validation', 'independent_historical_snapshot_authenticated', True),
+        ('validation', 'subperiod_path_metrics_independently_recomputed', True),
+        ('validation', 'backtest_only', False),
+        ('source', 'file_count', 17),
+        ('source', 'file_count', 18.0),
+        ('source', 'source_byte_total', True),
+        ('source', 'source_inventory_pin', {'byte_count': 1, 'sha256': '7' * 64}),
+        ('statistics', 'ARV2_SIX_GATE_ORDER_META', '{"changed":true}'),
+    ],
+)
+def test_rehashed_stdout_refuses_inconsistent_stricter_result(location, field, replacement):
+    result, _, _, _ = operate()
+    bound = {'schema':m.SCHEMA,'candidate_id':'R343-AR080','attempt':1,
+        'expected_head':'a'*40,'caller_sha256':'b'*64,'plan_sha256':'c'*64,'profile_sha256':'d'*64}
+    target = result['semantic_validation' if location == 'validation' else location]
+    target[field] = replacement
+    if location == 'statistics':
+        result['statistics_pin'] = m.pin(m.canonical(result['statistics']))
+
+    record = {'schema':m.SCHEMA+'-result','binding':bound,'attempt_consumed':True,'result':result}
+    record['report_pin'] = m.pin(m.canonical(record))
+    with pytest.raises(m.Refused, match='^output$'):
+        m.validate_original_stdout(m.canonical(record)+b'\n', actual_exit=0, expected_binding=bound)
 
 
 def test_native_scope_and_controls_do_not_include_ar100_or_old_operational_leaves():

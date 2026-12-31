@@ -61,6 +61,12 @@ VALIDATOR_PATH = 'scripts/arv2_r348_legacy_result.py'
 # The original validator recomputes the A4 fact under its own D1 contract. Each
 # remaining arm's result must pass the stricter fee, calendar and count checks.
 RESULT_CHECKS_PATH = 'scripts/arv2_r348_legacy_result_checks.py'
+# Bind the selected validator's public result identity without importing any
+# source into the offline stdout reader. The caller loads it from held bytes.
+RESULT_CHECKS_SCHEMA = 'arv2-r348-legacy-six-result-validation-v2'
+RESULT_CHECKS_QUALIFICATION = 'supplied_statistic_consistency_with_fee_and_calendar_reconciliation'
+RESULT_EVALUATION_SESSION_COUNT = 1451
+RESULT_EVALUATION_SESSIONS_SHA256 = 'b04e77679a95edb22e6c33a4e7548009f1956d49bad29f1bcb5505c0fe599919'
 TRANSPORT_PATH = 'scripts/arv2_r345_qc_error_transport_v3.py'
 SECONDS, MAX_PUBLIC, MAX_PLAN, MAX_JOURNAL = 7200, 2 * 1024 * 1024, 256 * 1024, 8 * 1024 * 1024
 MAX_OUTPUT, MAX_EVENTS = 128 * 1024, 4096
@@ -813,8 +819,7 @@ def operate(submission, candidate_id, *, engine, validator, api, secret, store, 
     require(type(validation) is dict and len(canonical(validation))<=16384,'semantic')
     state['semantic_validation']=validation
     require(validation.get('accepted') is True and validation.get('run_valid') is True,'semantic')
-    STAGE='accepted'
-    return {'candidate_id': candidate_id, 'attempt': 1,'project_id':operation.project_id,
+    result = {'candidate_id': candidate_id, 'attempt': 1,'project_id':operation.project_id,
         'launch_receipt': launched['launch_receipt'],
         'terminal_receipt': operation.terminal_receipt, 'access': access['public'],
         'observed_status':status,'terminal_identity_observed':True,
@@ -824,9 +829,15 @@ def operate(submission, candidate_id, *, engine, validator, api, secret, store, 
         'input_metadata_admission': {'observations': loads(canonical(operation.metadata_admissions),MAX_OUTPUT),
             'qualification':'current_key_size_MD5_metadata_not_remote_SHA256_attestation_runtime_reader_rechecks_all_SHA256'},
         'application_dispatch_count': store.application_dispatch_count,
-        'look_accounting':dict(store.look_accounting(),accepted_result_cell_delta=1),
         'last_access_observation': access_observation(engine, operation),
         'result_semantics': 'current_vintage_qualified_research_accepted_only_after_full_semantic_check', **FLAGS}
+    try:
+        _validate_retained_result(result)
+    except Refused:
+        raise Refused('semantic') from None
+    result['look_accounting'] = dict(store.look_accounting(), accepted_result_cell_delta=1)
+    STAGE='accepted'
+    return result
 
 
 def run(args):
@@ -895,8 +906,43 @@ def finite(error, sources=None):
     return 'unknown'
 
 
+def _validate_retained_result(result):
+    """Join the reported result identities without rerunning economic validation."""
+    source = result.get('source')
+    validation = result['semantic_validation']
+    require(type(source) is dict and set(source) == {'file_count','source_inventory_pin','source_byte_total'}
+        and type(source['file_count']) is int and source['file_count'] == 18
+        and type(source['source_byte_total']) is int and 0 < source['source_byte_total'] <= 448 * 1024 - 32768
+        and valid_pin(source['source_inventory_pin'], MAX_PUBLIC)
+        and source['source_inventory_pin']['byte_count'] > 0, 'output')
+    require(validation.get('schema') == RESULT_CHECKS_SCHEMA
+        and validation.get('validation') == RESULT_CHECKS_QUALIFICATION
+        and validation.get('candidate_id') == result['candidate_id']
+        and type(validation.get('ar_percent')) is int
+        and validation['ar_percent'] == int(result['candidate_id'].removeprefix('R343-AR'))
+        and type(validation.get('evaluation_session_count')) is int
+        and validation['evaluation_session_count'] == RESULT_EVALUATION_SESSION_COUNT
+        and validation.get('evaluation_sessions_sha256') == RESULT_EVALUATION_SESSIONS_SHA256
+        and canonical(validation.get('source_vector_pin')) == canonical(source['source_inventory_pin'])
+        and all(validation.get(key) is False for key in (*FLAGS,
+            'independent_historical_snapshot_authenticated', 'subperiod_path_metrics_independently_recomputed'))
+        and validation.get('preliminary') is True and validation.get('backtest_only') is True, 'output')
+    statistic_pins = {}
+    for name, text in result['statistics'].items():
+        maximum = 16384 if name.endswith('DIAGNOSTICS') else 8192
+        require(type(text) is str and text.isascii() and 0 < len(text) <= maximum, 'output')
+        raw = text.encode('ascii')
+        try:
+            value = loads(raw, maximum)
+        except Refused:
+            raise Refused('output') from None
+        require(type(value) is dict, 'output')
+        statistic_pins[name] = pin(raw)
+    require(canonical(validation.get('statistics_pins')) == canonical(statistic_pins), 'output')
+
+
 def validate_original_stdout(raw,*,actual_exit,expected_binding):
-    """Pure original-output/actual-exit check; never reread an operational leaf."""
+    """Check supplied stdout and exit consistency without reopening any operational leaf."""
     require(type(expected_binding) is dict and set(expected_binding)=={'schema','candidate_id','attempt',
         'expected_head','caller_sha256','plan_sha256','profile_sha256'}
         and expected_binding.get('schema')==SCHEMA and expected_binding.get('candidate_id') in CANDIDATES
@@ -935,6 +981,7 @@ def validate_original_stdout(raw,*,actual_exit,expected_binding):
         and result['semantic_validation'].get('accepted') is True
         and result['semantic_validation'].get('run_valid') is True
         and all(result.get(key) is False for key in FLAGS),'output')
+    _validate_retained_result(result)
     accounting=result.get('look_accounting')
     require(type(accounting) is dict and all(type(accounting.get(key)) is int and accounting[key]==wanted
         for key,wanted in (('shared_look_delta',1),('development_look_delta',1),

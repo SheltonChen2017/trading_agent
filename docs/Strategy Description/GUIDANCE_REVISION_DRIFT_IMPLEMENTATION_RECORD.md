@@ -3,6 +3,9 @@
 Status: **Independent Claude review of `6375401b..8c602fd1` recorded in section 79, 2026-12-30.
 All 19 commits are accepted as offline software after one P2 correction (GDR-CR79-001) and regression pins; no strategy rule changes.
 Codex counter-review of section 79 completed in section 80. The lane is not backtesting ready.
+Section 80.2 implements the bounded local pilot runner and begins the full Alpaca exit-window audit.
+The runner passes invented order, corporate-action, settlement and matched-SPY checks. The full audit and one end-of-round push remain pending.
+The December 31 subscription audit records access observations. No QC activity, purchase or actual-data backtest occurs in section 80.
 Owner-requested full Guidance Revision Drift lane audit and verified corrections in section 78, 2026-12-30 America/Los_Angeles / 2026-12-31 UTC.
 All 61 lane Python modules are inspected; six verified issues are corrected.
 Final frozen-source full lane validation passes 1,078 methods and 2,844 subtests, with zero failures/errors/skips.
@@ -13168,3 +13171,97 @@ Focused validation passed on Python 3.13.15 with 155 tests and 524 subtests
 in 1.61 seconds. An additional independent focused read and run passed the
 four new callback, simulation and multi-session regressions. The source after
 this counter-review is `3460517a2ea930bd4ad6a0a593d7254b32a60c97e3276d1c687b48e428dd16e8`.
+
+### 80.2 Local runner verification and active exit-window audit, 2026-12-31 UTC
+
+The ongoing scope uses the exact five retained event windows and the calendar
+from section 77. The proven local guidance-dataset identity is
+`de9c145f4dbe857015c4a72071c2127dff3ef8fe67f402d283ca6a0e022b2426`,
+and the preparation identity is
+`7dbcc356dfaaacadd08d7a878441aa48a42050af11602acefdcd9b421bf64571`.
+The structural bridge reproduces the original report byte-for-byte, including
+all 17 profiles and nine exclusions, keeps null publication instants, and
+matches each of the five three-entry-date and 28-session calendar slices. It
+models issuer-local dates on the stated New York calendar assumption. It
+retains equal supplied fiscal labels and explicit period boundaries without
+equating a fiscal label to its year-end calendar year. The receipt clock and
+unresolved predecessor and context evidence remain as supplied. No measured
+revision, trade, portfolio value or return is produced on these inputs.
+
+The order runner dispatches in calendar order within the original provisional
+date envelope, with a single $100,000 cash account per sleeve. Each event has
+three potential entry decisions, its allowed holding interval and a fixed five
+session exit tail. The scheduler keeps one entry attempt, rechecks settled cash
+and position, sector, gross and ADV limits, processes known invalidations and
+10:05 cancellation requests before acknowledging them, and uses only subsequent
+eligible completed minute callbacks. A daily close schedules protective stops,
+time exits and trims using the supplied raw mark and known share basis.
+Comparable midpoint cuts and clocked corrections/withdrawals retain source
+identity and apply the cutoff for exit. Earlier missing eligibility evidence
+cannot authorize a later entry. Known halts, missing quote/minute windows,
+ambiguous dated identity and required exits beyond the authorized slice stay
+explicit. Full historical halt and issuer-event coverage is unverified.
+
+The independent order accounts retain position quantities, cumulative fee
+deltas, settlement, orders and fills. Explicit whole splits reconcile open
+orders and the entry share basis. Dated ex-date dividend entitlements use the
+then-held shares and remain payable after a position exits. Cash terminal
+events use source evidence and cannot manufacture an equity sale. Unsupported
+share-basis transitions, late or nonopening actions and fractional treatment
+stay unresolved. Unknown payment dates retain receivables without making cash
+spendable. The market calendar and service inventory remain separate.
+Ordinary cross-session continuation retains the original order and incremental
+fees. A missing service date or a genuine settled-cash fee shortfall leaves the
+sell open with a refusal. The code does not create financing to resolve it.
+
+The comparator uses each actual modeled stock-buy notional plus the incremental
+fee as its distinct budget. It keeps a separate initial cash balance, quote,
+order, fees and cash ledger. Orders execute at later SPY callbacks. Rounding,
+unused reserve, incomplete fills, later timing and unmatched proportional and
+final exits are visible. Market or cash refusal retains the obligations, and
+carry cannot use a later unrelated event's scope. A stock terminal entitlement
+schedules the documented 10:00 comparison unwind without creating a source
+fill. Daily valuations keep separate cash, exposure and receivables; they
+retain actual bounds and missing values without estimating end-of-scope
+liquidation. This is author-verified local software. Native execution,
+historical availability, complete data and actual comparator parity remain
+unverified. The original economic candidate, native synthetic fixture and both
+attempt histories stay separate. A future run needs specific authorization
+and enough source evidence for its intended interpretation.
+
+The data-only audit covers 280 symbol/session pairs and 108,480 completed-minute
+callbacks plus 280 opening observations, covering stock and SPY in all five
+cores and tails. It uses exact inclusive nanosecond ranges, historical SIP,
+date as-of and bounded existing-account access. The dated original 280 morning
+chains remain source anchors. The sole active collector v2 uses 16,272 initial
+new ranges before bounded adaptive subdivisions. Private code and data live in
+`artifacts/guidance_revision_drift/pilot-exit-coverage-20261231/`. Scope SHA-256
+`edee5176f027d582d3449d4b28ca369596ebcda23c04c077cfc073b576a29d53`.
+The initial v1 stopped after 61 retained pages when an in-scope SPY response
+returned HTTP 200 with terminal null quotes. Four shape diagnostics, including the exact replay, used the same frozen window evidence. V2 preserves the
+ledger and accepts the confirmed terminal-only null as zero observations.
+Initial completed sessions already show equal-clock conflicts, stale states
+and gaps where USB minutes are absent. These are provisional findings until
+all windows reconcile; a terminal API page alone confirms neither executable
+coverage nor point-in-time data. Neither raw provider pages nor USB data enter
+Git. Collection will take several hours at the measured cadence. The existing
+monitor remains active through terminal reconciliation and the one push.
+
+#### Verification at this checkpoint
+
+Python 3.13.15 passes 207 focused tests and 536 subtests, including the
+invented end-to-end guidance, stock and SPY, stop, halt, corporate terminal,
+dividend and settled-cash cases. The review bundle inventories 69 source
+members and its manifest/sidecar. All lane Python source compiles in memory.
+Producing-source SHA-256
+`9c9ad060acbb81d59c3e257b6fe2bcdb8d24d0ae58a922bf26ee4b2a8b4467b9`.
+Git whitespace and the active-document checks pass. Real-input verification
+through the calendar and guidance bridge is structural only. The complete CRM session on June 5, 2023 matches all 391 quote states
+against the audit ledger. It has 382 usable clock states, six equal-clock
+ambiguities, two stale observations and a missing opening state. Paired with
+USB minute rows, 380 of its 390 callbacks pass the structural input checks.
+Six fail quote/clock checks and four lack the source minute. The receipt
+`structural-binding-2023-06-05-CRM-9c9ad060acbb.json` has SHA-256
+`1c419f40cabd821fd647e2e9fd7fb2b7caf9811bfebd0388c25c25855f3574a7`.
+These pure selectors never place an order or calculate a fill, NAV or result.
+Final all-window custody and the publication are still pending.

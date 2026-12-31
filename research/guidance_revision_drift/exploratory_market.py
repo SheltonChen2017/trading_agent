@@ -7,10 +7,12 @@ model only through an explicit, hash-bound assumption. No fetching or fills.
 """
 from __future__ import annotations
 
+from copy import deepcopy
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timezone
 from decimal import Decimal
 import re
+from types import MappingProxyType
 from zoneinfo import ZoneInfo
 
 from data.financial_primitives import (
@@ -181,6 +183,8 @@ def _decode_pages(batch):
         if body['symbol'] != batch.symbol or ('currency' in body and body['currency'] != 'USD'):
             raise InputError('Alpaca response symbol or currency mismatch')
         rows, token = body['quotes'], body['next_page_token']
+        if rows is None and token is None and len(pages) == 1:
+            rows = []  # Observed empty SIP reply; the request interval supplies no quote rows.
         if type(rows) is not list or len(rows) > 10_000 or len(quotes) + len(rows) > MAX_QUOTES:
             raise InputError('bounded Alpaca quote list required')
         if token is not None:
@@ -237,6 +241,9 @@ class AlpacaQuoteBatch:
     @property
     def sha256(self) -> str:
         self.__post_init__()
+        return self._source_identity()
+
+    def _source_identity(self) -> str:
         return hash_payload({'schema': 'gdr.exploratory-alpaca-paired.v1',
             'security_id': self.security_id, 'symbol': self.symbol, 'role': self.role,
             'date': self.session.session_date.isoformat(),
@@ -282,28 +289,34 @@ class AlpacaQuoteBatch:
             raise InputError('no observed quote at or before model instant')
         latest = eligible[-1].timestamp_ns
         group = [quote for quote in eligible if quote.timestamp_ns == latest]
-        if len({quote._state() for quote in group}) != 1:
-            raise InputError('ambiguous equal-clock quote states require later refresh')
-        quote = group[-1]
-        if at_ns - latest > _MINUTE or (after_ns is not None and latest <= after_ns):
-            raise InputError('latest quote is stale or not subsequent')
-        if (quote.bid <= 0 or quote.ask <= 0 or quote.bid > quote.ask
-                or not quote.bid_size_raw or not quote.ask_size_raw
-                or quote.bid_exchange == ' ' or quote.ask_exchange == ' '):
-            raise InputError('latest quote is nonpositive crossed or absent')
-        allowed = {'R', '?'} if self.allow_unknown_conditions else {'R'}
-        if not quote.conditions or not set(quote.conditions) <= allowed:
-            raise InputError('latest source condition is not permitted by exploratory model')
-        if entry_spread and exact_decimal_multiply(exact_decimal_subtract(quote.ask, quote.bid), Decimal(2)) > (
-                exact_decimal_multiply(exact_decimal_add(quote.ask, quote.bid), Decimal('0.005'))):
-            raise InputError('entry quote spread exceeds unchanged proposed limit')
-        return quote
+        return _select_quote(group[-1], len({quote._state() for quote in group}) != 1,
+                             at_ns, after_ns, self.allow_unknown_conditions, entry_spread)
 
     def decision_quote(self, at: datetime) -> ExploratoryQuote:
         instant_ns(at)
         if at.astimezone(_NY).time() != time(10):
             raise InputError('entry decision must be at 10:00 New York')
         return self.quote_at(at, entry_spread=True)
+
+
+def _select_quote(quote, conflict, at_ns, after_ns, allow_unknown_conditions, entry_spread):
+    if quote is None:
+        raise InputError('no observed quote at or before model instant')
+    if conflict:
+        raise InputError('ambiguous equal-clock quote states require later refresh')
+    if at_ns - quote.timestamp_ns > _MINUTE or (after_ns is not None and quote.timestamp_ns <= after_ns):
+        raise InputError('latest quote is stale or not subsequent')
+    if (quote.bid <= 0 or quote.ask <= 0 or quote.bid > quote.ask
+            or not quote.bid_size_raw or not quote.ask_size_raw
+            or quote.bid_exchange == ' ' or quote.ask_exchange == ' '):
+        raise InputError('latest quote is nonpositive crossed or absent')
+    allowed = {'R', '?'} if allow_unknown_conditions else {'R'}
+    if not quote.conditions or not set(quote.conditions) <= allowed:
+        raise InputError('latest source condition is not permitted by exploratory model')
+    if entry_spread and exact_decimal_multiply(exact_decimal_subtract(quote.ask, quote.bid), Decimal(2)) > (
+            exact_decimal_multiply(exact_decimal_add(quote.ask, quote.bid), Decimal('0.005'))):
+        raise InputError('entry quote spread exceeds unchanged proposed limit')
+    return quote
 
 
 def decode_alpaca_quote_pages(pages: tuple[bytes, ...], *, security_id: str, symbol: str,
@@ -411,3 +424,107 @@ class ExploratoryMarketBatch:
 def attach_first_rate_minutes(quotes: AlpacaQuoteBatch,
                               rows: tuple[ReconciledRow, ...]) -> ExploratoryMarketBatch:
     return ExploratoryMarketBatch(quotes, rows)
+
+
+@dataclass(frozen=True, slots=True, init=False)
+class ExploratorySessionMarket:
+    """Index bounded complete-response chains into one state per minute clock.
+
+    A full SIP session can exceed the page limit for a single batch. Consume
+    disjoint consecutive inclusive request ranges, retaining only the source
+    anchors, last quote state and minute observations needed by the runner.
+    Missing quote fields and invalid latest states remain explicit refusals.
+    """
+
+    security_id: str
+    symbol: str
+    role: str
+    _session: CalendarSession = field(repr=False)
+    assumption_sha256: str | None
+    _opening_ns: int = field(repr=False)
+    _states: tuple = field(repr=False)
+    _minutes: MappingProxyType = field(repr=False)
+    sha256: str
+
+    def __init__(self, quote_batches, minute_rows: tuple[ReconciledRow, ...]):
+        first, next_ns, anchors = None, None, []
+        latest, conflict, snapshots = None, False, []
+        for batch in quote_batches:
+            if type(batch) is not AlpacaQuoteBatch or len(anchors) == 2048:
+                raise InputError('bounded paired quote batch sequence required')
+            if first is None:
+                first = (batch.security_id, batch.symbol, batch.role, deepcopy(batch.session),
+                         batch.allow_unknown_conditions, batch.assumption_sha256)
+                next_ns = clock_ns = instant_ns(batch.session.open_utc)
+            if first != (batch.security_id, batch.symbol, batch.role, batch.session,
+                         batch.allow_unknown_conditions, batch.assumption_sha256):
+                raise InputError('inconsistent continuous quote batch identity or condition policy')
+            if batch.capture_start_ns != next_ns:
+                raise InputError('gap or overlap between continuous quote requests')
+            for quote in batch.quotes:
+                while clock_ns < quote.timestamp_ns:
+                    snapshots.append((latest, conflict))
+                    clock_ns += _MINUTE
+                if latest is not None and quote.timestamp_ns == latest.timestamp_ns:
+                    conflict = conflict or quote._state() != latest._state()
+                else:
+                    latest, conflict = quote, False
+            next_ns = batch.capture_end_ns + 1
+            anchors.append(batch._source_identity())
+        if first is None or next_ns != instant_ns(first[3].close_utc) + 1:
+            raise InputError('complete regular-session quote request inventory required')
+        end_ns = next_ns - 1
+        while clock_ns <= end_ns:
+            snapshots.append((latest, conflict))
+            clock_ns += _MINUTE
+        security, symbol, role, session, _, overlay = first
+        if type(minute_rows) is not tuple or len(minute_rows) > 390:
+            raise InputError('bounded first-rate minute inventory required')
+        minutes = {}
+        for row in minute_rows:
+            minute = regular_minute(row, session=session, security_id=security)
+            if minute.symbol != symbol or minute.end_timestamp_ns in minutes:
+                raise InputError('unique matching FirstRate minute required')
+            minutes[minute.end_timestamp_ns] = minute
+        identity = hash_payload({'schema': 'gdr.exploratory-session-market.v1', 'quote_chains': anchors,
+                                 'minutes': [minutes[key].projection() for key in sorted(minutes)]})
+        for name, value in (('security_id', security), ('symbol', symbol), ('role', role),
+                            ('_session', session), ('assumption_sha256', overlay),
+                            ('_opening_ns', instant_ns(session.open_utc)), ('_states', tuple(snapshots)),
+                            ('_minutes', MappingProxyType(minutes)), ('sha256', identity)):
+            object.__setattr__(self, name, value)
+
+    @property
+    def session(self) -> CalendarSession:
+        return deepcopy(self._session)
+
+    def quote_at(self, at: datetime, *, after: datetime | None = None,
+                 entry_spread: bool = False) -> ExploratoryQuote:
+        at_ns = instant_ns(at)
+        index, leftover = divmod(at_ns - self._opening_ns, _MINUTE)
+        if leftover or not 0 <= index < len(self._states):
+            raise InputError('session market lookup requires aligned in-session callback')
+        if type(entry_spread) is not bool:
+            raise InputError('strict entry-spread choice required')
+        after_ns = None if after is None else instant_ns(after)
+        if after_ns is not None and not self._opening_ns <= after_ns < at_ns:
+            raise InputError('strict earlier in-session submission required')
+        quote, conflict = self._states[index]
+        return deepcopy(_select_quote(quote, conflict, at_ns, after_ns,
+                                      self.assumption_sha256 is not None, entry_spread))
+
+    def decision_quote(self, at: datetime) -> ExploratoryQuote:
+        instant_ns(at)
+        if at.astimezone(_NY).time() != time(10):
+            raise InputError('entry decision must be at 10:00 New York')
+        return self.quote_at(at, entry_spread=True)
+
+    def subsequent_minute(self, *, submitted_at: datetime, callback_at: datetime) -> ExploratoryExecutionInput:
+        submitted, callback = instant_ns(submitted_at), instant_ns(callback_at)
+        minute = self._minutes.get(callback)
+        if minute is None or minute.start_timestamp_ns < submitted or callback <= submitted:
+            raise InputError('no wholly subsequent complete execution minute')
+        quote = self.quote_at(callback_at, after=submitted_at)
+        if quote.timestamp_ns < minute.start_timestamp_ns:
+            raise InputError('execution quote predates completed execution minute')
+        return ExploratoryExecutionInput(quote, deepcopy(minute), submitted, callback)

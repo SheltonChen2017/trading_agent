@@ -21,9 +21,9 @@ from data.hashing import hash_bytes
 from research.guidance_revision_drift.execution_contract import ExecutionContract
 from research.guidance_revision_drift.historical_market import instant_ns
 from research.guidance_revision_drift.input_contracts import (
-    InputError, amount, canonical_bytes, digest, identifier,
+    InputError, amount, canonical_bytes, day, digest, identifier,
 )
-from research.guidance_revision_drift.research_reference import CalendarInput, PROTECTED_FROM
+from research.guidance_revision_drift.research_reference import CalendarInput, NY, PROTECTED_FROM
 from research.guidance_revision_drift.simulation import execution_price
 
 ZERO = Decimal(0)
@@ -106,6 +106,48 @@ class LiquidityReference:
         _clock(self.known_at)
         _cash(self.adv20_dollars, positive=True)
         digest(self.source_sha256)
+
+
+@dataclass(frozen=True, slots=True)
+class LocalCorporateAction:
+    """Supplied action evidence for a regular-session opening entitlement."""
+
+    action_id: str
+    security_id: str
+    symbol: str
+    kind: str
+    effective_at: datetime
+    known_at: datetime
+    source_sha256: str
+    ratio: Decimal | None = None
+    cash_per_share: Decimal | None = None
+    payment_on: date | None = None
+
+    def __post_init__(self):
+        for value in (self.action_id, self.security_id, self.symbol):
+            identifier(value)
+        if type(self.kind) is not str or self.kind not in (
+                'split', 'dividend', 'terminal_cash', 'terminal_unresolved', 'noncash_merger', 'cvr'):
+            _fail('explicit_local_action_kind_required')
+        for value in (self.effective_at, self.known_at):
+            if _clock(value).astimezone(NY).date() >= PROTECTED_FROM:
+                _fail('protected_corporate_action_clock')
+        digest(self.source_sha256)
+        if self.ratio is not None:
+            if self.kind != 'split':
+                _fail('cash_action_cannot_supply_split_ratio')
+            _cash(self.ratio, positive=True)
+        if self.cash_per_share is not None:
+            _cash(self.cash_per_share)
+        if self.payment_on is not None and (
+                type(self.payment_on) is not date or self.payment_on < self.effective_at.astimezone(NY).date()):
+            _fail('cash_action_payment_precedes_entitlement')
+        if self.kind not in ('split', 'dividend', 'terminal_cash') and (
+                self.cash_per_share is not None or self.payment_on is not None):
+            _fail('unsupported_action_cannot_assert_economics')
+
+    def projection(self):
+        return _project(asdict(self))
 
 
 @dataclass(frozen=True, slots=True)
@@ -199,13 +241,17 @@ class LocalExecutionAdapter:
                 or type(mode) is not str or mode not in ('base', 'stress')):
             _fail('explicit_sleeve_and_cost_mode_required')
         self._calendar = CalendarInput(calendar.canonical_bytes)
+        self._sessions = {row.session_date: row for row in self._calendar.sessions}
         self._contract = ExecutionContract(contract.canonical_bytes)
         self._mode, self._sleeve = mode, sleeve
+        self._settlement_days = frozenset(day(value) for value in self._contract.to_dict()['settlement_business_days'])
         self._state = {'at': _clock(at), 'cash': _cash(settled_cash), 'positions': {},
-                       'orders': {}, 'fills': [], 'receivables': [], 'cash_movements': [],
+                       'orders': {}, 'order_inputs': {}, 'continuations': {}, 'execution_after': {},
+                       'fills': [], 'receivables': [], 'cash_movements': [],
                        'daily_used': {}, 'minute_used': {}, 'minute_sources': {},
                        'processed': set(), 'process_calls': {}, 'liquidity': {}, 'cancel_requests': {},
-                       'cancel_acks': {}, 'external_receivables': {}, 'refusals': []}
+                       'cancel_acks': {}, 'external_receivables': {}, 'refusals': [], 'actions': {},
+                       'position_blocks': {}, 'terminal': set()}
         self._session(at)
         if positions is not None:
             if type(positions) is not dict:
@@ -216,24 +262,34 @@ class LocalExecutionAdapter:
 
     def _session(self, at):
         _clock(at)
-        sessions = [row for row in self._calendar.sessions if row.open_utc <= at <= row.close_utc]
-        if len(sessions) != 1 or sessions[0].session_date >= PROTECTED_FROM:
+        session = self._sessions.get(at.astimezone(NY).date())
+        if (session is None or not session.open_utc <= at <= session.close_utc
+                or session.session_date >= PROTECTED_FROM):
             _fail('execution_clock_outside_supplied_unprotected_regular_session')
-        return sessions[0]
+        return session
 
     def _advance(self, at):
         session = self._session(at)
+        self._observe_clock(at, session.session_date)
+        return session
+
+    def _observe_clock(self, at, on):
         if at < self._state['at']:
             _fail('execution_clock_cannot_rewind')
-        self._state['at'] = at
-        for item in self._state['receivables']:
-            if (not item['released'] and item['settlement_on'] is not None
-                    and item['settlement_on'] <= session.session_date):
-                self._state['cash'] = add(self._state['cash'], item['amount'])
+        due = [item for item in self._state['receivables'] if not item['released']
+               and item['settlement_on'] is not None and item['settlement_on'] <= on]
+        if due:
+            cash = total([self._state['cash'], *(item['amount'] for item in due)])
+            movements = [{'kind': 'modeled_settlement', 'reference': item['receipt_id'],
+                          'at': at, 'amount': item['amount']} for item in due]
+            # Complete all validation and exact arithmetic before updating the
+            # retained cash, receipts and clock. This hot path has no output
+            # that could alias the account.
+            for item in due:
                 item['released'] = True
-                self._state['cash_movements'].append({'kind': 'modeled_settlement',
-                    'reference': item['receipt_id'], 'at': at, 'amount': item['amount']})
-        return session
+            self._state['cash'] = cash
+            self._state['cash_movements'].extend(movements)
+        self._state['at'] = at
 
     def _reserved(self, except_order=None):
         return total(add(mul(row.limit, Decimal(row.remaining)),
@@ -241,7 +297,43 @@ class LocalExecutionAdapter:
                      for row in self._state['orders'].values()
                      if row.side == 'buy' and row.status in ACTIVE and row.order_id != except_order)
 
-    @_atomic
+    @property
+    def at(self):
+        return self._state['at']
+
+    @property
+    def cash_available(self):
+        return sub(self._state['cash'], self._reserved())
+
+    @property
+    def positions(self):
+        return self._state['positions'].copy()
+
+    def position_quantity(self, security_id: str):
+        identifier(security_id)
+        return self._state['positions'].get(security_id, 0)
+
+    def order(self, order_id: str):
+        identifier(order_id)
+        return deepcopy(self._state['orders'].get(order_id))
+
+    def observe_cash(self, at: datetime):
+        """Observe modeled dated arrivals on an explicit settlement service day.
+
+        This changes only the cash clock and releases due cash. Order events
+        still require a supplied regular trading session.
+        """
+        on = _clock(at).astimezone(NY).date()
+        if on not in self._settlement_days or on >= PROTECTED_FROM:
+            _fail('cash_observation_requires_supplied_settlement_service_date')
+        self._observe_clock(at, on)
+
+    def _unreserved_shares(self, security, *, except_order=None):
+        reserved = sum(row.remaining for row in self._state['orders'].values()
+            if row.side == 'sell' and row.security_id == security and row.status in ACTIVE
+            and row.order_id != except_order)
+        return self.position_quantity(security) - reserved
+
     def advance_to(self, at: datetime):
         """Release modeled due cash at the next supplied regular-session observation."""
         self._advance(at)
@@ -279,6 +371,8 @@ class LocalExecutionAdapter:
                 'entitlement_date': entitlement_date, 'settlement_on': payment_on,
                 'known_at': known_at, 'observed_at': observed_at, 'source_sha256': source_sha256,
                 'quantity_eligibility_is_caller_asserted': True, 'released': False}
+        if receivable_id in self._state['actions']:
+            _fail('conflicting_corporate_action_receipt_identity')
         previous = self._state['external_receivables'].get(receivable_id)
         if previous is not None:
             if previous != {key: value for key, value in item.items() if key != 'released'}:
@@ -289,6 +383,96 @@ class LocalExecutionAdapter:
             key: value for key, value in item.items() if key != 'released'}
         self._state['receivables'].append(item)
         self._advance(observed_at)
+
+    @_atomic
+    def apply_corporate_action(self, action: LocalCorporateAction, *, observed_at: datetime):
+        """Apply a dated action once or retain the precise unresolved reason."""
+        if type(action) is not LocalCorporateAction:
+            _fail('exact_local_corporate_action_required')
+        action = LocalCorporateAction(**asdict(action))
+        effective = self._sessions.get(action.effective_at.astimezone(NY).date())
+        if not max(action.effective_at, action.known_at) <= _clock(observed_at):
+            _fail('corporate_action_not_yet_effective_or_known')
+        if self._sleeve == 'benchmark' and action.symbol != 'SPY':
+            _fail('benchmark_actions_must_identify_SPY')
+        if action.action_id in self._state['external_receivables']:
+            _fail('conflicting_corporate_action_receipt_identity')
+        key, security = action.action_id, action.security_id
+        evidence = asdict(action) | {'observed_at': observed_at}
+        previous = self._state['actions'].get(key)
+        if previous is not None:
+            if previous['evidence'] != evidence:
+                _fail('conflicting_corporate_action_replay')
+            return previous
+        self._advance(observed_at)
+        active = [row for row in self._state['orders'].values()
+                  if row.security_id == security and row.status in ACTIVE]
+        if any(row.security_id == security and row.symbol != action.symbol
+               for row in self._state['order_inputs'].values()):
+            _fail('corporate_action_order_symbol_mismatch')
+        quantity = self.position_quantity(security)
+        result = {'evidence': evidence, 'status': 'applied', 'reason': None,
+                  'quantity_before': quantity, 'quantity_after': quantity,
+                  'entitled_quantity': None, 'cash_receipt_id': None, 'cancelled_order_ids': []}
+        kind = action.kind
+        terminal = kind not in ('split', 'dividend')
+        reason = None
+        if security in self._state['terminal'] or security in self._state['position_blocks']:
+            reason = 'prior_action_position_requires_reconciliation'
+        elif effective is None or action.effective_at != effective.open_utc:
+            reason = 'nonopening_action_requires_effective_entitlement_evidence'
+        elif observed_at != action.effective_at:
+            reason = 'late_action_requires_effective_entitlement_evidence'
+        elif kind == 'split' and action.ratio is None:
+            reason = 'split_ratio_unverified'
+        elif kind == 'split' and (action.cash_per_share is not None or action.payment_on is not None):
+            reason = 'split_cash_in_lieu_requires_reconciliation'
+        elif kind == 'split':
+            shares = mul(Decimal(quantity), action.ratio)
+            whole = int(shares)
+            if active:
+                reason = 'split_requires_reconciled_orders'
+            elif shares != whole or whole > 10**12:
+                reason = 'fractional_or_out_of_bounds_split_quantity'
+            else:
+                if security in self._state['positions']:
+                    self._state['positions'][security] = whole
+                result['quantity_after'] = whole
+        elif kind not in ('dividend', 'terminal_cash'):
+            reason = 'unsupported_terminal_action_economics'
+        elif action.cash_per_share is None:
+            reason = 'cash_action_amount_unverified'
+        else:
+            result['entitled_quantity'] = quantity
+            if quantity and action.cash_per_share:
+                receipt_id = 'action/' + key
+                result['cash_receipt_id'] = receipt_id
+                self._state['receivables'].append({'receipt_id': receipt_id,
+                    'security_id': security, 'kind': kind, 'quantity': quantity,
+                    'cash_per_share': action.cash_per_share, 'amount': mul(Decimal(quantity), action.cash_per_share),
+                    'entitlement_date': effective.session_date, 'settlement_on': action.payment_on,
+                    'known_at': action.known_at, 'observed_at': observed_at, 'source_sha256': action.source_sha256,
+                    'quantity_eligibility_is_caller_asserted': False, 'released': False})
+            if terminal:
+                self._state['positions'].pop(security, None)
+                result['quantity_after'] = 0
+        if reason is not None:
+            result.update(status='unresolved', reason=reason)
+            if kind != 'dividend':
+                self._state['position_blocks'].setdefault(security, reason)
+        if terminal:
+            self._state['terminal'].add(security)
+        if terminal or (reason is not None and kind == 'split'):
+            for row in active:
+                self._state['orders'][row.order_id] = replace(row, status='cancelled')
+                result['cancelled_order_ids'].append(row.order_id)
+        self._state['actions'][key] = result
+        self._advance(observed_at)
+        return result
+
+    def _require_resolved_position(self, security):
+        if security in self._state['position_blocks'] or security in self._state['terminal']:
+            _fail('corporate_action_position_requires_reconciliation')
 
     @_atomic
     def submit(self, *, order_id: str, security_id: str, symbol: str, side: str,
@@ -318,10 +502,10 @@ class LocalExecutionAdapter:
                               submitted_at, session.session_date, limit, liquidity)
         existing = self._state['orders'].get(order_id)
         if existing is not None:
-            if replace(existing, status='open', filled_quantity=0, fees_paid=ZERO,
-                       remaining=existing.quantity) != proposed:
+            if self._state['order_inputs'][order_id] != proposed:
                 _fail('conflicting_order_identity_replay')
             return existing
+        self._require_resolved_position(security_id)
         self._advance(submitted_at)
         key = (security_id, session.session_date)
         if key in self._state['liquidity'] and self._state['liquidity'][key] != liquidity:
@@ -330,14 +514,62 @@ class LocalExecutionAdapter:
             reserve = add(mul(limit, Decimal(quantity)), self._contract.commission(quantity, self._mode))
             if reserve > sub(self._state['cash'], self._reserved()):
                 _fail('buy_reservation_exceeds_available_settled_cash')
-        else:
-            reserved_shares = sum(row.remaining for row in self._state['orders'].values()
-                if row.side == 'sell' and row.security_id == security_id and row.status in ACTIVE)
-            if quantity > self._state['positions'].get(security_id, 0) - reserved_shares:
-                _fail('sell_quantity_exceeds_unreserved_position')
+        elif quantity > self._unreserved_shares(security_id):
+            _fail('sell_quantity_exceeds_unreserved_position')
         self._state['orders'][order_id] = proposed
+        self._state['order_inputs'][order_id] = proposed
+        self._state['execution_after'][order_id] = submitted_at
         self._state['liquidity'][key] = liquidity
         return proposed
+
+    @_atomic
+    def continue_sell(self, order_id: str, *, at: datetime, liquidity: LiquidityReference,
+                      remaining_quantity: int | None = None) -> LocalOrder:
+        """Continue, or explicitly enlarge, a market sell without resetting fees."""
+        identifier(order_id)
+        session = self._session(at)
+        order = self._state['orders'].get(order_id)
+        if order is None:
+            _fail('unknown_execution_order')
+        if type(liquidity) is not LiquidityReference:
+            _fail('exact_liquidity_reference_required')
+        liquidity = LiquidityReference(**asdict(liquidity))
+        if (order.security_id != liquidity.security_id or session.session_date != liquidity.session_date
+                or liquidity.known_at > at):
+            _fail('order_liquidity_identity_date_or_known_clock_mismatch')
+        key = (order_id, session.session_date)
+        previous = self._state['continuations'].get(key)
+        if previous is not None:
+            if (previous['at'] != at or previous['liquidity'] != asdict(liquidity)
+                    or previous['requested_remaining_quantity'] != remaining_quantity):
+                _fail('conflicting_sell_continuation_replay')
+            return order
+        if order.side != 'sell' or order.limit is not None or order.status != 'open':
+            _fail('continuation_requires_open_market_sell')
+        if session.session_date <= order.session_date:
+            _fail('continuation_requires_later_regular_session')
+        self._require_resolved_position(order.security_id)
+        remaining = order.remaining if remaining_quantity is None else _quantity(remaining_quantity)
+        if remaining < order.remaining:
+            _fail('continuation_cannot_reduce_remaining_quantity')
+        if remaining > self._unreserved_shares(order.security_id, except_order=order_id):
+            _fail('sell_quantity_exceeds_unreserved_position')
+        quantity = _quantity(order.filled_quantity + remaining)
+        self._advance(at)
+        daily_key = (order.security_id, session.session_date)
+        if daily_key in self._state['liquidity'] and self._state['liquidity'][daily_key] != liquidity:
+            _fail('daily_liquidity_reference_changed')
+        current = replace(order, session_date=session.session_date, liquidity=liquidity,
+                          quantity=quantity, remaining=remaining)
+        self._state['orders'][order_id] = current
+        self._state['liquidity'][daily_key] = liquidity
+        self._state['execution_after'][order_id] = at
+        self._state['continuations'][key] = {'order_id': order_id, 'at': at,
+            'prior_session_date': order.session_date, 'session_date': current.session_date,
+            'prior_remaining': order.remaining, 'remaining': current.remaining,
+            'requested_remaining_quantity': remaining_quantity, 'filled_quantity': current.filled_quantity,
+            'fees_paid': current.fees_paid, 'liquidity': asdict(liquidity)}
+        return current
 
     @_atomic
     def request_cancel(self, order_id: str, at: datetime) -> LocalOrder:
@@ -370,7 +602,7 @@ class LocalExecutionAdapter:
             return self._state['orders'][order_id]
         self._advance(at)
         order = self._state['orders'][order_id]
-        if order.status not in ('cancel_requested', 'filled'):
+        if order.status not in ('cancel_requested', 'filled', 'cancelled'):
             _fail('cancel_ack_order_state_mismatch')
         if order.status == 'cancel_requested':
             order = replace(order, status='cancelled')
@@ -386,8 +618,10 @@ class LocalExecutionAdapter:
         batch; any refusal propagates atomically. This method checks causality
         again and never falls back to an earlier favorable quote.
         """
-        from research.guidance_revision_drift.exploratory_market import ExploratoryMarketBatch
-        if type(market) is not ExploratoryMarketBatch:
+        from research.guidance_revision_drift.exploratory_market import (
+            ExploratoryMarketBatch, ExploratorySessionMarket,
+        )
+        if type(market) not in (ExploratoryMarketBatch, ExploratorySessionMarket):
             _fail('exact_exploratory_market_batch_required')
         _clock(callback_at)
         call_key = (order_id, instant_ns(callback_at))
@@ -407,12 +641,13 @@ class LocalExecutionAdapter:
             _fail('open_order_requires_explicit_session_reconciliation')
         if market.session != session or market.role != ('stock' if self._sleeve == 'strategy' else 'benchmark'):
             _fail('market_calendar_or_sleeve_role_mismatch')
-        frame = market.subsequent_minute(submitted_at=order.submitted_at, callback_at=callback_at)
+        execution_after = self._state['execution_after'][order_id]
+        frame = market.subsequent_minute(submitted_at=execution_after, callback_at=callback_at)
         quote, minute = frame.quote, frame.minute
         if (minute.security_id != order.security_id or minute.symbol != order.symbol
                 or quote.security_id != order.security_id or quote.symbol != order.symbol):
             _fail('execution_market_identity_mismatch')
-        submitted_ns, callback_ns = instant_ns(order.submitted_at), instant_ns(callback_at)
+        submitted_ns, callback_ns = instant_ns(execution_after), instant_ns(callback_at)
         if not (submitted_ns <= minute.start_timestamp_ns < minute.end_timestamp_ns <= callback_ns
                 and submitted_ns < quote.timestamp_ns <= callback_ns
                 and minute.start_timestamp_ns <= quote.timestamp_ns <= minute.end_timestamp_ns):
@@ -478,6 +713,35 @@ class LocalExecutionAdapter:
         self._state['fills'].append(fill)
         return fill
 
+    @_atomic
+    def mark_to_market(self, marks: dict[str, Decimal | None], *, at: datetime):
+        """Value supplied marks after dated cash arrivals, retaining each gap."""
+        if type(marks) is not dict:
+            _fail('explicit_valuation_mark_inventory_required')
+        for security, price in marks.items():
+            identifier(security)
+            if price is not None:
+                _cash(price, positive=True)
+        self._advance(at)
+        state = self._state
+        values = {}
+        reasons = [row['reason'] for row in state['actions'].values() if row['status'] == 'unresolved']
+        for security, quantity in state['positions'].items():
+            if not quantity:
+                continue
+            mark = marks.get(security)
+            if mark is None:
+                reasons.append('missing_position_mark/' + security)
+            value = None if mark is None or security in state['position_blocks'] else mul(mark, Decimal(quantity))
+            values[security] = {'quantity': quantity, 'price': mark, 'value': value}
+        receivables = [row for row in state['receivables'] if not row['released']]
+        unpaid = total(row['amount'] for row in receivables)
+        nav = None if reasons else total([state['cash'], unpaid, *(row['value'] for row in values.values())])
+        return _project({'at': at, 'positions': values, 'settled_cash': state['cash'],
+            'reserved_cash': self._reserved(), 'unpaid_receivables': unpaid, 'nav': nav,
+            'unknown_payment_date_receipt_ids': [row['receipt_id'] for row in receivables if row['settlement_on'] is None],
+            'unresolved_reasons': reasons})
+
     def snapshot(self):
         """Detached accounting state; no valuation, return or parity inference."""
         state = deepcopy(self._state)
@@ -487,10 +751,14 @@ class LocalExecutionAdapter:
             'orders': [asdict(row) for _, row in sorted(state['orders'].items())],
             'fills': [row.projection() for row in state['fills']], 'receivables': state['receivables'],
             'cash_movements': state['cash_movements'], 'refusals': state['refusals'],
+            'corporate_actions': list(state['actions'].values()),
+            'position_reconciliation_required': state['position_blocks'],
+            'terminal_security_ids': sorted(state['terminal']),
+            'sell_continuations': list(state['continuations'].values()),
             'execution_contract_sha256': self._contract.sha256, 'calendar_sha256': self._calendar.sha256,
             'capacity_model': 'one_percent_completed_minute_share_volume_and_0.1_percent_ADV20_dollars',
             'depth_model': 'minute_volume_proxy_not_displayed_quote_depth',
-            'cash_arrival_model': 'first_supplied_regular_session_observation_on_or_after_due_date',
+            'cash_arrival_model': 'first_supplied_trading_or_settlement_observation_on_or_after_due_date',
             'fees': 'cumulative_per_order_minimum_once_plus_unverified_additional_historical_fees',
             'source_execution_qualified': False, 'settlement_calendar_verified': False,
             'point_in_time_data': False, 'native_execution_verified': False,

@@ -11,7 +11,8 @@ from zoneinfo import ZoneInfo
 
 from research.guidance_revision_drift.execution_contract import default_contract
 from research.guidance_revision_drift.exploratory_execution import (
-    ExploratoryExecutionError, LiquidityReference, LocalExecutionAdapter, MatchedSpyBudgetLedger,
+    ExploratoryExecutionError, LiquidityReference, LocalCorporateAction, LocalExecutionAdapter,
+    MatchedSpyBudgetLedger,
 )
 from research.guidance_revision_drift.exploratory_market import (
     attach_first_rate_minutes, decode_alpaca_quote_pages,
@@ -495,6 +496,160 @@ class ExploratoryExecutionTests(unittest.TestCase):
         matched.register_strategy_buy(later_source)
         with self.assertRaisesRegex(ExploratoryExecutionError, 'must_follow_source_fill'):
             matched.record_spy_buy(later_source.fill_id, replace(spy, fill_id='SAME_CLOCK_SPY'))
+
+
+class DatedExploratoryAccountingTests(unittest.TestCase):
+    def action(self, identity, kind, *, day=DAYS[1], **facts):
+        opening = at(day, 9, 30)
+        fields = dict(action_id=identity, security_id=SEC, symbol='INVENTED',
+            kind=kind, effective_at=opening, known_at=opening - timedelta(hours=1),
+            source_sha256=SOURCE)
+        return LocalCorporateAction(**(fields | facts))
+
+    def test_dividend_and_split_use_opening_position_and_later_distinct_cash_dates(self):
+        adapter = book(cash='0', positions={SEC: 10})
+        dividend = self.action('PAY', 'dividend', cash_per_share=D('0.25'), payment_on=DAYS[3])
+        split = self.action('SPLIT', 'split', day=DAYS[2], ratio=D('2'))
+        receipt = adapter.apply_corporate_action(dividend, observed_at=dividend.effective_at)
+        self.assertEqual((receipt['entitled_quantity'], receipt['cash_receipt_id']), (10, 'action/PAY'))
+        receipt['evidence']['cash_per_share'] = D('7')
+        original = adapter.apply_corporate_action(dividend, observed_at=dividend.effective_at)
+        self.assertEqual(original['evidence']['cash_per_share'], D('0.25'))
+
+        submit(adapter, side='sell', quantity=4, limit=None, day=DAYS[1])
+        sale = adapter.process('ORDER1', market(day=DAYS[1]), callback_at=at(DAYS[1], minute=1))
+        self.assertEqual((adapter.position_quantity(SEC), adapter.cash_available), (6, D('0')))
+        # The opening dividend survives the later partial sale. No current holding or
+        # unsettled sale cash supplies a different dividend basis.
+        marked = adapter.mark_to_market({SEC: D('11')}, at=at(DAYS[1], 16))
+        self.assertEqual(marked['unpaid_receivables'], '41.48')
+        self.assertEqual(marked['nav'], '107.48')
+        self.assertEqual(sale.settlement_on, DAYS[2])
+        adjusted = adapter.apply_corporate_action(split, observed_at=split.effective_at)
+        self.assertEqual((adjusted['quantity_before'], adjusted['quantity_after']), (6, 12))
+        self.assertEqual(adapter.cash_available, D('38.98'))
+        self.assertEqual(adapter.apply_corporate_action(dividend, observed_at=dividend.effective_at), original)
+        adapter.observe_cash(at(DAYS[3], 8))
+        self.assertEqual(adapter.cash_available, D('41.48'))
+        self.assertEqual(adapter.snapshot()['receivables'][0]['quantity'], 10)
+
+    def test_terminal_payout_closes_orders_and_has_no_guessed_payment_date(self):
+        adapter = book(cash='0', positions={SEC: 10})
+        submit(adapter, side='sell', quantity=10, limit=None)
+        terminal = self.action('TERMINAL', 'terminal_cash', cash_per_share=D('6.5'))
+        accepted = adapter.apply_corporate_action(terminal, observed_at=terminal.effective_at)
+        self.assertEqual(accepted['cancelled_order_ids'], ['ORDER1'])
+        self.assertEqual(accepted['quantity_after'], 0)
+        self.assertEqual(adapter.order('ORDER1').status, 'cancelled')
+        output = adapter.mark_to_market({}, at=at(DAYS[2], 16))
+        self.assertEqual(output['settled_cash'], '0')
+        self.assertEqual(output['nav'], '65')
+        self.assertEqual(output['unknown_payment_date_receipt_ids'], ['action/TERMINAL'])
+        with self.assertRaisesRegex(ExploratoryExecutionError, 'position_requires_reconciliation'):
+            submit(adapter, identity='AFTER', day=DAYS[3], quantity=1)
+        with self.assertRaisesRegex(ExploratoryExecutionError, 'conflicting_corporate_action_replay'):
+            adapter.apply_corporate_action(replace(terminal, cash_per_share=D('7')),
+                                           observed_at=terminal.effective_at)
+        self.assertEqual(adapter.position_quantity(SEC), 0)
+
+    def test_fractional_and_late_position_actions_block_new_orders_without_cash_or_share_changes(self):
+        for kind, fields, reason in (
+                ('split', {'ratio': D('0.5')}, 'fractional_or_out_of_bounds_split_quantity'),
+                ('split', {}, 'split_ratio_unverified'),
+                ('split', {'ratio': D('2'), 'cash_per_share': D('1')}, 'split_cash_in_lieu_requires_reconciliation'),
+                ('terminal_cash', {'cash_per_share': D('20'), 'known_at': at(DAYS[1], 10)},
+                 'late_action_requires_effective_entitlement_evidence'),
+                ('noncash_merger', {}, 'unsupported_terminal_action_economics')):
+            with self.subTest(kind=kind):
+                adapter = book(positions={SEC: 3})
+                action = self.action('ACTION', kind, **fields)
+                observed = max(action.known_at, action.effective_at)
+                output = adapter.apply_corporate_action(action, observed_at=observed)
+                self.assertEqual((output['status'], output['reason']), ('unresolved', reason))
+                self.assertEqual((adapter.position_quantity(SEC), adapter.cash_available), (3, D('10000')))
+                self.assertIsNone(adapter.mark_to_market({SEC: D('11')}, at=at(DAYS[1], 16))['nav'])
+                with self.assertRaisesRegex(ExploratoryExecutionError, 'position_requires_reconciliation'):
+                    submit(adapter, day=DAYS[2], side='sell', quantity=1, limit=None)
+                self.assertEqual(adapter.snapshot()['receivables'], [])
+
+    def test_late_dividend_retains_unresolved_economics_and_permits_risk_sale(self):
+        adapter = book(positions={SEC: 3})
+        observed = at(DAYS[1], 10)
+        action = self.action('LATE', 'dividend', known_at=observed, cash_per_share=D('10'))
+        with self.assertRaisesRegex(ExploratoryExecutionError, 'not_yet_effective_or_known'):
+            adapter.apply_corporate_action(action, observed_at=action.effective_at)
+        marked = adapter.apply_corporate_action(action, observed_at=observed)
+        self.assertEqual(marked['status'], 'unresolved')
+        submit(adapter, day=DAYS[1], side='sell', quantity=3, limit=None)
+        adapter.process('ORDER1', market(day=DAYS[1]), callback_at=at(DAYS[1], minute=1))
+        output = adapter.mark_to_market({}, at=at(DAYS[1], 16))
+        self.assertEqual(output['positions'], {})
+        self.assertIsNone(output['nav'])
+        self.assertEqual([row['kind'] for row in adapter.snapshot()['receivables']], ['sale'])
+
+    def test_nonopening_action_observation_preserves_source_clock_and_unresolved_nav(self):
+        adapter = book(positions={SEC: 3})
+        effective = at(DAYS[1], 8)
+        observation = at(DAYS[1], 9, 30)
+        action = self.action('NONOPENING', 'dividend', effective_at=effective,
+            known_at=effective, cash_per_share=D('4'))
+        receipt = adapter.apply_corporate_action(action, observed_at=observation)
+        self.assertEqual(receipt['reason'], 'nonopening_action_requires_effective_entitlement_evidence')
+        self.assertEqual(receipt['evidence']['effective_at'], effective)
+        marked = adapter.mark_to_market({SEC: D('10')}, at=at(DAYS[1], 16))
+        self.assertEqual(marked['unpaid_receivables'], '0')
+        self.assertIsNone(marked['nav'])
+
+    def test_missing_position_mark_and_cash_service_only_observation_are_separate(self):
+        service_day = date(2024, 5, 27)
+        adapter = book(cash='0', positions={SEC: 10},
+            settlement_days=(DAYS[0], service_day, *DAYS[1:]))
+        submit(adapter, side='sell', quantity=6, limit=None)
+        fill = adapter.process('ORDER1', market(), callback_at=at(minute=1))
+        self.assertEqual(fill.settlement_on, DAYS[1])
+        marked = adapter.mark_to_market({}, at=at(DAYS[0], 16))
+        self.assertEqual(marked['unresolved_reasons'], ['missing_position_mark/' + SEC])
+        self.assertIsNone(marked['nav'])
+        adapter.register_cash_entitlement(receivable_id='DELAY', security_id=SEC, kind='dividend',
+            quantity=10, cash_per_share=D('0.5'), entitlement_date=DAYS[0], payment_on=service_day,
+            known_at=at(DAYS[0], 9), observed_at=at(DAYS[0], 16), source_sha256=SOURCE)
+        before = adapter.snapshot()
+        with self.assertRaisesRegex(ExploratoryExecutionError, 'supplied_settlement_service_date'):
+            adapter.observe_cash(at(date(2024, 5, 26)))
+        self.assertEqual(adapter.snapshot(), before)
+        adapter.observe_cash(at(service_day))
+        self.assertEqual(adapter.cash_available, D('5'))
+        self.assertFalse(adapter.snapshot()['receivables'][0]['released'])
+        with self.assertRaisesRegex(ExploratoryExecutionError, 'regular_session'):
+            adapter.advance_to(at(service_day))
+        adapter.advance_to(at(DAYS[1], 9, 30))
+        self.assertEqual(adapter.cash_available, D('63.97'))
+
+    def test_carried_sell_escalation_preserves_time_identity_commission_and_later_liquidity(self):
+        adapter = book(cash='0', positions={SEC: 250})
+        first = submit(adapter, side='sell', quantity=120, limit=None)
+        one = adapter.process('ORDER1', market(), callback_at=at(minute=1))
+        self.assertEqual((one.quantity, one.fee), (100, D('1')))
+        submit(adapter, identity='OTHER_SELL', side='sell', quantity=50, limit=None, when=at(minute=1))
+        with self.assertRaisesRegex(ExploratoryExecutionError, 'explicit_session_reconciliation'):
+            adapter.process('ORDER1', market(day=DAYS[1]), callback_at=at(DAYS[1], minute=1))
+        later = at(DAYS[1])
+        reference = liquidity(DAYS[1])
+        for requested, error in ((19, 'cannot_reduce'), (101, 'unreserved_position')):
+            with self.subTest(requested=requested), self.assertRaisesRegex(ExploratoryExecutionError, error):
+                adapter.continue_sell('ORDER1', at=later, liquidity=reference, remaining_quantity=requested)
+        current = adapter.continue_sell('ORDER1', at=later, liquidity=reference, remaining_quantity=100)
+        self.assertEqual((current.order_id, current.submitted_at, current.session_date,
+                          current.filled_quantity, current.remaining, current.fees_paid),
+                         (first.order_id, first.submitted_at, DAYS[1], 100, 100, D('1')))
+        with self.assertRaisesRegex(ExploratoryExecutionError, 'conflicting_sell_continuation_replay'):
+            adapter.continue_sell('ORDER1', at=later, liquidity=reference, remaining_quantity=99)
+        self.assertEqual(submit(adapter, side='sell', quantity=120, limit=None), current)
+        two = adapter.process('ORDER1', market(day=DAYS[1]), callback_at=at(DAYS[1], minute=1))
+        self.assertEqual((two.quantity, two.fee, two.fill_id), (100, D('0'), 'ORDER1_F200'))
+        self.assertEqual(adapter.position_quantity(SEC), 50)
+        self.assertEqual(adapter.order('ORDER1').status, 'filled')
+        self.assertEqual([row['prior_remaining'] for row in adapter.snapshot()['sell_continuations']], [20])
 
 
 class ReviewPinTests(unittest.TestCase):

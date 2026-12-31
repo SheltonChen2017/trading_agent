@@ -37947,3 +37947,135 @@ the permanent eight START and 16,777,216-byte charge. DAILY has its own
 capacity. No provider calls, budgets or new source claims, protected
 data publication, empirical looks, outcomes, QC/Safari, purchases,
 orders or backtests are authorized by these observations.
+
+### 195.2 Actual dated-class observation and recovery balance
+
+The code checkpoint is `e8f81b24b5b2f0c827c2a50e2c3ea8ab5ff4285f`.
+The USB v5 controller actually exited 0 after 2,880.544 s. Both
+original outer pipes reached EOF with empty stderr. The original
+controller required its worker's actual exit 0, both pipe EOFs, empty
+stderr and final checks. All original source contexts and code
+windows closed and all seven seam counters are zero. Independent
+read-only authentication checked the exact v5 packet, its 47-file
+committed mapping and the protected original receipt full stamps.
+
+| USB evidence | Verified value |
+| --- | --- |
+| Committed code mapping SHA-256 | `6b9dc72a689441f11e06c3563c70d3f2ec5ea8d74eb08ac7b89e7cd827bcd5e2` |
+| Original stdout, 2,879 bytes, SHA-256 | `19cbe6e7d565c223d6ea492278029b68f4cbbb6731dba06398f9e09dc5af02a0` |
+| Original outer exit receipt SHA-256 | `5145dd78b550f21b05589bcb3b219867c69e11b0ed3be9a1450417bf1bab8eba` |
+
+The actual primary archive has exact-date dated share-class candidates
+and rows that did not qualify as candidates. The year comparison
+also has dated-class candidates and contributes no second primary
+row. Private role totals, origins, labels and identifiers remain in
+protected evidence. An unobserved dated relation is scoped to the
+112 replayed dates and exact labels. It opens no wider study scope
+and is not a vendor-crosswalk or denominator classification.
+Candidate matching and refused or unobserved rows are all conserved.
+
+A separate current-code count replay completed with actual exit 0. It
+derived the balance only after the original four-epoch archive factory
+closed its code/source contexts and validated the original ledger and
+nine-part conservative plan. Current 58-file map SHA-256
+`505323c6312b3efdcd0029aef660fef5cdadd0ef952f2fd524f979de274a57ba`.
+The original B3 ledger and plan fingerprints match their prior public
+pins. Git was limited to the matching lane metadata and the fixed
+committed code. The source-replay sandbox denied source writes and
+provider sockets, and no budget or capture entry was opened.
+
+| Recovery domain | Authenticated remaining scope | Frozen allowances |
+| --- | --- | --- |
+| Count request transport | 81,875 original positions, 13,990 retained transport positions, 67,885 without a retained transport observation, zero positive closed chunks. The 133 planned chunks end with 301 positions. | 70,005 future STARTs including 2,120 extras, 4,254,737,399 bytes remaining. The permanent eight START and 16,777,216-byte charge stays included in the 84,005 START / 4 GiB cumulative limit. |
+| DAILY | 593 complete chains and 576 missing whole fresh chains from page one out of the frozen 1,169 sessions. | 36,837 attempts, 3,327,988,047 bytes and 71,468,572 rows remaining in the separate DAILY budget. |
+
+The DAILY check authenticated both original held metadata files and
+their content hashes from 122.9, the full parent-manifest size of
+12,553 members, the exact disjoint 593/576 partition and all 576
+per-day caps. It did not rerun the original full audit. The USB
+observations give zero credit against either domain. The count
+balance measures retained transport, with class-specific count
+semantics and usable denominator coverage still requiring evidence.
+
+### 195.3 Stage A refusal, read-only check and verified correction
+
+One original Stage A invocation at `e8f81b24b5b2f0c827c2a50e2c3ea8ab5ff4285f`
+actually exited 2 in 414.034 s. The outer collector observed both
+EOFs, empty stderr and a canonical Main `process_refused` packet
+with `main_binding`. Its stage field `registration` is the inherited
+default. It does not locate the precise failing check. The exact
+matching preparation volume namespace was created. The original
+GUI service recorded one terminal run, exit 2, with no current PID.
+Only the fixed bootstrap controls are present in the Stage A proof
+namespace. The earlier owned nested pipe transcript is unavailable.
+These facts do not prove completion of the opening/ACK/drain,
+source runtime custody or a specific cause. The bootstrap, image,
+mount and negative receipt are preserved. The spent run was not
+relaunched, detached, remounted or rebaselined.
+
+| Negative evidence | Original stdout SHA-256 | Original outer exit receipt SHA-256 |
+| --- | --- | --- |
+| Stage A, 588 bytes | `03487677cbe1a8e5191f49f8dee2b8da45619096a56fb27c516faa80f86c8d61` | `e49636f770773bbd60fb9a43098ffd2dfbfc0db9bac4208c5c9cd2b9f7b38307` |
+| Existing Main V2 read-only check, 1,802 bytes | `784f6f487cbf745e0fa7b3a984e18e1ac34c6651cc408450224aadb757091499` | `8258e0b7c8c0e5844340378367664ee799ec120d6888b1efe10ae22c7b55c8b5` |
+
+The separate read-only check of existing Main V2 actually exited 2
+in 7.862 s. Original child and outer exit were 2, both pipes reached
+EOF, stderr was empty and all seven denial counters were zero.
+Independent authentication verified the original nested worker
+hash and negative validator. It reported `canonical_imports` and
+`unknown_local_error`. A code-only run under the original
+read-only audit reproduced an AttributeError when Main's registrar
+looked for the class methods of `subprocess.Popen`, which the
+preflight had replaced with a function. SI-CCR-20261231-007 fixes
+the verified compatibility defect for both read-only profiles.
+The guard now wraps the constructor of the genuine class, preserving
+the class, exact wait/poll bodies, accepted command shapes, forced
+environment, audit hooks and every physical custody check.
+Two real canonical-import regressions failed before the change and
+passed afterward. This defect is independent of the Stage A refusal.
+
+Read-only metadata at the historical Main V2 mount point shows it is
+on the parent filesystem and the required original mounted proof
+and main directories are absent. The original reader requires that
+same mounted epoch and original seals. No replay after the import
+fix was attempted against the absent mounted evidence. A future
+Stage A profile needs a separately registered fresh namespace and
+original per-role failure evidence. Main's opening/progress validator
+can mask a Root refusal as a generic binding error, but that path was
+not attributed to this actual nested run. No old receipt has been
+reinterpreted.
+
+### 195.4 Validation and pre-QC handoff
+
+Main's exact candidate/recovery tests passed 332 tests in 17.41 s,
+including the canonical 47-file fabricated USB composition, admission
+negative cases, count budget, source authority, import-boundary and
+active-document checks. Main's preflight/Main/authority/document
+selection passed 357 tests in 14.65 s after the constructor correction.
+The original code-only reversal of the preflight failure and both new
+source-free regressions were verified. Delegated 52-test and 113-test
+selections remain separately attributed. Six changed Python files
+at the first freeze and the two preflight files compiled in memory.
+The final focused preflight/import/document checks passed 156 tests
+in 7.99 s. No full suite and no Claude review for this round.
+
+The instrumented source-free SAME48 package compiled again at the
+code checkpoint. The committed source and three generator comparisons
+pass. It contains 18 files, 233,754 bytes, and its base-checkpoint
+manifest SHA-256 is
+`beb63fd1dfcdafdde08d78cc4554289f65a20f27198fd0b3baf16711ef6d1037`.
+Actual input, engine, processing/capacity and job authority stay false.
+The USB correspondence evidence and the independently authenticated
+count/DAILY balance are ready for local handoff. The lane has not
+reached empirical QC setup. It still needs complete exact vendor/class
+and own-class count evidence, recovery and qualification of missing
+sources, dated market/cash/terminal coverage, a genuine registered
+input path and runtime custody. Strict historical PIT also needs an
+original-vintage proof. Source gates do not open from a candidate-only
+result, fabricated settlement or refused Stage A receipt.
+
+All prior evidence and budgets are preserved. No provider access,
+credential reads, source claims, new STARTs or charges, actual looks,
+alpha, QC attempts, Safari, purchases, orders or backtests occurred.
+The code checkpoint and this correction and handoff are the ordered
+commits in one matching-lane non-force publication.

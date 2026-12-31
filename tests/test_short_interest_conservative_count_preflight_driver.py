@@ -380,10 +380,55 @@ def test_original_cache_prefix_stops_before_protected_custody_and_catalogue_comm
     assert first_rule() is None and not any(counters.values())
 
 
+@pytest.mark.parametrize('profile_name', ['ORIGINAL_MAIN_V1', 'CURRENT_MAIN_V2'])
+def test_readonly_canonical_main_import_keeps_original_process_type(profile_name):
+    # Exercise the real byte graph after installing irreversible worker denials.
+    # The isolated process never enters a source, mount or subprocess launch.
+    code = '''
+from pathlib import Path
+from types import ModuleType
+import subprocess
+import sys
+
+root = Path(ROOT_LITERAL)
+path = root / 'scripts/inspect_short_interest_conservative_count_preflight.py'
+driver = ModuleType('_isolated_readonly_preflight')
+driver.__file__ = str(path)
+exec(compile(path.read_bytes(), str(path), 'exec'), driver.__dict__)
+profile = getattr(driver, PROFILE_LITERAL)
+head, remote = 'a' * 40, 'b' * 40
+bodies = {name: (root / name).read_bytes() for name in driver.CODE_FILES}
+original_type = subprocess.Popen
+poll, wait = original_type.poll, original_type.wait
+counters, denied, first_denial = driver._install_denials(
+    driver._historical_heads(bodies, head, remote, profile=profile), head, profile=profile)
+sys.meta_path.insert(0, driver._Graph(bodies))
+outer = __import__(driver.OUTER, fromlist=['_unused'])
+native_main = outer.native_main
+assert native_main._COUNT_POPEN_TYPE is subprocess.Popen is original_type
+assert (original_type.poll, original_type.wait) == (poll, wait)
+assert set(outer.conservative_preflight_code_paths()) == set(driver.CODE_FILES) - {driver.DRIVER}
+driver._block_calls(denied)
+assert first_denial() is None and all(count == 0 for count in counters.values())
+try:
+    subprocess.Popen(['/usr/bin/hdiutil', 'attach', 'fictional'], cwd=root)
+except driver.PreflightRefusal as error:
+    assert error.args == ('denied',) and first_denial() == 'command_operation'
+else:
+    raise AssertionError('unapproved launch accepted')
+'''.replace('ROOT_LITERAL', repr(str(d.ROOT))).replace('PROFILE_LITERAL', repr(profile_name))
+    result = subprocess.run([sys.executable, '-I', '-B', '-c', code], cwd=d.ROOT,
+                            capture_output=True, timeout=20)
+    assert result.returncode == 0, result.stderr.decode()[-2500:]
+
+
 def test_audit_denies_mutations_sources_credentials_and_enforces_safe_legacy_Git(monkeypatch):
     hooks, spawned = [], []
     monkeypatch.setattr(sys, 'addaudithook', hooks.append)
-    monkeypatch.setattr(d.subprocess, 'Popen', lambda command, **kw: spawned.append((command, kw)))
+    class RecordingProcess:
+        def __init__(self, command, **kwargs):
+            spawned.append((command, kwargs))
+    monkeypatch.setattr(d.subprocess, 'Popen', RecordingProcess)
     counters, denied, first_rule = d._install_denials(frozenset((HEAD, REMOTE, d.ANCHOR_HEAD)), HEAD)
     d.subprocess.Popen(['git', 'show', HEAD + ':' + d.ANCHOR_PATH], cwd=d.ROOT,
         env={'PATH': '/usr/bin:/bin', 'PYTHONPATH': str(d.ROOT)})

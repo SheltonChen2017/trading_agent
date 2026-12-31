@@ -474,13 +474,15 @@ def _install_denials(heads, current_head, *, profile=None):
                 '-c', 'core.hooksPath=/dev/null', *values[1:]]
         if values == ['/usr/bin/hdiutil', 'info', '-plist']: return values
         denied('subprocess', 'command_operation')
-    original_popen = subprocess.Popen
-    def guarded_popen(command, *args, **kwargs):
+    # Canonical Main binds the Popen class and its actual wait/poll methods
+    # when imported. Keep that type while mediating constructor calls.
+    original_init = subprocess.Popen.__init__
+    def guarded_init(self, command, *args, **kwargs):
         if args or kwargs.get('shell', False) or kwargs.get('executable') is not None: denied('subprocess', 'command_options')
         approved = command_policy(command, kwargs.get('cwd'))
         # This replaces explicit legacy environments too; no config file is edited.
         kwargs['env'] = _environment()
-        return original_popen(approved, **kwargs)
+        original_init(self, approved, **kwargs)
     def hook(event, args):
         if event.startswith('socket.') and event not in ('socket.gethostname',): denied('network', 'network')
         if event == 'open':
@@ -501,7 +503,7 @@ def _install_denials(heads, current_head, *, profile=None):
             if command != approved: denied('subprocess', 'audit_argv')
             if executable != approved[0]: denied('subprocess', 'audit_executable')
             if not _exact(env, _environment()): denied('subprocess', 'audit_environment')
-    subprocess.Popen = guarded_popen
+    subprocess.Popen.__init__ = guarded_init
     sys.addaudithook(hook)
     return counters, denied, first_denied_rule
 

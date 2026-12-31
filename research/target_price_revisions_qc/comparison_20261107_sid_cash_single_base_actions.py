@@ -917,6 +917,13 @@ def _reservation_names(action):
         'candidate-'+_sha(candidate)+'.launch.spent.json']
 
 
+def _slot_name(action):
+    """TPR-CR36: the candidate name changes with the operation ID, so one numbered
+    attempt of one arm needs a claim of its own."""
+    return 'slot-'+_sha(_wire({'study_id': STUDY_ID, 'project_id': action['api_plan']['project_id'],
+        'attempt': action['financial_spec']['attempt']}))+'.launch.spent.json'
+
+
 def _dispatch(action, root, native_root, lock_root, *, public_sources, transport, guard, clock, monotonic, fixture):
     action = _validate(action, public_sources)
     plan = action['api_plan']
@@ -1024,16 +1031,19 @@ def _dispatch(action, root, native_root, lock_root, *, public_sources, transport
             _raw_descriptor(raw, descriptor)
             raws[key] = raw
             check()
+        def reserve(name):
+            result['launch_reservations'].append(publish(native_root, name, _wire({
+                'action_sha256': result['action_sha256'], 'study_id': STUDY_ID,
+                'git_head': plan['git_head'], 'source_hashes': plan['source_hashes'],
+                'project_id': plan['project_id'], 'candidate_config_sha256': plan['candidate_config_sha256'],
+                'attempt_id': plan['attempt_id'], 'reserved_look_id': plan['reserved_look_id'],
+                'financial_spec': action['financial_spec']})))
+
         if action['phase'] == 'launch':
             _proof(action, raws)
             for name in _reservation_names(action):
                 check()
-                result['launch_reservations'].append(publish(native_root, name, _wire({
-                    'action_sha256': result['action_sha256'], 'study_id': STUDY_ID,
-                    'git_head': plan['git_head'], 'source_hashes': plan['source_hashes'],
-                    'project_id': plan['project_id'], 'candidate_config_sha256': plan['candidate_config_sha256'],
-                    'attempt_id': plan['attempt_id'], 'reserved_look_id': plan['reserved_look_id'],
-                    'financial_spec': action['financial_spec']})))
+                reserve(name)
         for request in _native_requests(plan):
             check()
             row = {'id': request['id'], 'endpoint': request['endpoint'], 'status': 'failed_or_unknown',
@@ -1041,6 +1051,9 @@ def _dispatch(action, root, native_root, lock_root, *, public_sources, transport
                 'source_inventory': None, 'source_inventory_sha256': None, 'compile_id': None,
                 'compile_state': None, 'backtest_id': None}
             result['requests'].append(row)
+            if request['id'] == 'launch':
+                # Spent only once the launch itself is next: a refused preflight keeps the attempt.
+                reserve(_slot_name(action))
             row['request_claim'] = publish(native_root, operation+'.'+request['id']+'.request.spent.json', _wire({
                 'action_sha256': result['action_sha256'], 'plan_sha256': result['plan_sha256'],
                 'request': request, 'git_head': plan['git_head'], 'source_hashes': plan['source_hashes'],
@@ -1065,19 +1078,32 @@ def _dispatch(action, root, native_root, lock_root, *, public_sources, transport
                     projects._integer(owner) != registry['owner_id'] or type(credential) is not str or
                     re.fullmatch(r'[!-~]{1,256}', credential) is None):
                 _fail()
-            evidence.project_wire(raw, credential=credential)
+            # TPR-CR36: keep the status and size even when the body is refused, so an
+            # unreadable launch answer is not recorded as if none had arrived.
             result['response_bytes'] += len(raw)
             row['http_status'] = status
+            evidence.project_wire(raw, credential=credential)
             row['raw_response'] = publish(native_root, operation+'.'+request['id']+'.response.raw', raw)
             if status != 200:
                 _fail()
-            row['projection'] = _native_projection(_parse(raw), request, registry, plan)
+            answer = _parse(raw)
+            if request['id'] == 'launch' and type(answer) is dict and type(answer.get('backtest')) is dict:
+                # TPR-CR36: keep a returned job identity even when the answer is refused.
+                job = answer['backtest'].get('backtestId')
+                if type(job) is str and re.fullmatch('[a-f0-9]{32}', job) is not None:
+                    row['backtest_id'] = job
+                    result['observed_new_backtest_ids'].append(job)
+            row['projection'] = _native_projection(answer, request, registry, plan)
             row.update({key: value for key, value in row['projection'].items()
                 if key in ('source_inventory', 'source_inventory_sha256', 'compile_id', 'compile_state', 'backtest_id')})
             if request['id'] == 'jobs':
+                # TPR-CR36: runs launched before the slot claim existed are only visible here.
+                planned = {item['payload']['backtestName'] for item in plan['requests']
+                    if item['endpoint'] == 'backtests/create'}
+                if any(job.get('name') in planned for job in _parse(raw)['backtests']):
+                    _fail()
                 result['preflight_complete'] = True
             if request['id'] == 'launch':
-                result['observed_new_backtest_ids'].append(row['backtest_id'])
                 result['actual_new_backtests'] = result['new_observed_looks'] = 1
             row['status'] = 'succeeded'
             check()

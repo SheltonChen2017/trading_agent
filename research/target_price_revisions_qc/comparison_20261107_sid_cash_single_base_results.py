@@ -10,7 +10,7 @@ from __future__ import annotations
 import ast
 from collections import Counter
 from copy import deepcopy
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, time, timedelta, timezone
 from decimal import Context, Decimal, localcontext
 from fractions import Fraction
 import hashlib
@@ -85,6 +85,9 @@ PROOF_KEYS = frozenset(("record_type", "schema", "session", "security_id", "mode
 BAD_REASONS = frozenset(("missing_mark", "missing_action_custody", "unknown_share_basis",
     "basis_native_action_mismatch", "unpriced_held_nav", "missing_prior_close_nav", "qc_invalid_order",
     "qc_canceled_order"))
+# LEAN replaces Order.Tag with the producer's 09:35 cancel request tag.
+_CANCEL_TAG = "TPR6 day-only 09:35 cancellation"
+_PLAN_REASONS = ("complete", "volume_cap", "cash_buffer", "volume_and_cash_buffer")
 _FALSE_FIELDS = ("source_inputs_admitted", "native_basis_authenticated", "full_evidence_retrieval_verified",
     "strategy_accepted", "canonical_admission")
 
@@ -732,6 +735,8 @@ def _audit_accounting(summary_raw, index_raw, config_raw, calendar_raw, source_c
         planned_sessions, outstanding = set(), {}
         requested_shares, submitted_shares = Fraction(0), Fraction(0)
         submitted_orders, order_rows_agree = 0, True
+        plan_reasons, statuses, proofs = Counter(), Counter(), {}
+        decision_days = {item["session"] for item in evidence.parse_json(source_calendar_raw)["decisions"]}
         daily, nav_vector, prior_time, pending = [], [], None, None
         while True:
             record = pending if pending is not None else next(records, None)
@@ -759,7 +764,7 @@ def _audit_accounting(summary_raw, index_raw, config_raw, calendar_raw, source_c
             elif kind == "ORDER":
                 day = row["session"]
                 if "planned" in row:
-                    if day in planned_sessions:
+                    if day in planned_sessions or day not in decision_days:
                         _fail()
                     planned_sessions.add(day)
                     seen = set()
@@ -772,6 +777,9 @@ def _audit_accounting(summary_raw, index_raw, config_raw, calendar_raw, source_c
                                 or requested is not None and requested.denominator != 1):
                             _fail()
                         seen.add(sid)
+                        if order["reason"] not in _PLAN_REASONS + ("missing_mark",):
+                            _fail()
+                        plan_reasons[order["reason"]] += 1
                         if requested is not None:
                             requested_shares += abs(requested)
                         if submitted:
@@ -802,6 +810,7 @@ def _audit_accounting(summary_raw, index_raw, config_raw, calendar_raw, source_c
                 if currency != "USD" and not (currency in (None, "", "QCC") and fee == 0):
                     _fail()
                 matched[(oid, sid, instant, status, quantity, price, fee, currency)] += 1
+                statuses[status] += 1
                 if quantity:
                     fills += 1; absolute_shares += abs(quantity)
                     quantities[sid] = quantities.get(sid, Fraction(0)) + quantity
@@ -813,13 +822,19 @@ def _audit_accounting(summary_raw, index_raw, config_raw, calendar_raw, source_c
                     ledger_ok &= _fraction(row["cash_ledger"]) == cash
                 recorded = None if row["quantity_ledger"] is None else _fraction(row["quantity_ledger"])
                 quantity_ok &= recorded == quantities.get(sid)
-            elif kind == "NAV" and "record_type" not in row:
+            elif kind == "NAV" and "record_type" in row:
+                key = row["session"], account._sid(row["security_id"])
+                if key in proofs:
+                    _fail()
+                proofs[key] = (_fraction(row["daily_close"]), account._clock(row["original_minute_end_utc"]),
+                    account._clock(row["daily_end_utc"]))
+            elif kind == "NAV":
                 day = row["session"]
                 audit_time = datetime.fromisoformat(day).replace(hour=16, minute=1, tzinfo=NY).astimezone(UTC)
                 if prior_time is not None and audit_time < prior_time:
                     _fail()
                 prior_time = audit_time
-                held, marks = {}, {}
+                held, marks, closes = {}, {}, set()
                 for item in row["holdings"]:
                     _closed(item, ("security_id", "quantity", "value")); sid = account._sid(item["security_id"])
                     q, value = _fraction(item["quantity"]), _fraction(item["value"])
@@ -832,6 +847,13 @@ def _audit_accounting(summary_raw, index_raw, config_raw, calendar_raw, source_c
                     if sid in marks or price <= 0 or stamp > audit_time or stamp.astimezone(NY).date().isoformat() != day:
                         _fail()
                     marks[sid] = price
+                    # An early mark needs its own equal-price daily proof.
+                    proof = proofs.pop((day, sid), None)
+                    nav_ok &= proof is None or proof[:2] == (price, stamp) and stamp < proof[2]
+                    closes.add(stamp if proof is None else proof[2])
+                # One close a day: 16:00, or 13:00 on half days.
+                nav_ok &= not proofs and len(closes) <= 1 and all(
+                    stamp.astimezone(NY).time() in (time(13), time(16)) for stamp in closes)
                 if set(marks) != set(held):
                     _fail()
                 replayed = {sid: q for sid, q in quantities.items() if q}
@@ -895,7 +917,13 @@ def _audit_accounting(summary_raw, index_raw, config_raw, calendar_raw, source_c
             reasons["native_journal_event_multiplicity_mismatch"] += 1
         full_axis = tuple(daily) == sessions
         chart_ok = False  # No engine chart is inferred from producer journal NAV.
+        counts = {key: _integer(value) for key, value in summary["reason_counts"].items()}
         summary_ok = (order_rows_agree and not outstanding
+            and len(planned_sessions) == _integer(summary["decisions"]) - _integer(summary["refused_decisions"])
+            and all(counts.get(key, 0) == plan_reasons[key] for key in _PLAN_REASONS)
+            and counts.get("missing_mark", 0) >= plan_reasons["missing_mark"]
+            and counts.get("qc_canceled_order", 0) == statuses["Canceled"]
+            and counts.get("qc_invalid_order", 0) == statuses["Invalid"]
             and submitted_orders == _integer(summary["submitted_orders"])
             and requested_shares == _fraction(summary["requested_shares"])
             and submitted_shares == _fraction(summary["submitted_shares"])
@@ -1020,7 +1048,8 @@ def _native_history(chunks, source_calendar_raw, binding):
                     source = submitted[oid]
                     if (row["order_type"] != "MarketOnOpen" or row["security_id"] != source["security_id"]
                             or quantity != _fraction(source["submitted"]) or row["time_utc"] != source["utc"]
-                            or row["tag"] != "TPRE:" + source["intent"]):
+                            or row["tag"] != "TPRE:" + source["intent"]
+                            and not (row["status"] == "Canceled" and row["tag"] == _CANCEL_TAG)):
                         _fail()
                 elif row["order_type"] != "Market" or oid not in final_fill_ids:
                     _fail()
@@ -1146,7 +1175,7 @@ PINS = {**cash_bundle.PINS,
     PREFIX + "extended_metrics.py": "a8cfa235c7a54e8f33366570400dbe1bac0a0e900597e94427e5d0c5b7470414",
     PREFIX + "cap_observer.py": "cad8a3306f6b459bc8bf187c8fd8b8bb980c7b1dc0d85465fba11dd318b70c4d"}
 REQUIRED_SOURCES = frozenset(PINS) | {MODULE}
-RUNTIME_AST_SHA256 = "739824a097fdaa8b277568b1690db1e37afdbbfd703e609c68e8c6a0a08fa14e"
+RUNTIME_AST_SHA256 = "3dbe3f24e522e54aec056fe5b773aafe5e604469b2b21a5676e1f9be2d5dd19b"
 _RUNTIME_ROOTS = frozenset(("_validate_completion", "_chunk_replay_plan",
     "_replay_chunks", "_mask_replay", "_audit_accounting", "_identity", "_native_history"))
 _GROUP_PATHS = {"r": MODULE, "e": PREFIX + "extended_evidence.py",
@@ -1295,7 +1324,7 @@ def _render_runtime(selected, needed):
     # consumes the replay routines that use them. Hoist the exact pinned nodes
     # to preserve the existing three-file split and per-file source ceiling.
     foundation.update(("INDEX_KEYS", "CONFIG_KEYS", "SUMMARY_KEYS", "DAILY_NAV_KEYS",
-        "PROOF_KEYS", "BAD_REASONS", "_FALSE_FIELDS"))
+        "PROOF_KEYS", "BAD_REASONS", "_FALSE_FIELDS", "_mask_replay"))
     while True:
         old = set(foundation)
         for name in old:

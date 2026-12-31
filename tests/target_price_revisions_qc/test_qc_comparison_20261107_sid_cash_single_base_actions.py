@@ -115,7 +115,8 @@ def native_fixture(action, action_root, native_root, files, *, mutate=None, call
                 'compileId': COMPILE_ID, 'state': 'BuildSuccess'}
         if mutate is not None:
             body = mutate(endpoint, body)
-        return m.api._canonical(body), 200, 'SYNTHETIC-TOKEN', owner
+        raw = body if type(body) is bytes else m.api._canonical(body)
+        return raw, 200, 'SYNTHETIC-TOKEN', owner
     return m._dispatch_fixture(action, action_root, native_root,
         public_sources=public_sources(), transport=transport, clock=clock)
 
@@ -441,13 +442,14 @@ def test_fixed_launch_claims_all_eight_inputs_before_first_native_request_and_re
     calls = []
     def check_claims(endpoint, body):
         assert len(reads) == 8
-        assert len(list(native_root.glob('*.launch.spent.json'))) == 3
+        launched = endpoint in ('backtests/create',) or calls.count('backtests/create')
+        assert len(list(native_root.glob('*.launch.spent.json'))) == (4 if launched else 3)
         return body
     result = native_fixture(action, root, native_root, files, calls=calls, mutate=check_claims)
     assert result['status'] == 'completed' and result['private_reads_attempted'] == 8
     assert result['private_bytes_read'] == sum(map(len, raws.values()))
     assert result['actual_new_backtests'] == 1 and result['observed_new_backtest_ids'] == ['1'*32]
-    assert len(result['launch_reservations']) == 3
+    assert len(result['launch_reservations']) == 4
     assert next(row for row in action['api_plan']['requests'] if row['id'] == 'launch')['payload']['backtestName'] == 'SID-CASH-SINGLE-BASE-20261107-OFF-A1'
 
 
@@ -515,3 +517,82 @@ def test_new_single_base_renderer_pin_and_closed_source_set_cannot_be_replaced()
     args['public_sources'][m.CASH_BUNDLE_MODULE] += b'# unreviewed renderer'
     with pytest.raises(m.ActionRefusal):
         m.prepare_compile(**args)
+
+
+def test_unreadable_launch_answer_keeps_its_status_and_size(tmp_path):
+    """TPR-CR36: a refused launch body must not look like no answer at all."""
+    action, files, native_root, _ = native_evidence(tmp_path)
+    def unreadable(endpoint, body):
+        return b'<html>bad gateway</html>' if endpoint == 'backtests/create' else body
+    _, generated, _ = common()
+    result = native_fixture(action, tmp_path/'launch-actions', native_root, generated, mutate=unreadable)
+    row = result['requests'][-1]
+    assert row['id'] == 'launch' and row['http_status'] == 200 and row['raw_response'] is None
+    assert result['response_bytes'] > len(b'<html>bad gateway</html>')
+    assert result['actual_new_backtests'] is None and result['observed_new_backtest_ids'] == []
+    assert result['status'] == 'failed_or_uncertain' and result['receipt_published'] is True
+
+
+def _second_operation(tmp_path, native_root):
+    """The same arm and attempt number again, under a new financial operation ID."""
+    args, _, _ = common(operation='TPR-CMP29-API-SYNTHETIC-COMPILE-B')
+    args['financial_spec'] = dict(args['financial_spec'], operation_id=args['financial_spec']['operation_id']+'-B')
+    _, files, _, _ = m._candidate(args['public_sources'], args['project_bindings_raw'],
+        args['expected_project_bindings_sha256'], args['financial_spec'])
+    args.update(attempt_id='second-attempt', reserved_look_id='second-look', source_inventory={
+        **{name: {'bytes': len(raw), 'sha256': m._sha(raw)} for name, raw in files.items()},
+        'research.ipynb': {'bytes': 3, 'sha256': m._sha(b'{}\n')}})
+    compiled = native_fixture(m.prepare_compile(**args), tmp_path/'compile-b', native_root, files)
+    build_args = dict(args, operation_id='TPR-CMP29-API-SYNTHETIC-BUILD-B')
+    built = native_fixture(m.prepare_build(**build_args, compile_id=COMPILE_ID), tmp_path/'build-b', native_root, files)
+    assert compiled['status'] == built['status'] == 'completed'
+    first, second = args['operation_id'], build_args['operation_id']
+    names = {'compile_plan': first+'.operation.spent.json', 'compile_result': first+'.result.json',
+        'source_before': compiled['requests'][3]['raw_response']['name'],
+        'compile_response': compiled['requests'][4]['raw_response']['name'],
+        'source_after': compiled['requests'][5]['raw_response']['name'],
+        'build_plan': second+'.operation.spent.json', 'build_result': second+'.result.json',
+        'build_response': built['requests'][3]['raw_response']['name']}
+    deps = {key: {'name': name, 'bytes': len((native_root/name).read_bytes()),
+        'sha256': m._sha((native_root/name).read_bytes())} for key, name in names.items()}
+    args.update(operation_id='TPR-CMP29-API-SYNTHETIC-LAUNCH-B')
+    return m.prepare_launch(**args, compile_evidence=deps, compile_id=COMPILE_ID), files
+
+
+def test_one_numbered_attempt_of_one_arm_cannot_launch_under_two_operations(tmp_path):
+    """TPR-CR36: the attempt number itself is claimed, not only the operation's config."""
+    action, _, native_root, _ = native_evidence(tmp_path)
+    _, files, _ = common()
+    assert native_fixture(action, tmp_path/'launch-a', native_root, files)['status'] == 'completed'
+    second, second_files = _second_operation(tmp_path, native_root)
+    calls = []
+    result = native_fixture(second, tmp_path/'launch-b', native_root, second_files, calls=calls)
+    assert result['status'] == 'failed_or_uncertain' and 'backtests/create' not in calls
+    assert result['actual_new_backtests'] == 0 and result['observed_new_backtest_ids'] == []
+
+
+def test_an_attempt_already_listed_by_name_refuses_and_keeps_its_slot(tmp_path):
+    """TPR-CR36: runs from before the slot claim are caught by their backtest name."""
+    action, _, native_root, _ = native_evidence(tmp_path)
+    _, files, _ = common()
+    name = next(row for row in action['api_plan']['requests'] if row['id'] == 'launch')['payload']['backtestName']
+    def listed(title):
+        return lambda endpoint, body: {**body, 'count': 1, 'backtests': [{'backtestId': '2'*32,
+            'status': 'Completed.', 'completed': True, 'name': title}]} if endpoint == 'backtests/list' else body
+    calls = []
+    result = native_fixture(action, tmp_path/'launch-a', native_root, files, calls=calls, mutate=listed(name))
+    assert result['status'] == 'failed_or_uncertain' and result['preflight_complete'] is False
+    assert 'backtests/create' not in calls and not list(native_root.glob('slot-*'))
+    second, second_files = _second_operation(tmp_path, native_root)
+    result = native_fixture(second, tmp_path/'launch-b', native_root, second_files, mutate=listed(name+'-OTHER'))
+    assert result['status'] == 'completed' and len(list(native_root.glob('slot-*'))) == 1
+
+
+def test_refused_launch_answer_still_reports_its_job_identity(tmp_path):
+    """TPR-CR36: an ID that arrives with errors names a run that may be active."""
+    action, _, native_root, _ = native_evidence(tmp_path)
+    _, files, _ = common()
+    result = native_fixture(action, tmp_path/'launch-actions', native_root, files,
+        mutate=lambda endpoint, body: {**body, 'errors': ['warning']} if endpoint == 'backtests/create' else body)
+    assert result['status'] == 'failed_or_uncertain' and result['actual_new_backtests'] is None
+    assert result['observed_new_backtest_ids'] == [result['requests'][-1]['backtest_id']] == ['1'*32]

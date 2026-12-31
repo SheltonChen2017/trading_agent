@@ -682,3 +682,18 @@ def test_single_base_native_source_and_storage_epoch_are_fixed(observed_lineage_
         changed['source_epoch'] = older
         with pytest.raises(m.ActionRefusal):
             m._validate(changed, args['public_sources'])
+
+
+@pytest.mark.parametrize('answer,size,ids', [(b'<html>bad gateway</html>', 24, []), ('errors', 24, [CHILD])])
+def test_refused_reader_launch_answer_keeps_status_size_and_identity(tmp_path, answer, size, ids):
+    """TPR-CR36: same receipt rule as the financial launch client."""
+    action, args, deployed, native_root, parent_root, _ = evidence(tmp_path)
+    def mutate(endpoint, body):
+        if endpoint != 'backtests/create':
+            return body
+        return {**body, 'errors': ['warning']} if answer == 'errors' else answer
+    result = fixture(action, args, deployed, tmp_path/'launch', native_root, parent_root, mutate=mutate)
+    row = result['requests'][-1]
+    assert row['id'] == 'launch' and row['http_status'] == 200 and result['response_bytes'] > size
+    assert result['observed_new_backtest_ids'] == ids and result['actual_new_backtests'] is None
+    assert result['status'] == 'failed_or_uncertain' and result['receipt_published'] is True

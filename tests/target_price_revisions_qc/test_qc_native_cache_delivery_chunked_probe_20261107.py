@@ -672,3 +672,50 @@ def test_delivery_audit_rejects_validly_framed_inconsistent_report(native, fault
         expected_job_id=n.algo._job)["framing_complete"]
     with pytest.raises(audit.DeliveryAuditRefusal):
         _audit_delivery(n, report)
+
+
+@pytest.mark.parametrize("fault", [
+    "absent_day_cache_holds_close", "stale_cache_after_deliveries", "cache_end_differs",
+    "before_bucket_past_check", "same_session_against_offset",
+])
+def test_delivery_audit_refuses_cache_and_delivery_sensors_that_disagree(native, fault):
+    from research.target_price_revisions_qc import native_cache_delivery_audit as audit
+
+    n = bootstrap(native)
+    report = json.loads(canonical(complete(n)))
+    fresh, absent = "2021-02-09", "2021-02-10"
+    if fault == "absent_day_cache_holds_close":
+        # The bar reached the engine cache but no callback counted it.
+        report["sessions"][absent]["target"] = dict(report["sessions"][fresh]["target"])
+        report["target_close_canary_days"] += 1
+    elif fault == "stale_cache_after_deliveries":
+        report["sessions"][fresh]["target"] = dict(report["sessions"][absent]["target"])
+        report["target_close_canary_days"] -= 1
+    elif fault == "cache_end_differs":
+        report["delivery"][fresh]["target"][2:] = [57_480_000_000, 57_540_000_000]
+    elif fault == "before_bucket_past_check":
+        report["delivery"][fresh]["control"][2:] = [57_720_000_000, 57_720_000_000]
+    else:
+        cell = report["sessions"][absent]["target"]
+        assert cell["same_session"] is False
+        cell["same_session"] = True
+    with pytest.raises(audit.DeliveryAuditRefusal):
+        _audit_delivery(n, report)
+
+
+def test_delivery_audit_reports_regular_hours_coverage_beside_a_measured_zero(native):
+    n = bootstrap(native)
+    report = json.loads(canonical(complete(n)))
+    sparse = _audit_delivery(n, report)
+    assert sparse["sessions"]["2021-02-10"]["target_events"] == [0, 0]
+    assert sparse["sessions"]["2021-02-10"]["regular_session_callbacks_at_least"] == 0
+    assert sparse["quote_bar_absence_proven"] is False
+    # Same shape with the callback counts of a fully observed session.
+    for day, before in {"2021-02-09": 800, "2021-02-10": 718}.items():
+        added = before - report["delivery"][day]["callbacks"][0]
+        report["delivery"][day]["callbacks"][0] = before
+        report["delivered_slices"] += added
+        report["on_data_entries"] += added
+    dense = _audit_delivery(n, report)["sessions"]
+    assert dense["2021-02-10"]["regular_session_callbacks_at_least"] == 388
+    assert dense["2021-02-09"]["regular_session_callbacks_at_least"] == 390

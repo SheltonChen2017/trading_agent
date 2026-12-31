@@ -131,6 +131,7 @@ def package(sources, arm="cap_off"):
         + "/attempt-1/" + str(config["project_id"]) + "/" + JOB + "/")
     if arm != "cap_off":
         summary["signal_runtime_access"]["claim_key"] = prefix + "signal-packet-access.json"
+    summary["reason_counts"] = {"complete": 1}
     detail, audit = construction(arm)
     records = []
     def add(kind, row):
@@ -144,13 +145,16 @@ def package(sources, arm="cap_off"):
             add("COVERAGE", {"kind": "sid_cash_exclusion_execution_mask", "session": day, **deepcopy(audit)})
             add("COVERAGE", {"session": day, "arm": arm, "construction": deepcopy(detail), "source_inputs_admitted": False,
                 "coverage_semantics": {"execution_mask": "post_construction_fixed_sid_to_cash"}, "execution_mask": deepcopy(audit)})
+        if day in decision_days and day != "2021-01-04":
+            add("ORDER", {"session": day, "planned": [], "prior_nav": Fraction(100000),
+                "settled_cash": Fraction(99990), "marks": {}})
         if day == "2021-01-04":
             add("ORDER", {"session": day, "planned": [
-                {"security_id": SID, "requested": 1, "submitted": 1, "reason": "submitted"}],
+                {"security_id": SID, "requested": 1, "submitted": 1, "reason": "complete"}],
                 "prior_nav": Fraction(100000), "settled_cash": Fraction(100000),
                 "marks": {SID: [Fraction(10), Fraction(1000)]}})
             add("ORDER", {"session": day, "security_id": SID, "order_id": 1, "requested": Fraction(1),
-                "submitted": Fraction(1), "reason": "submitted", "intent": intent, "utc": first_stamp})
+                "submitted": Fraction(1), "reason": "complete", "intent": intent, "utc": first_stamp})
             add("FILL", {"order_id": 1, "security_id": SID, "utc": fill_stamp, "status": "Filled",
                 "quantity": Fraction(1), "price": Fraction(10), "fee": Fraction(0), "fee_currency": "USD",
                 "native_final_exception": False, "cash_ledger": Fraction(99990), "quantity_ledger": Fraction(1)})
@@ -586,5 +590,160 @@ def test_corrections_leave_other_reviewed_runtime_functions_unchanged():
         if isinstance(node, (ast.FunctionDef, ast.ClassDef))}
     assert set(current) == set(old)
     for name in old:
-        if name not in {"_expected", "_audit_accounting", "_render_runtime", "build_runtime_helpers"}:
+        if name not in {"_expected", "_audit_accounting", "_native_history", "_render_runtime", "build_runtime_helpers"}:
             assert current[name] == old[name], name
+
+
+OTHER = "SYNTHETIC-OTHER 2"
+
+
+def reseal_all_history(p):
+    rows = [record["payload"] for record in p["records"]]
+    orders = [item for item in rows if item.get("kind") == "sid_cash_native_order"]
+    events = [item for item in rows if item.get("kind") == "sid_cash_native_order_event"]
+    row(p, "sid_cash_native_history_census").update(orders=len(orders), events=len(events),
+        order_rows_sha256=sha(b"tpr-sid-cash-native-orders-v1\n" + b"".join(wire(item) + b"\n" for item in orders)),
+        event_rows_sha256=sha(b"tpr-sid-cash-native-events-v1\n" + b"".join(wire(item) + b"\n" for item in events)))
+    return rebuild(p)
+
+
+def with_canceled_order(p, tag, status="Canceled"):
+    """A second order, never filled, closed by the producer's 09:35 cancel."""
+    day = json.loads(p["source"])["decisions"][1]["session"]
+    local = lambda hour, minute: datetime.fromisoformat(day).replace(hour=hour, minute=minute,
+        tzinfo=r.NY).astimezone(timezone.utc).isoformat()
+    sent, closed = local(9, 20), local(9, 35)
+    intent = sha((p["config"]["candidate_id"] + ":" + day + ":" + OTHER).encode())[:20]
+    plan = next(item["payload"] for item in p["records"] if item["kind"] == "ORDER"
+        and item["payload"]["session"] == day)
+    plan["planned"].append({"security_id": OTHER, "requested": 5, "submitted": 5, "reason": "complete"})
+    fill = lambda state, stamp: {"order_id": 2, "security_id": OTHER, "utc": stamp, "status": state,
+        "quantity": Fraction(0), "price": Fraction(0), "fee": Fraction(0), "fee_currency": "QCC",
+        "native_final_exception": False, "cash_ledger": Fraction(99990), "quantity_ledger": None}
+    at = next(n for n, item in enumerate(p["records"]) if item["kind"] == "NAV" and item["payload"]["session"] == day)
+    p["records"][at:at] = [{"ordinal": 0, "kind": kind, "payload": item} for kind, item in (
+        ("FILL", fill("Submitted", sent)),
+        ("ORDER", {"session": day, "security_id": OTHER, "order_id": 2, "requested": Fraction(5),
+            "submitted": Fraction(5), "reason": "complete", "intent": intent, "utc": sent}),
+        ("FILL", fill(status, closed)))]
+    common = {"schema": "tpr-sid-cash-native-order-history-v1", "study_id": r.STUDY, "order_id": 2, "security_id": OTHER}
+    event = lambda number, state, stamp: {**common, "kind": "sid_cash_native_order_event", "event_id": number,
+        "utc": stamp, "status": state, "fill_quantity": Fraction(0), "fill_price": Fraction(0),
+        "fill_currency": "USD", "fee": Fraction(0), "fee_currency": "QCC", "is_assignment": False}
+    order = {**common, "kind": "sid_cash_native_order", "order_type": "MarketOnOpen", "status": status,
+        "quantity": Fraction(5), "time_utc": sent, "price_currency": "USD", "tag": tag or "TPRE:" + intent,
+        "ticket_quantity": Fraction(5), "ticket_quantity_filled": Fraction(0),
+        "ticket_average_fill_price": Fraction(0), "ticket_status": status, "ticket_event_count": 2}
+    at = next(n for n, item in enumerate(p["records"])
+        if item["payload"].get("kind") == "sid_cash_native_history_census")
+    p["records"][at:at] = [{"ordinal": 0, "kind": "COVERAGE", "payload": item}
+        for item in (order, event(1, "Submitted", sent), event(2, status, closed))]
+    reason = {"Canceled": "qc_canceled_order", "Invalid": "qc_invalid_order"}[status]
+    p["summary"].update(submitted_orders=2, requested_shares=Fraction(6), submitted_shares=Fraction(6),
+        reason_counts={"complete": 2, reason: 1}, internally_useful_order_run=False)
+    return reseal_all_history(p)
+
+
+CANCEL_TAG = "TPR6 day-only 09:35 cancellation"
+
+
+def test_cancel_tag_is_the_producers_own_literal(sources):
+    assert r._CANCEL_TAG == CANCEL_TAG
+    assert b'cancel_order(order.id, "' + CANCEL_TAG.encode() + b'")' in (
+        ROOT / "research/target_price_revisions_qc/extended_core.py").read_bytes()
+
+
+@pytest.mark.parametrize("tag", [None, CANCEL_TAG])
+def test_order_canceled_at_0935_is_audited_with_leans_replaced_tag(sources, tag):
+    """TPR-CR36: LEAN's cancel request overwrites Order.Tag; the audit must survive it."""
+    report = call(with_canceled_order(package(sources), tag), "audit_evidence")
+    assert report["summary_replayed_aggregates_agree"] is True
+    assert report["native_order_census"]["orders"] == 2
+
+
+@pytest.mark.parametrize("tag,status", [("TPR6 other cancellation", "Canceled"), (CANCEL_TAG, "Invalid")])
+def test_replaced_tag_is_accepted_only_for_the_exact_cancel(sources, tag, status):
+    with pytest.raises(r.CompletionRefusal):
+        call(with_canceled_order(package(sources), tag, status), "audit_evidence")
+
+
+@pytest.mark.parametrize("reasons", [{}, {"complete": 2}, {"complete": 1, "volume_cap": 1},
+    {"complete": 1, "cash_buffer": 1}, {"complete": 1, "volume_and_cash_buffer": 1},
+    {"complete": 1, "qc_canceled_order": 1}, {"complete": 1, "qc_invalid_order": 1}])
+def test_summary_reason_counts_must_match_the_journal(sources, reasons):
+    """TPR-CR36: reasons decide whether a run is useful, so they are replayed too."""
+    p = package(sources)
+    p["summary"].update(reason_counts=reasons, internally_useful_order_run=False)
+    report = call(rebuild(p), "audit_evidence")
+    assert report["summary_replayed_aggregates_agree"] is False
+    assert report["supplied_evidence_accounting_reconciled"] is False
+
+
+def test_planned_missing_mark_must_reach_the_summary(sources):
+    p = package(sources)
+    plan = next(item["payload"] for item in p["records"] if item["kind"] == "ORDER")
+    plan["planned"].append({"security_id": OTHER, "requested": None, "submitted": 0, "reason": "missing_mark"})
+    assert call(rebuild(p), "audit_evidence")["summary_replayed_aggregates_agree"] is False
+    p["summary"].update(reason_counts={"complete": 1, "missing_mark": 1}, internally_useful_order_run=False)
+    assert call(rebuild(p), "audit_evidence")["summary_replayed_aggregates_agree"] is True
+
+
+def test_every_unrefused_decision_needs_its_order_plan(sources):
+    p = package(sources)
+    at = max(n for n, item in enumerate(p["records"]) if item["kind"] == "ORDER")
+    del p["records"][at]
+    assert call(rebuild(p), "audit_evidence")["summary_replayed_aggregates_agree"] is False
+
+
+@pytest.mark.parametrize("fault", ["day", "reason"])
+def test_plan_outside_the_decision_calendar_or_reason_list_refuses(sources, fault):
+    p = package(sources)
+    source = json.loads(p["source"])
+    plans = [item["payload"] for item in p["records"] if item["kind"] == "ORDER"]
+    if fault == "day":
+        decisions = {item["session"] for item in source["decisions"]}
+        plans[-1]["session"] = next(day for day in source["valuation_sessions"] if day not in decisions)
+    else:
+        plans[0]["planned"][0]["reason"] = plans[1]["reason"] = "submitted"
+    with pytest.raises(r.CompletionRefusal):
+        call(rebuild(p), "audit_evidence")
+
+
+def with_early_mark(p, proof=True, **changes):
+    """The held stock's last minute bar ends 15:59; the producer proves the daily close."""
+    records = p["records"]
+    at = next(n for n, item in enumerate(records) if item["kind"] == "NAV")
+    nav = records[at]["payload"]
+    mark = nav["raw_marks"][0]
+    close = mark["mark_utc"]
+    mark["mark_utc"] = early = close.replace(":00:00+", ":59:00+").replace("T21", "T20")
+    assert early < close
+    if proof:
+        body = {key: None for key in r.PROOF_KEYS}
+        body.update({key: p["binding"][key] for key in ("project_id", "job_id", "config_sha256", "policy_sha256",
+            "calendar_sha256", "source_template_closure_sha256")}, record_type="raw_daily_equal_close_corroboration",
+            schema="tpr-cmp28-raw-daily-close-proof-v1", session=nav["session"], security_id=SID,
+            mode="strict_minute_or_raw_daily_equal_close_v1", decision_id="TPR-CMP104-D009",
+            original_minute_end_utc=early, daily_end_utc=close, daily_close=Fraction(10),
+            minute_endpoint_equals_close=False, daily_price_equals_unchanged_cache=True,
+            native_snapshot_unchanged=True, source_inputs_admitted=False, canonical_admission=False)
+        body.update(changes)
+        records.insert(at, {"ordinal": 0, "kind": "NAV", "payload": body})
+        marks = p["summary"]["mark_verification"]
+        marks.update({key: 1 for key in marks if key.startswith("daily_") and type(marks[key]) is int})
+    return rebuild(p)
+
+
+def test_early_closing_mark_needs_its_own_matching_daily_proof(sources):
+    """TPR-CR36: proofs were counted, never compared with the mark they support."""
+    assert call(with_early_mark(package(sources)), "audit_evidence")["daily_nav_replay_within_cent"] is True
+    assert call(with_early_mark(package(sources), False), "audit_evidence")["daily_nav_replay_within_cent"] is False
+
+
+@pytest.mark.parametrize("changes", [{"daily_close": Fraction(11)}, {"security_id": OTHER},
+    {"original_minute_end_utc": "2021-01-04T20:58:00+00:00"}, {"daily_end_utc": "2021-01-04T20:59:00+00:00"},
+    {"session": "2021-01-05"}])
+def test_daily_proof_that_does_not_match_its_mark_is_not_accepted(sources, changes):
+    report = call(with_early_mark(package(sources), **changes), "audit_evidence")
+    assert report["daily_nav_replay_within_cent"] is False
+    assert report["supplied_evidence_accounting_reconciled"] is False

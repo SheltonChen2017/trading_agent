@@ -969,3 +969,24 @@ def test_frozen_delivery_attempt_identifiers_fit_the_closed_adapter():
     assert a["api_plan"]["operation_id"] == "TPR-CMP29-API-CACHE-R120-DELIVERY-UPLOAD-001"
     assert a["attempt_id"] == "TPR-CACHE-ATTEMPT-DELIVERY-OFF-001"
     assert a["diagnostic_look_id"] == "TPR-CACHE-LOOK-DELIVERY-OFF-001"
+
+
+@pytest.mark.parametrize("status,suffix", [(502, None), (200, b',"success":true}')])
+def test_unreadable_launch_answer_keeps_its_status_and_size(tmp_path, status, suffix):
+    """TPR-CR36: a refused launch body must not look like no answer at all."""
+    root, descriptors, _ = compile_evidence(tmp_path)
+    launch = action("launch", compile_evidence=descriptors)
+    inner, sizes = backend(launch), []
+    def transport(endpoint, *rest):
+        raw, code, token, owner = inner(endpoint, *rest)
+        if endpoint == "backtests/create":
+            raw, code = (b"<html>bad gateway</html>" if suffix is None else raw[:-1]+suffix), status
+        sizes.append(len(raw))
+        return raw, code, token, owner
+    result = execute(tmp_path, launch, root=root, transport=transport)
+    row = result["requests"][-1]
+    assert row["id"] == "launch" and row["http_status"] == status
+    assert result["response_bytes"] == sum(sizes)
+    assert row["raw_response"] is None and row["status"] == "failed_or_unknown"
+    assert result["actual_new_diagnostic_jobs"] is None and result["observed_job_ids"] == []
+    assert result["status"] == "failed_or_uncertain" and result["receipt_published"] is True

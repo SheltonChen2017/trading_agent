@@ -652,9 +652,11 @@ def _execute(action, root, lock_root, *, transport, guard, clock, monotonic, fix
                     or _native_integer(owner) != registry["owner_id"] or type(credential) is not str
                     or re.fullmatch(r"[!-~]{1,256}", credential) is None):
                 _fail()
-            evidence.project_wire(raw, credential=credential)
+            # TPR-CR36: keep the status and size even when the body is refused, so an
+            # unreadable launch answer is not recorded as if none had arrived.
             result["response_bytes"] += len(raw)
             row["http_status"] = status
+            evidence.project_wire(raw, credential=credential)
             row["raw_response"] = publish(operation+"."+request["id"]+".response.raw", raw)
             if status != 200:
                 _fail()

@@ -37572,3 +37572,163 @@ Continue with the bounded immutable-validation work and registered anchor
 planning only in a later implementation round. This counter-review and its
 record are committed locally on the existing lane. Origin remains the
 Claude review tip.
+
+## 193. Prospective anchor v3 and offline first-chunk and USB validation (2026-12-31 UTC)
+
+The owner asked to version the anchor planner, finish the joint first-chunk
+test and USB qualification, build through the last step before QC setup, and
+publish the lane once. The designated lane began clean at
+`7c0e27536ed3e3ce26af0a5379d6e3cf0faf9656`, with matching tracking and actual
+origin `c6615fd37709ccd11aba7f83b39c16ded4617880`. The two local
+counter-review commits from section 192 are included in this round. Decisions
+exercise the existing local authority SI-AUTH-20261107-01. No gate release
+or empirical execution is exercised.
+
+### 193.1 Versioned offline planner
+
+SI-DEC-20261231-01 registers the prospective
+`build_prospective_native_reported_anchor_plan` and its independent v3
+schema, policy, packed digest and result type. Equal composite and
+share-class FIGIs refuse before anchor selection or action-date split
+association. The draft preserves the original matrix ordinals, dated source
+report and page hashes, and refusal row origins. A wholly refused plan is
+valid as a diagnosis. The draft cannot produce a native class query plan,
+executable ticket, capture permission, denominator or actual input.
+
+The v2 builder, saved cache, request ordinals, request budget and count
+recovery lineage retain the registered domain. The fabricated regression
+compares pre-change v2 header, anchor, cell, split and original query-plan
+bytes/digests. Legacy cache and capture entry points refuse v3. The
+prospective policy SHA-256 is
+`bb99cf864b396b061c6476a70e1ccfb66c88c8c5621cb19a13fb5bbe8b657e84`.
+The existing v2 policy SHA-256 is
+`6cc46559e5cfe9d82b1db1fcc7e88c1ea387bf990e0025a3b0a87801956f10c5`.
+Planner and neighboring cache, count and import-boundary selection passed
+204 tests in 3.64 s. An in-memory reversal failed both v3 selection controls
+while the v2 byte control passed. Independent read-only review accepted
+the version boundary. This closes SI-CCR-20261231-005 within the prospective
+planner. No original source observation was reinterpreted.
+
+### 193.2 First-chunk integration and custody cost
+
+The first code commit is `eb5da6b0ddc04e264a5770a7e53bf4b27ded7b06`.
+It shares once-computed policy and checked original tuples inside a single
+pure validation. Every epoch's registered origin, inventory, payload digest
+and shared source/scope still validate. The closed ledger loader checks its
+pinned terminal witness once per access and returns detached decoded output.
+The permission reads the pinned Begin binding, which checks the exact live
+opening and original EOF, then independently compares original tuple links.
+A draft persistent digest cache was removed because an encoder change
+could escape its cache key. No cross-call custody or policy verdict is
+cached. The previous owner and physical code, lane, mount, file and time
+checks continue at the existing separate boundaries.
+
+The second code commit is `d9dcb885879194b924b327d7e02d1e7cda5d5e79`.
+The SOURCE control-volume lookup uses one full phase-appropriate audit and
+checks the exact operation and originating volume before reusing that
+result. Standalone latches, legacy lookup behavior, admission and all
+independent pre/post I/O checks are retained.
+
+On Python 3.13.15/macOS 26.6.2, 136 final model tests passed in 4.91 s,
+303 loader/coordinator tests passed with the joint selector excluded in
+65.53 s, and 4 permission/preparation tests passed in 2.98 s. The 277
+transport/control/response/volume/import tests passed in 17.97 s after the
+second change. Original report fixture bytes and model/scope digests match.
+Before correction, the loader test counted seven model guards for one
+closed read and the two witness substitution tests accepted a replaced
+reader. The permission reversal duplicated live validation. The control
+mutation and call-count cases reproduced five failures. The final changes
+refuse the substitutions, latch after restoration and retain the exact
+approved calls. No full suite ran.
+
+The unchanged joint fixture uses eight fictional positions, real temporary
+descriptors, canonical issuers and publisher/reader/accounting bodies, a
+fake provider, and virtual file/source clocks. The initial optimization
+run stopped at 248.44 s with only the synthetic claim. The exact subsequent
+run was interrupted at 1,004.21 s after eight START files and before any
+RECEIVED, response or checkpoint. It recorded 176,794 prepared-session
+bindings and 9,376,815 payload hashes. Both were incomplete test
+executions. The final committed run on
+`d9dcb885879194b924b327d7e02d1e7cda5d5e79` reached eight STARTs, eight
+RECEIVED controls, and eight response bodies with their paired receipt
+files. At 3,600 s it still held all 48 body/receipt descriptors and had
+issued no checkpoint, final control or settlement. It was interrupted
+once and actually exited 2 at 3,739.04 s during accepted-worker drain.
+The profiler recorded 702,724 prepared-session bindings and 37,450,823
+payload hashes. The existing negative-preservation path retained the
+synthetic work. The test was cancelled incomplete. There was no pass,
+assertion failure or actual source execution.
+
+The existing 3,600-second operation and 8-second file-creation bounds
+remain exact. Benchmarked local Git root/status commands took a median
+29.4 ms per pair, with the original fixture using a fake lane guard.
+The observed test stages therefore cannot establish representative
+production timing. Keep SI-RESUME-008 and the actual first-chunk gate
+open unless qualifying evidence closes them. Independently, historical
+run 13448 remains unresolved and the 052 legacy gate refuses. The actual
+new SOURCE gate is still pending. The full 133-chunk union and genuine
+production checkpoint reloader remain separate.
+
+### 193.3 USB outcome and nearest pre-QC handoff
+
+Two finite offline USB/native candidates observations were run on clean
+frozen commits, with matching actual origin and original local runtime.
+The first actually exited 2 in 5.416 s on `eb5da6b0ddc04e264a5770a7e53bf4b27ded7b06`
+at the original reader's broad imports stage. The original outer packet
+was 1,839 bytes, SHA-256
+`140d07cf5fa6a534e3a7624109e301c981cef3bf53c27848dac1c82e10d3b94a`.
+The diagnostic-only change separates code and runtime preflight without
+altering the read or custody protocol. Both phase distinctions failed
+before the change, and the 89 USB driver tests passed in 7.43 s afterward.
+
+The distinct second observation at
+`d9dcb885879194b924b327d7e02d1e7cda5d5e79` actually exited 2 in 5.145 s.
+Its outer packet was 1,853 bytes, SHA-256
+`6b3ae9bf833625e5f7e51036fe1aa1521183c6131aa0ca66e707995f2c51002f`.
+The original worker and outer report identify `code_preflight`,
+`original_directory_changed`, `held_audit`,
+`directory_descriptor_vs_original`, ancestor ordinal 3, with only
+`mtime_ns` and `ctime_ns` changed. For the fixed checkout path this
+ancestor is Documents. The cause and writer for this run are unverified.
+The reader refused before opening USB input. Both protected original
+receipts, worker diagnostics and empty stderr artifacts are preserved.
+These exits establish a reproducible code-custody stop. They establish
+neither a defect in the USB archive nor fresh qualification. The previous
+historical USB observation in section 179 keeps its own scope and date.
+A new observation requires a materially stable custody environment under
+the original checks. No repeated blind invocations, rebaseline or weakened
+stamp predicate were introduced.
+
+The offline instrumented SAME48 bundle was assembled and compiled against
+the exact committed source roster at the second code commit. Its manifest
+SHA-256 is
+`3c93088da233cd59db516540f6c1a15e93b3fed3598b3c76c1eae84568ec0dd4`.
+The existing fixture SHA-256 is
+`fe05f03a59539ab8d69013dd043128ac0053d314fca7cccec10e2207672896aa`.
+There are 18 source files, 233,754 total bytes and a 34,274-byte largest
+file. The generated entry and receiver SHA-256 values are
+`308a764db497cab05b6e3b5f868cfcb03cb6616372d1824b167518de42d3bd7a`
+and `7630a5a43e145f8bd511392523a8953f9c1f9f93e5195e77b232fa168b163604`.
+The offline candidate, bundle, receiving, compact transport, runner and
+dispatch gate selection passed 116 tests in 41.66 s. The bundle represents
+fictional mechanics. All actual runtime, processing, capacity and job flags
+are false. This is the closest locally verified QC-adjacent handoff.
+
+Empirical pre-QC readiness remains false. In addition to the first-chunk
+and USB stops, the lane needs authentic full-study class/count links,
+missing DAILY chains, dated market/cash/terminal coverage, and an actual
+input path with a prospective permanent look. Strict PIT still has its
+own original-vintage requirement. A successful offline USB candidate
+observation by itself has no class reference, vendor identity, denominator,
+actual-input or backtest authority. The local license-document hold
+remains removed. Cloud processing and runtime evidence are separate
+future prerequisites.
+
+Count recovery retains its 84,005 cumulative START / 4 GiB ceiling and
+the permanent eight START / 16,777,216-byte charge. DAILY remains separate
+at 36,837 attempts, 3,327,988,047 bytes and 71,468,572 rows residual. No
+new source claims, provider HTTP, charged bytes, credentials, actual
+looks, QC/Safari, purchases, orders or backtests were consumed. All prior
+spending, original controls and protected inputs remain preserved. At the
+concrete stops above the owner-authorized round is published once on the
+matching lane, including the two earlier local counter-review commits.

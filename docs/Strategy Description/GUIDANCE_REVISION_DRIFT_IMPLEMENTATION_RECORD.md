@@ -1,6 +1,12 @@
 # Guidance Revision Drift - lane implementation record
 
-Status: **Exploratory pilot data collected and local real-data execution adapter implemented in section 77, 2026-11-08.
+Status: **Owner-requested full Guidance Revision Drift lane audit and verified corrections in section 78, 2026-12-30 America/Los_Angeles / 2026-12-31 UTC.
+All 61 lane Python modules are inspected; six verified issues are corrected.
+Final frozen-source full lane validation passes 1,078 methods and 2,844 subtests, with zero failures/errors/skips.
+No QC/provider access, purchase, new data capture, actual-data simulation or backtest occurs; monitor stays PAUSED.
+Current subscription status is unverified following the owner-reported lapse. Backtesting remains blocked by the previously documented data and runner limits.**
+
+Historical status through section 77: **Exploratory pilot data collected and local real-data execution adapter implemented in section 77, 2026-11-08.
 Retained 873,472 regular-session minute bars, 2,256 daily bars and 15,720,774 quotes from existing sources.
 Quotes cover 280 complete 09:59--10:06 execution windows, not full sessions; source gaps remain explicit.
 The adapter handles supplied orders/cash only; complete strategy dispatch, valuation/actions and matched-SPY exit parity remain unfinished.
@@ -205,7 +211,7 @@ established. The original economic, empirical, account and trading gates remain
 closed; the scoped EODHD direction (40.3) and the account-metadata checks
 (46.2) are not verified entitlement, PIT evidence, processing or QC-upload
 rights, or real-data evaluation authority.**
-Current scope/evidence are sections 17 through 77. Sections 2 through 6 preserve
+Current scope/evidence are sections 17 through 78. Sections 2 through 6 preserve
 the initial GDR-0A snapshot and its then-current restrictions; section 7
 supersedes only its stop-for-review and no-push sequencing for this batch, and
 section 12 records the owner's 2026-10-07 application of the standing lane
@@ -12811,3 +12817,211 @@ zero pending intents, maximum three, no new project/journal. Accepted
 with these real data. Source-changing work remains independently unreviewed;
 author QA does not confer native/empirical acceptance. Monitor stays PAUSED,
 with no automatic review, acquisition, recovery or further-round rearm.
+
+
+## 78. Owner-requested full lane review and local corrections, 2026-12-30
+
+### 78.1 Resumption scope, exact snapshot and publication direction
+
+The owner resumes work after more than a month and requests a **full review of
+this Guidance Revision Drift strategy lane**, correction of verified issues,
+and a report when finished. The later direction **"once you are done, push"**
+authorizes one final matching-lane publication after the fixes, verification
+and handoff. No implementation beyond verified lane-owned defects starts.
+This request permits the complete lane test suite for this review; it does
+not request a full repository suite, an empirical run or current provider/QC
+account checks. It does not rearm the paused monitor.
+
+Starting local HEAD and fetched/live matching remote are both
+`f9049eb37b57a35b0b69243b5ba4a180d685bae6`, with a clean worktree. All
+repository commands, edits, tests and commits use only
+`/Users/sheltonchen/.codex/worktrees/guidance-revision-drift/trading_agent`,
+branch `codex/strategy-guidance-revision-drift`, sole fetch/push origin
+`https://github.com/SheltonChen2017/trading_agent.git`. No old chat checkout,
+new worktree/branch, branch switch, reset/stash, shared/main edit, merge or
+force push occurs. Git fetch/ref reads are the only external service operations.
+
+Review is a whole-current-source **Codex audit**, not a claim of independent
+Claude acceptance or retrospective re-consumption of accepted reviews. The
+last publication's two commits are individually dispositioned below, and all
+older current modules are examined cumulatively rather than silently omitted.
+The historical independent-review ledger and consumed commits remain intact.
+
+| Published commit | Disposition in this audit | Basis |
+|---|---|---|
+| `c54fb35ad596f85c79a82342b98667283eebd196` | Accepted after correction as local engineering | Current source/tests/bundle inventory examined; GDR-78-001 fixes retained-object aliasing in its new execution adapter. Existing incomplete-runner and source-qualification limits remain. |
+| `f9049eb37b57a35b0b69243b5ba4a180d685bae6` | Accepted as historical handoff | The recorded capture/adapter scope and limits remain accurate for that round. Section 78 records today's audit and newly reported subscription uncertainty; it does not rewrite old observations as current account evidence. |
+
+The owner believes several subscriptions may have expired; even the reported
+QC exception is not independently reverified here. Older provider plan labels
+and expiry dates remain explicitly historical. No credential, browser,
+provider endpoint, QC page/API/docs/project/compute, broker/account/order,
+operator database, scheduler, purchase, renewal or installation is accessed.
+No recommendation to buy a replacement subscription follows from this code
+review alone. Previously retained local data is not reclassified as licensed,
+PIT-complete or currently downloadable.
+
+### 78.2 Whole-source review coverage and preserved evidence
+
+All **61 lane Python files** are inspected, together with the draft, governing
+plan and closest contracts/tests. The unchanged four neutral Python dependencies
+are read and the complete **65 Python / 66-member source inventory** is checked.
+Review coverage is divided as follows; no production module is left unassigned:
+
+- Execution/replay: `exploratory_execution`, `multi_session`, `simulation`,
+  `order_planning`, `execution_contract`, `timing`, `corporate_actions`,
+  `universe`, `formulas`, `comparison`, `events`, `scenario` (12).
+- Inputs: `exploratory_market`, `exploratory_preparation`, `guidance_dataset`,
+  `guidance_inputs`, `guidance_decoder`, `historical_market`, `market_inputs`,
+  `firstrate`, `qc_native_quotes`, `qc_quote_parity`, `vendor_payloads`,
+  `input_contracts`, `input_preparation`, `research_reference`,
+  `coverage_preflight` (15).
+- Native/custody: `lean/main`, `lean_bridge`, `paired_bridge`, `qc_adapter`,
+  `qc_project`, `native_bundle`, `readable_transport`, `trace_transport`,
+  `native_observation`, `completion_evidence`, `cloud_inventory`, `recovery`,
+  `recovery_preparation`, `evaluation_cycle`, `release`, `lineage`,
+  `evaluation` (17). Native runtime source is inspected, not SDK-executed.
+- Remaining core/packaging: both package initializers, `__main__`, `archive`,
+  `artifacts`, `assessment`, `bundle`, `callback_plan`, `contracts`, `controls`,
+  `fixtures`, `integration`, `persistence`, `pre_qc`, `readiness`, `reporting`,
+  `specification` (17).
+
+Eight section-77 local control receipts are present as regular files and
+reproduce their recorded SHA-256 anchors: calendar scope, minute/daily capture
+results, quote intent/result, actual-input constructor verification, unknown-
+condition assumption and SPY action bindings. This is a receipt-integrity
+check, not a new review of all bar/quote payloads, a fresh license/entitlement
+audit or a real-data execution. No licensed data is staged or committed.
+
+### 78.3 Prioritized findings and verified corrections
+
+No P0/P1 or live-authority defect is found within this audit's scope. All
+confirmed issues below are corrected; limitations of the unfinished pilot
+remain explicit rather than being recast as passing gates.
+
+| ID | Priority / status | Verified defect and reason for correction | Correction / regression evidence |
+|---|---|---|---|
+| GDR-78-001 | P2 / corrected | The latest adapter returned the same frozen order/fill objects retained internally and retained caller-owned liquidity and SPY fill objects. `object.__setattr__` on those references changed reservations, participation limits or retained fill history. Frozen dataclasses alone did not isolate account state. | Public mutation results are detached copies; retained liquidity and registered fills are reconstructed. Three new methods exercise supplied liquidity, submit/retry, cancel/ack retries, fills and both SPY registration directions. Red: nine failed subtests plus one error; green: all 24 adapter methods. No financial rule changes. |
+| GDR-78-002 | P2 / corrected | Benchmark eligibility could accept a SPY reference with `listed_on` after entry. Stocks failed their separate 60-session check, but the benchmark path lacked a common dated-listing consistency refusal. | Both roles reject `security_not_yet_listed`; SPY remains exempt from the stock-only 60-session rule and accepts the exact listing-day boundary. New regression red: two subtest failures; input-domain final check: 311 methods pass. |
+| GDR-78-003 | P2 / corrected | The paired account audit collected permanent blockers and terminal flatness only from expected rows. Observed-only blockers were absent from its explicit ledger, and a missing/open observed final row inherited the expected flat/settled flag, although overall mismatch status remained blocked. | Retain distinct blockers/missing NAV from both validated projections; terminal flatness requires the actually present final row and both sleeves on both sides. Two new methods cover transient/final observed blockers, missing final row and coherent open final holdings; all fail in the dangerous direction before correction and pass after. |
+| GDR-78-004 | P3 / corrected | `LocalJournal.read_checkpoint` accepted a reanchored checkpoint state hash inconsistent with the referenced committed command, despite `checkpoint` refusing that same inconsistency when writing. RecoveryEngine already independently replayed state and refused it, so this was not a recovery or authority escape. | Non-genesis checkpoint state must equal the exact referenced record's `post_state_sha256`. A new red/green test also proves a valid older checkpoint remains readable after a later tail. Genesis state remains opaque to this storage layer. |
+| GDR-78-005 | P2 / corrected | Legacy Simulation and normalized replay could give a dividend/action and sale the same common cash-receipt reference. Cash totals were correct, but lineage and settlement-reference uniqueness became ambiguous. Rejecting a later valid sell would obstruct risk reduction. | Generated Simulation cash references use `SYN-FILL/<order>/<cumulative quantity>`; slash is forbidden in source action IDs. Normalized replay uses disjoint `fill/` and `action/` receipt namespaces. Original action/order/fill IDs remain unchanged; new receipts and three red/green methods distinguish prior/later buy/sell/action references without blocking actual exits. Comparison already uses separate typed action/order keys and needs no change. |
+| GDR-78-006 | P2 / corrected | Repeated invalidation at the replay boundary could mark an already scheduled final-session exit as outside the window, and the generic unresolved check then blocked that valid sell. A late invalidation could likewise obstruct a preexisting position-stop exit. | Preserve an earlier invalidation schedule and racing held quantity. Only named exit-window incompleteness permits already supplied sell execution while continuing to refuse buys; genuine unknown action economics still block. Clear moot boundary-only markers after actual liquidation. Three regression methods give two red failures and one preserved control before correction, then all pass; genuinely outside-window guidance stays unresolved and never accelerates a new exit. |
+
+A suspected reusable-minute-capacity issue is a **false alarm**: the historical
+market helper selects the unique minute ending exactly at the callback and the
+runner's callback timestamps are unique. No capacity rule changes. Existing
+capture bounds, exact Decimal economics, cancellation/reservation ordering,
+separate settlement inventory and future-data refusals remain in place.
+
+Six production modules and their six test modules change. Thirteen regression
+methods are added. The Simulation native-closure bytes and all newly generated
+receipt/carrier/report identities consequently belong to a **new source epoch**;
+old receipts, retained projects and accepted-source custody are never rewritten
+or rebound. Generated cash-reference formatting changes only new evidence;
+prices, fees, quantities, signal rules, budgets and strategy parameters are not
+changed by the namespace fix.
+
+### 78.4 Validation and source identities
+
+The complete 62-file lane test inventory is partitioned into three exhaustive,
+disjoint pytest shards; every source/test byte is hashed before and checked
+again after all shards. The supported existing runtime is Python 3.13.15 with
+pytest 9.1.1; no dependency is installed. No full repository suite is run.
+**Final full lane: 1,078 methods and 2,844 subtests pass; zero failures,
+errors, skips or reported warnings.** All 62 test files are included exactly
+once across the shards. Source/test hashes remain byte-identical throughout.
+Elapsed parallel wall time is **873.08 s**; the separate pytest durations are
+not added together as wall time.
+
+| Final shard | Files | Passed methods | Passed subtests | Pytest duration |
+|---|---:|---:|---:|---:|
+| 1 | 19 | 273 | 528 | 872.62 s |
+| 2 | 20 | 353 | 870 | 848.65 s |
+| 3 | 23 | 452 | 1,446 | 807.05 s |
+
+| Verification | Result |
+|---|---|
+| Final execution modules: latest adapter, normalized replay and synthetic Simulation | 172 methods / 94 subtests passed, 126.43 s; no failure/skip/warning |
+| Root checkpoint and complete paired-account audit regressions | 27 methods / 32 subtests passed, 98.39 s; no failure/skip/warning |
+| Input-domain final focused selection | 311 methods passed, 1.558 s; no failure/skip/warning |
+| Native/custody focused selection | 50 methods / 63 subtests passed, 8.73 s; no failure/skip/warning |
+| Active-document file plus final lane-header consistency method | 70 methods passed, 2.79 s; no failure/skip/warning |
+| In-memory compilation | All 65 source Python files and all 62 lane test files pass |
+| Diff, source inventory and history preservation | Passed; explicit 66-member inventory matches; all historical sections 1..77 remain byte-exact except separator whitespace |
+
+These focused selections overlap the final suite and are not added together
+as independent test or research observations. The initial diagnostic was
+superseded and interrupted after **1,030 passed / one source-epoch guard
+failure / 2,675 passed subtests, 1,275.38 s**. Its
+`PreQCHandoffTests.test_actual_handoff_reconstructs_complete_source_and_two_closed_plans`
+failure was exactly **"source changed during offline handoff preparation"**
+while authorized corrections were being edited, demonstrating the mixed-source
+refusal rather than a reason to weaken it. That incomplete run is not final
+tree validation. The frozen-source shards replace it. An agent's preliminary
+unsupported-runtime unittest run also stopped after missing-pytest import
+errors and was cancelled/superseded without a final count; it is not a source
+finding or a native attempt.
+
+Final producing-source SHA-256:
+`7de0e2b1a857c66d257d2a4d82a8c10f87d744632f7c4f9f6e5d2acdfc410d6c`.
+The semantic draft remains
+`b52aedd6ca6dea4a14bc46ddb6c09a6d36bbf994fc21edb9ddb916194f03ad3c`;
+raw draft remains
+`1dd9b5969853924d7682b4b566734ea7e90f061340d6378912118fb93d132110`;
+invented 372-frame fixture remains
+`8f35d56a335d3f7d9dad016e1e2236de7fcd2635e5c463c30081f97b7b944458`.
+No new native release/project is published or uploaded.
+
+Local ignored review evidence is under
+`artifacts/guidance_revision_drift/full-lane-review-20261231/`.
+The manifest and final pytest logs/XML/results are local diagnostic receipts;
+they contain no licensed market rows and are not native runtime evidence.
+
+| Retained review artifact | SHA-256 |
+|---|---|
+| `manifest-v1.json` | `a72cf26951335d69cc46b5f60cdf2aa74b0ca56b907e4020b861661e1c611f73` |
+| `result-v1.json` | `c14154f30a1f3e1350e0d04eef5c7c208d6715f4ca5131e8a634b48bc102a082` |
+| `initial-diagnostic-disposition-v1.json` | `7a0aa29791e88e8e028508e794a0bca15c70e722fb38db08fecefb48a81eee36` |
+
+### 78.5 Handoff, remaining blockers and unchanged controls
+
+The full local code audit and corrections do not finish the exploratory
+backtest. Still required are complete strategy dispatch/scheduling,
+valuation and action/entitlement integration, cross-session order handling,
+matched-SPY exit/admission/rounding parity and sufficient quote coverage beyond
+09:59--10:06. Missing bars remain explicit. Guidance history/predecessor and
+availability evidence, dated reference/action/settlement completeness and
+current data access/rights remain unresolved for their respective claimed uses.
+No expired subscription is silently renewed or assumed active. Any later
+data-access refresh must use a separately chosen scope before a run freeze.
+
+Source-changing corrections remain pending independent Claude review;
+parallel author/source QA is not that acceptance. No empirical evaluation,
+new family/look allocation, protected-date decision, broker, paper/live or
+funded-account authority is inferred. Monitor is verified **PAUSED** and is
+not rearmed. Root handoff, Action Plan, Feature Milestone Record and other
+shared/project-wide documents stay frozen.
+
+Original `GDR-base372-approved-20261008` remains CLOSED FAILED 3/3 with zero
+manual attempts; project 37647834 is untouched. Separate
+`GDR-Mia-base372-recovery-authorized-20261011` remains zero unsuccessful
+attempts / zero pending intents, ceiling three, with no new actual journal,
+project or launch. Accepted `c589b3dd` custody and original fixture remain
+historical and separate. Invented test journals are not actual launch attempts.
+
+Implementation/correction commit
+`883cfd320fa9abd66507a55b959784189a007c69` contains exactly the six
+production modules and their six test files. Its parent is the exact reviewed
+published head `f9049eb37b57a35b0b69243b5ba4a180d685bae6`. This separate
+closing-record commit completes the bounded review round. The whole-source
+Codex disposition is **verified corrections complete as local software;
+independent Claude acceptance and empirical/native readiness remain pending**.
+
+The authorized end-of-round publication contains only those verified lane
+fixes/regressions and this record. Exactly one guarded non-force push targets
+only the matching lane branch, with no intermediate push. The local external
+`completed-publication-v1.json` receipt and automation memory record the exact
+record commit, final remote verification and completed single-push disposition
+after publication; no second push is made to self-reference this record.
+No further milestone, acquisition, evaluation or review monitor is rearmed.

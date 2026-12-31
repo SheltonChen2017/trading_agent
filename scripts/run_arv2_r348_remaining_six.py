@@ -58,6 +58,9 @@ CONSUMER_PATH = 'scripts/arv2_r348_plain_submission_data.py'
 CONSUMER_PIN = {'byte_count':8604,'sha256':'f31257edf0d7b56d968818ad59820f7ba1cf3edac4be0a620bab5e87e85682f2'}
 ENGINE_PATH = 'scripts/arv2_r348_legacy_six_qc.py'
 VALIDATOR_PATH = 'scripts/arv2_r348_legacy_result.py'
+# The original validator recomputes the A4 fact under its own D1 contract. Each
+# remaining arm's result must pass the stricter fee, calendar and count checks.
+RESULT_CHECKS_PATH = 'scripts/arv2_r348_legacy_result_checks.py'
 TRANSPORT_PATH = 'scripts/arv2_r345_qc_error_transport_v3.py'
 SECONDS, MAX_PUBLIC, MAX_PLAN, MAX_JOURNAL = 7200, 2 * 1024 * 1024, 256 * 1024, 8 * 1024 * 1024
 MAX_OUTPUT, MAX_EVENTS = 128 * 1024, 4096
@@ -184,14 +187,14 @@ def profile_record(candidate):
         'object_policy': 'six_exact_prepared_plain_properties_size_and_MD5_metadata_before_mutation_and_launch_no_get_download_upload',
         'object_qualification': 'metadata_MD5_is_not_remote_SHA256_attestation_runtime_reader_checks_all_SHA256',
         'source_policy': 'all_selected_bytes_held_compiled_full_metadata_empty_ACL_all_observed_public_xattrs',
-        'initial_notebook_policy': 'refuse_initial_notebook_before_lock_or_source_mutation',
+        'initial_notebook_policy': 'never_write_or_delete_exact_recheck_every_source_readback',
         'error_observation': 'new_bounded_response_and_context_redacted_error_projection_before_discard_no_raw_retention',
         'failed_HTTP_body': 'new_bounded_identity_encoded_JSON_only_non200_max64KiB_never_arbitrary_download',
         'max_output_bytes': MAX_OUTPUT, 'max_failure_evidence_bytes': 48 * 1024,
         'max_API_diagnostic_bytes': 24 * 1024,
         'terminal': 'one_job_bounded_statistics_disabled_status_until_Completed_then_one_aggregate_read_and_semantic_check',
         'status_checks':STATUS_CHECKS,'status_interval_seconds':60,
-        'result_statistics':list(STATISTICS),'result_body_qualification':
+        'result_validation':RESULT_CHECKS_PATH,'result_statistics':list(STATISTICS),'result_body_qualification':
             'bounded_full_JSON_parsed_ephemerally_only_four_selected_custom_strings_retained',
         'privacy_qualification':'missing_API_public_is_unknown_no_continuous_privacy_proof',
         'deadline_qualification': 'cannot_bound_uninterruptible_IO_or_host_suspension', **FLAGS}
@@ -302,7 +305,7 @@ def build_plan(parent_raw, additional_buffers):
         and len(parent['source_pins'])==210,'plan')
     require(parent['source_pins'].get(CONSUMER_PATH)==CONSUMER_PIN
         and VALIDATOR_PATH in parent['source_pins'],'source_pin')
-    keys={ENGINE_PATH,A4_RESULT_FACT.relative_to(ROOT).as_posix()}
+    keys={ENGINE_PATH,RESULT_CHECKS_PATH,A4_RESULT_FACT.relative_to(ROOT).as_posix()}
     require(type(additional_buffers) is dict and set(additional_buffers)==keys
         and all(type(raw) is bytes and 0<len(raw)<=MAX_PUBLIC for raw in additional_buffers.values()),'plan')
     validate_a4_result_fact(additional_buffers[A4_RESULT_FACT.relative_to(ROOT).as_posix()])
@@ -362,7 +365,7 @@ class Sources:
             require(type(parent) is dict and type(parent.get('source_pins')) is dict
                 and len(parent['source_pins'])==210, 'plan')
             fact_path=A4_RESULT_FACT.relative_to(ROOT).as_posix()
-            additional = {ENGINE_PATH,fact_path}
+            additional = {ENGINE_PATH,RESULT_CHECKS_PATH,fact_path}
             require(set(self.plan['source_pins'])==set(parent['source_pins'])|additional
                 and all(self.plan['source_pins'].get(key)==value for key,value in parent['source_pins'].items())
                 and self.plan['source_pins'].get(CONSUMER_PATH)==CONSUMER_PIN
@@ -375,7 +378,8 @@ class Sources:
                     and relative != PLAN.relative_to(ROOT).as_posix(), 'plan')
                 self.raws[relative] = self.hold(ROOT / relative, expected)
             for required in ('scripts/arv2_relocation_security.py', 'scripts/prepare_arv2_r343_legacy_six.py',
-                    'scripts/arv2_r343_legacy_six_source_pins.json',CONSUMER_PATH,ENGINE_PATH,VALIDATOR_PATH,TRANSPORT_PATH,
+                    'scripts/arv2_r343_legacy_six_source_pins.json',CONSUMER_PATH,ENGINE_PATH,VALIDATOR_PATH,
+                    RESULT_CHECKS_PATH,TRANSPORT_PATH,
                     'scripts/arv2_r298_qc_error_text.py','scripts/arv2_r298_qc_response_evidence.py',
                     fact_path,PREPARATION_FACT.relative_to(ROOT).as_posix()):
                 require(required in self.raws, 'inventory')
@@ -422,6 +426,7 @@ class Sources:
             self.consumer = importlib.import_module(CONSUMER_PATH[:-3].replace('/','.'))
             self.engine = importlib.import_module(ENGINE_PATH[:-3].replace('/','.'))
             self.validator = importlib.import_module(VALIDATOR_PATH[:-3].replace('/','.'))
+            self.result_validator = importlib.import_module(RESULT_CHECKS_PATH[:-3].replace('/','.'))
             self.preparation_fact_bytes=self.raws[PREPARATION_FACT.relative_to(ROOT).as_posix()]
             self.consumer.parse_fact(self.preparation_fact_bytes)
             self.accepted_A4_fact=validate_a4_result_fact(self.raws[fact_path])
@@ -628,13 +633,16 @@ def result_sources(packet,operation):
         and ('projectId' not in packet or type(packet['projectId']) is int
             and packet['projectId']==operation.project_id),'operation')
     rows=packet.get('files');seen={}
-    require(type(rows) is list and len(rows)==len(operation.sources)==18,'operation')
+    expected=dict(operation.sources)
+    if operation.preserved_notebook is not None:expected['research.ipynb']=operation.preserved_notebook
+    require(type(rows) is list and len(operation.sources)==18 and len(rows)==len(expected),'operation')
     for row in rows:
         require(type(row) is dict and type(row.get('projectId')) is int
             and row['projectId']==operation.project_id and type(row.get('name')) is str
-            and row['name'] in operation.sources and row['name'] not in seen
-            and type(row.get('content')) is str and row['content']==operation.sources[row['name']],'operation')
+            and row['name'] in expected and row['name'] not in seen
+            and type(row.get('content')) is str and row['content']==expected[row['name']],'operation')
         seen[row['name']]=row['content']
+    seen.pop('research.ipynb',None)
     vector=[{'project_path':name,**pin(raw.encode('ascii'))} for name,raw in sorted(seen.items())]
     return {'file_count':18,'source_inventory_pin':pin(canonical(vector)),
         'source_byte_total':sum(len(raw) for raw in seen.values())}
@@ -846,8 +854,8 @@ def run(args):
                 secret = sources.transport.credentials({key: os.environ.get(key) for key in CREDENTIALS})
                 api = sources.transport.API(secret, store, min(deadline, time.monotonic() + 89))
                 state['api'] = api
-                result = operate(submission, args.candidate, engine=sources.engine, validator=sources.validator,
-                    api=api, secret=secret, store=store, deadline=deadline, state=state)
+                result = operate(submission, args.candidate, engine=sources.engine,
+                    validator=sources.result_validator, api=api, secret=secret, store=store, deadline=deadline, state=state)
                 result['last_api_diagnostic'] = api_diagnostic(sources.transport, api)
                 # Preserve safe allocation/contact facts even if a subsequent
                 # final source/control verification or descriptor close fails

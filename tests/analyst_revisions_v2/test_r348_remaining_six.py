@@ -79,14 +79,15 @@ def test_pinned_but_inadmissible_fact_never_supplies_acceptance(monkeypatch,chan
     with pytest.raises(m.Refused,match='a4_result'):m.validate_a4_result_fact(bind_fact(monkeypatch,fact))
 
 
-def test_pure_plan_preserves_all_210_closure_pins_and_only_adds_engine_and_fact(monkeypatch):
+def test_pure_plan_preserves_all_210_closure_pins_and_only_adds_engine_checks_and_fact(monkeypatch):
     root=Path(__file__).resolve().parents[2]
     parent=(root/'scripts/arv2_r348_ar100_result_plan.json').read_bytes()
     raw=bind_fact(monkeypatch,a4_fact())
-    additions={m.ENGINE_PATH:b'# synthetic engine\n',m.A4_RESULT_FACT.relative_to(m.ROOT).as_posix():raw}
+    additions={m.ENGINE_PATH:b'# synthetic engine\n',m.RESULT_CHECKS_PATH:b'# synthetic checks\n',
+        m.A4_RESULT_FACT.relative_to(m.ROOT).as_posix():raw}
     plan=json.loads(m.build_plan(parent,additions));old=json.loads(parent)['source_pins']
     assert m.pin(parent)==m.PARENT_PLAN_PIN
-    assert len(old)==210 and len(plan['source_pins'])==212
+    assert len(old)==210 and len(plan['source_pins'])==213
     assert all(plan['source_pins'][name]==value for name,value in old.items())
     assert plan['source_pins'][m.CONSUMER_PATH]==m.CONSUMER_PIN
     assert m.VALIDATOR_PATH in old
@@ -99,7 +100,8 @@ def test_parent_closure_cannot_be_replaced_with_the_old_176_pin_inventory(monkey
     root=Path(__file__).resolve().parents[2]
     old=(root/'scripts/arv2_r347_legacy_six_plan_a4.json').read_bytes()
     raw=bind_fact(monkeypatch,a4_fact())
-    additions={m.ENGINE_PATH:b'# synthetic engine\n',m.A4_RESULT_FACT.relative_to(m.ROOT).as_posix():raw}
+    additions={m.ENGINE_PATH:b'# synthetic engine\n',m.RESULT_CHECKS_PATH:b'# synthetic checks\n',
+        m.A4_RESULT_FACT.relative_to(m.ROOT).as_posix():raw}
     with pytest.raises(m.Refused,match='plan'):m.build_plan(old,additions)
 
 
@@ -129,6 +131,7 @@ class Operation:
         self.project_id=self.compile_id=self.launch_receipt=self.terminal_receipt=None
         self._lock=False;self._owner_raw=m.canonical(OWNER)
         self.metadata_admissions=[];self.last_access_observation=None
+        self.preserved_notebook=None
     def begin_once(self):
         self.request('projects/read',{})
         response=self.request('projects/create',{'name':self.name,'language':'Py','organizationId':self.organization})
@@ -479,7 +482,7 @@ def test_store_closes_descriptor_if_native_snapshot_refuses(tmp_path, monkeypatc
         os.fstat(captured[0])
 
 
-def test_real_caller_store_engine_and_transport_preserve_initial_notebook(tmp_path, monkeypatch):
+def test_real_caller_store_engine_and_transport_compile_beside_the_default_notebook(tmp_path, monkeypatch):
     from scripts import arv2_r348_legacy_six_qc as engine
     from tests.analyst_revisions_v2.test_r345_qc_error_transport_v3 import transport
     from tests.analyst_revisions_v2.test_r348_legacy_six_qc import Fake, cell
@@ -497,6 +500,7 @@ def test_real_caller_store_engine_and_transport_preserve_initial_notebook(tmp_pa
     model = Fake(())
     original_notebook = '{"cells":[{"metadata":{}}],"nbformat":4}'
     model.files['research.ipynb'] = original_notebook
+    model.compile_state = 'BuildError'  # Stop after compile; no launch or result seam.
     # Source objects have already passed the pure exact-DATA fixture seam.
     # Preserve the real engine's metadata checks and complete request protocol.
     prefix = engine.ACTUAL_ACTIVATION['object_store_key'].rsplit('/', 1)[0] + '/'
@@ -531,14 +535,102 @@ def test_real_caller_store_engine_and_transport_preserve_initial_notebook(tmp_pa
         store.write('claim.json', {'synthetic':True})
         store.write('events.jsonl', b'')
         api.store = store
-        with pytest.raises(engine.Refused, match='^initial_source$'):
+        with pytest.raises(m.Refused, match='^compile$'):
             m.operate(submission, candidate, engine=engine, validator=None, api=api,
                 secret={'QC_USER_ID':str(USER)}, store=store, deadline=time.monotonic()+89,
                 state={}, sleep=lambda seconds: pytest.fail('unexpected capacity wait'))
-        assert model.calls[-1][0] == 'files/read'
-        assert model.files['research.ipynb'] == original_notebook
-        assert model.source_id is None
-        assert all(endpoint not in {'files/create','files/update','files/delete','compile/create'}
-            for endpoint, _ in model.calls)
+        assert model.calls[-1][0] == 'compile/read'
+        assert model.files.pop('research.ipynb') == original_notebook
+        assert model.files == dict(cell()['source_pairs'])
+        mutated = [payload['name'] for endpoint, payload in model.calls
+            if endpoint in {'files/create','files/update','files/delete'}]
+        assert len(mutated) == 18 and 'research.ipynb' not in mutated
         assert store.application_dispatch_count == store.intents == len(model.calls)
-        assert store.look_accounting()['development_look_delta'] == 0
+        assert store.look_accounting()['development_look_delta'] == 1
+
+
+def source_packet(operation, notebook):
+    files = {**operation.sources, **({} if notebook is None else {'research.ipynb':notebook})}
+    return {'success':True,'files':[{'projectId':operation.project_id,'name':name,'content':raw}
+        for name,raw in sorted(files.items())]}
+
+
+def result_operation(notebook):
+    sources = {f'module_{index:02d}.py':'# synthetic\n' for index in range(17)}
+    sources['main.py'] = '# synthetic main\n'
+    return SimpleNamespace(project_id=39999000, sources=sources, preserved_notebook=notebook)
+
+
+@pytest.mark.parametrize('notebook', [None, '{"cells":[]}'])
+def test_result_readback_admits_only_the_preserved_notebook(notebook):
+    operation = result_operation(notebook)
+    checked = m.result_sources(source_packet(operation, notebook), operation)
+    vector = [{'project_path':name, **m.pin(raw.encode('ascii'))}
+        for name, raw in sorted(operation.sources.items())]
+    assert checked['file_count'] == 18 and checked['source_inventory_pin'] == m.pin(m.canonical(vector))
+
+
+@pytest.mark.parametrize('held,current', [(None,'{}'), ('{}',None), ('{}','{"cells":["edited"]}')])
+def test_result_readback_refuses_a_notebook_change(held, current):
+    operation = result_operation(held)
+    with pytest.raises(m.Refused, match='operation'):
+        m.result_sources(source_packet(operation, current), operation)
+
+
+def test_result_readback_refuses_a_notebook_in_place_of_a_source():
+    operation = result_operation('{}')
+    packet = source_packet(operation, '{}')
+    packet['files'] = [row for row in packet['files'] if row['name'] != 'module_00.py']
+    with pytest.raises(m.Refused, match='operation'): m.result_sources(packet, operation)
+
+
+def test_run_checks_the_original_a4_contract_but_its_own_result_with_the_stricter_validator(monkeypatch):
+    original, stricter = SimpleNamespace(Refused=m.Refused), SimpleNamespace(Refused=m.Refused)
+    module = SimpleNamespace(Refused=m.Refused)
+    used = {}
+    class Context:
+        def __init__(self, *args, **kwargs): pass
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+    class Sources(Context):
+        validator, result_validator, engine = original, stricter, module
+        security, accepted_A4_fact, preparation_fact_bytes = None, {}, b''
+        consumer = SimpleNamespace(Refused=m.Refused,
+            FreshAllPlainSubmission=type('Held', (Context,), {'value':object()}))
+        transport = SimpleNamespace(Refused=m.Refused, credentials=lambda value: value,
+            API=lambda *args: SimpleNamespace(close=lambda: None))
+        def verify(self): pass
+    class RunStore(Context):
+        application_dispatch_count = 0
+        def write(self, name, value): return {'name':name}
+        def verify(self): pass
+    monkeypatch.setattr(m, 'preflight', lambda args, deadline: {})
+    monkeypatch.setattr(m, 'Sources', Sources)
+    monkeypatch.setattr(m, 'Store', RunStore)
+    monkeypatch.setattr(m, 'api_diagnostic', lambda *args: {})
+    monkeypatch.setattr(m, 'failure_evidence', lambda *args: {})
+    monkeypatch.setattr(m, 'validate_a4_prerequisite',
+        lambda fact, submission, validator: used.setdefault('a4', validator) and {})
+    monkeypatch.setattr(m, 'operate', lambda *args, validator, **kwargs: used.setdefault('own', validator) and {})
+    m.run(SimpleNamespace(candidate='R343-AR080'))
+    assert used['a4'] is original and used['own'] is stricter
+
+
+def test_stricter_validator_is_a_pinned_source_of_the_plan(monkeypatch):
+    fact = bind_fact(monkeypatch, a4_fact())
+    name = m.A4_RESULT_FACT.relative_to(m.ROOT).as_posix()
+    parent = m.PARENT_PLAN.read_bytes()
+    additions = {m.ENGINE_PATH:b'# engine\n', m.RESULT_CHECKS_PATH:b'# checks\n', name:fact}
+    pins = json.loads(m.build_plan(parent, additions))['source_pins']
+    assert pins['scripts/arv2_r348_legacy_result_checks.py'] == m.pin(b'# checks\n')
+    del additions[m.RESULT_CHECKS_PATH]
+    with pytest.raises(m.Refused, match='plan'): m.build_plan(parent, additions)
+
+
+def test_stricter_validator_refusals_keep_the_runner_error_classification():
+    from scripts import arv2_r348_legacy_result as original
+    from scripts import arv2_r348_legacy_result_checks as stricter
+    assert stricter.Refused is original.Refused
+    sources = SimpleNamespace(**{name:SimpleNamespace(Refused=type(name,(ValueError,),{}))
+        for name in ('consumer','engine','transport')}, validator=original)
+    assert m.finite(stricter.Refused('fees'), sources) == 'semantic'

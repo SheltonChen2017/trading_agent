@@ -9,6 +9,9 @@ import pytest
 from scripts import arv2_r348_legacy_six_qc as m
 
 ORG, USER = 'a' * 32, 71
+# QuantConnect puts this file in every new Python project (record 89.1), so the
+# synthetic allocation must contain it. The content here is a stand-in.
+NOTEBOOK = '{"cells":[],"nbformat":4}'
 OWNER = {'uid': USER, 'owner': True, 'name': 'synthetic owner', 'publicId': 'owner-public-id',
     'permission': 'write', 'liveControl': True, 'profileImage': '', 'email': '', 'bio': ''}
 
@@ -36,7 +39,7 @@ class Fake:
     def __init__(self, data):
         self.uploads, self.calls, self.events, self.now = data, [], {}, 100.0
         self.project_id, self.name, self.source_id = 39990000, None, None
-        self.files = {'main.py': m.plain.previous.DEFAULT_MAIN}
+        self.files = {'main.py': m.plain.previous.DEFAULT_MAIN, 'research.ipynb': NOTEBOOK}
         self.available, self.override = True, None
         self.compile_state, self.created_status, self.status = 'BuildSuccess', 'In Progress...', 'Completed.'
 
@@ -146,7 +149,8 @@ def test_six_remaining_arms_each_fresh_allocation_exact_eighteen_sources_main_la
     assert operation.candidate == f'R343-AR{percent:03d}'
     assert operation.attempt == 1 and operation.code_source == f'Codex R348 R343-AR{percent:03d} A1'
     assert len(writes(fake)) == 18 and writes(fake)[-1][1]['name'] == 'main.py'
-    assert fake.files == operation.sources and len(operation.source_progress) == 18
+    assert fake.files == {**operation.sources, 'research.ipynb': NOTEBOOK}
+    assert len(operation.source_progress) == 18
     assert sum(name == 'projects/create' for name, _ in fake.calls) == 1
     assert not any(name == 'files/delete' for name, _ in fake.calls)
     assert sum(name == 'compile/create' for name, _ in fake.calls) == 1
@@ -230,27 +234,54 @@ def test_unknown_or_edited_new_allocation_files_never_overwritten(fake, change):
     assert not writes(fake) and not any(name == 'files/delete' for name, _ in fake.calls)
 
 
-def test_initial_notebook_refuses_before_the_lock_or_any_source_mutation(fake):
-    notebook = '{"cells":[],"nbformat":4}'
+def notebook_mutations(fake):
+    return [name for name, payload in fake.calls if name == 'files/delete'
+            or name in ('files/create', 'files/update') and payload['name'] == 'research.ipynb']
+
+
+@pytest.mark.parametrize('notebook', [NOTEBOOK, '', '{"cells":["owner note \u00e9"]}'])
+def test_initial_notebook_is_preserved_through_launch(fake, notebook):
     fake.files['research.ipynb'] = notebook
-    with pytest.raises(m.Refused, match='initial_source'):
-        runner(fake).begin_once()
-    assert fake.files['research.ipynb'] == notebook
+    operation = compiled(fake)
+    assert operation.launch_once()['state'] == 'launched'
+    assert fake.files == {**operation.sources, 'research.ipynb': notebook}
+    assert operation.preserved_notebook == notebook and not notebook_mutations(fake)
+    assert {'project_path': 'research.ipynb', **m.pin(notebook.encode('utf-8'))} \
+        in fake.events['new-allocation-initial-inventory']['files']
+
+
+def test_project_without_a_notebook_still_launches(fake):
+    del fake.files['research.ipynb']
+    operation = compiled(fake)
+    assert operation.launch_once()['state'] == 'launched'
+    assert operation.preserved_notebook is None and fake.files == operation.sources
+
+
+@pytest.mark.parametrize('content', [None, 7, 'x' * 262145])
+def test_malformed_or_oversized_notebook_refuses_before_the_lock(fake, content):
+    fake.files['research.ipynb'] = content
+    with pytest.raises(m.Refused, match='initial_source'): runner(fake).begin_once()
     assert fake.source_id is None and not writes(fake)
-    assert not any(name in ('files/delete', 'compile/create') for name, _ in fake.calls)
 
 
-def test_notebook_added_after_lock_is_preserved_not_deleted(fake):
-    reads = 0
-    def override(endpoint, payload):
-        nonlocal reads
-        if endpoint == 'files/read':
-            reads += 1
-            if reads == 2: fake.files['research.ipynb'] = '{}'
-        return None
-    fake.override = override
-    with pytest.raises(m.Refused, match='source_changed'): runner(fake).begin_once()
-    assert not any(name == 'files/delete' for name, _ in fake.calls)
+@pytest.mark.parametrize('change', ['added', 'edited', 'removed'])
+@pytest.mark.parametrize('stage', ['locked', 'launch'])
+def test_notebook_change_after_first_read_stops_without_touching_it(fake, change, stage):
+    if change == 'added': del fake.files['research.ipynb']
+    def drift():
+        if change == 'removed': fake.files.pop('research.ipynb', None)
+        else: fake.files['research.ipynb'] = '{"cells":["owner work"]}'
+    if stage == 'launch':
+        operation = compiled(fake); drift()
+        with pytest.raises(m.Refused, match='source_changed'): operation.launch_once()
+        assert not any(name == 'backtests/create' for name, _ in fake.calls)
+    else:
+        def override(endpoint, payload):
+            if endpoint == 'projects/collaboration/lock/acquire': drift()
+        fake.override = override
+        with pytest.raises(m.Refused, match='source_changed'): runner(fake).begin_once()
+        assert not writes(fake)
+    assert not notebook_mutations(fake)
 
 
 def test_bad_properties_refuse_before_new_project_or_lock(fake):

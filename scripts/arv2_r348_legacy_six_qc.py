@@ -29,6 +29,7 @@ STATUS_POLLS, STATUS_INTERVAL = base.STATUS_POLLS, base.STATUS_INTERVAL
 PAYLOAD_KEYS = {name: set(keys) for name, keys in base.PAYLOAD_KEYS.items() if name not in ('backtests/read', 'files/delete')}
 PAYLOAD_KEYS['object/properties'] = {'organizationId', 'key'}
 FALSE_FLAGS = dict(plain.FALSE_FLAGS)
+NOTEBOOK = 'research.ipynb'
 FINITE = base.FINITE | frozenset(('input_objects', 'source_context', 'initial_source'))
 Refused, canonical, sha, require = base.Refused, base.canonical, base.sha, base.require
 access_capacity = base.access_capacity
@@ -139,6 +140,7 @@ class LegacySixQc(base.LegacySixQc):
         self._allocation = self._owner_raw = self._general_pin = None
         self._file_dispatches = set()
         self._compile_dispatched = False
+        self.preserved_notebook = None
         self.launch_status = None
         self.last_request = self.last_failure = self.last_access_observation = None
         self.source_progress, self.metadata_admissions = [], []
@@ -254,17 +256,28 @@ class LegacySixQc(base.LegacySixQc):
     def _initial_files(self):
         packet = self._call('created-initial-files', 'files/read', {'projectId': self.project_id})
         rows, initial = packet.get('files'), {}
-        require(type(rows) is list and len(rows) == 1, 'initial_source')
+        require(type(rows) is list and 1 <= len(rows) <= 2, 'initial_source')
         for row in rows:
             require(type(row) is dict and type(row.get('projectId')) is int
-                and row['projectId'] == self.project_id and row.get('name') == 'main.py'
+                and row['projectId'] == self.project_id and row.get('name') in ('main.py', NOTEBOOK)
                 and row['name'] not in initial and type(row.get('content')) is str
-                and row['content'].isascii() and 0 < len(row['content']) <= 262144, 'initial_source')
+                and len(row['content']) <= 262144, 'initial_source')
             initial[row['name']] = row['content']
         require(initial.get('main.py') in (plain.previous.DEFAULT_MAIN, '#', '#\n'), 'initial_source')
-        self._event('new-allocation-initial-inventory', {'files': [
-            {'project_path': name, **pin(raw.encode('ascii'))} for name, raw in sorted(initial.items())]})
+        try:
+            inventory = [{'project_path': name, **pin(raw.encode('utf-8'))} for name, raw in sorted(initial.items())]
+        except UnicodeError:
+            raise Refused('initial_source') from None
+        self._event('new-allocation-initial-inventory', {'files': inventory})
+        self.preserved_notebook = initial.pop(NOTEBOOK, None)
         return initial
+
+    def _files(self, prefix, expected):
+        # QC adds a notebook to every new project. It is never written or
+        # deleted; every readback must return the text first observed.
+        if self.preserved_notebook is not None:
+            expected = {**expected, NOTEBOOK: self.preserved_notebook}
+        return super()._files(prefix, expected)
 
     def _inputs(self, prefix):
         observations = []
@@ -348,7 +361,7 @@ def profile_record():
         'maximum_attempts_per_candidate': 3, 'automatic_retry_permitted': False,
         'source_file_count': 18, 'main_last': True, 'lock_release_calls': 0,
         'object_policy': 'fresh_properties_key_size_MD5_only_runtime_SHA256_required_no_GET_or_set',
-        'initial_notebook_policy': 'refuse_before_lock_or_source_mutation',
+        'initial_notebook_policy': 'never_write_or_delete_exact_recheck_every_source_readback',
         'privacy_policy': 'new_allocation_current_owner_only_empty_history_explicit_contradictions_refuse',
         'source_context_policy': 'own_ACK_one_technical_row_transition_then_exact_full_vector_pin',
         'result_reads': 0, 'compile_polls': COMPILE_POLLS, 'compile_interval': COMPILE_INTERVAL,

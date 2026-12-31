@@ -15,6 +15,7 @@ from research.analyst_revisions_v2_qc import six_universe_settlement_submission 
 from research.analyst_revisions_v2_qc import accepted_risk_delta_order_package as delta
 from research.analyst_revisions_v2_qc import accepted_risk_six_universe_order_tilt_recent_qc_projection as projector
 from tests.analyst_revisions_v2 import test_qc_six_universe_settlement_submission as legacy
+from ._private_fixture import require_private_package
 
 
 GEOMETRY = ("2025-08-01", "2026-09-25", 290, 61)
@@ -23,8 +24,10 @@ GEOMETRY = ("2025-08-01", "2026-09-25", 290, 61)
 def test_actual_input_binding_uses_authenticated_activation_descriptor():
     root = Path("artifacts/analyst_revisions_v2/accepted_risk_latest_order_package_20260925_01")
     package_path = root / "arv2-preliminary-qc-package-2649577ac55ac39de37a4a70"
-    if not package_path.is_dir():
-        pytest.skip("local ignored exact latest package unavailable")
+    require_private_package(
+        package_path,
+        missing_reason="local ignored exact latest package unavailable",
+    )
     value = subject.latest_builder.load_latest_order_input_package(
         package_path, expected_package_sha256=subject.PINNED_PACKAGE_SHA256,
         lineage_path=root / ("arv2-latest-lineage-" + subject.PINNED_LINEAGE_SHA256) / "lineage.json",
@@ -234,8 +237,10 @@ def offline_recent_projections():
     No synthetic pin is installed in the application process or on disk.
     Actual production input/source pins have separate public-builder checks.
     """
-    if not legacy.PACKAGE_PATH.is_dir():
-        pytest.skip("local ignored delta package fixture unavailable")
+    require_private_package(
+        legacy.PACKAGE_PATH,
+        missing_reason="local ignored delta package fixture unavailable",
+    )
     prior = delta.load_accepted_risk_delta_order_package(
         legacy.PACKAGE_PATH,
         expected_package_sha256=delta.EXPECTED_DELTA_PACKAGE_SHA256,

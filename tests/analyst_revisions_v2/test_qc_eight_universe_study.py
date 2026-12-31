@@ -6,6 +6,8 @@ from pathlib import Path
 
 import pytest
 
+from ._private_fixture import require_historical_delta_package
+
 from research.analyst_revisions_v2_qc import eight_universe_study as study
 from research.analyst_revisions_v2_qc import six_universe_relaxed_submission as adapter
 from tests.analyst_revisions_v2.test_qc_matched_study_submission import diagnostic_fixture
@@ -280,6 +282,7 @@ def test_comparator_refuses_manifest_split_policy_mismatch(monkeypatch, field):
 
 @pytest.mark.parametrize("candidate", ["R268", "R270", "R276"])
 def test_rebuilt_exact_seventeen_file_source_previews_offline(candidate, tmp_path):
+    require_historical_delta_package()
     from scripts import run_arv2_eight_universe as script
     projected, profile = script.projected(candidate)
     plan = adapter.build_plan(candidate, ORG, tmp_path / "control", family=study.FAMILY)
@@ -294,6 +297,7 @@ def test_rebuilt_exact_seventeen_file_source_previews_offline(candidate, tmp_pat
 
 
 def test_original_family_freeze_does_not_pull_corrected_candidate_sources(monkeypatch):
+    require_historical_delta_package()
     from scripts import run_arv2_eight_universe as script
 
     def corrected_source_is_not_the_original_inventory(*_args, **_kwargs):

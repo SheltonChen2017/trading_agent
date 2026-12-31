@@ -16,12 +16,15 @@ from research.analyst_revisions_v2_qc import accepted_risk_delta_order_package a
 from research.analyst_revisions_v2_qc import accepted_risk_six_universe_order_tilt_recent_qc_projection as subject
 from tests.analyst_revisions_v2 import test_qc_six_universe_tilt_ladder_floor_projection as old_tests
 from tests.analyst_revisions_v2 import test_qc_accepted_risk_six_universe_gate as gate_fixtures
+from ._private_fixture import require_private_package
 
 
 @pytest.fixture(scope="module")
 def prior_package():
-    if not old_tests.PACKAGE_PATH.is_dir():
-        pytest.skip("local ignored exact delta package unavailable")
+    require_private_package(
+        old_tests.PACKAGE_PATH,
+        missing_reason="local ignored exact delta package unavailable",
+    )
     return delta.load_accepted_risk_delta_order_package(
         old_tests.PACKAGE_PATH,
         expected_package_sha256=delta.EXPECTED_DELTA_PACKAGE_SHA256,

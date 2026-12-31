@@ -9,6 +9,7 @@ from research.analyst_revisions_v2_qc import accepted_risk_delta_order_package a
 from research.analyst_revisions_v2_qc import accepted_risk_eight_universe_input_qc_projection as projection
 from research.analyst_revisions_v2_qc import accepted_risk_eight_universe_input_qc_runtime as runtime
 from research.analyst_revisions_v2_qc import eight_universe_input_submission as subject
+from ._private_fixture import require_private_package
 
 
 PACKAGE_PATH = Path(
@@ -20,8 +21,10 @@ PACKAGE_PATH = Path(
 
 @pytest.fixture(scope="module")
 def projected():
-    if not PACKAGE_PATH.is_dir():
-        pytest.skip("local private delta package is unavailable")
+    require_private_package(
+        PACKAGE_PATH,
+        missing_reason="local private delta package is unavailable",
+    )
     package = delta.load_accepted_risk_delta_order_package(
         PACKAGE_PATH,
         expected_package_sha256=delta.EXPECTED_DELTA_PACKAGE_SHA256,

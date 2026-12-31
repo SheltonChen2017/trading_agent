@@ -20,6 +20,7 @@ from research.analyst_revisions_v2_qc import (
 from tests.analyst_revisions_v2 import (
     test_qc_accepted_risk_six_universe_gate as gate_fixtures,
 )
+from ._private_fixture import require_private_package
 
 
 PACKAGE_PATH = Path(
@@ -33,8 +34,10 @@ RUNTIME_PATH = "accepted_risk_six_universe_order_tilt_qc_runtime.py"
 
 @pytest.fixture(scope="module")
 def package():
-    if not PACKAGE_PATH.is_dir():
-        pytest.skip("local ignored exact delta package unavailable")
+    require_private_package(
+        PACKAGE_PATH,
+        missing_reason="local ignored exact delta package unavailable",
+    )
     return delta.load_accepted_risk_delta_order_package(
         PACKAGE_PATH,
         expected_package_sha256=delta.EXPECTED_DELTA_PACKAGE_SHA256,

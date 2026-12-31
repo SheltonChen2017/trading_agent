@@ -6,6 +6,8 @@ import hashlib
 
 import pytest
 
+from ._private_fixture import require_historical_delta_package
+
 from research.analyst_revisions_v2_qc import eight_universe_ar_on_split_rounding as subject
 from research.analyst_revisions_v2_qc import eight_universe_r268_a3_split_rounding as baseline_a3
 from research.analyst_revisions_v2_qc import six_universe_relaxed_submission as adapter
@@ -21,6 +23,7 @@ _CHANGED_SOURCE_FILES = {
 
 @pytest.fixture(scope="module")
 def built():
+    require_historical_delta_package()
     inputs = package()
     original = {}
     corrected = {}

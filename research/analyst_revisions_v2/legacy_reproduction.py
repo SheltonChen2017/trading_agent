@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 from pathlib import Path
 from typing import NoReturn, Sequence
@@ -76,9 +75,9 @@ def quarantine_legacy_runner(
     """Refuse a legacy runner before any network or outcome is loaded.
 
     A future historical reproduction must first acquire a permanent owner
-    registry entry and an exact frozen local input. Even then this active
-    entrypoint remains non-runnable until a reviewed offline-only adapter is
-    added; it can never fall back to the old mutable fetch functions.
+    registry entry and an exact frozen local input. This entrypoint has no
+    reviewed offline adapter, so it refuses without opening the requested
+    dataset even when the registry entry matches.
     """
     parser = argparse.ArgumentParser(
         description="Quarantined historical runner; not Analyst Revisions V2 evidence"
@@ -99,19 +98,6 @@ def quarantine_legacy_runner(
     ]
     if len(matching) != 1:
         raise LegacyReproductionBlocked("reproduction ID is absent or belongs to another script")
-    try:
-        dataset_path = arguments.frozen_dataset.resolve(strict=True)
-        if not dataset_path.is_file():
-            raise LegacyReproductionBlocked(
-                "frozen dataset must be one immutable local file"
-            )
-        actual_hash = hashlib.sha256(dataset_path.read_bytes()).hexdigest()
-    except OSError as exc:
-        raise LegacyReproductionBlocked(
-            "frozen dataset is missing or unreadable"
-        ) from exc
-    if actual_hash != matching[0]["frozen_dataset_sha256"]:
-        raise LegacyReproductionBlocked("frozen dataset hash does not match the owner registry")
     raise LegacyReproductionBlocked(
         "registered historical reproduction is classified non-new/non-V2, but this "
         "active checkout has no reviewed offline adapter; use an owner-approved "

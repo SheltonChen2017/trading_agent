@@ -10,6 +10,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from ._private_fixture import require_historical_delta_package
+
 from research.analyst_revisions_v2_qc import eight_universe_r268_a2_diagnostic as a2
 from research.analyst_revisions_v2_qc import eight_universe_r268_a3_split_rounding as a3
 from research.analyst_revisions_v2_qc import eight_universe_split_truncation_projection as split
@@ -27,6 +29,7 @@ _RUNTIME = "accepted_risk_six_universe_order_qc_runtime.py"
 
 @pytest.fixture(scope="module")
 def projections():
+    require_historical_delta_package()
     inputs = script.package()
     return (script.projected("R268", inputs, attempt=1),
             script.projected("R268", inputs, attempt=2),
@@ -114,6 +117,7 @@ def test_generated_runtime_accepts_only_recorded_factor_integer_truncation(proje
 
 
 def test_generic_overlay_accepts_an_unlaunched_ar_on_projection():
+    require_historical_delta_package()
     original, profile = a3.renderer.build_eight_universe_projection(
         script.package(), study.CANDIDATE_ARMS["R269"], "R269")
     corrected, successor = split.correct_projection(
@@ -161,6 +165,7 @@ def test_original_ar_on_source_cannot_preview_as_corrected(candidate, tmp_path):
                               family=study.FAMILY)
     assert adapter._plan_manifest_sha256(plan) == (
         adapter.FROZEN_EIGHT_AR_ON_SPLIT_MANIFEST_SHA256)
+    require_historical_delta_package()
     original, _ = a3.renderer.build_eight_universe_projection(
         script.package(), study.CANDIDATE_ARMS[candidate], candidate)
     with pytest.raises(adapter.RelaxedQcSubmissionError,
@@ -262,6 +267,7 @@ def test_overlay_refuses_a_declared_profile_whose_economics_differ():
     """The split overlay may change only split-policy and identity fields; a
     declared original profile that differs in an economic field refuses."""
 
+    require_historical_delta_package()
     original, profile = a3.renderer.build_eight_universe_projection(
         script.package(), study.CANDIDATE_ARMS["R269"], "R269")
     tampered = dict(profile)

@@ -1183,8 +1183,9 @@ def test_direct_help_in_minimal_environment_no_operational_entry(tmp_path):
     env = {'PATH': '/usr/bin:/bin:/usr/sbin:/sbin', 'LANG': 'C', 'PYTHONDONTWRITEBYTECODE': '1',
         'TMPDIR': str(tmp_path), 'XDG_CACHE_HOME': str(tmp_path),
         'PYTHONPYCACHEPREFIX': str(tmp_path / 'pycache')}
+    # Allow a cold import under native bytecode denial.
     result = subprocess.run([str(m.frozen.PYTHON), '-B', str(m.SOURCE), '--help'],
-        cwd=m.ROOT, env=env, stdin=subprocess.DEVNULL, capture_output=True, timeout=5, check=False)
+        cwd=m.ROOT, env=env, stdin=subprocess.DEVNULL, capture_output=True, timeout=60, check=False)
     assert result.returncode == 0 and result.stderr == b''
     assert b'--expected-head' in result.stdout and b'--caller-sha256' in result.stdout
     assert len(result.stdout) < 4096

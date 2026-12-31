@@ -24,6 +24,7 @@ from research.analyst_revisions_v2_qc import (
 from research.analyst_revisions_v2_qc import (
     accepted_risk_six_universe_order_bridge_qc_runtime as bridge_runtime,
 )
+from ._private_fixture import require_private_package
 
 
 PACKAGE_PATH = Path(
@@ -51,8 +52,10 @@ EXPECTED_BRIDGE_PROJECTION_BYTES = {
 
 @pytest.fixture(scope="module")
 def package():
-    if not PACKAGE_PATH.is_dir():
-        pytest.skip("local ignored delta package is unavailable on this host")
+    require_private_package(
+        PACKAGE_PATH,
+        missing_reason="local ignored delta package is unavailable on this host",
+    )
     return delta.load_accepted_risk_delta_order_package(
         PACKAGE_PATH,
         expected_package_sha256=delta.EXPECTED_DELTA_PACKAGE_SHA256,

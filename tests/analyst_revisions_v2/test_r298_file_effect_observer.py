@@ -506,8 +506,9 @@ def test_invalid_binding_redaction():
 
 
 def test_direct_help_child_is_nonoperational(scope):
+    # Allow a cold import under native bytecode denial.
     result = subprocess.run([str(module.PYTHON), '-B', str(module.SOURCE), '--help'],
-        cwd=module.ROOT, stdin=subprocess.DEVNULL, capture_output=True, timeout=5,
+        cwd=module.ROOT, stdin=subprocess.DEVNULL, capture_output=True, timeout=60,
         env={'PATH': '/usr/bin:/bin:/usr/sbin:/sbin', 'LANG': 'en_US.UTF-8',
             'TMPDIR': str(scope), 'XDG_CACHE_HOME': str(scope),
             'PYTHONPYCACHEPREFIX': str(scope / 'pycache'), 'PYTHONDONTWRITEBYTECODE': '1'})

@@ -82,6 +82,7 @@ EXPECTED_ARV2_IMPORT_CLOSURE = (
     "research.analyst_revisions_v2.global_benchmark_contract",
     "research.analyst_revisions_v2.holdings",
     "research.analyst_revisions_v2.import_firewall",
+    "research.analyst_revisions_v2.ingestion_v2",
     "research.analyst_revisions_v2.legacy_reproduction",
     "research.analyst_revisions_v2.normalization",
     "research.analyst_revisions_v2.portfolio",
@@ -96,10 +97,12 @@ EXPECTED_ARV2_IMPORT_CLOSURE = (
     "research.analyst_revisions_v2.production_input_pipeline",
     "research.analyst_revisions_v2.production_registry",
     "research.analyst_revisions_v2.production_scoring",
+    "research.analyst_revisions_v2.production_scoring_v2",
     "research.analyst_revisions_v2.production_truth_gate",
     "research.analyst_revisions_v2.provider_history",
     "research.analyst_revisions_v2.qc_first_plan",
     "research.analyst_revisions_v2.ratings_ingest",
+    "research.analyst_revisions_v2.scoring_v2",
     "research.analyst_revisions_v2.security_master",
     "research.analyst_revisions_v2.snapshot",
     "research.analyst_revisions_v2.statistics",
@@ -107,6 +110,7 @@ EXPECTED_ARV2_IMPORT_CLOSURE = (
     "research.analyst_revisions_v2.stock_evaluation_contract",
     "research.analyst_revisions_v2.stock_power_successor",
     "research.analyst_revisions_v2.stock_signal",
+    "research.analyst_revisions_v2.stock_signal_v2",
 )
 
 

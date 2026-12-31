@@ -18,6 +18,7 @@ from research.analyst_revisions_v2_qc.owner_signature_authority import (
     OwnerSignatureAuthorityError,
 )
 from tests.analyst_revisions_v2 import test_qc_six_universe_tilt40_submission as r185_tests
+from ._private_fixture import require_private_package
 
 
 PACKAGE_PATH = Path(
@@ -29,8 +30,10 @@ TARGET_PATH_SHA256 = r185_tests.TARGET_PATH_SHA256
 
 @pytest.fixture(scope="module")
 def projection():
-    if not PACKAGE_PATH.is_dir():
-        pytest.skip("local gitignored ARV2 delta package is unavailable")
+    require_private_package(
+        PACKAGE_PATH,
+        missing_reason="local gitignored ARV2 delta package is unavailable",
+    )
     package = delta.load_accepted_risk_delta_order_package(
         PACKAGE_PATH,
         expected_package_sha256=delta.EXPECTED_DELTA_PACKAGE_SHA256,

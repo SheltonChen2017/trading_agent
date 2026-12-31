@@ -466,6 +466,11 @@ def require_verified_holdings_snapshot(value: object) -> HoldingsSnapshot:
         raise HoldingsError(
             "HoldingsSnapshot must come from build_verified_holdings_snapshot"
         )
+    if (
+        type(value.book_tolerance) is not Decimal
+        or value.book_tolerance != HOLDINGS_BOOK_TOLERANCE
+    ):
+        raise HoldingsError("holdings snapshot book_tolerance differs from the contract")
     try:
         source_bytes, source_digest = require_registered_source_bytes(
             ResearchSourceKind.HOLDINGS, value.source_bytes

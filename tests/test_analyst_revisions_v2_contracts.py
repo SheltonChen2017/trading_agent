@@ -569,6 +569,25 @@ def test_holdings_public_authority_is_zero_access_but_parser_is_strict() -> None
         holdings_module._validate_holdings_book(bad_book[7], bad_book[8])
 
 
+@pytest.mark.parametrize("altered_tolerance", [Decimal("1"), "0.001"])
+def test_holdings_snapshot_reauthenticates_book_tolerance(
+    monkeypatch: pytest.MonkeyPatch, altered_tolerance: object
+) -> None:
+    def admit_fixture(kind: ResearchSourceKind, payload: bytes) -> tuple[bytes, str]:
+        assert kind is ResearchSourceKind.HOLDINGS
+        return payload, hashlib.sha256(payload).hexdigest()
+
+    monkeypatch.setattr(holdings_module, "require_registered_source_bytes", admit_fixture)
+    snapshot = build_verified_holdings_snapshot(
+        source_bytes=_holdings_source(_holding("a", "1"))
+    )
+    assert require_verified_holdings_snapshot(snapshot) is snapshot
+
+    object.__setattr__(snapshot, "book_tolerance", altered_tolerance)
+    with pytest.raises(HoldingsError, match="book_tolerance"):
+        require_verified_holdings_snapshot(snapshot)
+
+
 def test_holdings_parser_uses_nyse_sessions_not_utc_calendar_dates() -> None:
     boundary = holdings_module._parse_holdings_source(
         _holdings_source(

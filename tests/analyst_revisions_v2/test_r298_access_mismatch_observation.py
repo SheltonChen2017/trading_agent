@@ -5,6 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 from scripts import run_arv2_r298_access_mismatch_observation as m
+from ._native_sandbox import require_native_child_sandbox
 
 
 def args():
@@ -28,7 +29,14 @@ def validated(actual_exit=0):
 
 
 @pytest.fixture
-def fake_preflight(monkeypatch):
+def observer_scratch(tmp_path, monkeypatch):
+    (tmp_path / '.pytest_cache').mkdir()
+    monkeypatch.setattr(m, 'ROOT', tmp_path)
+    monkeypatch.setattr(m.capture, 'ROOT', tmp_path)
+
+
+@pytest.fixture
+def fake_preflight(monkeypatch, observer_scratch):
     calls = []
     monkeypatch.setattr(m, '_preflight', lambda a, e: calls.append((a, e.copy())))
     return calls
@@ -122,7 +130,7 @@ def test_invalid_source_binding_stops_before_support_or_subprocess(monkeypatch, 
     assert result['observation_consumption'] == 'no_child_dispatched'
 
 
-def test_post_parent_change_refuses_before_validator(monkeypatch):
+def test_post_parent_change_refuses_before_validator(monkeypatch, observer_scratch):
     events = []
     def preflight(a, e):
         events.append('preflight')
@@ -246,6 +254,7 @@ def test_validator_has_native_denial_source_preflight_and_no_operation():
 
 
 def test_real_native_validator_uses_only_synthetic_module_and_preserves_exit(tmp_path):
+    require_native_child_sandbox()
     prelude = '''import sys,types,os
 package=types.ModuleType("scripts")
 caller=types.ModuleType("scripts.observe_arv2_r298_access_mismatch")

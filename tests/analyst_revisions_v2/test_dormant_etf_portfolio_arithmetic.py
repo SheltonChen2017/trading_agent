@@ -170,6 +170,22 @@ def test_no_allocation_may_exceed_a_hard_cap_beyond_the_named_tolerance():
     assert sum(weights.values()) + cash == Decimal("1")
 
 
+@pytest.mark.parametrize("digit", ("1", "9"))
+def test_sector_exposures_require_exact_unity_beyond_arithmetic_precision(digit):
+    sectors = (LookThroughExposure("sector-a", "0.5"),)
+    if digit == "1":
+        other_fraction = "0.5" + ("0" * 49) + digit
+    else:
+        other_fraction = "0.4" + (digit * 50)
+    clusters = (LookThroughExposure("cluster-a", "1"),)
+    exact = (*sectors, LookThroughExposure("sector-b", "0.5"))
+    assert portfolio_module._validated_exposures(exact, clusters) == (exact, clusters)
+
+    inexact = (*sectors, LookThroughExposure("sector-b", other_fraction))
+    with pytest.raises(PortfolioConstructionError, match="reconcile to one"):
+        portfolio_module._validated_exposures(inexact, clusters)
+
+
 def test_zero_inverse_volatility_mass_refuses_rather_than_dividing_by_zero():
     selected = (_candidate("etf-a", "0", [("sector-a", "1")], [("cluster-a", "1")]),)
     with pytest.raises(PortfolioConstructionError, match="inverse-volatility mass"):
@@ -206,8 +222,15 @@ def _selection_cross_section(rows, policy):
     )
 
 
+@pytest.mark.parametrize(
+    ("entrant_rank", "last_selected"),
+    (
+        ("90", "incumbent-tied"),
+        ("90." + ("0" * 49) + "1", "entrant-tied"),
+    ),
+)
 def test_construct_portfolio_hysteresis_stronger_eviction_and_incumbent_tie(
-    policy, monkeypatch
+    policy, monkeypatch, entrant_rank, last_selected,
 ):
     """Exercise the dormant selection state machine without granting authority."""
     monkeypatch.setattr(portfolio_module.PortfolioCandidate, "__post_init__", lambda self: None)
@@ -263,7 +286,7 @@ def test_construct_portfolio_hysteresis_stronger_eviction_and_incumbent_tie(
     )
 
     tie_rows = (
-        ("entrant-tied", "90"),
+        ("entrant-tied", entrant_rank),
         ("incumbent-a", "100"),
         ("incumbent-b", "99"),
         ("incumbent-c", "98"),
@@ -291,7 +314,7 @@ def test_construct_portfolio_hysteresis_stronger_eviction_and_incumbent_tie(
         "incumbent-b",
         "incumbent-c",
         "incumbent-d",
-        "incumbent-tied",
+        last_selected,
     )
 
 
@@ -309,8 +332,10 @@ import research.analyst_revisions_v2.costs as cost_module
 import research.analyst_revisions_v2.holdings as holdings_module
 import research.analyst_revisions_v2.portfolio as portfolio_module
 from research.analyst_revisions_v2.costs import (
+    CostModelError,
     TradeCostInput,
     portfolio_transaction_cost,
+    verify_terminal_exit_evidence,
     verify_trade_cost_evidence,
 )
 from research.analyst_revisions_v2.formulas import (
@@ -331,6 +356,7 @@ from tests.test_analyst_revisions_v2_contracts import (
     _holding,
     _holdings_source,
     _stock_score_source,
+    _terminal_source,
     _trade_cost_source,
 )
 
@@ -717,3 +743,94 @@ def test_split_trades_cannot_lower_modeled_impact_cost(policy, admit_sources):
         ).dollars
 
     assert cost("100") == cost("50", "50") == cost("25", "25", "25", "25")
+    assert cost("1000") == cost("900", "100")
+
+
+@pytest.mark.parametrize(
+    "deltas",
+    (
+        ("1000." + ("0" * 49) + "1",),
+        ("1000", "1e-51"),
+    ),
+)
+def test_cost_participation_cap_compares_exact_trade_total(policy, admit_sources, deltas):
+    cost_evidence = verify_trade_cost_evidence(
+        source_bytes=_trade_cost_source("sec-a", policy=policy), policy=policy
+    )
+    trades = tuple(
+        TradeCostInput(
+            trade_id=f"trade-{index}",
+            security_id="sec-a",
+            delta_dollars=delta,
+            cost_evidence=cost_evidence,
+        )
+        for index, delta in enumerate(deltas)
+    )
+    with pytest.raises(CostModelError, match="participation cap"):
+        portfolio_transaction_cost(
+            trades,
+            nav_dollars="10000",
+            policy=policy,
+            cost_scenario_bps="10",
+            decision_at=DECISION,
+            evidence_epoch_id=EPOCH,
+        )
+
+
+@pytest.fixture
+def terminal_exit_trades(policy, admit_sources):
+    security_id = "sec-a"
+    cost_evidence = verify_trade_cost_evidence(
+        source_bytes=_trade_cost_source(security_id, policy=policy, adv=None),
+        policy=policy,
+    )
+    terminal_evidence = verify_terminal_exit_evidence(
+        source_bytes=_terminal_source(security_id),
+    )
+
+    def trade(trade_id):
+        return TradeCostInput(
+            trade_id=trade_id,
+            security_id=security_id,
+            delta_dollars="-100",
+            cost_evidence=cost_evidence,
+            terminal_exit_evidence=terminal_evidence,
+        )
+
+    def cost(*trades):
+        return portfolio_transaction_cost(
+            trades,
+            nav_dollars="1000",
+            policy=policy,
+            cost_scenario_bps="10",
+            decision_at=DECISION,
+            evidence_epoch_id=EPOCH,
+        )
+
+    return trade, cost
+
+
+def test_terminal_cost_accepts_one_full_exit_and_refuses_duplicate_liquidation(
+    terminal_exit_trades,
+):
+    trade, cost = terminal_exit_trades
+    first = trade("first")
+    single = cost(first)
+    assert single.dollars == Decimal("100")
+    assert single.one_way_turnover == Decimal("0.1")
+    with pytest.raises(CostModelError, match="one row"):
+        cost(first, trade("duplicate"))
+
+
+@pytest.mark.parametrize(
+    ("delta", "error"),
+    (("100", "risk-reducing"), ("0", "risk-reducing"), ("-101", "exactly liquidate")),
+)
+def test_terminal_cost_revalidates_liquidation_at_calculation(
+    terminal_exit_trades, delta, error,
+):
+    trade, cost = terminal_exit_trades
+    mutated = trade("mutated")
+    object.__setattr__(mutated, "delta_dollars", Decimal(delta))
+    with pytest.raises(CostModelError, match=error):
+        cost(mutated)

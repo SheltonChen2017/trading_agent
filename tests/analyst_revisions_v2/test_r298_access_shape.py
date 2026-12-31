@@ -539,9 +539,10 @@ def test_direct_cli_help_with_minimal_environment(scope):
     child_env = {'PATH': '/usr/bin:/bin:/usr/sbin:/sbin', 'LANG': 'C',
         'PYTHONDONTWRITEBYTECODE': '1', 'TMPDIR': str(scope),
         'XDG_CACHE_HOME': str(scope), 'PYTHONPYCACHEPREFIX': str(scope / 'pycache')}
+    # Allow a cold import under native bytecode denial.
     result = module.subprocess.run([str(module.PYTHON), '-B', str(module.SOURCE), '--help'],
         cwd=module.ROOT, env=child_env, stdin=module.subprocess.DEVNULL,
-        capture_output=True, timeout=5, check=False)
+        capture_output=True, timeout=60, check=False)
     assert result.returncode == 0 and result.stderr == b''
     assert b'--expected-head' in result.stdout and b'--caller-sha256' in result.stdout
     assert len(result.stdout) < 4096

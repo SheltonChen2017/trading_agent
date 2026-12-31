@@ -1,40 +1,30 @@
 # Short Interest ETF Strategy — implementation and session record
 
-Status: **THE PURE DATED NATIVE CANDIDATE BINDER AND OWNED SOURCE-FREE
-ACCOUNTING/CUSTODY PREREQUISITE WERE REGISTERED (SECTION 162). THE SINGLE
-ACTUAL PREREQUISITE REFUSED DURING ARCHIVE SAVED-CACHE LOADING (SECTION 163),
-WITH ONE DENIED SUBPROCESS ATTEMPT, BEFORE MAIN. A VERIFIED LEGACY MATCHING-
-REF ADAPTER MISMATCH WAS CORRECTED IN V2 (SECTION 164). THE SINGLE ACTUAL V2
-CLOSED THE ARCHIVE/BASIS STAGES, THEN REFUSED A GIT OPERATION IN MAIN PREFLIGHT
-(SECTION 165). THE VERIFIED MAIN-GUARD FIX AND COMPLETE COMMAND-PATH
-FABRICATED COVERAGE WERE REGISTERED IN V3 (SECTION 166). THE SINGLE ACTUAL
-V3 REACHED THE REAL MAIN ORIGINAL-EVIDENCE CHECK AND REFUSED main_original
-WITH NO DENIED SEAM ATTEMPT (SECTION 167). THE AUTHENTIC ORIGINAL RECEIPT
-BASELINE HAS BEEN RECOVERED. THE MAIN-ONLY FIELD-NAME DIAGNOSTIC IS
-REGISTERED/VALIDATED IN SECTION 168. ITS SINGLE ACTUAL INSPECTION FOUND ONLY
-THE DEVICE-ID FIELD DIFFERENT FOR BOTH RECEIPT AND DIRECTORY (SECTION 169);
-ALL OTHER RECORDED STAT9 FIELDS MATCH. NO OLD BASELINE IS REPLACED.
-NO CURRENT SOURCE-FILE DRIFT OR HISTORICAL METADATA WRITER IS ESTABLISHED
-BY THAT RESULT. V1'S UPFRONT MAIN DEVICE-SEAL HOLD REMAINS. THE ORIGINAL
-USB ROW OBSERVATION CLOSED WITH ACTUAL EXIT 0 AT 00fe2c93feefd6d9c43032dd656210d01ae8ae5c
-(SECTION 161). NO SOURCE DOWNLOAD OR BUDGET WAS CONSUMED. THE OWNER REMOVED
-THE LOCAL LICENSE-DOCUMENT HOLD (SECTION 160); NO LICENSE/ENTITLEMENT/
-PURCHASE/DOWNLOAD RECEIPT IS REQUIRED FOR THIS LOCAL ROUND.
-ROW/PAIR DISPOSITIONS REMAIN PRIVATE. FRESH NATIVE V3 ORIGINAL-BYTE
-CANDIDATE OBSERVATION CLOSED WITH ACTUAL EXIT0 (179), ALL SEAMS0.
-NO SOURCE/NATIVE/CLASS/DENOMINATOR/ACTUAL-INPUT OR BACKTEST ADMISSION.
-THE FRESH CURRENT-DEVICE PROOF CLOSED WITH ACTUAL EXIT0 AND ORIGINAL SEALS
-VERIFIED (173); V1 IS PRESERVED. EXPLICIT V2 COUNT SOURCE-FREE PREREQUISITE
-ALSO CLOSED WITH ACTUAL EXIT0 (180). OLD NEGATIVES REMAIN UNCHANGED.
-NEXT: PRIVATE RETAINED-COMPANION EVIDENCE LEDGER/AUDIT BEFORE DOWNLOADS.
-052 AND THE DURABLE-COUNT DISPATCH HOLD REMAIN; OLD DATA, CLAIMS, NEGATIVES
-AND PERMANENT UNKNOWN DEBITS STAY IMMUTABLE. COUNT 84,005 STARTS / 4 GiB
-AND SEPARATE DAILY BUDGETS ARE UNCHANGED. NOT PRE-QC READY.
+Status: **CLAUDE REVIEW OF ALL 21 CODEX COMMITS THROUGH
+5378477144e89dac1709b6db0a849d41386f1c3e IS COMPLETE WITH CORRECTIONS
+(SECTION 191). THREE DEFECTS THAT STOPPED EVERY PRODUCTION SUPERVISION
+PROFILE FROM STARTING ARE FIXED; THEY FAILED CLOSED AND NO ACTUAL RUN USED
+THEM. NO REVIEWED DEFECT ADMITTED, LOST OR MISATTRIBUTED A SOURCE ROW.
+PRIOR COUNT RUN 13448 UNRESOLVED. SOURCE DISPATCH BLOCKED: THE 052 GATE AND
+EVERY ACTUAL SOURCE ENTRY STILL REFUSE IN CODE.
+CLOSED OFFLINE OBSERVATIONS WITH ACTUAL EXIT 0 ARE HISTORICAL AND UNCHANGED:
+USB ROWS (161), CURRENT-DEVICE MAIN PROOF (173), USB/NATIVE V3 (179), COUNT
+SOURCE-FREE PREREQUISITE V2 (180), RETAINED COMPANIONS (182), NATIVE IDENTITY
+OBLIGATIONS V2 (186). THEIR EARLIER NEGATIVES ARE PRESERVED. THEY RAN THE CODE
+OF THEIR OWN COMMITS, NOT THE CORRECTED DRIVERS OF SECTION 191.
+THE OWNER REMOVED THE LOCAL LICENSE-DOCUMENT HOLD (SECTION 160). ROW/PAIR
+DISPOSITIONS REMAIN PRIVATE. NO SOURCE/NATIVE/CLASS/DENOMINATOR/ACTUAL-INPUT
+OR BACKTEST ADMISSION. LOCAL BACKTEST READINESS FALSE; NOT PRE-QC READY.
+COUNT CEILING 84005 CUMULATIVE STARTS / 4GiB (84,005 / 4 GiB), INCLUDING
+PERMANENT UNKNOWN 8 STARTS / 16,777,216 BYTES; THE BYTE CAP HOLDS AT MOST 2036
+FULL 2 MiB RESERVATIONS AFTER THE ORIGINAL BASELINE. SEPARATE DAILY RESIDUAL
+BUDGETS ARE UNCHANGED. OLD DATA, CLAIMS, NEGATIVES AND CHARGES STAY IMMUTABLE.
 QUANTCONNECT PAUSED BY OWNER INCLUDING CAPACITY/METADATA. NO QC/SAFARI/MIA,
 PURCHASE OR NEW TERMS/CREDENTIALS; NO OUTCOME JOIN, STRATEGY EVALUATION,
 BACKTEST OR ORDER. TWO HISTORICAL QC METADATA REQUESTS REMAIN ACCOUNTED FOR.
 CANONICAL ACTUAL LOOKS 0/0, EXPLORATORY ACTUAL LOOKS 0, ALPHA 0,
-PERMANENT LOOK IDS NONE, QC LAUNCH ATTEMPTS0.**
+PERMANENT LOOK IDS NONE, QC LAUNCH ATTEMPTS0. OPEN: SI-RESUME-008,
+SI-BUILD-20261028-052, SI-CR27-008 AND THE COVERAGE ITEMS OF SECTION 191.5.**
 
 Current publication rule (owner direction, 2026-10-05): finish each completed
 bounded lane round with **one combined push** to
@@ -281,6 +271,7 @@ Append one row before every push. Never rewrite earlier rows.
 | 2026-11-05 | Claude review + test corrections (macOS session) | `219b701` -> `97cc10e` reviewed after the push watcher fired; **correction commit `f52a18a78e1842bf100f581e8c9c54018b6b98ee`**; this record commit follows, so the round has two Claude commits, published in one push | Independent review of Codex sections 148-156 | 9 dispositions; recorded hashes and anchor relationships recomputed from Git; no production defect; test-only corrections, each mutation-verified (new scripts: 32 of 157 mutants caught before, 129 after) | Final tree: 629 + 91 + 2 focused tests passed; 98 passed after this record; network and private paths denied, 2 real-sandbox tests under their own denial. No full lane suite (owner direction). **Canonical actual looks 0/0, exploratory 0, alpha 0, QC attempts 0.** | No P0/P1. `SI-CR28-001` P2 and `-002`..`-006`, `-009`, `-011`..`-019` P3 fixed; `-007`, `-008`, `-010`, `-020`..`-023` P3 open. `SI-CR27-008` and `SI-BUILD-20261028-052` unchanged. | Codex counter-reviews this round; the owner answers the evidence-location question |
 | 2026-11-05 | Claude review + corrections (Windows session) | `4be7c1e` -> `7e5f079` reviewed after a fast-forward; **correction commit `36ef4fd116ee022c8ee474a65b9028ee50374b04`**; this record commit follows, so the round has two Claude commits | Independent code read of everything since section 132: the 44 Codex commits and the macOS session's four | Three read-only reviewers and the lead read the production code; every reported finding was checked against the code before any fix; each production fix has a regression that fails without it | Windows, on the corrected tree: 32 test files 599 passed, 1,080 skipped, 0 failed, no hangs; lane collection 6,561 tests, 0 errors; 27 of 27 mutations caught; **95 passed, 3 skipped** after this record. The loader, receipt and driver test files ran only under local stubs for `resource` and `fcntl`, so their macOS run is owed. No full lane suite (owner direction). **Canonical actual looks 0/0, exploratory 0, alpha 0, QC attempts 0.** | No P0/P1. `SI-CR29-001`..`-004` P2 fixed; `-005`..`-008` P3 fixed; `-009` P3 open (spent, pinned code). `SI-CR27-008` narrowed; `SI-BUILD-20261028-052` unchanged. | Codex counter-reviews this round and runs the changed test files on macOS; the owner answers the evidence-location question |
 | 2026-11-07 | Codex counter-review of both Claude rounds | Exact pushed range `97cc10e7c421923fe9d57035f36b9729da59c6e5..f17b68d30e25d1960bc9ae41108b947d87ec1566`; this record-only commit follows, one matching-lane push at completion | Section 159: all four commits accepted after append-only P3 record qualifications; no production change | Verified floor, sealed accounting, receipt diagnostics, timeout and cleanup vetoes; retain scratch-clone attribution erratum and unverified historical field | Delegated production 451 passed / 16.57 s; Main 269 passed / 22.65 s plus 2 real-sandbox passes / .46 s; RAM reversals restored; no full suite or source operation | SI-CCR-20261107-001 and -002 closed by record qualifications; 052, factual rights gate and historical-field authentication remain unresolved | Owner identifies existing rights/provenance documents; no QC/Safari, downloads or input admission |
+| 2026-12-30 | Claude review + corrections (macOS session) | `9aec69dd` .. `53784771` reviewed after the push watcher fired; **correction commit `18784bf51253c106e0e9fb53d282fd4dc9fb958e`**; this record commit follows, so the round has two Claude commits, published in one push | Independent review of Codex sections 159-190 | 21 dispositions; findings `SI-CR30-001`..`-020`; three P1 defects blocked every production supervision profile (fail closed); each behaviour fix has a regression that fails without it, checked against a no-op control | Final correction tree: 2,099 affected focused tests passed, 0 failed, plus 2 real-sandbox tests; network and private paths denied. One long joint first-chunk test was stopped unfinished after 27 minutes and is not counted (section 191.5). No full lane suite. **Canonical actual looks 0/0, exploratory 0, alpha 0, QC attempts 0.** | `SI-RESUME-008`, `SI-BUILD-20261028-052`, `SI-CR27-008` open; `SI-CR30-019` and `-020` documented |
 
 Counter-review correction to the 2026-09-28 handoff row above: its phrase
 “no code or test correction required” is wrong. Claude added the boundary
@@ -37354,3 +37345,151 @@ It includes the preserved source-disabled Stage B draft and the review's
 lane software and test changes. Publish that commit, this lane record, and
 their preceding local history together on the matching branch. This is a
 review publication. Source and backtest readiness remain open.
+
+## 191. Claude independent review and corrections — 2026-12-30 (macOS session: `9aec69dd..53784771`, Codex sections 159-190)
+
+The owner resumed the lane, asked for a review after Codex's push, and asked
+that defects be fixed along the way. The push watcher fired on
+`5378477144e89dac1709b6db0a849d41386f1c3e` with a clean worktree and a matching remote.
+Four read-only reviewers and the lead read the production code. Every
+reported finding was checked against the code before a fix. The correction
+commit is `18784bf51253c106e0e9fb53d282fd4dc9fb958e`. This record commit follows
+it, and both go out in one non-force push.
+
+No provider, market, credential, QuantConnect or broker operation was made.
+No private report, mounted proof or USB volume was opened. No actual SOURCE
+entry was enabled, and no budget, claim, gate or policy hash was changed.
+
+### 191.1 Commit dispositions
+
+| Commit | Disposition | Note |
+| --- | --- | --- |
+| `9aec69ddc05737aea32501e7efda1b7b3db7fbb7` | Accepted | Counter-review record; its qualifications of section 158 are correct |
+| `00fe2c93feefd6d9c43032dd656210d01ae8ae5c` | Accepted after correction | `SI-CR30-008`, `-017`: Git timeout could not stop its child; no row error found |
+| `bf6250f3a13ef9043749b6680ed1370c259b8827` | Accepted | Historical USB row observation, record only |
+| `976336553de21c0f2f69da64ab5ced0ddbaa7cf7` | Accepted after correction | `SI-CR30-009`, `-015`, `-017`: late refusal lost, cleanup flags, path form |
+| `60e35fe52235377ff80f8417b691d161c7d1de08` | Accepted after correction | `SI-CR30-016`: byte-string paths skipped two read checks |
+| `c2f604120ad5f98a5b0f1ae18348c5d5209789ab` | Accepted | Complete read-only Main guard path; tests and record |
+| `205defbbcc4db848a71ec176e456ec7f4c9cb58c` | Accepted after correction | `SI-CR30-016`: a second failure lost its detail |
+| `6d8d93ebcb43d197ade72a85d8f846edaab8f73e` | Accepted after correction | `SI-CR30-009`, `-015`: same driver family as `97633655` |
+| `a9dd0f27e14c052af444be0d0f88304ddf935994` | Accepted | Recorded precreation import refusal |
+| `cbd02f619886056c1efb1093eb198f54568ffed1` | Accepted | Historical current-device anchor; anchors were not edited in this review |
+| `c7e89595bac6092dc7066b78c3649472932fbff9` | Accepted | Current Main binding and native read custody |
+| `9cea7fb8f26d6d51d1efac2fcb903358e9207b57` | Accepted | Git stdio admission and digest reuse; digest reuse stays bound to immutable bytes |
+| `606fbfb540d0547d747debeb816ec2ef622db15b` | Accepted | Historical offline observations, record only |
+| `e91a9caff2ced75dbc2481692d8d802d6b4a654a` | Accepted after correction | `SI-CR30-009`, `-015`: late refusal and cleanup reporting |
+| `8056953053eb62d51f72263d8253f68cc19c2fef` | Accepted after correction | `SI-CR30-009`: the native profile shared the same publication defect |
+| `8dce9417f160405ec9ea80708036095c9d139b1e` | Accepted | Correct native terminal audit domain |
+| `f7d3e12259356ab0f1c34c2662b758f6ca0c1011` | Accepted | Historical closure record |
+| `61d5fa6f7cf59df25ddabddffeb102bb4f1429b5` | Accepted after correction | `SI-CR30-011`: new codes missing from the hold report |
+| `b1159ad91fedd7404aa794479f32a1dae9d98c6c` | Accepted after correction | `SI-CR30-001`..`-003`, `-006`, `-007`, `-011`, `-013` |
+| `cb037f79ce8450589314ad6513a810212f6881fe` | Accepted after correction | `SI-CR30-001`..`-007`, `-010`..`-014`; partly reverses `SI-RESUME-006` |
+| `5378477144e89dac1709b6db0a849d41386f1c3e` | Accepted with a record correction | `SI-CR30-018` |
+
+### 191.2 Findings
+
+No reviewed defect admitted, lost or misattributed a source row, and no path
+was found to a false positive result or to a source request. The three P1
+defects failed closed: they stopped a valid production run from starting.
+
+| ID | Priority | Status | Location | Confirmed issue | Correction |
+| --- | --- | --- | --- | --- | --- |
+| SI-CR30-001 | P1 | Fixed | `prove_short_interest_native_supervision._git` | Every supervision profile reads each committed code file through the pinned supervisor reader, which stops at 262,144 bytes. The supervision script itself is larger, so all six profiles refused before starting. | `git show` output has its own 1 MiB bounded reader. Every other Git call keeps the pinned limit. |
+| SI-CR30-002 | P1 | Fixed | Count and source Root facts | The check compared the observer by object identity, but preparation rebuilds it as a new mapping. After the one-shot directories were created, no run could match and the attempt was spent. | Compare the canonical content. A different observer still refuses. |
+| SI-CR30-003 | P1 | Fixed | Launch configuration limit | The production launch specification is about 11,950 bytes against a 4,096-byte limit, so writing it always refused. | Production profiles have a 65,536-byte limit. Older profiles keep 4,096. Both files are now size-checked before any directory is created. |
+| SI-CR30-004 | P2 | Fixed | DAILY child receipt | The durable receipt hashed the device number. macOS can renumber a volume after a restart, so a valid receipt could later refuse. | The device number is left out of the durable identity. Inode, owner, mode and times remain. |
+| SI-CR30-005 | P2 | Fixed | Dated identity and DAILY reference | The equal-FIGI refusal added for `SI-RESUME-006` changed version-1 output bytes under an unchanged policy hash. Retained reports are replayed byte for byte, so they would stop replaying. | The producers keep their version-1 bytes. The equal-FIGI exclusion moved to the consumer, the FMP issuer index. |
+| SI-CR30-006 | P2 | Fixed | Producer and Main holds | A child that had certainly exited nonzero, with both pipes closed, was treated as unknown and held forever with no message. | Only a reaped nonzero integer exit with both pipes at end of file counts as known. Anything else still holds, and each hold now writes one bounded line to standard error. |
+| SI-CR30-007 | P2 | Fixed | Production code audit | The Git and lane guard ran twice for every one of the audited files, which consumed the clock that `SI-RESUME-008` concerns. | Production profiles run the guard once before and once after the full file audit. File bytes and stamps are still checked for every file. |
+| SI-CR30-008 | P2 | Fixed | USB row driver | The permanent audit hook refused the kill that `subprocess.run` sends to its own timed-out Git child, so a timeout became an unbounded wait. | The hook admits only that exact call on that exact child. Any other signal still refuses. |
+| SI-CR30-009 | P2 | Fixed | USB/native and retained drivers | A refusal caused by the deadline was discarded because publishing it needed the same expired clock. | Only a positive result needs a live clock. A refusal is always published, and a late positive still prints nothing. |
+| SI-CR30-010 | P2 | Fixed | SOURCE hold report | A blocked SOURCE lease was reported with zero failure counts, because the report first asked the live binding. | The retained blocked state is read first. The live binding is used only when nothing is blocked. |
+| SI-CR30-011 | P2 | Fixed | Hold-code catalogue | The catalogue was frozen before later codes were added, so 29 new coordinator codes and three source-scope codes were dropped from hold reports. | The catalogue now includes every code the module can report. The primary cause of a newer-profile hold is named. |
+| SI-CR30-012 | P2 | Fixed | Hold diagnostics | The report accepted only the older lease type, and could not name production-gate, Main or supervision refusals. | Both exact lease types are accepted, and each refusal type maps to its own fixed code. Exception text is still never published. |
+| SI-CR30-013 | P3 | Fixed | Supervision edges | Late terminal bytes read as failure, a child whose wrapper setup failed was left unheld, an unread terminal could block past the deadline, and the Main module could not be imported on Windows. | Bounded settling and writes, a hold for the running child, and an optional import of the POSIX-only primitives. |
+| SI-CR30-014 | P3 | Fixed | Checkpoint, custody and volume | A failed root registration could keep closed descriptors, a refused SOURCE view raised instead of reporting, and a changed host identity was reported as a capacity problem. | Register and release together, keep the authenticated anchor readable for reporting only, and use a separate code for each cause. |
+| SI-CR30-015 | P3 | Fixed | Offline driver reporting | Cleanup failure could replace the original refusal or go unreported, an interpreter refusal lost its code, and a path with parent segments passed the registered-root prefix check. | The first refusal is kept and cleanup failure is flagged beside it. Absolute paths must already be normalized. |
+| SI-CR30-016 | P3 | Fixed | Worker stage, preflight and custody inspection | A stage raised the lowest-numbered failure instead of the first one, byte-string paths skipped the credential and USB read checks, and a second custody failure kept only a flag. | Raise the first completed failure, decode byte-string paths, and keep the second fixed diagnostic. No caller passes a byte-string path today. |
+| SI-CR30-017 | P3 | Fixed | Tests | Several tests could not show what they claimed: a native-candidate fixture depended on shared host directories, one test was mis-titled, one branch was unreachable, and the late-failure tests accepted any refusal. Source pin, code drift, count conservation, dates, index metadata, single-use permission and the direct worker gate had no failing test. | Corrected, with new tests for those guards. The late-failure tests now assert the stage and the code reached. |
+| SI-CR30-018 | P3 | Corrected here | Section 190.1; status paragraph | Section 190.1 lists `c2f60412ad5f98a5b0f1ae18348c5d5209789ab`, which has 39 characters. The commit is `c2f604120ad5f98a5b0f1ae18348c5d5209789ab`. The status paragraph had also lost the statement that count run 13448 is unresolved and source dispatch is blocked, so two record tests failed at `53784771`. | The historical row is left as written and corrected here. The status statement is restored and both tests pass. |
+| SI-CR30-019 | P3 | Open, documented | Remaining coverage and reporting gaps | See section 191.5. | No present failure. Close them before any gate change. |
+| SI-CR30-020 | P3 | Open, documented | `prepare_source_production_volume_for_prepared_session` | It creates the disk image without its own actual gate. It needs an authentic prepared SOURCE session and grants no source or spending right, and the gated worker is its production caller. | No change. Decide whether it should carry the gate when the gate is next reviewed. |
+
+### 191.3 Current file identities
+
+Earlier sections list the hashes of the files as they were then. Those tables
+are history and stay as written. No code or test pins these files by hash.
+After the correction commit they are:
+
+| File | SHA-256 |
+| --- | --- |
+| `research/short_interest_etf/fmp_daily_issuer_cap.py` | `de85481faf0f30b57fd1e5eb81156106214c3fb348eeff5ff29d401a163e1ab1` |
+| `research/short_interest_etf/native_daily_active_reference.py` | `fb2bfb74a53f7fef7e9d6f6f93291e06ea842edbaa6c41ef25f68b027e33803c` |
+| `research/short_interest_etf/native_dated_identity.py` | `c0257d8fadfe7b419e74e200bba214b6e738a07f3ed5cd00d6f7d0857febfe71` |
+| `scripts/capture_short_interest_daily_recovery.py` | `842278ecc0a31b00a968d3cea23b8b0264ff6df50e41ee698c06c9c428bcc075` |
+| `scripts/capture_short_interest_durable_counts.py` | `acd45979aa4a122574eb6dfe4dbbbcec0c8e20358699ae72ce34070be76e4f30` |
+| `scripts/inspect_short_interest_conservative_count_preflight.py` | `5fc516b5872170980b5b68e13e45817bce975db725bd69d0ba0d8f2e67b31106` |
+| `scripts/inspect_short_interest_native_main_custody.py` | `42d3ad634e1f06ce3df95a4f213061b9d48af1988182e94590b3deb81004dfbc` |
+| `scripts/inspect_short_interest_retained_companions.py` | `86d9d968f8770a84c7a809b512523ea446b5b3162453db0711213b4836cd347b` |
+| `scripts/prove_short_interest_native_supervision.py` | `b44cda7fef42d0e8d8a2c494f80ca7924ec2e252389ae6a8384fee147ee1301c` |
+| `scripts/qualify_short_interest_usb_native_candidates.py` | `0858536af2017a269fff1c58d4cf2712b27b50623435bfb42b4ede715af1dcbe` |
+| `scripts/qualify_short_interest_usb_rows.py` | `4dbd889b1fd42ae1c7cf31a55f1db78d3ee74af2eeaff1b9cea729a33f2a78a5` |
+| `scripts/short_interest_count_checkpoint.py` | `2bb6f0e429b838fffcd26880ec7fb9f223b195371bc10bfce076ad0971940364` |
+| `scripts/short_interest_count_negative_custody.py` | `e887121f76dcba2804c2ae1a84d049337c1abf840e25ba972c8e4e649890f6c9` |
+| `scripts/short_interest_count_response_volume.py` | `5787d7e330657f08e7aebd7604adf2ca7adb8cb61832a8d2b34be7b3353bd45d` |
+| `scripts/short_interest_native_main_receipt.py` | `dc509947b9a5c0bea341aea31e4cdf0da4dedcf22f44a9987874ffccb6543a01` |
+
+The closed observations of sections 161-186 ran the code of their own
+commits. A new registered run of a changed driver needs a fresh registration
+at its new commit. The pinned process supervisor, the USB byte and trace
+scripts and the proof anchors were not edited.
+
+### 191.4 Validation
+
+The correction tree passed 2,099 focused tests with no failure, in 38 parts
+covering every test file that names a changed module, plus the import
+boundary file. Two real-sandbox tests passed separately. All 942 tracked
+Python files compiled in memory, and `git diff --check` was clean. Network,
+`/Volumes`, the private report directories and writes to the repository were
+denied. One further test, `test_source_joint_original_worker_sameFD_publishers_reader_accounting`, was stopped unfinished after 27 minutes. It is neither a pass nor a failure, and it is the only end-to-end test of the corrected SOURCE path. No full lane suite was run.
+
+Each behaviour fix was removed on its own and its test was required to fail,
+while a no-op control in the same harness had to pass. That held for all 43
+removals. The first two passes of this check were invalid and are not counted:
+the first ran in clones where tests that pin the lane root fail anyway, and in
+the second the mutation plugin did not load. Most of the corrected runs
+applied the change in memory in the lane worktree. The three tests that start
+child processes used a disposable clone on disk.
+
+### 191.5 Open items
+
+- `SI-RESUME-008` stays open and is the main blocker to a workable first chunk.
+  This review sampled the long joint test. It advances, but it hashes the same
+  frozen inputs again on every check. In the first 90 seconds, with the test's
+  own profiler on, it made 2,484 prepared-session checks at about 35
+  milliseconds each and 728,331 payload hashes. After 27 minutes it had
+  written only the claim file. At that rate the 3,600-second source window
+  cannot hold a chunk. A fix must verify immutable inputs once and then prove
+  that they are unchanged, without weakening any custody check. `SI-CR30-007`
+  removes a separate repeated cost and does not solve this.
+- `SI-BUILD-20261028-052` and the remainder of `SI-CR27-008` stay open. The
+  FirstRate document-location hold ended with section 160.
+- `SI-CR30-019`, coverage: no test runs the successful SOURCE-view paths of
+  `preserve_production_failed_observation` and `finalize_production_failed_chunk`.
+  A reviewer's mutation pass also left these coordinator guards without a
+  failing test: the permission lock and deadline bound, the hold report's
+  roster and sequence checks, the clock bound, the settled-phase and
+  failed-reader checks, the root-member parent, the checkpoint audit call and
+  result, the terminal recheck and the attempt ordering. That pass ran in a
+  clone without the long joint test, so some may already be covered.
+- `SI-CR30-019`, reporting: `_prepare_fresh_volume` keeps one of two failure
+  causes. A worker's incomplete packet can reach its coordinator as a generic
+  packet refusal. `_block_calls` in the count preflight does not name the
+  newer volume and session constructors, although the audit hook and the gate
+  still apply. The original USB reader names ordinals one to four while the
+  row driver has six code files. That reader is unchanged on purpose.
+
+Next for the lane: reduce the repeated validation cost of `SI-RESUME-008`, let
+the joint test finish, then close the coverage items. No source request is
+needed for any of these. Any gate change needs
+its own decision.

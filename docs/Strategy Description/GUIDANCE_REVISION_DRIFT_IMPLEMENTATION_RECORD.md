@@ -6,6 +6,8 @@ Codex counter-review of section 79 completed in section 80. The lane is not back
 Section 81 assembles the retained five-event input package and completes the local structural preflight.
 All 15 entry and 15 scheduled exit checkpoints pass the market-input checks.
 Historical reference, guidance history, halt, action and settlement evidence still block an executable package.
+Section 82 verifies the scheduled settlement dates for all 140 pilot sessions, all five SPY distributions and dated identity/sector evidence before all 15 entry cutoffs.
+Strict guidance, reference, historical halt, action and broker cash observation gaps still prevent launch.
 Sections 80.2 and 80.3 record the bounded local pilot runner and the completed Alpaca exit-window audit.
 The runner passes invented order, corporate-action, settlement and matched-SPY checks.
 All 280 symbol-sessions verify. In 54,240 paired minute callbacks, 484 have a quote gap and 581 fail the combined quote and USB minute checks.
@@ -220,7 +222,7 @@ established. The original economic, empirical, account and trading gates remain
 closed; the scoped EODHD direction (40.3) and the account-metadata checks
 (46.2) are not verified entitlement, PIT evidence, processing or QC-upload
 rights, or real-data evaluation authority.**
-Current scope/evidence are sections 17 through 81. Sections 2 through 6 preserve
+Current scope/evidence are sections 17 through 82. Sections 2 through 6 preserve
 the initial GDR-0A snapshot and its then-current restrictions; section 7
 supersedes only its stop-for-review and no-push sequencing for this batch, and
 section 12 records the owner's 2026-10-07 application of the standing lane
@@ -13508,3 +13510,134 @@ and freeze any proposed exploratory assumptions before an explicitly authorized
 evaluation. This audit certifies neither wider historical coverage nor
 processing or cloud rights. The monitor stays stopped. The original failed
 native cycle and the separate Mia recovery ledger stay closed to this work.
+
+## 82. Existing-data closure for the five-event pilot, 2026-12-31 UTC
+
+The owner authorized closing the outstanding input gaps using existing data
+and publishing the result once. This round adds an evidence package against
+`84f3694805964f0569764e2afc649fdfc5a36041`. It uses the retained guidance,
+quote and FirstRate sources and existing USB exports, plus bounded public
+issuer, exchange, SEC and clearing references to verify dated facts. No
+authenticated data acquisition, purchase, QC access or backtest occurs.
+The pilot remains blocked for execution.
+
+### 82.1 Guidance history, identity and sector
+
+The five-event source binding reproduces, including 31 guidance source
+identities and six existing news responses containing 73 rows. Six
+scheduled disclosure documents now have separate public EDGAR acceptance
+observations. They do not establish the first issuer publication, original
+feed receipt or historical validation clocks. Public conference evidence
+narrows the Salesforce gaps. The March 7 and June 7 events have transcript
+excerpts. The June 12 AI Day has an issuer replay locator. Two additional
+June events on June 1 and June 13 enter the evidence ledger. June 13 includes
+a reiteration of approximate full-year revenue growth, which lacks the
+complete comparable revenue and adjusted-EPS pair. No complete new guidance
+predecessor or correction/withdrawal chain qualifies. The March 18, 2025
+Adobe deck repeats the March 12 targets and remains a structural
+placeholder. The retained five-event scope stays intact.
+[Salesforce AI Day replay](https://www.youtube.com/watch?v=JuYwz5qkSbk),
+[Salesforce May 31 filing index](https://www.sec.gov/Archives/edgar/data/1108524/000110852423000021/0001108524-23-000021-index.htm),
+[Adobe June 12 filing](https://www.sec.gov/Archives/edgar/data/796343/000079634325000064/0000796343-25-000064-index.htm).
+
+For all 15 entry cutoffs, an earlier accepted filing corroborates each leg's
+listed instrument and issue identity, and an earlier accepted fund holdings
+filing corroborates the stock's technology/software classification. SEC
+acceptance is used as a separate documentary clock. The classification
+evidence is dated holdings evidence for this pilot, and the USB Sharadar
+ticker file remains a later snapshot. The strict dated sector assignment
+history, per-session primary-listing continuity and historical
+receipt/validation clocks for the references and FirstRate daily bars still
+lack support. The strict reference row count remains zero.
+[Salesforce 10-K](https://www.sec.gov/Archives/edgar/data/1108524/000110852423000011/crm-20230131.htm),
+[Adobe 10-K](https://www.sec.gov/Archives/edgar/data/796343/000079634325000004/adbe-20241129.htm),
+[SPY prospectus](https://www.sec.gov/Archives/edgar/data/884394/000119312525014030/d912756d497.htm),
+[dated sector holdings](https://www.sec.gov/Archives/edgar/data/1064641/000175272425043825/NPORT_J91A_63501904_1224.htm).
+
+### 82.2 Historical halts and corporate actions
+
+The NYSE group LULD archive indexes all 140 pilot trading dates. This round
+verified the date/file index and scope. It did not retrieve archive
+payloads and did not establish complete historical halt status for any of
+the 280 stock or SPY symbol-sessions. The archive is narrower than a
+consolidated positive and negative start/resume inventory. The SEC's
+separate Section 12(k) suspension register contains no matching names in
+the inspected years and cannot fill that gap.
+[NYSE group file index](https://ftp.nyse.com/NYSEGroupLULDCircuitBreakers/),
+[NYSE file specification](https://www.nyse.com/publicdocs/nyse/markets/nyse/LULD-SSR_Trader_Update_20150522.pdf),
+[SEC suspension register](https://www.sec.gov/enforcement-litigation/trading-suspensions).
+
+All five SPY gross amounts reproduce at issuer precision, with U.S.
+ex-date, record and payment dates reconciled. The two previously reconciled
+overlays agree exactly. The other three prior values agree when reduced to
+the earlier, lower reporting precision. SGX issuer announcements support
+pre-open public availability of the three 2025 amounts. For both 2023
+amounts, the original issuer statements are confirmed in JPX publications
+and the available secondary archive times corroborate pre-open release.
+First-party broadcast times could not be reverified during scheduled JPX
+archive maintenance. Public disclosure and the prospectus ex-date schedule
+do not establish source delivery or the execution-effective instant. The
+existing stock-action exports and issuer dividend evidence still do not
+certify a complete lifecycle inventory. No runner actions or cash
+entitlements were created.
+[March 2025 issuer notice](https://links.sgx.com/1.0.0/corporate-announcements/R5L1NKNJXM61L6ZK/),
+[June 2023 issuer notice](https://www2.jpx.co.jp/disc/15570/140120230616504847.pdf),
+[September 2023 issuer notice](https://www2.jpx.co.jp/disc/15570/140120230915555122.pdf),
+[JPX company archive](https://www.jpx.co.jp/english/listing/co-search/).
+
+### 82.3 Scheduled settlement coverage
+
+The two archived NYSE calendars and scoped DTC/NSCC notices supply
+scheduled regular-way settlement dates for all 140 pilot trade dates,
+including the post-tail settlement and SPY payment dates. The local verifier
+projects each dated envelope through the existing contract. Six direct
+published trade-to-settlement assignments and five additional modeled
+holiday cases reconcile. October 9, 2023 and October 13, 2025 were regular
+market sessions without regular-way settlement. The date inventory skips
+both. T+2 applies in the 2023 scopes and T+1 in 2025.
+
+| Disclosure | Last in-scope trade date | Its scheduled settlement | SPY payment date |
+|---|---|---|---|
+| CRM May 31, 2023 | July 14, 2023 | July 18, 2023 | July 31, 2023 |
+| CRM August 30, 2023 | October 12, 2023 | October 16, 2023 | October 31, 2023 |
+| ADBE March 18, 2025 | April 30, 2025 | May 1, 2025 | April 30, 2025 |
+| ADBE June 12, 2025 | July 28, 2025 | July 29, 2025 | July 31, 2025 |
+| ADBE September 11, 2025 | October 23, 2025 | October 24, 2025 | October 31, 2025 |
+
+This closes the scheduled date requirement for the five envelopes. Actual
+clearing performance, broker cash-release times and the explicit modeled
+cash observation schedule remain separate. No whole-study executable
+contract is bound. The five independent in-memory contract projections
+remain diagnostic.
+[2023 NYSE calendar](https://www.nyse.com/publicdocs/ICE_NYSE_2023_Yearly_Trading_Calendar.pdf),
+[2025 NYSE calendar](https://www.nyse.com/publicdocs/ICE_NYSE_2025_Yearly_Trading_Calendar.pdf),
+[2023 DTC revised notice](https://www.dtcc.com/-/media/Files/pdf/2023/9/12/18992-23.pdf),
+[2025 NSCC notice](https://www.dtcc.com/-/media/Files/pdf/2025/9/3/a9637.pdf).
+
+### 82.4 Focused preflight and publication
+
+Private custody is under
+`artifacts/guidance_revision_drift/pilot-evidence-closure-20261231/`.
+
+| Private file | SHA-256 |
+|---|---|
+| `input-package-v2.json` | `42343e01662d1ca4ab0931f53133acbf5dd5ec8972ee6b702b6ca91c851f6b46` |
+| `preflight-report-v2.json` | `e31adc2f4e4a0ab446a2e3f9f62c34fae3c24b41e6fc272840f80037db297097` |
+| `guidance-history-v1.json` | `f6c825a69083577f3ebee38e0b70edd3e3689dec997e0f43d32f2babb22b1f9b` |
+| `security-receipt-v2.json` | `213968838c2797d2a43283387a613a08b5669fcae382ca0eb649793c8e6421b2` |
+| `lifecycle-v1.json` | `81e55e5d82cbc9ca96563aea73448e5ba785edf0f94db88c47b515fa66f56b67` |
+| `settlement-dates-v1.json` | `f0d4e053c9b34bcc11490b457b5941946c977aa52be8bec9659ec4191f1982a2` |
+| `settlement-v1.json` | `e3950d7570c6eade8117bbe7e44e5f62fccd055089735e975989bb20d4612d4c` |
+
+Python 3.13 reproduced the five-event preflight and each component
+byte-for-byte. Thirteen focused invented tests and 13 subtests pass, along with all seven import, source inventory and active-document boundary checks.
+Five integrated evidence refusal probes and three scheduled-settlement
+probes pass. Lane and private verifier sources compile in memory. The
+package binds the previous market report, including its 581 paired
+execution-input gaps, with no new market-data collection or outcome. The
+guidance evaluator, network and runner/order paths are guarded during
+combined preflight. The runner awaits independent review. Strict remaining
+gaps and any separately authorized exploratory assumptions must be resolved
+and frozen before run authorization. The strategy rules, protected evidence,
+and QC recovery ledgers retain their prior status. Publish this lane record
+once. All private evidence remains local.

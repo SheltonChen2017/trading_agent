@@ -1,12 +1,11 @@
 # Insider Buying ETF Strategy — implementation and session record
 
-Status: **384 COUNTER-REVIEWS BOTH CLAUDE COMMITS THROUGH6eaffd07; TEST
-COMMIT ACCEPTED, RECORD ACCEPTED AFTER APPEND-ONLY SCOPE QUALIFICATIONS AND
-CURRENT-TREE PRIVACY MITIGATION.21 ADDITIVE ACTIVATION TESTS CLOSE A NARROW
-TEST GAP;177-IMAGE-BOUND PRODUCTION SOURCES STAY UNCHANGED. RUNTIME ALLOWLIST
-GAP IS A NEW OPEN P2 BEFORE FUTURE ACTUAL REUSE;16 OPEN P2s/NO P0/P1.
-ARCHIVE/PIT FACTS AND READINESS REMAIN MISSING. NO NEXT MILESTONE, PURCHASE,
-PROVIDER/MAIL ACCESS OR QC THIS ROUND.385 IS THE SEPARATE FINAL HANDOFF.**
+Status: **389 IS CLAUDE'S REVIEW OF 6eaffd07..6ff255da (12 CODEX COMMITS,
+SECTIONS 384-388). ALL ACCEPTED; NO P0/P1. FOUR OF THE FIVE P2s LEFT OPEN IN
+388 ARE FIXED AND ONE IS NARROWED; FOUR MORE P2s ARE FOUND AND FIXED. THE SAVED
+DOSSIER NOW LOCKS ONLY THE CODE THAT READS IT, NOT THE STRATEGY PACKAGE. THREE
+STRATEGY RULES NEED AN OWNER DECISION. HISTORICAL AVAILABILITY/PIT EVIDENCE IS
+STILL MISSING; ALL READINESS GATES REMAIN FALSE. NO PURCHASES OR QC.**
 
 Branch: `codex/strategy-insider-buying`
 
@@ -75,6 +74,8 @@ all three incoming Claude commits. This round is counter-review only.
 The later explicit373 owner direction releases the reply hold for Sharadar
 only and authorizes the bounded retained-input identity audit; no QC release.
 Section 383 is Claude's review of sections 371-382; it adds tests only and
+changes no gate.
+Section 389 is Claude's review of sections 384-388; it fixes strategy code and
 changes no gate.
 
 ## 1. Canonical V1 contract
@@ -341,6 +342,7 @@ Append one row before every push. Never rewrite earlier rows.
 | 2026-11-07 | Codex owner-authorized FMP then EODHD archive-sample outreach | Clean747f3db8, incoming EMPTY; prospective scope abeb2542 then separate382 handoff | ONE existing-plan/no-charge archive/identity sample inquiry per provider, in order; no attachments/private-data export | Both sends and separate exact HTML/recipient/subject/SENT readbacks verified;27 seconds apart. No supplier answer/sample at each check; entitlement/rights/coverage unestablished |135 prospective record/active/import/EXACT PASS12.18s under native fences; final record checks below; no source change/full suite/data replay |15 carried P2s/seven369 P3 groups and scoped375/376 observations unchanged; no factual readiness gate closure | Continue in these existing conversations if genuine reply arrives; qualify actual entitlement/rights/sample against retained originals before broader use. ONE final lane push only; no purchase/QC or automatic monitor. |
 | 2026-11-08 | Claude review (macOS session) and corrections | `478fbff7` -> `a92e6839` -> this review record | Review of `f99c66eb..478fbff7`: 18 commits, zero merges. Section 375 reviewed the code of `cf82f573`, `9aa1a4fe`, `c2d34967` and `ab7eb151`; this review adds the record commits `9b12e0eb` and `19060da1`, and covers every commit from `84a1be4d` to `478fbff7`. | All 16 Codex commits accepted; the two Windows-session Claude commits keep their section 376 counter-review. 24 guards could be deleted with every existing test green; three new test files catch all 24 mutants. Code defects in 177-image-bound modules recorded as successor rules. No provider API call, credential read or SEC request in the range; the only new private files are the five dossier-epoch leaves. | 573 new and changed tests pass in the plain sandbox; strict harness 490 passed with the 83 known fork-dependent failures; new files 18 passed plain, strict and with default temp; guards 179 with the 2 known SEP-2 failures; network and Keychain exec denied. No complete suite. No backtest. | IBPIT-TEST38301, IBDOSSIER-TEST38302, IBRUN-TEST38303 fixed; P3 IBPIT-OBS38304, IBPIT-OBS38305, IBDOSSIER-OBS38306, IBTRANS-OBS38307, IBRUN-OBS38308, IBPRIV-OBS38309 open | Codex counter-reviews 383; the next use of these modules carries the 383 successor rules |
 | 2026-11-07 owner-local | Codex counter-review ONLY | 478fbff7..6eaffd07, TWO incoming/zero merges; correction/scope commit follows | Both commits dispositioned; narrow21-case unbound installer/direct-entry tests and current-tree subscription-date minimization; no177-bound production edits | Accepted/accepted-after-qualification384; source-only probes confirm scoped limitations and generalized runtime prefix P2. Historical actual receipts/readback preserved; no DATA replay |18 incoming tests PASS1.17s;532 baseline focused PASS6.47s;21 new PASS1.17s;3 incoming sensitivity reversals catch4 reds/1control;2 added-test reversals catch3 reds/8controls; final combined/boundary below |16 OPEN P2s including new IBPIT-POLICY-CCR38401; six383 P3 groups retained with precise scopes/partial test/privacy mitigation; no open P0/P1 | NO next milestone. Future actual reuse needs qualified successor safety controls and missing archive/PIT inputs. Separate385 handoff, then ONE final matching-lane push; no purchase/QC/mail/monitor. |
+| 2026-12-31 | Claude review (macOS session) and corrections | `6ff255da` -> `c6c10c7f` -> this review record | Review of `6eaffd07..6ff255da`: 12 Codex commits, zero merges (sections 384-388) | All 12 accepted. Fixed: control issuer contradiction, placebo shifts, duplicate-date calendar, Form 4 field paths, attempt source binding, document-level 10b5-1 flag, purchases counted twice, reader lock scope, reader record cap. | 23 of 23 mutants caught; 1,692 of 1,693 affected tests then the one fixture-literal failure corrected and rerun; 699 dependent and guard tests with the 2 known SEP-2 failures; native reader health passed; network and Keychain exec denied. No complete suite. No backtest. | Closed: IBRESUME-ANALYSIS-02/03, IBRESUME-FORM4-01, IBRESUME-ATTEMPT-01, IBFORM4-CR38901, IBLOT-CR38902, IBREAD-CR38903/38904; narrowed: IBRESUME-ANALYSIS-01; open: 389.5 | Owner decides the three rules in 389.5; Codex counter-reviews 389 |
 
 ## 6. Claude review - shared remediation synchronization (2026-08-28)
 
@@ -47415,3 +47417,124 @@ remote verification. No shared document changed. No new milestone began.
 Final related event-manifest, collection, earnings, analysis and platform
 validation passed 412 tests in 189.98 seconds, with no skips or warnings.
 The record and active-document rerun passed 72 tests in 3.27 seconds.
+
+
+## 389. Claude review - sections 384-388, with strategy fixes (2026-12-31 UTC)
+
+### 389.1 Scope and method
+
+- **Range.** `6eaffd07..6ff255da`, 12 Codex commits, zero merges. Work resumed
+  after a pause; the owner asked for a review that fixes issues as it finds
+  them.
+- **Method.** Two read-only agents covered the readback code and the core
+  strategy logic. Each finding below was checked against the code by this
+  reviewer. The owner-decision items in 389.5 were checked by reading and by
+  arithmetic, not by a run.
+- **No real access.** No SEC, provider, mail, QC, Keychain or browser access,
+  and no saved private file was opened. A file walk finds no private file newer
+  than the section-383 push.
+
+### 389.2 Commit dispositions
+
+| Commit | Disposition |
+|---|---|
+| `45caea8d`, `88935f65` | Accepted. The section 384 qualifications of 383 are right, including the record's own privacy fix. |
+| `d2f16ead`, `2ca0c46f`, `975dee3a`, `2060371e`, `0dd3f6d6`, `1189457e`, `4fe8c820` | Accepted after `IBREAD-CR38903` and `IBREAD-CR38904`. No path turns a refusal into an accepted result. |
+| `28354a3c` | Accepted (record only). |
+| `077a99a3` | Accepted. All three fixes and their tests are right. |
+| `6ff255da` | Accepted, with its "open under original source binding" disposition replaced by 389.3. |
+
+### 389.3 Why the strategy source is no longer locked
+
+Section 388 left five confirmed defects open because the saved-dossier reader
+required all 177 original sources to stay byte-equal. That lock protected
+nothing in the strategy package:
+
+- the saved leaves are authenticated by their external hashes;
+- the original sources are authenticated by their Git blobs at `cbd2897c`;
+- the reader imports the strategy package but validates nothing with it.
+
+`IBREAD-CR38903` therefore lets files under `research/insider_buying/` differ
+from the original run. Their historical blobs are still checked, a deleted file
+still refuses, and the result reports how many changed. Every other original,
+including all code that reads, fences or validates the receipt, must still be
+byte-equal. The older 164-image storage proof also binds these files, but
+section 377 already found that it no longer matches this Mac's device number,
+so no usable binding is lost. The next provider epoch needs a new storage proof
+either way.
+
+### 389.4 Fixed in `c6c10c7f`
+
+| ID | Priority | Problem and effect | Fix |
+|---|---|---|---|
+| IBRESUME-ANALYSIS-02 | P2, closed | A placebo row could keep its own security or date, so part of the "placebo" was the real event. | Rows are ordered by target and shifted by at least the longest run of equal targets. A group with no valid shift is reported as unavailable. |
+| IBRESUME-ANALYSIS-03 | P2, closed | A calendar could hold two sessions on one date. | Dates must strictly increase. |
+| IBRESUME-FORM4-01 | P2, closed | A field was accepted from anywhere in the filing. | Every field, owner block and table must sit at its schema path; a misplaced one refuses the filing. |
+| IBRESUME-ATTEMPT-01 | P2, closed | A result could finish an attempt begun with other source. | The pending source hash must match the package. |
+| IBRESUME-ANALYSIS-01 | P2, narrowed | The event stock could be its own control if the panel gave it another issuer. | A same-day event security under a different issuer refuses. Issuers of other controls still come from the panel and need the dated identity evidence. |
+| IBFORM4-CR38901 | P2, fixed | The 10b5-1 flag was read from each transaction row. The SEC puts it once per document (it is a SUBMISSION column in the quarterly data), so real filings would always read as "unknown". | Read from the document. It says at least one transaction was under a plan. Eligibility is unchanged. |
+| IBLOT-CR38902 | P2, fixed | One purchase reported in two original filings was counted twice, so $30,000 could become a false $60,000 event. | Same owner, security, date, shares, price and resulting holdings in another accession count once, under the reason `purchase_already_reported_in_another_original_filing`, in all four aggregation paths. |
+| IBREAD-CR38904 | P2, fixed | The reader refused once this record passed 4 MiB; it is 3.8 MiB now. | The metadata-only cap is 16 MiB. |
+
+Limits of the double-count rule: a filing without resulting holdings is never
+treated as a repeat. A filer who splits one day across several filings and
+reports only the final holdings on each could have equal fills counted once.
+Both are visible in the exclusion counts.
+
+The shared test fixtures gave every purchase the same resulting holdings, which
+is what a repeat looks like. They now give separate purchases separate holdings.
+
+### 389.5 Open items
+
+**Three rules need an owner decision (P2).** Each changes what is measured, so
+none was chosen here.
+
+- **`IBAMEND-OBS38905`: how long an amendment blocks an issuer.** Any known 4/A
+  suppresses the issuer, but only within the loaded source window. The same
+  filings therefore give different events depending on where a window starts: a
+  4/A accepted 2021-02-10 blocks a pilot entry on 2021-05-13 but not one on
+  2021-05-14. Recommendation: one fixed lookback, carried across windows.
+- **`IBQC-CASH-OBS38906`: the QC account has no room for losses.** Twenty
+  $4,500 slots plus the $10,000 reserve use all $100,000. If 20 positions
+  bought at $50 exit at $45, the next 20 entries need more cash than remains:
+  the 19th is cut to 22 shares and the 20th refuses the whole run.
+  Recommendation: 18 slots, and refuse a cut-down entry.
+- **`IBFACTOR-OBS38907`: the return adjustment projects each stock's past
+  alpha forward.** A stock with a fitted -0.10% a day is expected to keep
+  falling, so a flat 20 sessions counts as +1.98%. Insiders often buy after
+  declines, so this can flatter the result. Recommendation: exclude the
+  intercept from the primary result and report the other version beside it.
+
+**Needs a data-contract change (P2).** `IBMAP-OBS38908`: a security can hold
+only one title and one ticker, so "Common Stock" and "Common Stock, par value
+$0.01" at one issuer refuse the whole build. This fails closed. It needs dated
+aliases in the security master, with the identity work.
+
+**P3.**
+
+- `IBROLE-OBS38909`: an owner block that omits any of the four role flags is
+  excluded even when it says "director". If the SEC schema allows omission,
+  real buyers are being dropped. Count this on retained filings before changing
+  it.
+- `IBCOHORT-OBS38910`: the full-study cohort drops a security first known
+  exactly at the open without counting it. The pilot path was fixed in
+  `077a99a3`.
+- `IBSPLIT-OBS38911`: the pilot purges and embargoes between periods; the full
+  study does not.
+
+The 16 P2s carried from 384 keep their scopes. No P0 or P1.
+
+### 389.6 Validation
+
+- 23 mutants, one per fix or guard: all caught.
+- Affected tests: 1,692 of 1,693 passed. The one failure edited a fixture
+  literal that had changed; it was corrected and passes.
+- Dependent and guard tests: 699 passed, plus the 2 known SEP-2 failures
+  (`IBSH-CR02`).
+- `tests/test_insider_buying_pilot_readback_prepared_v2.py`: 60 passed under
+  `-I -S`. Four of its cases fail under ordinary startup, because the reader
+  pins the interpreter path that `-S` reports. This round changed neither.
+- The reader's source-only `--health` passed natively on `c6c10c7f`. The saved
+  `--readback` was not run.
+- All tests and mutants ran with network and `/usr/bin/security` exec denied.
+  No complete lane suite. No backtest, QC or trading action.

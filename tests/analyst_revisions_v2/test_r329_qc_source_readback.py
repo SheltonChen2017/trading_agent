@@ -328,6 +328,8 @@ def test_supervisor_missing_credentials_before_pipe_or_dispatch(monkeypatch):
 
 def test_launch_selects_exact_credentials_and_no_secret_argv(monkeypatch,tmp_path):
     value=args();value.mode='launch';value.outer_deadline=None
+    # Emulate a fresh launcher after collection in a long-lived pytest process.
+    monkeypatch.setattr(m, 'ENTRY_DEADLINE', time.monotonic() + m.SECONDS)
     monkeypatch.setattr(m.sys,'flags',NS(isolated=1))
     monkeypatch.setattr(m.sys,'dont_write_bytecode',True)
     monkeypatch.setattr(m.os,'environ',{**SECRET,'UNRELATED_SECRET':'SHOULD_NOT_COPY','PYTHONPATH':'ignored-by-isolated'})

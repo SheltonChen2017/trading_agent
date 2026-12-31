@@ -234,6 +234,67 @@ def test_original_closed_response_binding_has_exact_source_and_nine_field_seals(
     assert h.budget.public_summary()["settled_tickets"] == 0
 
 
+def test_response_caller_boundary_uses_one_shared_guard_at_every_live_callback(h, monkeypatch):
+    ticket = h.tickets[0]
+    observation = h.observe(ticket)
+    original = custody._shared
+    depth = 0
+    calls = []
+
+    def shared(binding, action, *, active=True):
+        nonlocal depth
+        depth += 1
+        try:
+            return original(binding, action, active=active)
+        finally:
+            depth -= 1
+
+    def boundary():
+        h.boundary()
+        calls.append(depth)
+
+    monkeypatch.setattr(custody, "_shared", shared)
+    with h.owned(h.response_path(ticket)) as output:
+        with custody.prepare_owned_count_response(output, ticket=ticket, observation=observation,
+                boundary=boundary, monotonic=h.clock, sleep=h.clock.sleep) as pair:
+            assert pair.read_body() == h.raw
+            assert pair.read_receipt()
+    assert pair.closed_summary()["status"] == "closed_count_response_custody_only"
+    assert calls and set(calls) == {1}
+
+
+def test_response_binding_runs_one_terminal_lineage_and_original_path_audit(h, monkeypatch):
+    pair, unused = close_response(h)
+    inputs, audit = custody._inputs, custody._audit_closed_paths
+    order = []
+
+    def checked_inputs(ticket, observation, *, active):
+        assert not active
+        order.append("lineage")
+        return inputs(ticket, observation, active=active)
+
+    def checked_audit(origin):
+        order.append("closed_paths")
+        return audit(origin)
+
+    monkeypatch.setattr(custody, "_inputs", checked_inputs)
+    monkeypatch.setattr(custody, "_audit_closed_paths", checked_audit)
+    assert custody.response_binding(pair)[0] is pair
+    assert order == ["lineage", "closed_paths"]
+    order.clear()
+
+    # A changed named file must still refuse through the original terminal
+    # path audit. Repairing the fabricated name does not clear the latch.
+    unexpected = h.response_path(h.tickets[0]) / "unexpected"
+    unexpected.write_bytes(b"fabricated")
+    with pytest.raises(custody.CountResponseRefusal, match="membership_changed"):
+        custody.response_binding(pair)
+    assert order == ["lineage", "closed_paths"]
+    unexpected.unlink()
+    with pytest.raises(custody.CountResponseRefusal, match="latched_failure"):
+        custody.response_binding(pair)
+
+
 def test_maximum_2MiB_body_comes_only_from_original_HTTP_observation(h):
     raw = b"synthetic-source-transport-only\n" * 80000
     raw = raw[:custody.MAXIMUM_BODY_BYTES]

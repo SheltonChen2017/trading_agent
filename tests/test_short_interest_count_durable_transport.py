@@ -1008,11 +1008,12 @@ def test_source_operator_original_registrar_rejects_helper_alias_replacement(mon
         registered()
 
 
-def test_source_live_transport_serializes_original_permission_clock_and_window(monkeypatch):
+@pytest.mark.parametrize("drift", [None, "lease_alias", "lease_code"])
+def test_source_live_transport_serializes_original_permission_clock_and_window(monkeypatch, drift):
     lock = _thread.RLock()
     operation, permission, lease = object(), object(), object()
     anchor = (operation, None, None, None, 1, None, None, None, None, None, None, lock, lease)
-    row = (anchor, permission, None, "LIVE")
+    permit_origin = object()
     calls = []
 
     def checked(label, actual, expected):
@@ -1022,20 +1023,34 @@ def test_source_live_transport_serializes_original_permission_clock_and_window(m
 
     # Only the source registry and native/original source callbacks are
     # fabricated; call the unchanged public active-binding dispatcher.
-    coordinator = SimpleNamespace(
-        source_permission_binding=lambda value: checked("permission", value, permission),
-        source_lease_live_binding=lambda value: checked("lease", value, lease),
-    )
+    def live(value, *, operation_permission):
+        assert operation_permission[0] is permission and operation_permission[1] is permit_origin
+        checked("lease", value, lease)
+
+    def replacement(value, *, operation_permission):
+        pytest.fail("replacement source audit was used")
+
+    coordinator = SimpleNamespace(_production_source_lease_live_binding=live)
+    row = (anchor, permission, permit_origin, "LIVE", None, None, (coordinator, live, live.__code__))
+    if drift == "lease_alias":
+        coordinator._production_source_lease_live_binding = replacement
+    if drift == "lease_code":
+        monkeypatch.setattr(live, "__code__", live.__code__.replace(co_name="substituted_lease_audit"))
     monkeypatch.setattr(transport, "production_operation_is_original_source", lambda value: value is operation)
     monkeypatch.setattr(transport, "_production_spending_guard", lambda: None)
-    monkeypatch.setattr(transport, "production_source_operator_registered", lambda: None)
     monkeypatch.setattr(transport, "_production_operation_record", lambda value: row)
     monkeypatch.setattr(transport, "_OPERATIONS", {operation: (anchor, ("LIVE",))})
     monkeypatch.setattr(transport, "_coordinator", lambda: coordinator)
     monkeypatch.setattr(transport, "_window", lambda value: checked("window", value, operation))
-    with ThreadPoolExecutor(max_workers=1) as pool:
-        assert pool.submit(transport.active_operation_binding, operation).result() is anchor
-    assert calls == ["permission", "lease", "window"]
+    if drift is not None:
+        monkeypatch.setattr(transport, "_latch", lambda value: calls.append(("latch", value)))
+        with pytest.raises(transport.CountTransportRefusal, match="binding_changed"):
+            transport.active_operation_binding(operation)
+        assert calls == [("latch", operation)]
+    else:
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            assert pool.submit(transport.active_operation_binding, operation).result() is anchor
+        assert calls == ["lease", "window"]
 
 
 @pytest.mark.parametrize('api',['original_binding','active_binding','default_preparing','production_preparing',

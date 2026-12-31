@@ -37,8 +37,8 @@ RUNTIME = '/opt/homebrew/Cellar/python@3.13/3.13.15/Frameworks/Python.framework/
 RUNTIME_BYTES, RUNTIME_SHA256 = 34640, 'fdae91cd6e017f2053cd4e10457b6130e545597b12512ee4180c433ab9ba7dab'
 MAX_SECONDS, CONTROLLER_SECONDS, CLEANUP_SECONDS = 7200, 7230, 5
 MAX_CODE, MAX_PACKET, GRAPH_BATCH = 8 * 1024 ** 2, 65536, 1024
-SCHEMA = 'si-usb-native-private-candidates-observation-v3'
-PROTOCOL_SHA256 = '5bf83fce08e234ba8c76c75438c219f5b6d8f9c0172b6eb5c1b3d93d551b75e3'
+SCHEMA = 'si-usb-native-private-candidates-observation-v4'
+PROTOCOL_SHA256 = '722c122bc8400b85353ae4cc9261db1bbeb4aa5434f40c2e77a36a43c6ae5ef2'
 CODE_FILES = (
     'data/__init__.py', 'data/exchange_calendar.py', 'data/financial_primitives.py', 'data/hashing.py',
     'ml/__init__.py', 'ml/immutable_io.py', 'research/__init__.py', 'research/short_interest_etf/__init__.py',
@@ -127,6 +127,7 @@ def policy():
         'source': 'fresh_original_four_USB_bytes_genuine_canonical_row_factory_live112_native_dates_original_index',
         'class_reference': 'None_no_authenticated_full_study_dated_class_reader_in_this_profile',
         'code': 'held_committed_current_bytes_canonical_imports_original_USB_full10_code_windows',
+        'code_window_order': 'validate_all_fixed_commit_blobs_before_first_original_read_compare_bootstrap_stamps_and_bytes_through_postclose',
         'source_closure': 'unchanged_native_context_exits_original_USB_full10_audits_close_postclose',
         'relative_native_reads': 'only_original_ctor_and_read_callsites_original_two_role_owners_directory_FDs_member_rosters_claim_and_limits_no_basename_or_prefix_expansion',
         'Git_stdin_device': 'only_original_stdlib_get_devnull_CALL_chain_active_approved_Git_constructor_DEVNULL_PIPE_PIPE_RDWR_no_general_device_write',
@@ -480,12 +481,16 @@ class _NativeRelativeReads:
 
 
 def _code_window(runtime, bodies, stamps, head, clock):
+    # Validate immutable commit objects before entering the custody window.
+    # The original full-stamp readers then compare against that same byte map
+    # and the bootstrap stamps without waiting for a Git subprocess.
+    for name in CODE_FILES:
+        require(_git(['show', head + ':' + name], head, clock) == bodies[name], 'code')
     owned = runtime.usb._OwnedReads(); primary = None
     try:
         for name in CODE_FILES:
             item = owned.add(runtime.reader._Read(ROOT / name, MAX_CODE, clock, minimum=0))
-            require(item.original == stamps[name] and item.raw == bodies[name]
-                and item.raw == _git(['show', head + ':' + name], head, clock), 'code')
+            require(item.original == stamps[name] and item.raw == bodies[name], 'code')
         runtime.check()
         for item in owned.items(): item.audit()
     except BaseException as error: primary = error; raise

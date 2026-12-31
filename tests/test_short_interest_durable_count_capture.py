@@ -2822,6 +2822,30 @@ def test_source_preparation_keeps_original_zero_rights14_13_and_permanent_floor(
     with pytest.raises(q.DurableCountCaptureRefusal):q.source_production_prepared_session_binding(session)
 
 
+def test_source_preparing_floor_audits_exposure_once_and_still_refuses_toy_plan(monkeypatch):
+    import sys
+
+    floor = outer._source_production_preparing_floor
+    refusal = outer.DurableCountCaptureRefusal
+    model = make_preparing_context(monkeypatch, source=True)
+    exposure_guard = model.outer.research_budget.negative_exposure.Run13448Exposure._guard.__code__
+    calls = []
+
+    def profile(frame, event, unused_arg):
+        if event == "call" and frame.f_code is exposure_guard:
+            calls.append(frame.f_code)
+
+    previous = sys.getprofile()
+    sys.setprofile(profile)
+    try:
+        with pytest.raises(refusal, match="floor"):
+            floor(model.plan)
+    finally:
+        sys.setprofile(previous)
+
+    assert calls == [exposure_guard]
+
+
 @pytest.fixture
 def source_joint_original_worker(tmp_path, monkeypatch):
     """Original SOURCE worker/issuers/publishers over explicitly fictional IO.
@@ -3079,6 +3103,12 @@ def source_joint_original_worker(tmp_path, monkeypatch):
         'short_interest_count_response_volume.py','native_count_conservative_readmission.py',
         'native_count_run13448_exposure.py','native_count_recovery_budget.py','native_count_epoch_ledger.py','hashing.py'))
     def run():
+        def execute_worker():
+            return m.count_production_source_worker_first_chunk(
+                'c'*40, 'b'*40, 'a'*32, os.getpid(), 3211, os.getppid(), 100., 3700.)
+
+        if os.environ.get('SI_FIRST_CHUNK_PROFILE') != '1':
+            return execute_worker()
         starts={};counts={};elapsed={};began=time.perf_counter();last_emit=began
         def profile(frame,event,arg):
             nonlocal last_emit
@@ -3096,7 +3126,7 @@ def source_joint_original_worker(tmp_path, monkeypatch):
                     'calls':[[name,counts[name],round(elapsed.get(name,0.),4)] for name in sorted(counts)]}),flush=True)
         old,threads=sys.getprofile(),threading.getprofile()
         sys.setprofile(profile);threading.setprofile(profile)
-        try:return m.count_production_source_worker_first_chunk('c'*40,'b'*40,'a'*32,os.getpid(),3211,os.getppid(),100.,3700.)
+        try: return execute_worker()
         finally:
             sys.setprofile(old);threading.setprofile(threads)
             h.metrics={'profile':'toy38_firstchunk8_virtual_file_clocks_source_clock100','elapsed':time.perf_counter()-began,
@@ -3127,7 +3157,8 @@ def test_source_joint_original_worker_sameFD_publishers_reader_accounting(source
     assert h.packets[-1]['local_settlement_sha256']==h.q.production_local_settlement_metadata(local)['local_settlement_sha256']
 
 
-def test_source_live_lease_serializes_direct_clock_and_code_checks(monkeypatch):
+@pytest.mark.parametrize("operation_mode", [False, True])
+def test_source_live_lease_serializes_direct_clock_and_code_checks(monkeypatch, operation_mode):
     import _thread
 
     lock = _thread.RLock()
@@ -3160,9 +3191,31 @@ def test_source_live_lease_serializes_direct_clock_and_code_checks(monkeypatch):
     monkeypatch.setattr(outer, "_production_source_lease_tick", tick)
     monkeypatch.setattr(outer, "_production_source_lease_binding", lambda value: source)
     monkeypatch.setattr(outer, "source_permission_binding", permission)
+    def checked_lease():
+        if operation_mode:
+            return outer._production_source_lease_live_binding(lease, operation_permission=(permit, issued))
+        return outer.source_lease_live_binding(lease)
     with ThreadPoolExecutor(max_workers=1) as pool:
-        assert pool.submit(outer.source_lease_live_binding, lease).result() is source
+        assert pool.submit(checked_lease).result() is source
     assert calls == ["tick", "permission", "code", "lane", "tick"]
+
+
+@pytest.mark.parametrize("changed", (0, 1))
+def test_source_live_lease_refuses_mismatched_operation_permission_and_latches(monkeypatch, changed):
+    lease, permit, issued = object(), object(), object()
+    source = (None,) * 12 + (threading.RLock(),)
+    row = (source, permit, issued, None, None, None, "LIVE")
+    attempts = []
+    monkeypatch.setattr(outer, "_production_source_lease_record", lambda value: row)
+    monkeypatch.setattr(outer, "_production_source_lease_tick", lambda value: row)
+    monkeypatch.setattr(outer, "_production_source_lease_binding", lambda value: source)
+    monkeypatch.setattr(outer, "source_permission_binding", lambda value: pytest.fail("foreign permission was audited"))
+    monkeypatch.setattr(outer, "_production_runtime_fail", attempts.append)
+    bound = [permit, issued]
+    bound[changed] = object()
+    with pytest.raises(outer.DurableCountCaptureRefusal, match="durable_source_changed"):
+        outer._production_source_lease_live_binding(lease, operation_permission=tuple(bound))
+    assert attempts == [lease]
 
 
 def test_prehold_accounting_keeps_original_settlement_after_late_failure(fabricated_outer_run, monkeypatch):

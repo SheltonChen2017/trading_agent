@@ -254,7 +254,7 @@ def operation_binding(operation):
     """
     if production_operation_is_original_source(operation):
         try:
-            row=_production_operation_record(operation);production_source_operator_registered()
+            row=_production_operation_record(operation)
             require(row[0][5]==PRODUCTION_SOURCE_OPERATOR_PROTOCOL_SHA256,"count_operator_binding_changed")
             return row[0]
         except BaseException:
@@ -1201,12 +1201,12 @@ def _production_operation_registry():
         if not configured or checker.__code__ is not checker_code:
             raise error("REFUSED: count_operator_source_not_registered")
         checker()
-    def issue(operation,origin,permission,permission_origin,frame):
+    def issue(operation,origin,permission,permission_origin,lease_live,frame):
         validate()
         reject(frame is sys._getframe(1) and frame.f_code is _PRODUCTION_BIND_CODE and frame.f_globals is globals()
             and frame.f_locals.get("value") is operation and frame.f_locals.get("anchor") is origin
             and type(operation) is CountCaptureOperation and operation not in originals,"count_operator_source_not_registered")
-        originals[operation]=(origin,permission,permission_origin,"BINDING",frame,object())
+        originals[operation]=(origin,permission,permission_origin,"BINDING",frame,object(),lease_live)
     def record(operation,*,allow_failed=False):
         try:
             validate();row=originals.get(operation) if type(operation) is CountCaptureOperation else None
@@ -1266,7 +1266,9 @@ def bind_production_source_operation(permission,lease):
     anchor=(value,budget,source[4],budget.budget_identity,1,PRODUCTION_SOURCE_OPERATOR_PROTOCOL_SHA256,registration,
         source[1],source[2],source[3],source[4].sha256,source[12],lease,object())
     value._anchor=value._identity=anchor;_OPERATIONS[value]=(anchor,("BINDING",(),(),(),None,None))
-    _production_operation_issue(value,anchor,permission,permission_origin,sys._getframe())
+    lease_live=coordinator._production_source_lease_live_binding
+    _production_operation_issue(value,anchor,permission,permission_origin,
+        (coordinator,lease_live,lease_live.__code__),sys._getframe())
     _RESPONSE_CAPS[value],_RECEIVED_CAPS[value],_FINAL_CAPS[value]=(),(),()
     _issue_cap_indexes(value,anchor,(),(),(),());_WINDOWS[value]=(source[14],source[14]);return value
 
@@ -1303,8 +1305,10 @@ def _production_live_operation_binding(operation):
             row = _production_operation_record(operation)
             require(row[0] is anchor and row[3] == "LIVE" and _OPERATIONS[operation][1][0] == "LIVE",
                 "count_operator_not_live")
-            _coordinator().source_permission_binding(row[1])
-            _coordinator().source_lease_live_binding(anchor[12])
+            coordinator, lease_live, code = row[6]
+            require(_coordinator() is coordinator and coordinator._production_source_lease_live_binding is lease_live
+                and lease_live.__code__ is code,"count_operator_binding_changed")
+            lease_live(anchor[12], operation_permission=(row[1], row[2]))
             _window(operation)
             return anchor
     except BaseException:

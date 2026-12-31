@@ -359,6 +359,7 @@ def _prepare_original_file(owned, role, raw, *, binding, boundary, monotonic, sl
         require(now - began <= MAXIMUM_SECONDS, "count_response_window_exhausted"); last[0] = now
     file_cap, origin, writer, reader, held = None, None, None, None, None
     def guarded_boundary():
+        # The caller holds the original shared guard at every invocation.
         boundary()
         if file_cap is not None:
             require(_file_anchor(file_cap) is origin, "count_response_binding_changed")
@@ -367,11 +368,12 @@ def _prepare_original_file(owned, role, raw, *, binding, boundary, monotonic, sl
         if file_cap is None or _FILES[file_cap][1]["phase"] in {"UNSEALED", "SEALING"}: tick()
     try:
         require(type(owned) is _OwnedOutput, "count_response_owned_changed")
-        _owned_check(owned, binding); guarded_boundary(); original_owned = owned._anchor; dirfd = original_owned[2]
+        _owned_check(owned, binding); _shared(binding, guarded_boundary)
+        original_owned = owned._anchor; dirfd = original_owned[2]
         writer = os.open(name, os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=dirfd)
         os.fchmod(writer, 0o600); tick(); created = creator._stamp(os.fstat(writer)); offset = 0
         while offset < len(raw):
-            _owned_check(owned, binding); guarded_boundary()
+            _owned_check(owned, binding); _shared(binding, guarded_boundary)
             for info in (os.fstat(writer), os.stat(name, dir_fd=dirfd, follow_symlinks=False)):
                 creator._protected(info, created); require(info.st_size == offset, "count_response_write_progress_changed")
             amount = os.write(writer, memoryview(raw)[offset:]); tick()
@@ -531,8 +533,6 @@ def prepare_owned_count_response(owned, *, ticket, observation, boundary, monoto
     _owned_check(owned, binding)
     require(not cache._inventory_names(owned._anchor[2], boundary=lambda: _owned_check(owned, binding)),
         "count_response_membership_changed")
-    caller_boundary = boundary
-    def boundary(): return _shared(binding, caller_boundary)
     started = _utc_now(); _clock(started); pair, fds = None, []
     try:
         with ExitStack() as files:
@@ -551,7 +551,7 @@ def prepare_owned_count_response(owned, *, ticket, observation, boundary, monoto
         require(all(cap in _FILE_ISSUED for cap in caps), "count_response_not_closed")
         _audit_pair(origin)
         _close_all(fds)
-        _owned_check(owned, binding); boundary()
+        _owned_check(owned, binding); _shared(binding, boundary)
         for cap in caps: require(immutable._stamp(os.stat(cap._anchor[3], dir_fd=owned._anchor[2], follow_symlinks=False)) == _CHOICES[cap], "count_response_stamp_changed")
         closed_at = _utc_now(); require(_clock(built) <= _clock(closed_at), "count_response_clock_refused")
         summary = {**pair.observation(), "status": "closed_count_response_custody_only", "closed_at": closed_at}
@@ -574,8 +574,6 @@ def response_binding(cap):
         require(state["phase"] == "CLOSED" and cap in _PAIR_ISSUED, "count_response_not_closed")
         binding = _binding_anchor(origin[2])
         with binding[3][11]:
-            current = _inputs(binding[4][0], binding[5][0], active=False)
-            _same_inputs(current, binding[3:])
             cap.check_after_close()
             body, receipt = origin[3]
             issued = _PAIR_ISSUED[cap]

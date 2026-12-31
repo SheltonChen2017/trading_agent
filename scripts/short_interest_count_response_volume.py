@@ -299,17 +299,34 @@ def source_production_volume_registered():
         and SOURCE_VOLUME_VIEW_POLICY_SHA256 == hash_payload(source_volume_view_policy()),"count_volume_policy_changed")
 
 
+def _source_preparing_binding_factory():
+    from scripts import short_interest_count_durable_transport as original_transport
+    original = original_transport.source_production_preparing_operation_binding
+    body = original.__code__
+    def binding(transport, operation):
+        require(transport is original_transport
+            and transport.source_production_preparing_operation_binding is original and original.__code__ is body,
+            "count_volume_capability_changed")
+        return original(operation)
+    return binding
+
+
+_source_preparing_binding = _source_preparing_binding_factory()
+
+
 @_preparing_entry
 def _source_operation_origin(operation,session):
     from scripts import short_interest_count_durable_transport as transport
     from scripts import capture_short_interest_durable_counts as coordinator
     require(type(operation) is transport.SourceProductionPreparingCountOperation
         and type(session) is coordinator.SourceProductionPreparedCountSession,"count_volume_capability_changed")
-    origin=transport.source_production_preparing_operation_binding(operation)
-    source=coordinator.source_production_prepared_session_binding(session)
+    # The pinned operation getter has just revalidated its original session.
+    origin=_source_preparing_binding(transport,operation)
+    require(type(origin) is tuple and len(origin)==13 and origin[0] is operation and origin[1] is session,
+        "count_volume_capability_changed")
+    source=origin[2]
     require(type(source) is tuple and len(source)==14 and source[0] is session
-        and type(origin) is tuple and len(origin)==13 and origin[0] is operation and origin[1] is session
-        and origin[2] is source and origin[3] is source[4] and origin[4] == ROOT
+        and origin[3] is source[4] and origin[4] == ROOT
         and type(origin[4]) is type(ROOT) and origin[5:7] == source[6:8] and type(origin[8]) is int and origin[8]==1
         and type(origin[9]) is _RLOCK_TYPE and origin[9] is source[10]
         and all(type(origin[index]) is str and re.fullmatch(r"[0-9a-f]{64}",origin[index]) for index in (7,10,11)),
@@ -318,13 +335,20 @@ def _source_operation_origin(operation,session):
 
 
 @_preparing_entry
-def _source_record(state):
+def _source_record_links(state):
     _source_volume_internal_caller()
     original=_SOURCE_STATES.get(id(state))
     require(type(original) is tuple and len(original)==4 and original[0] is state
         and _SOURCE_STATE_PINS.get(id(state)) is original
-        and _source_operation_origin(original[3][0],original[1]) is original[3]
         and original[3][2] is original[2] and state["operation_origin"] is original[3],"count_volume_capability_changed")
+    return original
+
+
+@_preparing_entry
+def _source_record(state):
+    _source_volume_internal_caller()
+    original=_source_record_links(state)
+    require(_source_operation_origin(original[3][0],original[1]) is original[3], "count_volume_capability_changed")
     return original
 
 
@@ -479,7 +503,12 @@ def _source_lock(state):
     require(type(original) is tuple and len(original) == 3 and original[0] is state
         and original[1] is state["operation_origin"] and original[2] is state["boundary"],
         "count_volume_capability_changed")
-    if id(state) in _SOURCE_STATES: return _source_record(state)[3][9]
+    if id(state) in _SOURCE_STATES:
+        # Only obtain the original lock here. Both callers fully authenticate
+        # the source record immediately inside this lock.
+        lock = _source_record_links(state)[3][9]
+        require(type(lock) is _RLOCK_TYPE, "count_volume_capability_changed")
+        return lock
     if id(state) in _PRODUCTION_STATES: return _production_record(state)[3][9]
     return (_preparing_record(state)[3][9] if id(state) in _PREPARING_STATES else original[1][11])
 
@@ -491,7 +520,7 @@ def _check_operation(state):
         require(origin is original[3] and state["namespace_name"] == _source_namespace(origin)
             and state["chunk"] == origin[8] and state["plan_sha256"] == origin[7]
             and state["operator_protocol_sha256"] == origin[10],"count_volume_capability_changed")
-        return
+        return original
     if id(state) in _PRODUCTION_STATES:
         original = _production_record(state)
         require(origin is original[3] and state["namespace_name"] == _production_namespace(origin)
@@ -613,10 +642,10 @@ def _original_state(state):
     if state["phase"] == "CLOSED" and id(state) in _SOURCE_STATES:
         _source_terminal_boundary(state)
         return
-    _check_operation(state)
+    source = _check_operation(state)
     original = _FROZEN.get(id(state))
     require(type(original) is tuple and len(original) == 2 and original[0] is state
-        and original[1] == hash_payload(_fixed_state(state)), "count_volume_capability_changed")
+        and original[1] == hash_payload(_fixed_state(state, source_origin=source)), "count_volume_capability_changed")
 
 
 def _tick(state):
@@ -649,10 +678,10 @@ def _boundary(state):
                 == hash_payload(preparing_policy()), "count_volume_policy_changed")
             coordinator.prepared_session_boundary(_preparing_record(state)[1]); _tick(state)
         if id(state) in _SOURCE_STATES:
-            from scripts import capture_short_interest_durable_counts as coordinator
             require(state["source_birth_policy_sha256"] == SOURCE_PRODUCTION_VOLUME_POLICY_SHA256
                 == hash_payload(source_production_volume_policy()),"count_volume_policy_changed")
-            coordinator.source_production_prepared_session_boundary(_source_record(state)[1]);_tick(state)
+            # Recheck the same original source session after the external boundary.
+            _source_record(state);_tick(state)
         if id(state) in _PRODUCTION_STATES:
             from scripts import capture_short_interest_durable_counts as coordinator
             require(state["production_preparing_policy_sha256"] == PRODUCTION_PREPARING_VOLUME_POLICY_SHA256
@@ -1923,7 +1952,8 @@ def _install_source_volume_entries():
     reject,reject_code,error_type=require,require.__code__,CountResponseVolumeRefusal
     names=tuple(name for name,value in globals().items() if
         (name.startswith("source_production_") or name.startswith("production_source_volume_")
-         or name in ("link_production_source_volume","_source_view_record","_source_record","production_source_checkpoint_volume_facts")) and callable(value) and hasattr(value,"__code__"))
+         or name in ("link_production_source_volume","_source_view_record","_source_record","_source_record_links",
+            "production_source_checkpoint_volume_facts")) and callable(value) and hasattr(value,"__code__"))
     originals=tuple((globals()[name],globals()[name].__code__) for name in names)
     static=tuple((name,globals()[name]) for name in ("ROOT","SOURCE_PRODUCTION_NAMESPACE_PREFIX",
         "SOURCE_PRODUCTION_VOLUME_POLICY_SHA256","SOURCE_VOLUME_VIEW_POLICY_SHA256"))

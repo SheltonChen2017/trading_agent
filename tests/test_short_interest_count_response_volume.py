@@ -722,7 +722,13 @@ def source_volume(tmp_path,monkeypatch,request):
         return source
     monkeypatch.setattr(coordinator,"source_production_prepared_session_binding",session_binding)
     monkeypatch.setattr(coordinator,"source_production_prepared_session_boundary",lambda value:session_binding(value))
-    monkeypatch.setattr(transport,"source_production_preparing_operation_binding",lambda value:origin if value is prep else None)
+    def operation_binding(value):
+        assert value is prep and session_binding(session) is origin[2]
+        return origin
+    monkeypatch.setattr(transport,"source_production_preparing_operation_binding",operation_binding)
+    # Install this fixture's explicitly fabricated operation issuer before
+    # the original volume registry pins the original getter and its code.
+    module._source_preparing_binding=module._source_preparing_binding_factory()
     monkeypatch.setattr(transport,"source_production_preparing_policy",lambda:prep_policy)
     monkeypatch.setattr(module,"SOURCE_PRODUCTION_VOLUME_POLICY_SHA256",hash_payload(module.source_production_volume_policy()))
     monkeypatch.setattr(module,"SOURCE_VOLUME_VIEW_POLICY_SHA256",hash_payload(module.source_volume_view_policy()))
@@ -766,6 +772,40 @@ def source_volume(tmp_path,monkeypatch,request):
     h.link_source=link
     module.source_volume_entries_registered,module._source_volume_internal_caller,module.production_source_volume_link_factory_frame=module._install_source_volume_entries()
     return h
+
+
+def test_source_volume_origin_reuses_same_live_session_once(source_volume):
+    h = source_volume
+    assert volume._source_operation_origin(h.source_prep, h.source_session) is h.source_prep._anchor
+    assert h.source_calls == ["session"]
+
+
+@pytest.mark.parametrize("drift", ["getter_alias", "getter_code"])
+def test_source_volume_pins_the_issuer_and_latches_on_drift(source_volume, monkeypatch, drift):
+    h = source_volume
+    def forged(value):
+        return value._anchor
+    with pytest.raises(volume.CountResponseVolumeRefusal, match="failure_latched"), h.prepare_source() as cap:
+        with monkeypatch.context() as patch:
+            if drift == "getter_alias":
+                patch.setattr(transport, "source_production_preparing_operation_binding", forged)
+            else:
+                original = transport.source_production_preparing_operation_binding
+                patch.setattr(original, "__code__", original.__code__.replace(co_name="substituted_volume_issuer"))
+            with pytest.raises(volume.CountResponseVolumeRefusal, match="capability_changed"):
+                volume.source_production_prepared_volume_binding(cap, h.source_prep, h.source_session)
+        with pytest.raises(volume.CountResponseVolumeRefusal, match="failure_latched"):
+            volume.source_production_prepared_volume_binding(cap, h.source_prep, h.source_session)
+
+
+def test_source_volume_lock_lookup_does_not_expose_the_issued_record(source_volume):
+    h = source_volume
+    with pytest.raises(volume.CountResponseVolumeRefusal, match="failure_latched"), h.prepare_source() as cap:
+        state = volume._SOURCE_MINTED[id(cap)][2]
+        with pytest.raises(volume.CountResponseVolumeRefusal, match="factory_required"):
+            volume._source_record_links(state)
+        with pytest.raises(volume.CountResponseVolumeRefusal, match="failure_latched"):
+            volume.source_production_prepared_volume_binding(cap, h.source_prep, h.source_session)
 
 
 def test_source_volume_birth_zero_rights_original11_and_original10(source_volume):

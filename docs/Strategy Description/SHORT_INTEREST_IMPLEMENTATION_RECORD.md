@@ -37732,3 +37732,74 @@ looks, QC/Safari, purchases, orders or backtests were consumed. All prior
 spending, original controls and protected inputs remain preserved. At the
 concrete stops above the owner-authorized round is published once on the
 matching lane, including the two earlier local counter-review commits.
+
+## 194. Documents custody window and first-chunk validation (2026-12-31 UTC)
+
+The owner directed a Documents timestamp fix, removal of duplicate
+validation, completion of the offline USB qualification and fabricated joint
+first chunk, and preparation up to QC setup. Exercise SI-AUTH-20261107-01
+for lane-local work and one publication. The round starts at clean HEAD,
+tracking and actual origin `8b5e0092e5f0d82064c15b2209fa14b251dc0a8f`.
+No code changes outside the Short Interest lane are included.
+
+### 194.1 One offline USB observation under revised code custody
+
+SI-DEC-20261231-02 registers `si-usb-native-private-candidates-observation-v4`,
+policy SHA-256
+`722c122bc8400b85353ae4cc9261db1bbeb4aa5434f40c2e77a36a43c6ae5ef2`.
+Within each code window the fixed 46 committed-path lookups finish before
+the first original descriptor opens. Every held code file is still
+compared to the bootstrap file's ten-field stamp and exact verified
+bytes. The original full ancestor and file checks, overlapping
+descriptors, named checks, close and post-close sweeps, Git lane checks,
+and clocks remain in force. A change within the held interval still
+refuses. No timestamp is rebaselined within a window.
+
+Section 145 previously identified interleaved Git lookups as avoidable
+activity. Sections 151–152 and 193 do not identify the writer in the
+latest failing interval. The v4 ordering is preventive hardening. The
+owner authorizes one distinct read-only observation on the clean v4
+snapshot, with a new private outer receipt and the original USB/source
+denials, worker exit and EOF checks. The previous negatives stay spent
+and intact. The profile uses the fixed four USB members and 112 original
+native dates with no full-study class reference or acquisition authority.
+The 7,200-second worker and 7,230-second controller bounds remain exact.
+A green observation could establish only its candidate scope.
+
+Four regressions use original temporary descriptors and the original
+reader, with fabricated fixed-commit results. A timestamp mutation
+during a lookup can complete before the held window, while the same
+mutation during the held interval refuses. Wrong commit bytes and an
+altered bootstrap stamp also refuse. The complete affected USB driver
+file passed 93 tests in 7.68 s with network, original artifacts, volumes
+and Keychain denied.
+
+### 194.2 Shared results within one custody boundary
+
+The SOURCE volume retains full audits on either side of its independent
+callback. It obtains the exact originating lock first, then uses the
+pinned transport issuer to authenticate the same original preparation
+once per audit. Its frozen-state comparison consumes that checked tuple.
+The internal link helper refuses unauthorized callers and latches the
+original volume. The live operation ties the original lease callable
+and code identity to its private registry entry and checks the exact
+permission links inside the lease lock. The lease itself checks the
+original permission once, preserving pre/post clock observations and
+physical/code guards. The plan floor consumes one original plan and
+exposure check. Original entry-body registration remains in place.
+
+The response publisher drops the nested repetition of the same shared
+audit around a single caller callback. Each original callback still runs
+under the operation lock with the shared checks. The closed response
+accessor uses its existing complete terminal lineage and physical audit
+once. All creation, descriptor, stamp, flag, byte, membership and
+post-close checks continue at the existing I/O boundaries. No
+cross-call verdict or mutable custody state is cached. The optional
+per-call profiler in the joint test is disabled by default. The original
+fixture, success assertions and deadlines remain required.
+
+Count retains its 84,005 cumulative START / 4 GiB ceiling and the
+permanent eight START / 16,777,216-byte charge. DAILY retains its separate
+36,837 attempts, 3,327,988,047 bytes and 71,468,572 rows residual. No QC,
+Safari, purchase, provider, credential, outcome, order or backtest action
+is authorized by these observations.

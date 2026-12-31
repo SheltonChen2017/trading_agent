@@ -1583,14 +1583,15 @@ def _source_production_preparing_registry():
 def _source_production_preparing_floor(plan):
     require(type(plan) is research_budget.CountRecoveryPlan and len(plan._parts) == 9,
         "durable_source_production_preparing_floor")
-    profile = plan.budget_profile()
-    exposed = research_budget.negative_exposure.exposure_binding(plan._parts[8]); extras = exposed[5]
+    parts, exposed = plan._guard()
+    profile = research_budget._budget_profile(parts, exposed)
+    extras = exposed[5]
     require(all(type(profile.get(key)) is int and profile[key] == expected for key, expected in (
         ("initial_START_upper_bound", 14000), ("initial_byte_upper_bound", 40229897),
         ("permanent_unknown_START_upper_debits", 8), ("permanent_unknown_byte_debits", 16777216)))
-        and exposed is plan._parts[8]._parts and exposed[1] is plan._parts[1]
+        and parts is plan._parts and exposed is parts[8]._parts and exposed[1] is parts[1]
         and type(extras) is tuple and extras == (8,)+(16,)*132
-        and all(type(value) is int for value in extras) and len(plan._parts[3]) == 133,
+        and all(type(value) is int for value in extras) and len(parts[3]) == 133,
         "durable_source_production_preparing_floor")
 
 
@@ -3565,14 +3566,17 @@ def production_source_lease_linking_binding(lease,permission):
     return source
 
 
-def _production_source_lease_live_binding(lease):
+def _production_source_lease_live_binding(lease, *, operation_permission=None):
     try:
         source = _production_source_lease_record(lease)[0]
         with source[12]:
             row = _production_source_lease_tick(lease)
-            require(row[0] is source is _production_source_lease_binding(lease)
-                and row[6] == "LIVE" and source_permission_binding(row[1]) is row[2],
+            require(row[0] is source is _production_source_lease_binding(lease) and row[6] == "LIVE",
                 "durable_source_not_live")
+            if operation_permission is not None:
+                require(operation_permission[0] is row[1] and operation_permission[1] is row[2],
+                    "durable_source_changed")
+            require(source_permission_binding(row[1]) is row[2], "durable_source_not_live")
             row[3].check()
             row[4].check()
             _production_source_lease_tick(lease)
@@ -3616,9 +3620,12 @@ def production_source_closing_context(operation,*,terminal=False):
 def _make_open_production_source_operation():
     entry,entry_code=_source_actual_entry,_source_actual_entry.__code__
     original_binding,binding_code=source_permission_binding,source_permission_binding.__code__
+    lease_live,lease_live_code=_production_source_lease_live_binding,_production_source_lease_live_binding.__code__
     error=DurableCountCaptureRefusal
     def validate():
-        if entry.__code__ is not entry_code or source_permission_binding is not original_binding or original_binding.__code__ is not binding_code:
+        if (entry.__code__ is not entry_code or source_permission_binding is not original_binding
+                or original_binding.__code__ is not binding_code
+                or _production_source_lease_live_binding is not lease_live or lease_live.__code__ is not lease_live_code):
             raise error("REFUSED: durable_source_changed")
         entry()
     @contextmanager

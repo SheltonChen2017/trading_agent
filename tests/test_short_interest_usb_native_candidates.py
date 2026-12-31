@@ -888,3 +888,70 @@ def test_preflight_custody_refusal_distinguishes_code_and_runtime(monkeypatch, p
     assert packet["seam_attempts"] == {}
     assert "runtime_closed" in events
     assert d._packet(d.canonical(packet) + b"\n", HEAD, REMOTE, None, runtime) == packet
+
+
+@pytest.fixture
+def original_code_window(tmp_path, monkeypatch):
+    from scripts import inspect_short_interest_usb_archive as reader
+    from scripts.qualify_short_interest_usb_rows import _OwnedReads
+
+    root = tmp_path.resolve() / 'Documents' / 'lane'
+    root.mkdir(parents=True)
+    names = ('first.py', 'second.py')
+    bodies = {name: (name + '\n').encode() for name in names}
+    for name in names:
+        (root / name).write_bytes(bodies[name])
+    stamps = {name: d._stamp((root / name).stat()) for name in names}
+    runtime = SimpleNamespace(reader=reader, usb=SimpleNamespace(_OwnedReads=_OwnedReads),
+        check=lambda: None)
+    monkeypatch.setattr(d, 'ROOT', root)
+    monkeypatch.setattr(d, 'CODE_FILES', names)
+
+    def touch_documents():
+        doc = root.parent
+        original = doc.stat()
+        os.utime(doc, ns=(original.st_atime_ns, original.st_mtime_ns - 2_000_000_000))
+
+    return runtime, bodies, stamps, touch_documents
+
+
+def test_commit_lookups_finish_before_original_code_window(original_code_window, monkeypatch):
+    runtime, bodies, stamps, touch_documents = original_code_window
+    lookups = []
+
+    def committed(args, head, clock):
+        assert args[0] == 'show' and head == HEAD
+        commit, name = args[1].split(':')
+        assert commit == HEAD
+        lookups.append(name)
+        touch_documents()
+        return bodies[name]
+
+    monkeypatch.setattr(d, '_git', committed)
+    d._code_window(runtime, bodies, stamps, HEAD, Clock())
+    assert lookups == list(bodies)
+
+
+def test_document_stamp_drift_inside_original_code_window_still_refuses(original_code_window, monkeypatch):
+    runtime, bodies, stamps, touch_documents = original_code_window
+    monkeypatch.setattr(d, '_git', lambda args, head, clock: bodies[args[1].split(':')[1]])
+    runtime.check = touch_documents
+    with pytest.raises(runtime.reader.UsbInspectionRefusal, match='original_directory_changed'):
+        d._code_window(runtime, bodies, stamps, HEAD, Clock())
+
+
+@pytest.mark.parametrize('mismatch', ['commit_bytes', 'original_stamp'])
+def test_code_window_refuses_changed_commit_bytes_or_bootstrap_stamp(original_code_window, monkeypatch, mismatch):
+    runtime, bodies, stamps, unused_touch = original_code_window
+    original = 'first.py'
+    if mismatch == 'original_stamp':
+        old = stamps[original]
+        stamps[original] = (*old[:7], old[7] - 2_000_000_000, *old[8:])
+
+    def committed(args, head, clock):
+        name = args[1].split(':')[1]
+        return b'other bytes' if name == original and mismatch == 'commit_bytes' else bodies[name]
+
+    monkeypatch.setattr(d, '_git', committed)
+    with pytest.raises(d.CandidateObservationRefusal, match='^code$'):
+        d._code_window(runtime, bodies, stamps, HEAD, Clock())

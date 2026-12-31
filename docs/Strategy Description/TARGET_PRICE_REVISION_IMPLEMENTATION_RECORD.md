@@ -1,6 +1,16 @@
 # Target-Price Revision ETF Strategy - implementation and session record
 
-**Current section 156 — Codex counter-review of Claude section 155**
+**Current section 158 — Claude review of the counter-review and the one-session carry**
+
+Claude reviewed both commits since section 155 and accepted them after
+correction. The corrections are in `fefc2bfcc073c8b5118086bf23cc70a4ccaa09a4`.
+The carry rule matches the owner's decision. As received, OFF could not have
+passed its accounting gate once a held stock had a fractional split, and any
+commit after OFF would have locked out the other four arms. Both are fixed.
+No arm has run under the new epoch; all five arms still have no accepted
+full-window metrics. Section 157 describes the carry rule itself.
+
+**Previous section 156 — Codex counter-review of Claude section 155**
 
 Codex completed the two-commit counter-review and corrected the close-price
 proof, launch receipt, mark-refusal notice and delivery coverage checks.
@@ -1324,6 +1334,7 @@ known.
 | 2026-11-05 | Claude review | `3cf9636ee523833d6dc7eacd866c37e5157ec258..166550931afc241bf528be3a2d80df75e6c3f39f` reviewed; this correction and record commit on this same lane branch | Owner-requested code review of section 118's fifteen commits; no feature milestone | Reviewed every commit with two read-only reviewer passes, each finding re-verified. Fixed lost job identity after a launch, a failed receipt reporting completed, an active-job gate ignoring its count, wrong v5 completion labels and stage attribution, missing verdict and sole-guard tests, and the missing Mac-only test split. No frozen economics or receipt changed. | Seven new modules: 615 passed, 477 Mac-only skips, 1 failed then corrected (a stale literal hash). Whole document guard green. Action clients under a verification-only shim: 593 passed, 3 FIFO failures (no `mkfifo` here), 1 stale literal since corrected. QC, provider and Mia requests **0**; looks **0**. No full lane or repository suite, at the owner's direction. | No P0 or P1. `TPR-CR35-001`, `-002`, `-004` (P2) and `-003`, `-005`, `-006`, `-007` (P3) closed by correction; `-008` (P3) has an exact proposed patch and blocker. | None. | Make this round's one push. Codex verifies the corrected clients on the Mac before any later native use. |
 | 2026-12-30 | Claude review | `d127746e92fd7051a08b6efa66a12ede0ade568e..f261e9ca90905aafc78be315c43a03785bb14472` reviewed; correction commit `9add6b6d` and this record/guard commit on this same lane branch | Owner-requested review of all 44 commits after section 119; no feature milestone | Fixed the accounting reader, launch claims and receipts, and the delivery audit; decoded the retained OFF attempt 2 refusal. Section 155 holds every disposition. | Focused modules and record guards; no full lane suite. No QC, provider or outcome access; looks unchanged. | `TPR-CR36-001` to `-007` closed; `-008` to `-011` documented; `TPR-CR32-001` open with the owner | none | Owner decides 155.6, Codex counter-reviews. A later source epoch awaits the owner decision and scope. |
 | 2026-12-31 | Codex counter-review | `f261e9ca..e1dad90d` | Claude section 155, counter-review only | Both Claude commits accepted after correction. Rechecked replay, launch evidence, refusal notices and delivery coverage. | Isolated focused validation is recorded in section 156. No provider or QC requests. | Five counter-review corrections in section 156. The missing-mark decision and frozen-producer items remain open. | None | Owner decision on missing same-session marks |
+| 2026-12-31 | Claude review | `e1dad90db3f2d62b2d59d94e7de3378074d2517d..4e28d04ef42d0fd70963ce4332c82e4dfd038e6b` reviewed; correction commit `fefc2bfc` and this record/guard commit on this same lane branch | Owner-requested review of sections 156 and 157; no feature milestone | Both commits accepted after correction. Fixed split cash evidence, rounding tolerance, the launch-gate lockout, journal retention and repeated hashing. | Focused modules and record guards (158.5); no full lane suite. No QC, provider or outcome access; looks unchanged. | `TPR-CR37-001` to `-005` closed, which closes `TPR-CR36-008` to `-010`; `TPR-CR37-006` to `-010` documented | none | Codex counter-reviews, then runs OFF first under the owner's existing scope |
 | YYYY-MM-DD | Role | `<start>` -> `<end>` | TPR-N | Concise durable change | Exact tests, artifacts, evidence epoch, and look count | Open/resolved P0-P3 items and blockers | Exact authority added or `none` | Exact next bounded step |
 | 2026-10-05 | Codex counter-review and TPR-D0 implementation | Reviewed `9958a459f5cd56c29cb9a0de13d38737e2c3412d..c0bfb21393180d44c16c10be1e667ea741098531`; corrections/decisions `cf11788f39a2148d7bc3b801e88807bd2caca5ea`; D0 implementation `8dcfb71851ff22db6f0727395e18292c19f080ef`; this record-only handoff follows | Four-commit Claude counter-review, five bounded owner selections, strict D0 plan and one retained structural audit | Accepted the cumulative Claude range after three record/encoding corrections; selected explicit native/host test variants without changing production trust policy. Implemented the separate standard-library D0 package and immutable aggregate artifacts; retained-source inventory/hashes and all canonical freezes match. Sections 46/47 contain exact dispositions, scope, evidence and remaining limitations. | Cumulative focused suite 491 passed, 5 symlink-permission skips; final routing/artifact guards 107 passed. Standard suite blocked by 110 Analyst `fcntl` collection errors, with zero tests executed. Optional continuation diagnostics capped and incomplete, not reported as totals. Compileall exit 0; diff hygiene clean; Python 3.13.14 / pytest 9.1.1. | CCR16-001/002/003 closed; no new in-lane P0/P1/P2. Six canonical findings remain open and parked. TPR-OOL-017 opened for Windows Analyst collection, documented only. | Exact local retained-structure scope only, expiring 2026-10-12; 587,046 retained rows audited. Provider/outcome/QC/development-look/trading counts zero. No vendor-rights attestation or canonical admission. | One matching-branch non-force push of this Codex round, then independent Claude review of every commit after `c0bfb213` through the exact pushed tip. No automatic D1; later action/source scope must be selected after review and counter-review. |
 
@@ -39596,3 +39607,97 @@ These checks are synthetic and leave the native LEAN fill-model dispatch,
 cache parity, end-to-end completion and accounting to the first OFF run.
 No full lane or repository suite ran. Prior open follow-ups in section 156
 retain their dispositions where native evidence is still absent.
+
+## 158. Claude review of the counter-review and the one-session carry - 2026-12-31
+
+The owner asked for a review of Codex's next push with corrections applied.
+Received head: `4e28d04ef42d0fd70963ce4332c82e4dfd038e6b`, clean and equal to
+the remote. Corrections: `fefc2bfcc073c8b5118086bf23cc70a4ccaa09a4`.
+Everything here was offline. No QuantConnect, provider, private-outcome or
+credential access was used.
+
+### 158.1 Scope
+
+Reviewed range
+`e1dad90db3f2d62b2d59d94e7de3378074d2517d..4e28d04ef42d0fd70963ce4332c82e4dfd038e6b`,
+two commits. The carry layer, renderer, replay, reader, launch gate and tests
+were read in full, together with the parent producer code they change and the
+public LEAN sources for caching, opening fills and split cash.
+
+### 158.2 Commit-by-commit dispositions
+
+| Commit | Disposition | Basis |
+|---|---|---|
+| `1d1e5103b339c86554f0bc591335b29ff8905bb7` | **Accepted after correction** | The stricter close clocks, launch identity, refusal notice and delivery wording hold. The three producer items it left open (`TPR-CR36-008` to `-010`) are closed here, because the new epoch is the place for them. |
+| `4e28d04ef42d0fd70963ce4332c82e4dfd038e6b` | **Accepted after correction** | The carry rule is implemented as the owner decided, on all five arms. Split cash, rounding and the launch gate needed fixes (`TPR-CR37-001` to `-003`). |
+
+The rule was checked against six conditions. A deferral skips the whole weekly
+plan and waits for the next decision. The missing-price stop at a decision is
+bypassed only by that full deferral. Deferrals have their own counted reason
+code. The replay accepts an older price only with a matching note, previous
+session, price, clock and quantity. Corporate actions during the gap refuse.
+The one-session limit was fixed before any result was seen.
+
+### 158.3 P0-P3 ledger
+
+| ID | Priority | Status | Where | Finding | Correction or next step |
+|---|---|---|---|---|---|
+| `TPR-CR37-001` | P1 | **Closed by correction** | carry layer, renderer, accounting replay | A fractional split pays cash, but the journal never held the price used. The replay counted that cash as unobserved, and the new gate requires a count of zero. OFF could finish and still never pass, which would block every arm. | The run journals the ledger's own price on each split row. The replay recomputes the cash from it and compares the result with the engine's cash. Closes `TPR-CR36-008`. |
+| `TPR-CR37-002` | P2 | **Closed by correction** | carry layer, accounting replay | A carry required cash and NAV to agree exactly. After a fractional split the engine's rounded cash differs by a tiny fraction of a cent, so any later carry would stop the run. | Differences up to one millionth of a dollar are accepted on carry days. Codex's one-cent refusal tests still pass. |
+| `TPR-CR37-003` | P2 | **Closed by correction** | `comparison_20261231_valuation_carry_progression.py` | Every earlier launch had to share the current Git HEAD, while each launch must run at the actual HEAD. Any commit after OFF, including the required record, would lock out the other four arms. | Each receipt is checked against its own plan and HEAD. The financial source stays fixed through the regenerated candidate report, source hashes and sizes. |
+| `TPR-CR37-004` | P2 | **Closed by correction** | rendered `main.py` | If the final order census refused, the journal was lost. | The journal is exported with a refusal row and the original error is raised again. An export failure cannot hide it. Closes `TPR-CR36-009`. |
+| `TPR-CR37-005` | P2 | **Closed by correction** | rendered `main.py` | Each guard call parsed and hashed the same security identities again. | Each identity is hashed once; type checks still run every time. The time saved is unmeasured. Closes `TPR-CR36-010`. |
+| `TPR-CR37-006` | P3 | **Documented** | launch gate | A failed or uncertain launch leaves a job the gate cannot match, so later attempts for that arm refuse. This fails closed. | The owner decides how a failed launch may be retried. |
+| `TPR-CR37-007` | P3 | **Documented** | prior-mark history | The new history read excludes filled-forward bars. A stock that did not trade the previous session is now a missing mark instead of possibly being sized from an older price. Section 157 did not say so. | Codex confirms this is intended. |
+| `TPR-CR37-008` | P3 | **Documented** | carry limits | A run still stops on a second missing session, a corporate action in the gap, or an order cancelled that same day. The gap lengths behind the 2022-08-30 and 2023-09-26 stops are not known. | Owner policy; no change made. |
+| `TPR-CR37-009` | P3 | **Documented** | refusal text | All carry refusals share one message, so a stopped run does not say which condition failed. | A bounded reason code can be added in a later epoch. |
+| `TPR-CR37-010` | P3 | **Documented** | arm comparison | Arms hold different stocks, so they can defer different weeks. Part of any difference between arms may come from deferrals. | Report each arm's deferral count beside its results. |
+
+There is no P0 finding.
+
+### 158.4 Effect on the strategy
+
+None of the corrections changes a signal, weight, order, fill, fee or valuation
+rule. The rendered `extended_core.py` gains one line that remembers a price it
+already used. Policy, inputs, calendar and journal storage stay byte for byte.
+Whole-line comments are dropped from the rendered `main.py` to make room; the
+renderer refuses unless the parsed program is identical. The epoch
+`TPR-SID-CASH-VALUATION-CARRY-20261231-v1` has never run on QuantConnect, so it
+keeps its name.
+
+Section 157.2 asks for the financial HEAD to be held fixed through the launch
+sequence. That is no longer required by the gate; the financial source must
+still be identical. Codex should confirm this reading.
+
+### 158.5 Verification
+
+- **As received:** the four carry test modules gave 101 passed, matching 157.3.
+- **After correction:** the test modules that use a changed file gave 565
+  passed. In that run one allow-list test first failed because it names every
+  helper; the two new helpers were added and it passed when rerun.
+- **Red without the fix:** in scratch copies, removing each correction made at
+  least one new test fail. The ticker-change test is a control and passes
+  with or without the corrections.
+- **Real receipts:** one test now feeds the launch executor's own receipt to
+  the gate. Before this the gate had only hand-written receipts. That test
+  replaces the plan-scope check, because a fixture plan is not a production
+  plan.
+- **Sizes:** the largest rendered financial file is 59,762 bytes, `main.py` is
+  at most 58,404 and the generated replay helper is 57,997, under the
+  60,000-byte limit.
+- **Not run:** the full lane suite, at the owner's direction. No native run has
+  exercised the carry rule or these corrections.
+
+### 158.6 Authority
+
+This review grants nothing: 0/5 accepted full-window results stand and all
+financial metrics stay NULL. Canonical admission is not authorized. The
+owner's existing scope for Codex in section 157 is neither widened nor
+withdrawn, and no broker, paper, live or capital authority is added. The one
+stock stays in cash and the 20 REMX rows stay quarantined.
+
+### 158.7 Recommendation
+
+Codex should counter-review `fefc2bfc` and this record, confirm
+`TPR-CR37-003` and `-007`, then run OFF first. The other four arms wait until
+OFF passes its accounting replay.

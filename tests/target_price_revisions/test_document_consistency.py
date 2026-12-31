@@ -7574,3 +7574,49 @@ def test_section_155_guard_refuses_drift_and_contradictory_authority(monkeypatch
         lambda heading: section.replace(old, new, 1) if heading.startswith("## 155.") else original_section(heading))
     with pytest.raises(AssertionError, match=message):
         test_section_155_review_records_every_commit_and_grants_nothing()
+
+
+SECTION158_HEADING = "## 158. Claude review of the counter-review and the one-session carry"
+SECTION158_RANGE = "e1dad90db3f2d62b2d59d94e7de3378074d2517d..4e28d04ef42d0fd70963ce4332c82e4dfd038e6b"
+
+
+def test_section_158_review_records_every_commit_and_grants_nothing() -> None:
+    section = _record_section(SECTION158_HEADING)
+    commits = tuple(_git_lines("rev-list", "--reverse", SECTION158_RANGE))
+    assert len(commits) == 2 and SECTION158_RANGE in section
+    block = _bounded(section, "### 158.2 Commit-by-commit dispositions", "### 158.3 P0-P3 ledger", "section 158 dispositions")
+    rows = tuple((m.group(1), m.group(2)) for line in block.splitlines()
+        if (m := re.match(r"\| `([0-9a-f]{40})` \| \*\*([A-Za-z ]+)\*\* \|", line)))
+    assert rows == tuple((commit, "Accepted after correction") for commit in commits), "exact section 158 dispositions"
+    ledger = _bounded(section, "### 158.3 P0-P3 ledger", "### 158.4 Effect on the strategy", "section 158 ledger")
+    statuses = {name: (priority, status) for name, priority, status in
+        re.findall(r"^\| `(TPR-CR37-[0-9]{3})` \| (P[0-3]) \| \*\*([^*]+)\*\*", ledger, re.M)}
+    assert statuses == {"TPR-CR37-001": ("P1", "Closed by correction"),
+        **{f"TPR-CR37-{i:03d}": ("P2", "Closed by correction") for i in range(2, 6)},
+        **{f"TPR-CR37-{i:03d}": ("P3", "Documented") for i in range(6, 11)}}, "exact section 158 ledger"
+    authority = " ".join(_bounded(section, "### 158.6 Authority", "### 158.7 Recommendation", "section 158 authority").split())
+    for required in ("0/5 accepted full-window results", "Canonical admission is not authorized",
+            "no broker, paper, live or capital authority is added", "20 REMX rows stay quarantined"):
+        assert required in authority, required
+    assert re.search(SECTION119_GRANT, authority, re.I) is None, "contradictory section 158 authority"
+
+
+@pytest.mark.parametrize("old,new,message", (
+    ("| `4e28d04ef42d0fd70963ce4332c82e4dfd038e6b` | **Accepted after correction** |",
+     "| `4e28d04ef42d0fd70963ce4332c82e4dfd038e6b` | **Accepted** |", "exact section 158 dispositions"),
+    ("| `TPR-CR37-006` | P3 | **Documented** |",
+     "| `TPR-CR37-006` | P3 | **Closed by correction** |", "exact section 158 ledger"),
+    ("### 158.7 Recommendation", "Financial acceptance is authorized.\n\n### 158.7 Recommendation",
+     "contradictory section 158 authority"),
+    ("### 158.7 Recommendation", "QuantConnect launch is authorized.\n\n### 158.7 Recommendation",
+     "contradictory section 158 authority"),
+))
+def test_section_158_guard_refuses_drift_and_contradictory_authority(monkeypatch, old, new, message) -> None:
+    test_section_158_review_records_every_commit_and_grants_nothing()
+    original_section = _record_section
+    section = original_section("## 158.")
+    assert section.count(old) == 1
+    monkeypatch.setitem(globals(), "_record_section",
+        lambda heading: section.replace(old, new, 1) if heading.startswith("## 158.") else original_section(heading))
+    with pytest.raises(AssertionError, match=message):
+        test_section_158_review_records_every_commit_and_grants_nothing()

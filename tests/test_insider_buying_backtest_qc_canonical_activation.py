@@ -15,7 +15,7 @@ from research.insider_buying import backtest_registered_analysis as analysis
 from research.insider_buying import backtest_study_package as study
 from research.insider_buying.backtest_source_stream import build_stream_source_evidence
 from test_insider_buying_backtest_event_study_manifest import make_v3_causal_fixture
-from test_insider_buying_backtest_source_stream import make_stream_fixture
+from test_insider_buying_backtest_source_stream import _specs, make_stream_fixture
 from test_insider_buying_backtest_realized_earnings_diagnostic import causal_v2
 from test_insider_buying_backtest_qc_canonical_candidate import LEGACY, native_inputs
 from test_insider_buying_provider_rights_evidence import records, admit, project, NOW
@@ -35,7 +35,9 @@ def production_shape(value):
 
 @pytest.fixture(scope="module")
 def inputs():
-    stream, _ = make_stream_fixture()
+    earlier = (("3", "2022-12-15", "123456", "0000123456-22-000001", "20221215101112"),)
+    stream, _ = make_stream_fixture(periods=("2022Q4", "2023Q1"), lookback="2022-11-21",
+                                    specs_by_period={"2022Q4": earlier, "2023Q1": _specs(count=3)})
     population = json.loads(stream["population_manifest"])
     population.update(trust_scope="production", origin="sec-original-complete-submission")
     stream.update(population_manifest=enc(population), population_sha256=sha(enc(population)), trust_scope="production")

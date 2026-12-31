@@ -42,6 +42,7 @@ PIPELINE_VERSION = "INSETF-IB-BACKTEST-EVIDENCE-PIPELINE-v1"
 MAX_ARTIFACT_BYTES = 8 * 1024 * 1024
 MAX_PARENTS = 256
 MAX_PARENT_BYTES = 64 * 1024 * 1024
+AMENDMENT_LOOKBACK_SESSIONS = 30
 REPEATED_PURCHASE_EXCLUSION = "purchase_already_reported_in_another_original_filing"
 MAX_EVENTS = 10_000
 _SHA = re.compile(r"[0-9a-f]{64}\Z")
@@ -260,6 +261,15 @@ def _acceptance(raw: str, official: object) -> datetime:
     return actual
 
 
+def recently_amended(accepted: datetime | None, opens: list[datetime], entry_index: int) -> bool:
+    """Whether the issuer's latest amendment still blocks an entry at this open.
+
+    A 4/A blocks its whole issuer for the 30 regular sessions before the entry.
+    The fixed length makes the answer independent of the loaded source window.
+    """
+    return accepted is not None and accepted >= opens[entry_index - AMENDMENT_LOOKBACK_SESSIONS]
+
+
 def repeats_reported_purchase(reported: dict, accession_number: str, shares, price_per_share, shares_owned_after) -> bool:
     """Whether another original filing already reported this lot's purchase.
 
@@ -402,7 +412,9 @@ lies outside the lookback; missing source/mapping data never becomes a zero.
     for mapping in mappings:
         if not mapping["mapping_first_session"] <= sessions[decision_index] < entry_session < exit_session < mapping["mapping_last_session"]:
             _refuse("mapping does not cover the frozen trade horizon")
-    amended_issuers = {row["issuer_comparison_key"] for row in rows if row["form_type"] == "4/A"}
+    amended_issuers = {row["issuer_comparison_key"] for row, entry in zip(rows, entries, strict=True)
+                       if row["form_type"] == "4/A" and type(entry) is dict
+                       and recently_amended(_utc(entry.get("official_acceptance_utc")), opens, decision_index + 1)}
     parsed = []
     for row, entry, raw in zip(rows, entries, parent_images, strict=True):
         _keys(entry, {"target", "projection_sha256", "parent_sha256", "header_sha256", "xml_sha256", "official_acceptance_utc"}, "source parent")
@@ -427,8 +439,9 @@ lies outside the lookback; missing source/mapping data never becomes a zero.
             _refuse("future acceptance cannot enter the decision source inventory")
         if accepted.astimezone(ZoneInfo("America/New_York")).date().isoformat() != target.filing_date:
             _refuse("official acceptance date disagrees with source filing date")
-        # An amendment excludes its issuer family without relying on presence of XML rows.
-        if target.issuer_cik in amended_issuers:
+        # An amendment excludes its issuer family without relying on presence of
+        # XML rows. It is never a purchase itself, even once it stops blocking.
+        if target.issuer_cik in amended_issuers or target.form_type == "4/A":
             parsed.append((row, None, accepted, projection))
             continue
         try:
@@ -445,7 +458,9 @@ lies outside the lookback; missing source/mapping data never becomes a zero.
     excluded_security = {item["issuer_cik"] for item in security["source_exclusions"]}
     for row, filing, accepted, projection in parsed:
         if filing is None:
-            excluded["amended_issuer_family"] = excluded.get("amended_issuer_family", 0) + 1
+            reason = ("amended_issuer_family" if row["issuer_comparison_key"] in amended_issuers
+                      else "known_amendment_identity_retained_eligibility_not_evaluated")
+            excluded[reason] = excluded.get(reason, 0) + 1
             continue
         if row["issuer_comparison_key"] in excluded_security:
             excluded["noneligible_source_security"] = excluded.get("noneligible_source_security", 0) + len(filing.transactions)
@@ -523,7 +538,7 @@ lies outside the lookback; missing source/mapping data never becomes a zero.
     cluster_available = len(cluster_candidates) >= 2
     # The stock primary is NOT the separate ETF seed/buyer-cluster comparison.
     selected = [index for index, score in enumerate(scores) if score > 0]
-    if not 1 <= len(selected) <= 20:
+    if not 1 <= len(selected) <= 18:
         _refuse("nonempty stock primary or QC capacity unavailable")
     scored_rows, signals = [], []
     for index, mapping in enumerate(mappings):

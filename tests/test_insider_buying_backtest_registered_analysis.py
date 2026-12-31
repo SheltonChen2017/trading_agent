@@ -185,7 +185,7 @@ def test_default_policy_nontransfer_null_closure_and_preoutcome_count():
 def test_preoutcome_seasoned_stock_candidate_registry_does_not_replace_actual_training():
     policy = mod.frozen_analysis_policy()
     assert policy["minimum_prior_regular_listing_sessions"] == 253
-    assert policy["factor_model"] == "252-pre-entry-open-to-open-intervals-ols-intercept-six-factors-with-riskfree"
+    assert policy["factor_model"] == "252-pre-entry-open-to-open-intervals-ols-intercept-six-factors-with-riskfree-intercept-not-projected-v2"
     plan = mod.analysis_plan_descriptors(implementation_sha256="a" * 64)
     assert "253 prior listed sessions" in plan["primary_statistic"]["definition"]
     assert "252 actual prior open intervals mandatory" in plan["primary_statistic"]["definition"]
@@ -683,7 +683,7 @@ def test_parent_to_scored_package_native_bridge_to_registered_analysis_is_execut
         terminal_raw=terminal_raw, panel_raw=panel_raw,
         trust_roots=mod.RegisteredAnalysisTrustRoots("fixture", tuple((role, sha(raw[role])) for role in mod.ROLES)),
         expected_implementation_sha256=implementation)
-    assert result["counts"]["events"] == 20 and result["counts"]["submitted_orders"] == 40
+    assert result["counts"]["events"] == 18 and result["counts"]["submitted_orders"] == 36
     assert result["horizon_cost_diagnostics"]["20"]["0"]["raw"]["mean"] == "0"
     assert result["order_path_verified"] is True and result["software_statistical_disposition"] == "FIXTURE_INSUFFICIENT"
     assert result["ib5_pass"] is result["backtesting_ready"] is result["actual_outcome_access_performed"] is False
@@ -1305,3 +1305,35 @@ def test_every_placebo_changes_its_own_target_even_with_repeated_events(securiti
     rows = [row for row in result["schedules"] if row["recipe"] == "filing-date-within-issuer"]
     assert len(rows) == len(securities)
     assert all(row["entry_session"] != source[row["source_signal_id"]]["entry_session"] for row in rows)
+
+
+def test_past_drift_is_not_projected_into_the_primary_result():
+    dates, entry = business_days(), 270
+    value = instrument(dates, entry, "stock-1", "issuer-1", exits=("100", "100", "100"))
+    training = value["factor_training"]
+    # The fixture already fits +0.01% a day; make the fitted drift -0.10% a day.
+    training["stock_excess_returns"] = [format(Decimal(item) - Decimal("0.0011"), "f") for item in training["stock_excess_returns"]]
+    with localcontext() as arithmetic:
+        arithmetic.prec = 50
+        result = mod._instrument(value, opening=mod._utc(utc(dates[entry])), sessions=tuple(dates), entry=entry)
+    # The stock stops falling: that alone is no excess return.
+    assert abs(result["factor"][20]) < Decimal("1e-20")
+    expected = 1 - (1 - Decimal("0.001")) ** 20
+    assert abs(result["factor_with_past_alpha"][20] - expected) < Decimal("1e-12")
+    assert Decimal("0.0198") < result["factor_with_past_alpha"][20] < Decimal("0.0199")
+
+
+def test_report_shows_the_past_alpha_version_beside_the_primary_result():
+    value = fixture()
+    training = value["panel"]["events"][0]["stock"]["factor_training"]
+    training["stock_excess_returns"] = [format(Decimal(item) - Decimal("0.0011"), "f") for item in training["stock_excess_returns"]]
+    result = evaluate(value)
+    beside = result["past_alpha_variant"]
+    costs = result["horizon_cost_diagnostics"]["20"]["10"]
+    assert beside["confirmatory"] is False and beside["confirmation_events"] == 1
+    assert beside["primary_mean_matched_net10"] == costs["matched_factor_adjusted"]["mean"] == "0.0779"
+    assert beside["variant_mean_matched_net10"] == costs["matched_factor_adjusted_with_past_alpha"]["mean"]
+    # The controls keep their +0.01% drift, so the variant flatters the event.
+    gap = Decimal(beside["variant_mean_matched_net10"]) - Decimal(beside["primary_mean_matched_net10"])
+    assert Decimal("0.0218") < gap < Decimal("0.0219")
+    assert mod.frozen_analysis_policy()["amendment_block_sessions_before_entry"] == 30

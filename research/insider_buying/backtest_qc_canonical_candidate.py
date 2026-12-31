@@ -1,6 +1,6 @@
 """Pure, default-disabled canonical-clock QC source and pre-outcome batch plans.
 
-Only the exact frozen c80ff4f5 standalone source is transformed. Guarded spans
+Only the exact pinned 23c05c68 standalone source is transformed. Guarded spans
 retain its fixed cash, slots, reserve, gap, order-direction, live-mode, split,
 delisting, partial-fill and terminal-completion refusals. This is engineering,
 not QC engine/auction/data/cost parity or permission to configure/launch a job.
@@ -37,7 +37,8 @@ VERSION = "insider-canonical-qc-batch-plan-v1"
 VERSION_V2 = "insider-canonical-qc-batch-plan-v2"
 MANIFEST_SCHEMA = "insider-qc-canonical-open-study-v2"
 GATE_SCHEMA = "insider-qc-canonical-open-gate-v2"
-LEGACY_SOURCE_SHA256 = "c80ff4f585d59d1b8e4ecd0d6199605fee727de9df0a13b74e987fe4d2819f87"
+MAXIMUM_SLOTS = 18
+LEGACY_SOURCE_SHA256 = "23c05c68fa53c220a29a9e58eda325185c0c52ce12decde6c91764e031c82992"
 MAX_EVENTS = 20_000
 MAX_BATCHES = 1_000
 MAX_BYTES = 64_000_000
@@ -210,7 +211,7 @@ _PARSE_GATE = '''def parse_study_gate(raw: bytes, expected_sha256: str, manifest
 
 _CAPACITY = '''@_exact_arithmetic
 def _preflight_capacity(rows, sessions, index):
-    if type(MAX_POSITIONS) is not int or MAX_POSITIONS!=20:
+    if type(MAX_POSITIONS) is not int or MAX_POSITIONS!=18:
         raise StockStudyRefusal("REFUSED: frozen fixed-slot capacity drift")
     cash=_positive_decimal(STARTING_CASH,"starting cash")
     reserve=_positive_decimal(CASH_RESERVE,"reserve")
@@ -265,10 +266,9 @@ _CALLBACKS = '''    @_exact_arithmetic
                 raise StockStudyRefusal("REFUSED: overlapping canonical position")
             if len(self._active)+len(planned_entries)>=MAX_POSITIONS:
                 raise StockStudyRefusal("REFUSED: canonical position capacity underfill")
-            budget=min(SLOT_BUDGET,cash-CASH_RESERVE-batch_reserved)
             unit=price*OPEN_GAP_PAD
-            quantity=int(budget//unit)
-            if budget<=0 or quantity<=0:
+            quantity=int(SLOT_BUDGET//unit)
+            if cash-CASH_RESERVE-batch_reserved<SLOT_BUDGET or quantity<=0:
                 raise StockStudyRefusal("REFUSED: canonical cash/gap/one-share underfill")
             batch_reserved+=unit*quantity
             planned_entries.append((row,symbol,quantity))
@@ -317,7 +317,7 @@ _CALLBACKS = '''    @_exact_arithmetic
 
 
 def _render(legacy, manifest_raw, gate_raw, look):
-    _need(type(legacy) is bytes and _sha(legacy) == LEGACY_SOURCE_SHA256, "legacy source is not exact frozen captured c80 source")
+    _need(type(legacy) is bytes and _sha(legacy) == LEGACY_SOURCE_SHA256, "legacy source is not the exact pinned standalone source")
     source = legacy.decode("utf-8")
     source = _exact(source, 'SCHEMA = "insider-qc-stock-order-study-v1"', 'SCHEMA = "' + MANIFEST_SCHEMA + '"')
     source = _exact(source, 'GATE_SCHEMA = "insider-qc-single-backtest-gate-v1"', 'GATE_SCHEMA = "' + GATE_SCHEMA + '"')
@@ -341,7 +341,7 @@ def _render(legacy, manifest_raw, gate_raw, look):
                        "GATE_OBJECT_STORE_KEY": "insider-buying/canonical/" + suffix + "/gate.json", "APPROVED_GATE_SHA256": _sha(gate_raw), "APPROVED_LOOK_ID": look}.items():
         source = _exact(source, key + ' = ""\n', key + " = " + json.dumps(value) + "\n")
     _need(source.count("RESEARCH_BACKTEST_ENABLED = False\n") == 1 and "RESEARCH_BACKTEST_ENABLED = True\n" not in source, "rendered candidate must remain default-disabled")
-    source = '"""Default-disabled canonical-first-open QC v2 candidate; generated from exact frozen c80 source.\nMOO cutoff=open-minus-two-minutes; prior regular-close sizing; no late-row dropping.\nNative opening callback minute profile is NOT independent auction/price/engine parity.\n"""\n' + source[source.index("from __future__ import annotations"):]
+    source = '"""Default-disabled canonical-first-open QC v2 candidate; generated from exact pinned 23c05c68 source.\nMOO cutoff=open-minus-two-minutes; prior regular-close sizing; no late-row dropping.\nNative opening callback minute profile is NOT independent auction/price/engine parity.\n"""\n' + source[source.index("from __future__ import annotations"):]
     compile(source, "<canonical-qc-captured-source-v2>", "exec", dont_inherit=True)
     return source.encode("utf-8")
 
@@ -370,7 +370,7 @@ def _partition(signals, dates):
         batches[selected].append(signal)
         active[selected].add(signal["qc_symbol_id"])
         heapq.heappush(ending, (exit_day, selected, signal["qc_symbol_id"]))
-        if len(active[selected]) < 20:
+        if len(active[selected]) < MAXIMUM_SLOTS:
             heapq.heappush(available, selected); available_set.add(selected)
     return batches
 
@@ -393,7 +393,7 @@ class CanonicalQcBatchPlan:
             "source_event_manifest_sha256": body["source_event_manifest_sha256"], "event_count": sum(len(row) for row in body["batches"]),
             "batch_count": len(body["batches"]), "batch_ids": [self._batch_id(n) for n in range(len(body["batches"]))],
             "all_batches_required_before_analysis": True, "maximum_attempts_per_candidate": 3,
-            "planned_starting_cash_per_child": "100000", "slot_budget_usd": "4500", "cash_reserve_usd": "10000", "maximum_slots": 20,
+            "planned_starting_cash_per_child": "100000", "slot_budget_usd": "4500", "cash_reserve_usd": "10000", "maximum_slots": MAXIMUM_SLOTS,
             "pooled_capital_portfolio_inferred": False, "source_authenticated_here": False, "look_authority": False,
             "candidate_enabled": False, "dispatch_enabled": False, "qc_jobs": 0, "research_looks": 0,
             "engine_revision_parity_verified": False, "auction_price_parity_verified": False, "data_cost_parity_verified": False}

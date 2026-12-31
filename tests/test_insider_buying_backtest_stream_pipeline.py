@@ -24,7 +24,7 @@ def roots(kwargs):
         "source_manifest", "security_master", "calendar", "authorization", "common_equity_exceptions", "stock_context")))
 
 
-def make_stream_pipeline_fixture(count=300, *, periods=("2023Q1",), decision="2023-02-24", title="Common Stock", future=False):
+def make_stream_pipeline_fixture(count=300, *, periods=("2023Q1",), decision="2023-02-24", title="Common Stock", future=False, specs=None):
     kwargs = make_pipeline_fixture()
     calendar = json.loads(kwargs["calendar"])
     if len(periods) > 1:
@@ -40,7 +40,7 @@ def make_stream_pipeline_fixture(count=300, *, periods=("2023Q1",), decision="20
         calendar["sessions"] = days
     sessions = calendar["sessions"]
     i = [row["session"] for row in sessions].index(decision)
-    specifications = None
+    specifications = None if specs is None else {"2023Q1": specs}
     if future:
         specifications = list(_specs(count=count))
         specifications[-1] = ("4/A", "2023-03-01", "123456", specifications[-1][3], "20230301101112")
@@ -245,3 +245,15 @@ def test_stream_scores_count_a_refiled_purchase_once(monkeypatch, separate_purch
     excluded = result.to_payload()["excluded_reason_counts"]
     assert event["purchase_value_usd"] == ("150000" if separate_purchases else "50000")
     assert excluded.get(module.base.REPEATED_PURCHASE_EXCLUSION, 0) == (0 if separate_purchases else 2)
+
+
+@pytest.mark.parametrize("filed,blocked", [("2023-01-17", True), ("2023-01-13", False)])
+def test_stream_amendment_blocks_only_thirty_sessions_before_entry(filed, blocked):
+    # The entry is 2023-02-27, so the block reaches back to the 2023-01-16 open.
+    specs = (*_specs(count=2), ("4/A", filed, "123456", "0000123456-23-000003", filed.replace("-", "") + "101112"))
+    kwargs = make_stream_pipeline_fixture(specs=specs)
+    if blocked:
+        with pytest.raises(ValueError, match="nonempty stock primary"): module.build_stream_stock_pipeline(**kwargs)
+    else:
+        result = module.build_stream_stock_pipeline(**kwargs)
+        assert result.admitted_events()[0]["purchase_value_usd"] == "100000"

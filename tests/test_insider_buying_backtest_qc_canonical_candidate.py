@@ -236,7 +236,7 @@ def test_partition_is_deterministic_complete_capacity_bound_and_same_sid_nonover
     rows = [{"signal_id": f"S{n:03d}", "qc_symbol_id": f"SID{n}", "entry_session": dates[1], "exit_session": dates[21]} for n in range(41)]
     rows += [{"signal_id": "later", "qc_symbol_id": "SID0", "entry_session": dates[21], "exit_session": dates[41]}]
     result = module._partition(rows, dates)
-    assert list(map(len, result)) == [20, 20, 2] and module._partition(copy.deepcopy(rows), dates) == result
+    assert list(map(len, result)) == [18, 18, 6] and module._partition(copy.deepcopy(rows), dates) == result
     assert [row["signal_id"] for batch in result for row in batch] == [row["signal_id"] for row in rows]
     assert result[0][0]["signal_id"] == "S000" and result[2][-1]["signal_id"] == "later"
 
@@ -409,7 +409,7 @@ def many_events(count=41):
 def test_genuine_41_event_population_three_children_all_native_completed_before_parent_analysis():
     plan = build(many_events()); payload = plan.to_payload()
     assert payload["event_count"] == 41 and payload["batch_count"] == 3
-    assert [len(json.loads(plan.batch_manifest_bytes(i))["signals"]) for i in range(3)] == [20, 20, 1]
+    assert [len(json.loads(plan.batch_manifest_bytes(i))["signals"]) for i in range(3)] == [18, 18, 5]
     results = tuple(module.adapt_canonical_qc_export(**native_inputs(plan, index)) for index in range(3))
     raw = plan.verify_native_completion_set(results); terminal = json.loads(raw)
     assert len(terminal["fills"]) == 82 and len({r["signal_id"] for r in terminal["fills"]}) == 41
@@ -538,3 +538,20 @@ def test_externally_rehashed_compile_diagnostic_cannot_promote_or_finish_other_c
     raw = plan.begin_child_attempt(index=0, ledger_raw=raw, expected_ledger_sha256=sha(raw), attempt_id="attempt-1")
     body = json.loads(failure(plan, "attempt-1")); edit(body); diagnostic = enc(body)
     with pytest.raises(module.CanonicalQcCandidateError): plan.finish_child_attempt(index=0, ledger_raw=raw, expected_ledger_sha256=sha(raw), failure_raw=diagnostic, expected_failure_sha256=sha(diagnostic))
+
+
+@pytest.mark.parametrize("cash,quantity", [(14_500, 42), (14_499, None)])
+def test_canonical_entry_gets_its_full_slot_or_the_run_refuses(inputs, generated, cash, quantity):
+    assert generated.MAX_POSITIONS == module.MAXIMUM_SLOTS == inputs[1].to_payload()["maximum_slots"] == 18
+    algorithm = configured(generated, inputs[1]); m = algorithm._manifest; n = m.sessions.index(m.signals[0].entry_session)
+    algorithm._next_session_index = algorithm._preopen_session_index = n
+    symbol = algorithm._symbols[m.signals[0].ticker]
+    algorithm.securities[symbol].last_data = types.SimpleNamespace(end_time=m.closes[n-1], close=100, is_fill_forward=False)
+    algorithm.portfolio.cash = cash
+    at(algorithm, m.opens[n]-timedelta(minutes=2))
+    if quantity is None:
+        with pytest.raises(generated.StockStudyRefusal, match="cash/gap/one-share underfill"): algorithm._before_market_open()
+        assert algorithm.orders == []
+    else:
+        algorithm._before_market_open()
+        assert [order[1] for order in algorithm.orders] == [quantity]

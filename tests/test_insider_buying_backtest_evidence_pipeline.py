@@ -53,7 +53,7 @@ def make_pipeline_fixture(overrides=None):
     source facts before the source assessment and trust artifacts are built.
     """
     options = {} if overrides is None else dict(overrides)
-    count = options.get("stocks", 20)
+    count = options.get("stocks", 18)
     members = options.get("members", 2)
     forms = options.get("forms", {})
     filed = options.get("filed", {})
@@ -109,7 +109,7 @@ def make_pipeline_fixture(overrides=None):
     mappings = [{"issuer_cik": f"{123456 + index:010d}", "qc_symbol_id": f"SID{index:02d}", "ticker": f"T{index:02d}",
         "security_title": "Common Stock", "share_class": "ordinary-A", "security_class": "common_stock",
         "country": "US", "venue": "XNAS", "mapping_first_session": "2023-01-01", "mapping_last_session": "2024-01-01",
-        "knowledge_at_utc": "2023-01-01T00:00:00Z"} for index in range(options.get("universe", count))]
+        "knowledge_at_utc": "2023-01-01T00:00:00Z"} for index in range(options.get("universe", max(count, 20)))]
     security = {"schema": "insider-backtest-security-master-v1", "trust_scope": "fixture", "mappings": mappings, "source_exclusions": []}
     calendar = {"schema": "insider-backtest-calendar-v1", "trust_scope": "fixture", "sessions": sessions}
     auth = {"schema": "insider-backtest-authorization-v1", "trust_scope": "fixture", "scope": "single-research-backtest-only",
@@ -130,18 +130,18 @@ def test_original_parent_positive_path_derives_real_nonzero_scores_and_frozen_qc
     summary = result.to_payload()
     assert summary["bounded_pipeline_complete"] is True and summary["complete_project_backtesting_readiness"] is False
     assert summary["production_evidence_scope"] is False and summary["trust_scope"] == "fixture"
-    assert summary["source_submission_count"] == summary["admitted_event_count"] == 40
-    assert summary["scored_stock_count"] == 20 and summary["signal_count"] == 20
+    assert summary["source_submission_count"] == summary["admitted_event_count"] == 36
+    assert summary["scored_stock_count"] == 20 and summary["signal_count"] == 18
     assert summary["qc_jobs"] == summary["research_looks"] == 0
     assert summary["timing_policy"] == "daily_regular_close_score_snapshot_then_next_session_open"
     assert summary["literal_first_open_after_each_acceptance"] is False
-    assert all(Decimal(row["raw_stock_score"]) > 0 for row in result.scored_rows())
+    assert sum(Decimal(row["raw_stock_score"]) > 0 for row in result.scored_rows()) == 18
     expected = module.formula._event_formula(Decimal(50000), 29)
     assert result.admitted_events()[0]["event_score"] == str(expected[2])
-    assert [row["ticker"] for row in result.scored_rows() if row["buyer_cluster_selected"]] == ["T18", "T19"]
+    assert [row["ticker"] for row in result.scored_rows() if row["buyer_cluster_selected"]] == ["T16", "T17"]
     raw = result.signal_manifest_bytes()
     parsed = study.parse_study_manifest(raw, hash_bytes(raw))
-    assert len(parsed.signals) == 20
+    assert len(parsed.signals) == 18
     assert set(result.signals()[0]) == set(module.json.loads(raw)["signals"][0])
 
 
@@ -149,12 +149,12 @@ def test_all_six_denominator_with_unsupported_forms_retained_does_not_make_form4
     kwargs = make_pipeline_fixture({"all_six": True})
     result = module.build_evidence_pipeline(**kwargs)
     body = result.to_payload()
-    assert body["source_submission_count"] == 44 and body["relevant_form4_count"] == 40
+    assert body["source_submission_count"] == 40 and body["relevant_form4_count"] == 36
     assert body["source_quarantined_count"] == 4 and body["whole_quarter_source_identity_sha256"] is None
-    assert body["source_form_counts"] == {"3": 1, "3/A": 1, "4": 40, "4/A": 0, "5": 1, "5/A": 1}
+    assert body["source_form_counts"] == {"3": 1, "3/A": 1, "4": 36, "4/A": 0, "5": 1, "5/A": 1}
     assert body["source_quarantine_reason_counts"]["unsupported_parent_corroboration_form"] == 4
     assert sum(body["source_quarantine_reason_counts"].values()) == 4
-    assert body["signal_count"] == 20
+    assert body["signal_count"] == 18
 
 
 def test_all_quarantined_handoff_never_evaluates_actual_financial_eligibility():
@@ -213,7 +213,7 @@ def test_reanchored_invented_manifest_still_requires_complete_original_source_se
 
 
 @pytest.mark.parametrize("edit", [
-    lambda b: b["mappings"].pop(), lambda b: b["mappings"].reverse(),
+    lambda b: b["mappings"].pop(17), lambda b: b["mappings"].reverse(),
     lambda b: b["mappings"][0].update(ticker="T01"),
     lambda b: b["mappings"][0].update(qc_symbol_id="SID01"),
     lambda b: b["mappings"][0].update(country="CA"),
@@ -256,11 +256,11 @@ def test_authorization_exact_content_not_flags_or_digest_names(edit):
 
 
 def test_any_amendment_even_empty_excludes_whole_issuer_family_not_only_its_transaction_rows():
-    kwargs = make_pipeline_fixture({"forms": {39: "4/A"}, "no_transactions": (39,)})
+    kwargs = make_pipeline_fixture({"forms": {35: "4/A"}, "no_transactions": (35,), "filed": {35: "2023-01-17"}})
     result = module.build_evidence_pipeline(**kwargs)
     assert result.to_payload()["excluded_reason_counts"]["amended_issuer_family"] == 2
-    assert not any(row["qc_symbol_id"] == "SID19" for row in result.admitted_events())
-    assert next(row for row in result.scored_rows() if row["qc_symbol_id"] == "SID19")["structural_zero"] is True
+    assert not any(row["qc_symbol_id"] == "SID17" for row in result.admitted_events())
+    assert next(row for row in result.scored_rows() if row["qc_symbol_id"] == "SID17")["structural_zero"] is True
 
 
 def test_joint_owner_is_excluded_without_arbitrary_owner_choice():
@@ -279,8 +279,8 @@ def test_threshold_applies_after_exact_lot_aggregation_and_latest_public_member_
 
 
 def test_future_acceptance_and_future_amendment_refuse_instead_of_altering_past_score():
-    for forms in ({}, {39: "4/A"}):
-        kwargs = make_pipeline_fixture({"forms": forms, "filed": {39: "2023-03-15"}})
+    for forms in ({}, {35: "4/A"}):
+        kwargs = make_pipeline_fixture({"forms": forms, "filed": {35: "2023-03-15"}})
         with pytest.raises(module.EvidencePipelineError, match="future acceptance"):
             module.build_evidence_pipeline(**kwargs)
 
@@ -393,8 +393,8 @@ def test_valid_externally_bound_foreign_source_exclusion_is_named_not_silent():
             "country": "CA", "security_class": "common_stock", "reason": "non_us_security"})
     result = module.build_evidence_pipeline(**_edit(make_pipeline_fixture(), "security_master", edit, crossbind=True))
     assert result.to_payload()["excluded_reason_counts"]["noneligible_source_security"] == 2
-    assert result.to_payload()["source_submission_count"] == 40
-    assert result.to_payload()["signal_count"] == 19
+    assert result.to_payload()["source_submission_count"] == 36
+    assert result.to_payload()["signal_count"] == 17
 
 
 def test_pre2006_and_openfuture_reference_mapping_dates_do_not_extend_source_event_window():
@@ -403,7 +403,7 @@ def test_pre2006_and_openfuture_reference_mapping_dates_do_not_extend_source_eve
             mapping["mapping_first_session"] = "1990-01-01"
             mapping["mapping_last_session"] = "9999-12-31"
     result = module.build_evidence_pipeline(**_edit(make_pipeline_fixture(), "security_master", edit, crossbind=True))
-    assert result.to_payload()["source_submission_count"] == 40
+    assert result.to_payload()["source_submission_count"] == 36
     assert all(row["mapping_first_session"] == "1990-01-01" for row in result.signals())
 
 
@@ -482,3 +482,24 @@ def test_repeat_rule_needs_another_filing_equal_terms_and_known_holdings():
         assert module.repeats_reported_purchase(dict(reported), "accession-2", *terms) is False
     assert module.repeats_reported_purchase({}, "accession-1", "300", "100", None) is False
     assert module.repeats_reported_purchase({}, "accession-2", "300", "100", None) is False
+
+
+@pytest.mark.parametrize("filed,blocked", [("2023-01-17", True), ("2023-01-15", False)])
+def test_amendment_older_than_thirty_sessions_no_longer_blocks_the_issuer(filed, blocked):
+    # The entry is 2023-02-27, so the block reaches back to the 2023-01-16 open.
+    result = module.build_evidence_pipeline(**make_pipeline_fixture(
+        {"forms": {35: "4/A"}, "no_transactions": (35,), "filed": {35: filed}}))
+    kept = [event for event in result.admitted_events() if event["qc_symbol_id"] == "SID17"]
+    assert len(kept) == (0 if blocked else 1)
+    assert result.to_payload()["excluded_reason_counts"].get("amended_issuer_family", 0) == (2 if blocked else 0)
+    unread = "known_amendment_identity_retained_eligibility_not_evaluated"
+    assert result.to_payload()["excluded_reason_counts"].get(unread, 0) == (0 if blocked else 1)
+
+
+def test_amendment_block_boundary_is_the_thirtieth_session_open():
+    start = datetime(2023, 1, 2, 14, 30, tzinfo=timezone.utc)
+    opens = [start + timedelta(days=index) for index in range(60)]
+    assert module.AMENDMENT_LOOKBACK_SESSIONS == 30
+    assert module.recently_amended(None, opens, 40) is False
+    assert module.recently_amended(opens[10], opens, 40) is True
+    assert module.recently_amended(opens[10] - timedelta(seconds=1), opens, 40) is False

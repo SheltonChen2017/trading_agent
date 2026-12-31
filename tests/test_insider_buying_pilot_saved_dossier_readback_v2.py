@@ -226,8 +226,8 @@ def _identities_after(original, reader, name, digest):
     return m._identities(original, reader, fixture=True)
 
 
-def test_strategy_source_may_change_after_the_saved_run():
-    name = m.STRATEGY_PACKAGE + "form4_xml.py"
+@pytest.mark.parametrize("name", (m.STRATEGY_PACKAGE + "form4_xml.py", m.STRATEGY_PLAN))
+def test_strategy_source_may_change_after_the_saved_run(name):
     _value, original, reader, _helper = _with_original_source(name)
     checked, current = _identities_after(original, reader, name, "2" * 64)
     assert checked["source_sha256"][name] == "1" * 64 and current["source_sha256"][name] == "2" * 64
@@ -240,6 +240,8 @@ def test_strategy_source_may_change_after_the_saved_run():
     ("research/insider_buying_pilot_stable_custody_v2.py", "2" * 64),
     ("research/insider_buying_pilot_storage_transition_v1.py", None),
     ("tests/insider_buying/form4_xml.py", "2" * 64),
+    ("research/insider_buying_pilot_2021_2025.py", None),
+    ("research/insider_buying_pilot_firstrate_qualification_v1.py", "2" * 64),
 ))
 def test_missing_or_changed_receipt_code_is_still_refused(name, digest):
     _value, original, reader, _helper = _with_original_source(name)

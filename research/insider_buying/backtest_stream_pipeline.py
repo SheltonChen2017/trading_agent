@@ -149,7 +149,8 @@ def build_stream_stock_pipeline(*, source_evidence: StreamSourceEvidence, source
         index.setdefault((item["issuer_cik"], item["security_title"], item["ticker"]), []).append(item)
     excluded = {reason: sum(reason in row["exclusion_reasons"] for row in context["rows"])
                 for reason in sorted({reason for row in context["rows"] for reason in row["exclusion_reasons"]})}
-    amended = set(source["as_of_amended_issuers"])
+    amended = {fact["issuer_cik"] for fact in source_evidence.parent_facts() if fact["form_type"] == "4/A"
+               and base.recently_amended(base._utc(fact["accepted_at_utc"]), opens, decision_index + 1)}
     excluded_issuers = {item["issuer_cik"] for item in master["source_exclusions"]}
     grouped, decisions = {}, []
     for row in source_evidence.transaction_rows():
@@ -241,7 +242,7 @@ def build_stream_stock_pipeline(*, source_evidence: StreamSourceEvidence, source
     clusters = [n for n in seeds if len({e["owner_cik"] for e in by_sid[mappings[n]["qc_symbol_id"]]}) >= 2] if seed_available else []
     cluster_available = len(clusters) >= 2
     selected = [n for n, score in enumerate(scores) if score > 0]
-    if not 1 <= len(selected) <= 20:
+    if not 1 <= len(selected) <= 18:
         base._refuse("nonempty stock primary or fixed QC capacity unavailable")
     rows, signals = [], []
     for n, mapping in enumerate(mappings):

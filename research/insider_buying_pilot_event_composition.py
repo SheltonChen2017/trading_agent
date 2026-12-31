@@ -155,7 +155,7 @@ def _replay(*, source, mappings, calendar_raw, calendar_sha256, exceptions_raw, 
     for item in mappings:
         mapping_index[(item["issuer_cik"], item["security_title"], item["ticker"])].append(item)
     excluded_issuers = set(context["source_excluded_issuers"])
-    lots, pending, amended, grouped = {}, [], set(), defaultdict(list)
+    lots, pending, amended, grouped = {}, [], {}, defaultdict(list)
     reasons = Counter()
     late_members = ordinary_overrides = 0
     target_index = sessions.index(target)
@@ -173,7 +173,7 @@ def _replay(*, source, mappings, calendar_raw, calendar_sha256, exceptions_raw, 
             if day != target:
                 reasons["first_threshold_outside_target_entry"] += 1
                 continue
-            if lot["issuer_cik"] in amended:
+            if base.recently_amended(amended.get(lot["issuer_cik"]), opens, target_index):
                 reasons["amendment_already_public_before_first_entry"] += 1
                 continue
             mapping = lot["mapping"]
@@ -203,7 +203,7 @@ def _replay(*, source, mappings, calendar_raw, calendar_sha256, exceptions_raw, 
         # event. This ordering is identical to the canonical causal policy.
         finalize(accepted)
         if fact["form_type"] == "4/A":
-            amended.add(fact["issuer_cik"])
+            amended[fact["issuer_cik"]] = accepted
             reasons["known_amendment_identity_retained_eligibility_not_evaluated"] += 1
             continue
         for row in parent_rows.get(fact["accession_number"], ()):

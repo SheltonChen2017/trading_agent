@@ -34,6 +34,7 @@ _SOURCE = re.compile(r"(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+\.py\Z")
 # strategy fixes stay possible. Every other original, which includes all code
 # that reads, fences or validates the saved leaves, must still be byte-equal.
 STRATEGY_PACKAGE = "research/insider_buying/"
+STRATEGY_PLAN = "research/insider_buying_pilot_2021_2025.py"
 _COUNT_KEYS = frozenset({"controls", "originals_reparsed", "issuer_ciks",
     "reporting_owner_occurrences", "distinct_reporting_owners", "security_title_occurrences",
     "observed_security_titles", "quarantined_security_titles", "unplaced_security_titles",
@@ -124,7 +125,7 @@ def changed_strategy_sources(original, reader):
     """Names changed since the original run; refuse any outside the package."""
     current = reader["source_sha256"]
     changed = sorted(name for name, digest in original["source_sha256"].items() if current.get(name) != digest)
-    need(all(name in current and name.startswith(STRATEGY_PACKAGE) for name in changed),
+    need(all(name in current and (name.startswith(STRATEGY_PACKAGE) or name == STRATEGY_PLAN) for name in changed),
          "saved_source_overlap_refused")
     return changed
 

@@ -50,20 +50,26 @@ def make_children(windows=(("2023-01-03", "2023-01-04"), ("2023-01-05", "2023-01
                 specifications.setdefault(_period(day), []).append(day)
     specifications = {period: tuple(sorted(set(days))) for period, days in specifications.items()}
     quarter_ordinals = {period: index for index, period in enumerate(sorted(specifications))}
+    quarter_day = {_period(day): day for day in reversed(dates)}
+    zero_periods = {_period(day) for index in zero_windows for day in windows[index]}
     child_records, child_kwargs = [], []
     for child_index, (first, last) in enumerate(windows):
-        periods = tuple(period for period in sorted(specifications) if _period(first) <= period <= _period(last))
-        specs_by_period = {period: tuple(("4", day, "123456", f"0000123456-{int(day[:4])%100:02d}-{(0 if duplicate_cross_quarter_accession else quarter_ordinals[period])*1000+offset+1:06d}",
+        # Each child also loads the quarter that holds its amendment lookback. A
+        # quarter outside every window supplies one Form 3, never a purchase.
+        lookback = dates[dates.index(first) - 30]
+        periods = tuple(period for period in sorted({_period(day) for day in dates}) if _period(lookback) <= period <= _period(last))
+        specs_by_period = {period: (("3", quarter_day[period], "123456", f"0000123456-{period[2:4]}-900001", quarter_day[period].replace("-", "") + "090000"),)
+            if period not in specifications else tuple(("4", day, "123456", f"0000123456-{int(day[:4])%100:02d}-{(0 if duplicate_cross_quarter_accession and period == max(specifications) else quarter_ordinals[period])*1000+offset+1:06d}",
             day.replace("-", "") + "090000") for offset, day in enumerate(specifications[period])) for period in periods}
-        stream, ordered_specs = make_stream_fixture(periods=periods, specs_by_period=specs_by_period, lookback=first, decision=last)
-        def transform(raw):
-            if child_index in zero_windows:
+        stream, ordered_specs = make_stream_fixture(periods=periods, specs_by_period=specs_by_period, lookback=lookback, decision=last)
+        def transform(raw, period):
+            if period in zero_periods:
                 raw = raw.replace(b"<transactionShares><value>500</value>", b"<transactionShares><value>250</value>")
             if child_index == changed_quarter_child:
                 raw, changed = re.subn(rb"(?<=<sharesOwnedFollowingTransaction><value>)[0-9]+", lambda held: b"%d" % (int(held[0]) + 1), raw)
                 assert changed == 1
             return raw
-        records = [_record(period, spec, raw_change=transform) for period, spec in ordered_specs]
+        records = [_record(period, spec, raw_change=lambda raw, period=period: transform(raw, period)) for period, spec in ordered_specs]
         digests = {}
         for period in periods:
             digest = hashlib.sha256()
@@ -134,9 +140,9 @@ def test_genuine_adjacent_causal_children_compose_one_preoutcome_parent_and_uniq
     summary = result.to_payload()
     assert type(result) is causal.SourceEventStudyManifest and summary["kind"] == module.VERSION
     assert summary["event_count"] == summary["event_date_count"] == summary["economic_lot_count"] == 4
-    assert summary["unique_source_quarter_count"] == 1 and summary["repeated_source_quarter_receipts_not_recounted"] == 1
-    assert summary["source_submission_count"] == summary["stream_corroborated_form4_count"] == 4
-    assert summary["preceding_quarantined_count"] == 4 and summary["preceding_corroborated_count"] == 0
+    assert summary["unique_source_quarter_count"] == 2 and summary["repeated_source_quarter_receipts_not_recounted"] == 2
+    assert summary["source_submission_count"] == 5 and summary["stream_corroborated_form4_count"] == 4
+    assert summary["preceding_quarantined_count"] == 5 and summary["preceding_corroborated_count"] == 0
     assert summary["backtesting_ready"] is summary["look_authority"] is summary["historical_publication_promoted"] is False
     assert summary["qc_jobs"] == summary["research_looks"] == summary["outcome_rows_read"] == 0
     assert len(result.entry_reference_facts()) == len(result.event_lineage()) == 4
@@ -151,8 +157,8 @@ def test_genuine_collection_can_exceed_three_hundred_twenty_entry_dates_without_
     kwargs = collection_inputs(records)
     result = module.build_source_event_study_collection(**kwargs)
     assert result.to_payload()["event_date_count"] == result.to_payload()["event_count"] == 390
-    assert result.to_payload()["unique_source_quarter_count"] == 6
-    assert result.to_payload()["source_submission_count"] == 390
+    assert result.to_payload()["unique_source_quarter_count"] == 7
+    assert result.to_payload()["source_submission_count"] == 391
     assert all(type(record.event_manifest) is causal.SourceEventStudyManifest for record in records)
     checked = analysis.verify_registered_analysis_manifest(registration_raw=kwargs["parent_registration"], manifest_raw=result.manifest_bytes(),
         expected_registration_sha256=hash_bytes(kwargs["parent_registration"]), expected_manifest_sha256=hash_bytes(result.manifest_bytes()),
@@ -191,7 +197,9 @@ def test_reanchored_child_cannot_change_fixed_permanent_look_epoch():
 
 
 def test_duplicate_accession_across_genuine_distinct_quarter_receipts_is_not_counted_twice():
-    records, _ = make_children((("2023-03-31", "2023-03-31"), ("2023-04-03", "2023-04-03")),
+    # Adjacent quarters share a source, which refuses a repeat by itself. Only
+    # the collection can see one between the first and third quarters.
+    records, _ = make_children((("2023-03-31", "2023-03-31"), ("2023-04-03", "2023-06-30"), ("2023-07-03", "2023-07-03")),
                               duplicate_cross_quarter_accession=True)
     with pytest.raises(module.EventStudyCollectionError, match="cross-quarter source accession"):
         module.build_source_event_study_collection(**collection_inputs(records))
@@ -206,7 +214,7 @@ def test_true_below_threshold_window_is_kept_for_continuity_without_empty_ready_
     assert records[1].event_manifest.events() == []
     result = module.build_source_event_study_collection(**collection_inputs(records))
     assert result.to_payload()["zero_event_window_count"] == 1
-    assert result.to_payload()["source_submission_count"] == 195
+    assert result.to_payload()["source_submission_count"] == 196
     assert result.to_payload()["event_count"] == 130
     assert len(result.entry_reference_facts()) == 195
 
@@ -248,11 +256,11 @@ def test_original_child_accounting_and_unique_quarter_provenance_are_detached_no
     records, _ = small
     result=module.build_source_event_study_collection(**collection_inputs(records))
     proof=module.collection_provenance(result)
-    assert len(proof["child_receipts"]) == 2 and len(proof["unique_source_quarter_receipts"]) == 1
+    assert len(proof["child_receipts"]) == 2 and len(proof["unique_source_quarter_receipts"]) == 2
     assert proof["child_receipts"][0]["original_source_receipt_counts"]["as_of_parent_count"] == 2
     assert proof["child_receipts"][1]["original_source_receipt_counts"]["as_of_parent_count"] == 4
-    assert proof["unique_source_quarter_receipts"][0]["preceding_quarantined_count"] == 4
-    assert proof["unique_source_quarter_receipts"][0]["preceding_quarantine_reason_counts"] == {
+    assert proof["unique_source_quarter_receipts"][1]["preceding_quarantined_count"] == 4
+    assert proof["unique_source_quarter_receipts"][1]["preceding_quarantine_reason_counts"] == {
         "complete_parent_corroboration_missing": 4, "complete_parent_identity_conflict": 0,
         "unsupported_parent_corroboration_form": 0}
     proof["child_receipts"].clear()

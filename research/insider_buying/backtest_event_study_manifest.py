@@ -41,7 +41,7 @@ VERSION = "insider-source-causal-firstopen-manifest-v1"
 ZERO_WINDOW_VERSION = "insider-source-causal-firstopen-zero-window-v1"
 VERSION_V2 = "insider-source-causal-firstopen-manifest-v2"
 ZERO_WINDOW_VERSION_V2 = "insider-source-causal-firstopen-zero-window-v2"
-EVENT_POPULATION_POLICY = "causal-owner-security-transaction-date-first50k-crossing-firstopen-snapshot-no-late-reset-issuer-entrydate-merge-v1"
+EVENT_POPULATION_POLICY = "causal-owner-security-transaction-date-first50k-crossing-firstopen-snapshot-no-late-reset-issuer-entrydate-merge-refiled-once-amendment30sessions-v2"
 PRIMARY_SEASONING_EXCLUSION = "primary_factor_calibration_listing_seasoning_below_253_sessions"
 MAX_REFERENCE_BYTES = analysis.MAX_BYTES
 MAX_REFERENCE_MANIFEST_BYTES = 512 * 1024
@@ -416,7 +416,13 @@ def _build_source_event_study_manifest(
     for mapping in mappings:
         mapping_index.setdefault((mapping["issuer_cik"], mapping["security_title"], mapping["ticker"]), []).append(mapping)
     excluded_issuers = {row["issuer_cik"] for row in master["source_exclusions"]}
-    lots, pending, amended, grouped_entries, exclusion_counts = {}, [], set(), {}, {}
+    # Every entry must see the same amendment lookback, wherever this source
+    # window happens to start. A shorter window would admit a blocked issuer.
+    first_index = sessions.index(event_first_session)
+    _need(first_index >= base.AMENDMENT_LOOKBACK_SESSIONS
+          and source["source_start"] <= sessions[first_index - base.AMENDMENT_LOOKBACK_SESSIONS],
+          "source window does not cover the amendment lookback before the first event session")
+    lots, pending, amended, grouped_entries, exclusion_counts = {}, [], {}, {}, {}
     late_members = ordinary_overrides = 0
 
     def exclude(reason, count=1):
@@ -432,7 +438,7 @@ def _build_source_event_study_manifest(
             if not event_first_session <= day <= event_last_session:
                 exclude("first_threshold_entry_outside_registered_event_window")
                 continue
-            if lot["issuer_cik"] in amended:
+            if base.recently_amended(amended.get(lot["issuer_cik"]), opens, entry_index):
                 exclude("amendment_already_public_before_first_entry")
                 continue
             _need(day in entry_contexts, "required first-open PIT entry reference is missing")
@@ -462,7 +468,7 @@ def _build_source_event_study_manifest(
         accepted = base._utc(fact["accepted_at_utc"])
         finalize(accepted)
         if fact["form_type"] == "4/A":
-            amended.add(fact["issuer_cik"])
+            amended[fact["issuer_cik"]] = accepted
             exclude("known_amendment_identity_retained_eligibility_not_evaluated")
             continue
         for row in parent_rows.get(fact["accession_number"], ()):

@@ -576,3 +576,15 @@ def test_refiled_purchase_is_one_purchase_in_the_pilot_replay(ingredients, regis
     summary = result.to_payload()
     assert summary["canonical_event_count"] == 0
     assert summary["canonical_exclusion_reason_counts"][m.base.REPEATED_PURCHASE_EXCLUSION] == 2
+
+
+def test_pilot_amendment_block_uses_the_shared_rule_at_the_target_open(monkeypatch, ingredients, registered):
+    arguments = _pair(ingredients, registered, stamps={7: "20230113085900"})
+    target = m.base._utc("2023-01-13T14:30:00Z")
+    seen = []
+    def expired(accepted, opens, entry_index):
+        seen.append((accepted, opens[entry_index]))
+        return False
+    monkeypatch.setattr(m.base, "recently_amended", expired)
+    assert m.compose_pilot_entry_events(**arguments).to_payload()["canonical_event_count"] == 1
+    assert set(seen) == {(m.base._utc("2023-01-13T13:59:00Z"), target)}

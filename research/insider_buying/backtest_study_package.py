@@ -19,7 +19,7 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 
 
-QC_CANDIDATE_SHA256 = "c80ff4f585d59d1b8e4ecd0d6199605fee727de9df0a13b74e987fe4d2819f87"
+QC_CANDIDATE_SHA256 = "23c05c68fa53c220a29a9e58eda325185c0c52ce12decde6c91764e031c82992"
 PARENT_GATE_SHA256 = "cb3d8009539ffdba2a383eb949964dc9686fdd64a71c36eb102cc69160b47a8f"
 SCHEMA = "insider-backtest-study-package-v1"
 QC_SCHEMA = "insider-qc-stock-order-study-v1"
@@ -259,7 +259,7 @@ def verify_signal_manifest(raw: bytes) -> dict:
     active = 0
     for n in range(len(dates)):
         active += deltas[n]
-        _require(active + decisions[n] <= 20, "fixed position/cash-slot capacity exceeded")
+        _require(active + decisions[n] <= 18, "fixed position/cash-slot capacity exceeded")
     return value
 
 
@@ -641,7 +641,7 @@ def analyze_terminal_result(*, package: BacktestStudyPackage, raw: bytes,
         _text(error, "terminal error")
     manifest = verify_signal_manifest(files["signals.json"])
     _require(type(result["processed_sessions"]) is list and len(result["processed_sessions"]) <= MAX_SESSIONS and
-             type(result["final_positions"]) is list and len(result["final_positions"]) <= 20 and type(result["fills"]) is list and
+             type(result["final_positions"]) is list and len(result["final_positions"]) <= 18 and type(result["fills"]) is list and
              len(result["fills"]) <= 2 * MAX_SIGNALS and type(result["submitted_order_count"]) is int
              and 0 <= result["submitted_order_count"] <= 2 * MAX_SIGNALS, "terminal counts/collections invalid")
     expected_fills = {(row["signal_id"], side): row for row in manifest["signals"] for side in ("entry", "exit")}

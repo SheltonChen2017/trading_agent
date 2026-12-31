@@ -244,7 +244,7 @@ def frozen_analysis_policy() -> dict:
             "etf_reserve_transferable": False, "valid_stock_null_closes_family": True,
             "etf_can_rescue_stock_null": False, "qc_can_rescue_stock_null": False,
             "event_clock": "first-regular-session-open-strictly-after-full-public-availability",
-            "event_population": "causal-owner-security-transaction-date-first50k-crossing-firstopen-snapshot-no-late-reset-issuer-entrydate-merge-v1",
+            "event_population": "causal-owner-security-transaction-date-first50k-crossing-firstopen-snapshot-no-late-reset-issuer-entrydate-merge-refiled-once-amendment30sessions-v2",
             "minimum_prior_regular_listing_sessions": 253,
             "primary_statistic": "mean-matched-factor-adjusted-20s-net-10bps-per-side",
             "hypothetical_cost_model": "10bps-of-traded-entry-and-split-adjusted-exit-notional-no-fee-on-cash-distributions",
@@ -256,7 +256,9 @@ def frozen_analysis_policy() -> dict:
             "control_source_event_exclusion_is_retrospective": False,
             "control_selection_is_tradeable_PIT": False,
             "control_selection_design_is_pre_entry_causal": True,
-            "factor_model": "252-pre-entry-open-to-open-intervals-ols-intercept-six-factors-with-riskfree",
+            "factor_model": "252-pre-entry-open-to-open-intervals-ols-intercept-six-factors-with-riskfree-intercept-not-projected-v2",
+            "past_alpha_variant": "descriptive-only-projects-the-fitted-intercept-over-the-holding-period",
+            "amendment_block_sessions_before_entry": 30,
             "costs_bps_per_side": [0, 5, 10, 20],
             "bootstrap": "deterministic-circular-entrydate-block-percentile-diagnostic",
             "bootstrap_block_sessions": 60, "bootstrap_draws": 999,
@@ -945,7 +947,9 @@ def _instrument(value: dict, *, opening: datetime, sessions: tuple[str, ...], en
     _fields(value["horizons"], {str(h) for h in HORIZONS}, "instrument horizons")
     factors = value["future_factors"]
     _need(type(factors) is list and len(factors) == 60, "future factor coverage must be exact 60 sessions")
-    predicted = [Decimal(1)]
+    # The intercept is fitted but not projected: a past drift is no forecast, and
+    # insiders often buy after declines. The projected version stays a variant.
+    predicted, with_past_alpha = [Decimal(1)], [Decimal(1)]
     for offset, row in enumerate(factors):
         _fields(row, {"session", "interval_end_session", "riskfree", "returns"}, "future factor row")
         _need(row["session"] == sessions[entry + offset] and row["interval_end_session"] == sessions[entry + offset + 1]
@@ -953,13 +957,15 @@ def _instrument(value: dict, *, opening: datetime, sessions: tuple[str, ...], en
               and len(row["returns"]) == len(FACTORS), "future factor date/dimension mismatch")
         returns, rf = tuple(_decimal(x) for x in row["returns"]), _decimal(row["riskfree"])
         _need(abs(rf) < 1 and all(abs(r) < 1 for r in returns), "future factor return unbounded")
-        expected = rf + coefficients[0] + sum((b * r for b, r in zip(coefficients[1:], returns)), Decimal(0))
-        _need(expected > -1, "nonpositive factor wealth")
+        expected = rf + sum((b * r for b, r in zip(coefficients[1:], returns)), Decimal(0))
+        _need(expected > -1 and expected + coefficients[0] > -1, "nonpositive factor wealth")
         predicted.append(predicted[-1] * (1 + expected))
+        with_past_alpha.append(with_past_alpha[-1] * (1 + expected + coefficients[0]))
     returns, ratios = _horizon_price_returns(value["horizons"], sessions=sessions, entry=entry)
     return {"security_id": value["security_id"], "issuer_id": value["issuer_id"],
             "industry": value["industry"], "features": features, "raw": returns, "exit_notional_ratio": ratios,
-            "factor": {h: returns[h] - (predicted[h] - 1) for h in HORIZONS}}
+            "factor": {h: returns[h] - (predicted[h] - 1) for h in HORIZONS},
+            "factor_with_past_alpha": {h: returns[h] - (with_past_alpha[h] - 1) for h in HORIZONS}}
 
 
 def _control_features(value: dict, *, opening: datetime) -> dict:
@@ -1446,7 +1452,9 @@ def _derive_registered_date(*, day: str, rows: list, candidates: list, outcomes:
                   "20-session corporate-action order parity not represented")
             returns = {h: {"raw": stock["raw"][h], "market_adjusted": stock["raw"][h] - market[h],
                            "sector_adjusted": stock["raw"][h] - sector[h], "factor_adjusted": stock["factor"][h],
-                           "matched_factor_adjusted": stock["factor"][h] - _mean([c["factor"][h] for c in matched])}
+                           "matched_factor_adjusted": stock["factor"][h] - _mean([c["factor"][h] for c in matched]),
+                           "matched_factor_adjusted_with_past_alpha": stock["factor_with_past_alpha"][h]
+                               - _mean([c["factor_with_past_alpha"][h] for c in matched])}
                        for h in HORIZONS}
             split = next((name for name, (first, last) in frozen_analysis_policy()["split"].items() if first <= day <= last), None)
             _need(split is not None, "event not in frozen study split")
@@ -1503,6 +1511,12 @@ def _registered_study_report(*, context: dict, derived: list[dict]) -> dict:
                         "required_windows_sessions": [2, 5], "primary_selection_depends_on_earnings": False}
         bootstrap = _block_bootstrap([(row["event"]["entry_session"], row["returns"][20]["matched_factor_adjusted"] - _notional_cost(row["stock"]["exit_notional_ratio"][20]))
                                      for row in primary], dates) if primary else {"available": False, "reason": "no-confirmation-events", "confidence_interval": None}
+        def confirmation_mean(metric: str) -> str | None:
+            return _text(_mean([row["returns"][20][metric] - _notional_cost(row["stock"]["exit_notional_ratio"][20])
+                                for row in primary])) if primary else None
+        past_alpha = {"confirmatory": False, "confirmation_events": len(primary),
+                      "primary_mean_matched_net10": confirmation_mean("matched_factor_adjusted"),
+                      "variant_mean_matched_net10": confirmation_mean("matched_factor_adjusted_with_past_alpha")}
         def size_bucket(market_cap: Decimal) -> str:
             return "micro" if market_cap < 300_000_000 else "small" if market_cap < 2_000_000_000 else "mid" if market_cap < 10_000_000_000 else "large"
         placebo_schedules = build_negative_control_schedules(
@@ -1558,6 +1572,7 @@ def _registered_study_report(*, context: dict, derived: list[dict]) -> dict:
                   "nonoverlap_variant": {"count": len(nonoverlap), "issuer_exclusion_sessions": 60,
                                           "mean_matched_net10": _text(_mean([row["returns"][20]["matched_factor_adjusted"] - _notional_cost(row["stock"]["exit_notional_ratio"][20]) for row in nonoverlap])),
                                           "confirmatory": False},
+                  "past_alpha_variant": past_alpha,
                   "block_bootstrap": bootstrap,
                   "negative_control_schedules": placebo_schedules,
                   "missing_required_diagnostic_inputs": ["new-prices-at-shuffled-security-and-filing-date-schedules", "source-bound-codeA-and-stale-placebo-families",

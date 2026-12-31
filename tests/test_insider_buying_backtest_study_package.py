@@ -138,7 +138,7 @@ def _analyze(package, obj):
 
 def test_genuine_admission_to_nonempty_fixture_bundle_is_content_bound_disabled_and_unadjudicated(package):
     payload, files = package.to_payload(), package.files()
-    assert payload["signal_count"] == 20 and payload["input_bundle_verified"] is True
+    assert payload["signal_count"] == 18 and payload["input_bundle_verified"] is True
     assert payload["trust_scope"] == "fixture" and payload["production_input_bundle_verified"] is False
     assert payload["candidate_configured"] is True and payload["candidate_enabled"] is False
     assert payload["analysis_implementations_verified"] is False
@@ -483,3 +483,13 @@ def test_package_source_has_no_access_or_qc_entry_imports():
     assert not any(name and (name.startswith("AlgorithmImports") or name.endswith("insider_buying_qc_stock_order_study")) for name in imports)
     calls = [node.func.attr for node in ast.walk(tree) if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)]
     assert not set(calls) & {"read_bytes", "write_bytes", "open", "connect", "launch", "upload", "backtest"}
+
+
+def test_nineteenth_same_day_signal_exceeds_the_eighteen_slot_account(package):
+    manifest = json.loads(package.files()["signals.json"])
+    assert len(module.verify_signal_manifest(module.canonical_bytes(manifest))["signals"]) == 18
+    extra = {**manifest["signals"][-1], "signal_id": manifest["signals"][-1]["signal_id"] + "z",
+             "ticker": "ZZZZ", "qc_symbol_id": "SID-NINETEENTH"}
+    manifest["signals"].append(extra)
+    with pytest.raises(module.StudyPackageError, match="capacity exceeded"):
+        module.verify_signal_manifest(module.canonical_bytes(manifest))

@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE_PATH = "research/insider_buying_qc_stock_order_study.py"
 SOURCE = ROOT / SOURCE_PATH
 ATTRIBUTES = ROOT / "research" / ".gitattributes"
-FROZEN_SHA256 = "c80ff4f585d59d1b8e4ecd0d6199605fee727de9df0a13b74e987fe4d2819f87"
+FROZEN_SHA256 = "23c05c68fa53c220a29a9e58eda325185c0c52ce12decde6c91764e031c82992"
 
 
 def _sha(raw: bytes) -> str:

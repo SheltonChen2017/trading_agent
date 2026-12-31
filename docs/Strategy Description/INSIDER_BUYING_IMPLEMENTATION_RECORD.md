@@ -1,10 +1,11 @@
 # Insider Buying ETF Strategy — implementation and session record
 
-Status: **390 APPLIES THREE OWNER DECISIONS: A 30-SESSION AMENDMENT BLOCK, AN
-18-SLOT QC ACCOUNT, AND NO PROJECTED PAST ALPHA IN THE PRIMARY RETURN. 389
-REVIEWED 6eaffd07..6ff255da AND FIXED EIGHT P2s. THE FROZEN POLICY HASH CHANGED;
-NO LOOK HAS BEEN SPENT. HISTORICAL AVAILABILITY/PIT EVIDENCE IS STILL MISSING;
-ALL READINESS GATES REMAIN FALSE. NO PURCHASES OR QC.**
+Status: **391 APPLIES THE OWNER DECISION ON IBDEC-141-06: PURCHASES DATED BEFORE
+THE LOADED SOURCE WINDOW ARE EXCLUDED AND COUNTED, NOT A REASON TO STOP. 390
+APPLIED A 30-SESSION AMENDMENT BLOCK, AN 18-SLOT QC ACCOUNT AND NO PROJECTED
+PAST ALPHA. THE FROZEN POLICY HASH CHANGED; NO LOOK HAS BEEN SPENT. HISTORICAL
+AVAILABILITY/PIT EVIDENCE IS STILL MISSING; ALL READINESS GATES REMAIN FALSE.
+NO PURCHASES OR QC.**
 
 Branch: `codex/strategy-insider-buying`
 
@@ -77,6 +78,8 @@ changes no gate.
 Section 389 is Claude's review of sections 384-388; it fixes strategy code and
 changes no gate.
 Section 390 applies three owner decisions to the study rules; it changes no gate.
+Section 391 excludes and counts purchases dated before the source window; it
+changes no gate.
 
 ## 1. Canonical V1 contract
 
@@ -109,6 +112,8 @@ issuer for the 30 regular sessions before an entry; the QC study account has 18
 slots of $4,500 above a $10,000 reserve and never cuts an entry down; and the
 primary return does not project a stock's fitted past alpha, which is reported
 only as a variant.
+Section 391 adds a fourth: a purchase traded before the loaded source window is
+excluded and counted.
 
 Sales, gifts, awards, derivatives, options, Form 5, indirect ownership, price
 ranges, joint owners, and amendments are explicit exclusions or quarantines;
@@ -350,6 +355,7 @@ Append one row before every push. Never rewrite earlier rows.
 | 2026-11-07 owner-local | Codex counter-review ONLY | 478fbff7..6eaffd07, TWO incoming/zero merges; correction/scope commit follows | Both commits dispositioned; narrow21-case unbound installer/direct-entry tests and current-tree subscription-date minimization; no177-bound production edits | Accepted/accepted-after-qualification384; source-only probes confirm scoped limitations and generalized runtime prefix P2. Historical actual receipts/readback preserved; no DATA replay |18 incoming tests PASS1.17s;532 baseline focused PASS6.47s;21 new PASS1.17s;3 incoming sensitivity reversals catch4 reds/1control;2 added-test reversals catch3 reds/8controls; final combined/boundary below |16 OPEN P2s including new IBPIT-POLICY-CCR38401; six383 P3 groups retained with precise scopes/partial test/privacy mitigation; no open P0/P1 | NO next milestone. Future actual reuse needs qualified successor safety controls and missing archive/PIT inputs. Separate385 handoff, then ONE final matching-lane push; no purchase/QC/mail/monitor. |
 | 2026-12-31 | Claude review (macOS session) and corrections | `6ff255da` -> `c6c10c7f` -> this review record | Review of `6eaffd07..6ff255da`: 12 Codex commits, zero merges (sections 384-388) | All 12 accepted. Fixed: control issuer contradiction, placebo shifts, duplicate-date calendar, Form 4 field paths, attempt source binding, document-level 10b5-1 flag, purchases counted twice, reader lock scope, reader record cap. | 23 of 23 mutants caught; 1,692 of 1,693 affected tests then the one fixture-literal failure corrected and rerun; 699 dependent and guard tests with the 2 known SEP-2 failures; native reader health passed; network and Keychain exec denied. No complete suite. No backtest. | Closed: IBRESUME-ANALYSIS-02/03, IBRESUME-FORM4-01, IBRESUME-ATTEMPT-01, IBFORM4-CR38901, IBLOT-CR38902, IBREAD-CR38903/38904; narrowed: IBRESUME-ANALYSIS-01; open: 389.5 | Owner decides the three rules in 389.5; Codex counter-reviews 389 |
 | 2026-12-31 | Claude implementation of owner decisions (macOS session) | `638514cc` -> `cd6ec672` -> this record | Owner accepted all three 389.5 recommendations: amendment block length, QC slots, past alpha | 30-session amendment block in all four aggregation paths, with a refusal for source windows that do not cover it; 18 QC slots and no cut-down entries; intercept fitted but not projected, with the projected version reported beside it. Policy, population name and pins updated. | 2,510 affected and guard tests: 2,508 passed plus the 2 known SEP-2 failures; 17 of 17 mutants caught; prepared readback 60 passed; network and Keychain exec denied. No complete suite. No backtest; looks 0. | IBAMEND-OBS38905, IBQC-CASH-OBS38906, IBFACTOR-OBS38907 closed | Codex counter-reviews 389 and 390 |
+| 2026-12-31 | Claude implementation of an owner decision (macOS session) | `bc740a29` -> `24b69f6a` -> this record | Owner accepted the recommendation on IBDEC-141-06: exclude and count purchases dated before the loaded source | One named exclusion in all four aggregation paths. It replaces a refusal in the full study, stream pipeline and pilot, and fixes the older score pipeline, which counted such purchases without a check. Population name, pilot relevance policy and policy hash updated. | 2,516 affected and guard tests: 2,514 passed plus the 2 known SEP-2 failures; prepared readback 60 passed; 10 of 10 mutants caught; reader health passed; network and Keychain exec denied. No complete suite. No backtest; looks 0. | IBDEC-141-06 decided; IBSCORE-CR39101 fixed; P3 IBLATE-OBS39102 open | Codex counter-reviews 389, 390 and 391 |
 
 ## 6. Claude review - shared remediation synchronization (2026-08-28)
 
@@ -47610,3 +47616,69 @@ sessions**, because the frozen score lookback and the source windows already use
 - The reader's source-only `--health` passed natively on `e7c1ac01`, which
   contains `cd6ec672`. It replayed no saved input and wrote no file.
   `--readback` was not run.
+
+
+## 391. Purchases dated before the source window (2026-12-31 UTC)
+
+### 391.1 Authority
+
+390.4 left one rule for the owner: a filing that reports a purchase from before
+the loaded SEC quarters stopped the full study (IBDEC-141-06). The
+recommendation was to exclude and count such filings. The owner answered "go
+with your suggestion on the pre-window filings, then push once". This replaces
+IBDEC-141-06, and the matching target-day refusal in IBDEC-333-01.
+
+### 391.2 What changed in `24b69f6a`
+
+A purchase whose trade date is before the first loaded day is dropped and
+counted as `purchase_dated_before_loaded_source_window`.
+
+| Path | Before | Now |
+|---|---|---|
+| Full study (`backtest_event_study_manifest.py`) | Refused the whole study | Excluded and counted |
+| Stream pipeline (`backtest_stream_pipeline.py`) | Refused the run | Excluded and counted |
+| Pilot (`insider_buying_pilot_event_composition.py`) | Refused the target day if the filing fell in its entry interval | Excluded and counted; filings outside that interval keep their own count and digest |
+| Older score pipeline (`backtest_evidence_pipeline.py`) | **No check: the purchase was scored** (`IBSCORE-CR39101`, P2, fixed) | Excluded and counted |
+
+The exclusion applies to the purchase, not to the whole filing. Purchases are
+grouped by trade date, so a purchase inside the window never shares a group
+with an excluded one. Other purchases in the same filing stay. A study window
+left with no events still refuses unless it is a declared zero-event window.
+
+### 391.3 Pins
+
+- The event-population name now ends
+  `...-amendment30sessions-prewindow-excluded-v3`. The pilot's parent-policy
+  hash is `d2455244...` (was `2fcec3ee...`).
+- The pilot's relevance policy is now
+  `literal-first-open-interval-no-historical-carryin-excluded-and-counted-v2`.
+- The QC sources are unchanged. The FirstRate limit in 390.3 still applies.
+
+### 391.4 Limits
+
+- **`IBLATE-OBS39102` (P3, open, owner decision).** The full study's source
+  starts on a quarter boundary at least 30 sessions before the first event. A
+  purchase reported more than 30 sessions late is therefore excluded or kept
+  depending on where the quarter starts. Form 4 is due within two business
+  days, so this should be rare, but it has not been measured on real filings.
+  Recommendation: exclude every purchase reported more than 30 sessions after
+  its trade, which removes the dependence. It is a new strategy rule, so it is
+  not applied here.
+- The count is reported in each window's `excluded_reason_counts`. Read it
+  before relying on a full-study result.
+
+### 391.5 Validation
+
+- 2,516 affected and guard tests: 2,514 passed, plus the 2 known SEP-2
+  failures. One new pilot test was wrong in the combined run; it was corrected
+  and its whole file rerun (52 passed). No other file changed after that run.
+- The prepared-readback file passes 60 of 60 as the venv's
+  `bin/python3.13 -I -S -B`.
+- 10 mutants, covering removal and the exact start-date boundary in each path
+  and the count in the study and pilot: all caught.
+- The old refusal tests now check that the purchase is excluded, that it is
+  counted, and that the other events are unchanged.
+- The reader's source-only `--health` passed natively on `24b69f6a`.
+  `--readback` was not run.
+- Network and `/usr/bin/security` exec denied for all tests and mutants. No
+  complete lane suite. No backtest, QC, provider or trading action.

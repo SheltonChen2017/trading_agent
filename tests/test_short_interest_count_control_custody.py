@@ -107,6 +107,7 @@ def h(monkeypatch, tmp_path):
             return value, ticket, parts, object()
     module.start_permission_binding = permission_binding
     module.volume_for_operation = lambda value: (operation_binding(value), volume)[1]
+    module.production_operation_is_original_source = lambda unused: False
     module._control_volume_binding = volume_binding
     module.http_observation_binding, module.HttpObservation = observation_binding, HttpObservation
     module._control_directory, module._final_control_payload = directory, final
@@ -389,6 +390,33 @@ def test_closed_control_requires_original_volume_even_on_same_named_host_directo
     h.volume_good[0] = True
     with pytest.raises(control.CountControlRefusal, match="refused"): control.claim_binding(claim)
     assert (h.base / "claim" / "claim.spent.json").read_bytes() == raw
+
+
+def test_source_closed_control_binds_exact_volume_once_and_latches_foreign(h, kernel, monkeypatch):
+    cap = closed_claim(h)
+    original = h.module._control_volume_binding
+    audited = []
+    replacement = [None]
+
+    def audit(operation, *, live=False):
+        row = original(operation, live=live)
+        audited.append(live)
+        return row if replacement[0] is None else (replacement[0], *row[1:])
+
+    def redundant_lookup(operation):
+        pytest.fail("duplicate full volume audit")
+
+    monkeypatch.setattr(h.module, "production_operation_is_original_source", lambda operation: operation is h.op)
+    monkeypatch.setattr(h.module, "_control_volume_binding", audit)
+    monkeypatch.setattr(h.module, "volume_for_operation", redundant_lookup)
+    assert cap.observation()["closed"]
+    assert audited == [False]
+    replacement[0] = object()
+    with pytest.raises(control.CountControlRefusal, match="count_control_operation_changed"):
+        cap.observation()
+    replacement[0] = None
+    with pytest.raises(control.CountControlRefusal, match="count_control_refused"):
+        cap.observation()
 
 
 def test_unregistered_volume_never_creates_a_claim_inode(h, kernel):

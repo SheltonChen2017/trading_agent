@@ -955,6 +955,43 @@ def test_production_preparing_type_is_not_default_preparing_but_type_error_is_no
     assert not h.forbidden
 
 
+@pytest.mark.parametrize("live", [True, False])
+def test_source_control_volume_binding_checks_original_once(operation, monkeypatch, live):
+    h = operation
+    volume = object()
+    bound = (volume, h.op) + (None,) * 7
+    calls = []
+    def binding(value, *, live=False):
+        calls.append(live)
+        assert value is volume
+        return bound
+
+    monkeypatch.setattr(transport, "production_operation_is_original_source", lambda value: value is h.op)
+    monkeypatch.setattr(transport, "operation_binding", lambda value: h.op._anchor if value is h.op else None)
+    monkeypatch.setattr(transport, "_volume_module", lambda: SimpleNamespace(volume_binding=binding))
+    transport._VOLUMES[h.op] = volume
+    assert transport._control_volume_binding(h.op, live=live) is bound
+    assert calls == [live]
+
+
+@pytest.mark.parametrize("changed", [0, 1])
+def test_source_control_volume_binding_refuses_foreign_exact_object(operation, monkeypatch, changed):
+    h = operation
+    volume = object()
+    def binding(value, *, live=False):
+        original = [value, h.op] + [None] * 7
+        # The expected object can still be returned on the old preliminary
+        # check, while the live binding is foreign.
+        if live: original[changed] = object()
+        return tuple(original)
+    monkeypatch.setattr(transport, "production_operation_is_original_source", lambda value: value is h.op)
+    monkeypatch.setattr(transport, "operation_binding", lambda value: h.op._anchor if value is h.op else None)
+    monkeypatch.setattr(transport, "_volume_module", lambda: SimpleNamespace(volume_binding=binding))
+    transport._VOLUMES[h.op] = volume
+    with pytest.raises(transport.CountTransportRefusal, match="storage_not_registered"):
+        transport._control_volume_binding(h.op, live=True)
+
+
 def test_source_operator_default_pending_before_binding_or_provider(monkeypatch):
     calls=[]
     monkeypatch.setattr(transport,'read_named_keychain',lambda *args:calls.append(True))

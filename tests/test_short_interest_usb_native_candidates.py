@@ -868,3 +868,23 @@ print(counters['unrelated_read'])
         env={**os.environ,'PYTHONPATH':str(d.ROOT)})
     assert result.returncode==0,result.stderr.decode()[-900:]
     assert result.stdout==b'2\n'
+
+
+@pytest.mark.parametrize("phase, entry", [
+    ("code_preflight", "_code_window"),
+    ("runtime_preflight", "_runtime_read"),
+])
+def test_preflight_custody_refusal_distinguishes_code_and_runtime(monkeypatch, phase, entry):
+    runtime, events = worker_harness(monkeypatch)
+
+    def refuse(*args):
+        raise runtime.reader.UsbInspectionRefusal("original_directory_changed")
+
+    monkeypatch.setattr(d, entry, refuse)
+    packet = d.worker(HEAD, REMOTE)
+    assert packet["status"] == "incomplete"
+    assert packet["diagnostic"]["stage"] == phase
+    assert packet["diagnostic"]["code"] == "original_directory_changed"
+    assert packet["seam_attempts"] == {}
+    assert "runtime_closed" in events
+    assert d._packet(d.canonical(packet) + b"\n", HEAD, REMOTE, None, runtime) == packet

@@ -1595,6 +1595,18 @@ def volume_for_operation(operation):
 
 
 def _control_volume_binding(operation, *, live=False):
+    if production_operation_is_original_source(operation):
+        anchor = operation_binding(operation)
+        with anchor[11]:
+            volume = _VOLUMES.get(operation)
+            require(volume is not None, "count_operator_storage_not_registered")
+            # The source volume binding performs the full original audit for
+            # either requested phase. Check both exact links on that result.
+            bound = _volume_module().volume_binding(volume, live=live)
+            require(type(bound) is tuple and len(bound) == 9 and bound[0] is volume
+                and bound[1] is operation and _VOLUMES.get(operation) is volume,
+                "count_operator_storage_not_registered")
+            return bound
     volume = volume_for_operation(operation)
     return _volume_module().volume_binding(volume, live=live)
 
@@ -1649,7 +1661,8 @@ def _install_production_source_operator_registration():
         "_production_operation_issue","_production_operation_record","_production_operation_phase","_production_operation_fail",
         "production_operation_original_binding","production_operation_linking_binding","bind_production_source_operation",
         "activate_production_source_operation","close_production_source_operation","_production_live_operation_binding",
-        "operation_binding","active_operation_binding","_latch","_window","_coordinator","_volume_module")
+        "operation_binding","active_operation_binding","_latch","_window","_coordinator","_volume_module",
+        "_control_volume_binding","volume_for_operation")
     functions=tuple((name,globals()[name],globals()[name].__code__) for name in names)
     cls=CountCaptureOperation
     methods=tuple((name,value,value.__code__) for name,value in cls.__dict__.items() if hasattr(value,"__code__"))

@@ -83,7 +83,7 @@ HISTORICAL = (
 NATIVE_ROOTS = ('artifacts/short_interest/native_dated_identity', 'artifacts/short_interest/native_identity_continuation',
     'artifacts/short_interest/sharadar_securities_master', 'artifacts/short_interest/native_class_matrix')
 _CODES = frozenset('arguments registration root lane Git code imports runtime clock deadline denied source model conservation packet exit stderr EOF timeout cleanup spent'.split())
-_STAGES = frozenset('bootstrap imports source native binder terminal native_close source_close code_close coordinator cleanup'.split())
+_STAGES = frozenset('bootstrap imports code_preflight runtime_preflight source native binder terminal native_close source_close code_close coordinator cleanup'.split())
 _USED, _OWNED, _UNKNOWN, _PUBLICATION_CLOCK, _WORKER_NEGATIVE = [False], [None], [False], [None], [None]
 _ERRNOS = frozenset(getattr(errno, name) for name in ('EACCES', 'EPERM', 'ENOENT', 'EIO', 'EBADF', 'ENOSPC', 'EROFS', 'ELOOP', 'EINTR', 'EMFILE'))
 _DENIAL_RULES = frozenset('network process Git_arguments write_open metadata_mutation credential_path read_unregistered native_caller native_callsite native_root native_owner native_binding native_flags native_fd native_stamp native_member native_limit native_selector native_roster native_closed'.split())
@@ -706,8 +706,8 @@ def worker(head, remote):
     try:
         bodies, stamps, primitive = _bootstrap(head, remote, clock)
         state['stage'] = 'imports'; runtime = _Runtime(bodies, primitive)
-        _code_window(runtime, bodies, stamps, head, clock)
-        interpreter_owned, interpreter = _runtime_read(runtime, clock)
+        state['stage'] = 'code_preflight'; _code_window(runtime, bodies, stamps, head, clock)
+        state['stage'] = 'runtime_preflight'; interpreter_owned, interpreter = _runtime_read(runtime, clock)
         counters = _install_denials(runtime, head, clock, remote)
         sources = runtime.usb._OwnedReads()
         result = _compose(runtime, head, remote, clock, state, sources)

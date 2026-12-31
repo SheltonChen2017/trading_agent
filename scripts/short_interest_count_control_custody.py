@@ -131,8 +131,12 @@ class _Control:
             require(self not in _FAILED, "count_control_refused")
             _policy(); _operation(original[1]); state = _state(self)
             transport = _transport()
-            require(transport.volume_for_operation(original[1]) is _VOLUMES.get(self), "count_control_operation_changed")
-            transport._control_volume_binding(original[1], live=state["phase"] != "CLOSED")
+            if transport.production_operation_is_original_source(original[1]):
+                bound = transport._control_volume_binding(original[1], live=state["phase"] != "CLOSED")
+                require(bound[0] is _VOLUMES.get(self), "count_control_operation_changed")
+            else:
+                require(transport.volume_for_operation(original[1]) is _VOLUMES.get(self), "count_control_operation_changed")
+                transport._control_volume_binding(original[1], live=state["phase"] != "CLOSED")
             require((state["phase"] == "CLOSED") is (self in _ISSUED)
                 and state["choice"] is _CHOICES.get(self)
                 and (state["held"] is None or state["held"] is _HELD.get(self)), "count_control_binding_changed")
@@ -275,8 +279,8 @@ def _prepare_control(owned, operation, role, *, ticket=None, claim=None, candida
     require(type(role) is str and role in dict(_NAMES), "count_control_role_changed")
     with op[11]:
         _operation(operation, active=True)
-        transport._control_volume_binding(operation, live=True)
-        volume = transport.volume_for_operation(operation)
+        bound_volume = transport._control_volume_binding(operation, live=True)
+        volume = bound_volume[0] if transport.production_operation_is_original_source(operation) else transport.volume_for_operation(operation)
         if role == "received":
             observed = transport.http_observation_binding(observation)
             require(type(observed) is tuple and len(observed) == 16 and observed[1] is operation,

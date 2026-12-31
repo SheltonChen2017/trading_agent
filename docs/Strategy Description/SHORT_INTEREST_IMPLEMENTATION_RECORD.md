@@ -37034,3 +37034,323 @@ physical/Git roots, branch, exact HEAD/status and actual matching origin
 reverified immediately before commit. No interim push. All handles are
 terminal; continue the next bounded local-readiness stage from the clean
 checkpoint. Claude review remains waived by the owner.
+
+## 189. First-chunk production source conjunction, software only (2026-11-08)
+
+SI-DEC-20261108-20 is a bounded implementation decision continuing
+SI-AUTH-20261107-01 from clean b1159ad91fedd7404aa794479f32a1dae9d98c6c,
+with tracking/actual matching origin9aec unchanged,18 unpublished continuation
+commits and zero pushes. StageA proves no actual production operation: its
+source-blocked objects and closed/saved receipts cannot authorize dispatch.
+The next software boundary must select a distinct immutable SOURCE-first-
+chunk purpose before original preparation/physical creation, then conjoin
+the SAME still-open session14, preparation operation13, volume11, independent
+negative FD/lease12, genuine basis/plan9 and actual worker-local live opening.
+Only the original source-begin channel action may enter that conjunction.
+Caller JSON, clocks, flags, copied origins or the old main_drain cannot do so.
+
+This tranche is ONE first-chunk001 fake-provider software integration, not
+an actual source run. Its new source permission must bind the original
+session lock and minimum original deadline, current code/lane/actual remote,
+permanent8 START/16MiB floor and already-minted plan9. The original budget
+factory may open that plan once. New exact source-linked volume/negative
+views must borrow the SAME original descriptors and anchors; no duplication,
+reopening, adoption, resealing, clock reset or conversion of StageA/default
+preparation is permitted. Separately registered production policy/origins
+must select the new SourceLease16/operation14 branch; historical052 policy,
+registered hash and permanent dispatch refusal stay unchanged.
+
+Worker-local irreversible settlement follows genuine original source,
+storage and code closure, using a once-issued terminal witness rather than
+expired LIVE callbacks. It remains non-public, confers no next-dispatch or
+input authority, and cannot prove its own process exit. Public one-chunk
+closure additionally requires the GUI producer's owned worker wait0/both
+EOF, original GUI/kernel closure, Main's owned Root wait0/both EOF and final
+original audits. Unknown outer termination vetoes public admission; saved
+local settlement/JSON cannot mint a fresh baseline budget. The complete133-
+chunk union and actual checkpoint reloader remain pending in this tranche.
+
+Authorized scope is the nine existing lane modules for native supervision,
+native Main receipt, count coordinator/transport/source authority, response
+volume, negative custody, closed-chunk reader and checkpoint producer; their
+nine existing focused test files; and this appended record. Original budget,
+control/response publishers, transport union, actual checkpoint loader and
+shared files stay frozen. Native owns Main/volume/negative; count author
+owns the other six modules; Main owns this record and independent checks.
+No actual entry point is enabled or invoked: the actual production profile
+and pins remain PENDING before budget creation or any source effect, including
+direct calls rather than only CLI routing. Positive tests must bind named
+fabricated seams before original object birth, not expose a production
+callback/test flag. Retained-USB semantic/source
+qualification before more downloads remains undischarged; all dated native/
+class/CIK/USD, market/cash and actual-input gates remain open.
+
+Count84,005 cumulative START/4GiB, the permanent unknown exposure and the
+separate existing DAILY budget remain unchanged. No source/provider/key,
+claim/START/charge, GUI/image/probe, QC/Safari/Mia, purchase/new terms or new
+credentials, outcome/S1/rank/order/evaluation/backtest, new monitor or interim
+push is authorized by this software scope. No license-document hold is
+reintroduced. No irreducible external blocker has been established. Results,
+findings and focused validation will be appended after implementation;
+this registration is not a readiness or completion claim.
+
+### 189.1 Frozen source sequence and actual-entry gate correction
+
+The SOURCE-specific software sequence is opening→Main ACK→acknowledged→
+SourceBegin plus Main's owned stdin EOF→one fixed worker chunk→all original
+source/storage/session/code closure→local settlement→owned worker wait0/both
+EOF→GUI/kernel closure→Main's owned Root wait0/both EOF and final audits.
+Root authenticates its original Main input EOF before forwarding the fixed
+SourceBegin over the GUI PTY; the GUI producer forwards that one command and
+closes its OWN worker stdin. The worker therefore observes its original pipe
+EOF. A PTY EOF is not invented. There is NO later SOURCE_PREPARED/final-drain
+message in this selected SOURCE profile; that was an earlier planning option,
+not an implemented or actual run. StageA retains its original drain sequence.
+Main retains its original root/mount/code read FDs and process pipes through
+final audit. New source roots require the exact original creator roster,
+never an inherited empty-root check or newly adopted baseline.
+
+Main took the pure source-authority module and its existing focused test from
+the count author; count retains native supervision/coordinator/transport/
+closed-reader/checkpoint and their five tests. Native retains Main/volume/
+negative and three tests. This ownership change adds no file or source scope.
+
+SI-SOURCE-20261108-001 / P2 is a verified pre-release draft issue: the initial
+production actual guard would return if a caller supplied two hash-shaped
+pin strings and recomputed the software policy hash. Replacing the mutable
+rejection helper also suppressed its refusal. Main's named two-control run
+terminated EXIT1 with2 expected DID NOT RAISE failures/0.51s,34 deselected.
+No source, credential, claim, START, budget or actual operation was involved.
+The corrected guard unconditionally raises the fixed actual-pending refusal
+after calling its original registered function, checks that function's alias
+and code identity, and uses a captured original exception class instead of
+the mutable rejection helper. A later actual release needs genuine witness
+implementation, not a flag, hash string, JSON or a replaced helper.
+
+The pure production policy hash remains unchanged:
+8cb32a24aaf2ee567f566db9cfc6e63ab3fff2f813a5a37e4ed90b5b3873a463.
+Main's first corrected source-authority selection passed36/0.29s. Its final
+selection, including changed-original-code and historical-AST controls,
+terminated EXIT0:38 PASSED/0.58s. Both used the OS network/actual source,
+proof, USB, keychain, artifact-write and native-operation denials. Independent
+static checking compiled both files in RAM and matched ALL historical052
+definitions and constants to b1159; its policy, registration and permanent
+refusal are unchanged. These are pure/fabricated software checks, not an
+actual custody/source release or a whole StageB completion claim.
+
+### 189.2 Source checkpoint metadata boundary and independent preservation
+
+Main subsequently took the checkpoint module and its existing test as a
+second bounded pair; count retains p/q/t/closed-reader and four tests. Total
+scope remains the same nine modules, nine tests and record. SOURCE selects
+metadata through the genuine operation14/private SOURCE origin, not a caller
+flag. Facts remain the original CountCheckpointFacts10 and must bind the
+new source authority, operation protocol, selected SOURCE run and checkpoint
+hashes. The original body/receipt publication kernel remains unchanged.
+Only chunk001 is supported; round production refuses before creating an
+inode. These descriptors remain provisional storage, not process-exit,
+reloader, source-fitness, budget-release or input authority.
+
+The separately registered SOURCE metadata policy is
+39c5d528e6d79c85897e79b82bad58bf801f58bf95f5d21279823569973e2e36.
+Legacy metadata policy965fa077fc16141468822ff083756d7f236f52b99b3ecc322844e2278cf2dd67
+and its original policy AST stay unchanged. The one-chunk SOURCE profile
+reserves5 metadata FDs (independent mount/checkpoint/child/body/receipt) plus
+the unchanged100-FD constructor-derived transient margin; it forbids existing
+roots and another metadata preflight after publication. The legacy133-chunk
+branch retains668 owned FDs plus that margin. This is a separate finite
+ownership bound, not a weaker full-round check, changed OS limit or an
+observed assertion that this Mac lacked FD capacity.
+
+The root-member witness comes only from the actual original _root creator
+frame and private original record. Its post-birth getter checks original
+identity/pins without reentering any source/transport LIVE getter. None means
+no issued root in that finite registry; it does NOT prove filesystem absence.
+Namespace observation still rejects any unknown root. Equal-copy/adoption,
+restore after failure, changed creator code and caller hash mutation cannot
+reconstruct or revive the original witness. Original independent metadata
+read FDs, names, flags, seals and bytes retain their existing audit checks.
+
+SI-SOURCE-20261108-002 / P2 is another verified pre-release draft issue:
+Main's first root getter reentered a source-profile structural getter even
+after the original source had failed/closed. The named causal control
+terminated EXIT1:1 failed/1 passed/0.84s,62 deselected, at the deliberate
+expired-callback sentinel. Corrected to the private once-issued creator
+witness; the same source selection then passed8/0.83s. This was fabricated
+metadata-kernel evidence, not lost data or an actual source failure.
+
+Main's intermediate legacy selection84513 had52 failures/10 pass/3.74s:
+the old fabricated operation fixture supplied only an active typed getter,
+where the new selector also requires a structural getter. The named fixture
+now supplies that original toy binding explicitly; production validation
+was not relaxed.31070 then had1 pass/1 failed/1.05s because Main's new test
+looked for protocol at the top receipt level instead of its original nested
+binding; only the assertion was corrected. The complete checkpoint file
+73574 subsequently terminated EXIT0:72 PASSED/3.22s. After the three final
+resource controls and their finite-profile implementation,55366 terminated
+EXIT0:18 PASSED/0.99s,57 deselected. These counts are separate executions,
+not90 unique tests or full StageB/actual-domain closure.
+
+Main independently verified the real pure policy hashes, legacy policy AST,
+RAM compilation and scoped whitespace. Peer independently STATIC ACCEPTED
+both Root-owned pairs with every frozen full file hash matched, no remaining
+concrete pair finding and no peer test/import/OS/source execution. The q/t/
+Main/source-view joint integration is still awaiting its final validation;
+none of these pair checks releases the pending actual entry or changes the
+existing budgets, permanent debits, source data or no-QC/Safari boundary.
+
+### 189.3 Worker-local closed-accounting issuer
+
+Main took the untouched closed-reader pair from count for one additive API;
+count now owns only p/q/t and their three tests. Main's three pairs, native's
+three pairs and this record still total the original19 allowed paths. The
+new issuer requires the immediate original q finish frame, its original
+globals and runtime/operation/candidate locals; a privately issued SOURCE
+operation14/chunk1; and the original structural runtime11's budget, lease,
+operation and selected SOURCE run linkage. It uses the unchanged full
+terminal/manifest/ticket/receipt authenticator and the existing single-
+issuance six-part ClosedCountChunk registry. The original issuer, consumer
+and all other historical reader definitions remain AST-identical to b1159.
+
+SI-SOURCE-20261108-003 / P2: the first new wrapper did not independently
+require terminal14[13] to equal its runtime11[9]. The generic accounting core
+accepts a valid registered run-hash shape; a different valid SOURCE/legacy
+hash must not satisfy this selected-origin conjunction. A named fabricated
+terminal control reached that core and terminated EXIT1 with1 expected
+DID NOT RAISE failure/0.72s,23 deselected. Corrected to exact run-domain
+equality BEFORE minting the accounting witness. This is a verified wrapper
+contract correction, not evidence of an actual q terminal forgery or source
+failure. No budget was opened or released by this experiment.
+
+Main's first reader file selection passed23/1.15s; after the new consistency
+control and correction, its final selection terminated EXIT0:24 PASSED/0.86s.
+The new wrapper-only fixture explicitly fabricates runtime/terminal issuer
+seams before ClosedChunk birth; it does not claim genuine SourcePermission,
+financial closure or filesystem durability. The unchanged original core
+tests retain their genuine toy budget/operator/ticket origins. Whole SOURCE
+publisher/closure/accounting integration remains the count author's next
+check. All tests used the same actual-source/network/native-operation denials;
+all handles are terminal. Both reader files compiled in RAM and scoped
+whitespace passed. Peer independently STATIC ACCEPTED both frozen hashes,
+with no imports/tests/actual operation and no remaining concrete pair issue.
+
+| Main-owned final SOURCE software file | SHA256 |
+| --- | --- |
+| scripts/short_interest_count_source_authority.py | 65c6cef266fe40f11b5f031143a031e11fd9157fb360c1047331fa6053308b0b |
+| tests/test_short_interest_count_source_authority.py | 25175b73a50651dfc0c09dca108b6db4a507dbcdc74e1ba7ec4c982ed05a8455 |
+| scripts/short_interest_count_checkpoint.py | bf2a1cfba293db4ac8e8c0e756e648696b34243e48f160603bb6e348c98c3f8a |
+| tests/test_short_interest_count_checkpoint.py | 6734af198d3c987db32cd67d1e08b0dd73caea1266a2f3668d139ab34cd25964 |
+| scripts/short_interest_closed_count_chunk.py | ba937e0704913b20a56b1a4dc76d2506ef555cbc30e6b969c87076227b790a51 |
+| tests/test_short_interest_closed_count_chunk.py | 83870a605294be052eb3846b01b9d3c6d6c84e52e60897394ad409b745a84406 |
+
+## 190. Resumption review and lane corrections (2026-12-30)
+
+The owner resumed the lane for a local review and confirmed one push after
+the fixes. The reviewed local base was
+`b1159ad91fedd7404aa794479f32a1dae9d98c6c`, with matching tracking and
+actual origin `9aec69ddc05737aea32501e7efda1b7b3db7fbb7` and the nineteen
+existing Stage B draft paths. The review covered research and order
+representation, native and retained archive qualification, and recovery
+accounting, custody, and supervision. The older Stage B draft is included as
+source-disabled software. Its actual entry still refuses before a source
+claim, a reservation, a credential read or an HTTP request. The review used
+tracked code and fabricated tests. Subscription status and retained real-data
+qualification were not reverified during this round.
+
+### 190.1 Local commit dispositions
+
+These dispositions apply to the local-only range since the matching origin
+base. For historical execution records, acceptance means the recorded
+observation and its scope were retained. It does not renew a prior
+registration or assert present machine conditions.
+
+| Commit | Disposition | Reviewed change |
+| --- | --- | --- |
+| `00fe2c93feefd6d9c43032dd656210d01ae8ae5c` | Accepted | Original USB row inventory and offline custody boundary |
+| `bf6250f3a13ef9043749b6680ed1370c259b8827` | Accepted | Historical USB row observation |
+| `976336553de21c0f2f69da64ab5ced0ddbaa7cf7` | Accepted | Candidate-only USB/native binding and count preflight |
+| `60e35fe52235377ff80f8417b691d161c7d1de08` | Accepted | Exact legacy remote compatibility and refusal projection |
+| `c2f60412ad5f98a5b0f1ae18348c5d5209789ab` | Accepted | Read-only Main guard command validation |
+| `205defbbcc4db848a71ec176e456ec7f4c9cb58c` | Accepted | Bounded local Main custody predicate inspection |
+| `6d8d93ebcb43d197ade72a85d8f846edaab8f73e` | Accepted | Separate native proof and USB profile registration |
+| `a9dd0f27e14c052af444be0d0f88304ddf935994` | Accepted | Recorded precreation refusal and corrected launcher |
+| `cbd02f619886056c1efb1093eb198f54568ffed1` | Accepted | Historical current-device Main receipt anchor |
+| `c7e89595bac6092dc7066b78c3649472932fbff9` | Accepted | Count preflight binding and exact native-read custody |
+| `9cea7fb8f26d6d51d1efac2fcb903358e9207b57` | Accepted | Native Git stdio custody and immutable page digest reuse |
+| `606fbfb540d0547d747debeb816ec2ef622db15b` | Accepted | Recorded historical offline native and count observations |
+| `e91a9caff2ced75dbc2481692d8d802d6b4a654a` | Accepted | Read-only retained companion ledger and custody |
+| `8056953053eb62d51f72263d8253f68cc19c2fef` | Accepted after correction in `8dce9417` | Native identity obligations and scoped runtime custody |
+| `8dce9417f160405ec9ea80708036095c9d139b1e` | Accepted | Correct native terminal audit domain |
+| `f7d3e12259356ab0f1c34c2662b758f6ca0c1011` | Accepted | Historical native obligation closure record |
+| `61d5fa6f7cf59df25ddabddffeb102bb4f1429b5` | Accepted | Source-disabled conservative recovery preparation |
+| `b1159ad91fedd7404aa794479f32a1dae9d98c6c` | Accepted | Source-blocked Stage A lifecycle |
+| Uncommitted §189 Stage B draft | Corrected and retained as source-disabled software | Complete first-chunk lifecycle and timing remain unverified |
+
+### 190.2 Findings and corrections
+
+| ID | Priority | Status | Location and confirmed issue | Correction and verification |
+| --- | --- | --- | --- | --- |
+| SI-RESUME-001 | P2 | Fixed | Stage B coordinator and transport ran shared code FD and monotonic checks outside the original worker lock. Concurrent seek and read on the shared descriptor could cause false custody refusal. | The original session lock now covers the shared operation, lease and permission checks. Causal tests refused on the old implementation and passed with the lock. |
+| SI-RESUME-002 | P2 | Fixed | Late Stage B failure after an irreversible settlement could lose authenticated accounting in the hold report. A refused terminal or operator could still leave reusable local settlement metadata. | Bind the report to the exact original settlement and ticket roster. Latch terminal and runtime failure, verify the original checkpoint and chronology, and verify the original operator and closed capability before emitting settlement metadata. Late failure, failed-and-restored state, missing checkpoint and stale settlement regressions passed. |
+| SI-RESUME-003 | P2 | Fixed | Stage B post-close volume checks tested an in-memory witness without rereading the original physical identities. Main could accept a missing positive root, a quarantine root or a member on another device. | Reuse the original read-only mount, backing, device and roster audit under terminal lineage and clock checks. Main requires the original capture, claim and checkpoint roots on the mounted device and rechecks membership after code audit. Six targeted regressions failed before their fixes. The historical physical kernel predicate comparison still passes. |
+| SI-RESUME-004 | P2 | Fixed | DAILY recovery could leave both positive controls after a failed final audit or context exit. Replay previously treated them as sufficient. | Operational v2 requires a preregistered original post-context receipt binding child controls, claim, runtime, chronology and directory identity. The original operation must return successfully, and the controller must also verify exit zero if launched as a subprocess. Existing positive controls alone refuse. No child receipt was issued in this round. |
+| SI-RESUME-005 | P2 | Fixed | Dated identity, monthly and grouped source projections could throw on malformed Unicode and lose valid sibling rows. | Refuse or omit only the unserializable projected field while retaining the raw evidence and row provenance. Six malformed Unicode cases failed before correction. Previously serializable outputs retain their form. |
+| SI-RESUME-006 | P2 | Fixed | Dated and DAILY identity could offer an identical composite and share-class FIGI to downstream planners. The revised-source duplicate check could let a conflicting row survive a whitespace-padded malformed peer. | Require distinct FIGIs and normalize only the duplicate refusal key. Two equal-FIGI and four same/cross-page ordering regressions failed before correction. Positive ticker validation still requires the original canonical form. |
+| SI-RESUME-007 | P2 | Fixed | In the order prototype, a paid dividend could be re-entitled under a different event ID, and a terminal share class could re-enter on a later buy. | Track lifetime dividend and terminal identities per book through the compact runtime and reconcile them to the event journal. Four causal tests failed before correction. The book payload is versioned to v2. Payments already owed still use their original entitlement, including after exit or terminal. |
+| SI-RESUME-008 | P2 | Open | Stage B first-chunk integration repeatedly replays lineage and code checks. The previous reduced fixture exceeded the unchanged eight-second file creation limit. A complete semantic run and representative real-clock feasibility are unverified. | Preserve the time limits and actual source refusal. Further source-free investigation can focus on the repeated validation cost, with the original custody predicates intact. This round did not rerun the long virtual-clock conjunction. |
+| SI-RESUME-009 | P3 | Fixed | The USB row composition test pinned shared host temporary ancestors as though it owned them. Changes to their timestamps or directory entries refused otherwise valid fabricated sources. | Point only the synthetic reader at the fixture's own root. Keep full stamp, relative-open and post-close comparisons in the fixture and leave the production reader unchanged. The initial composition refused on a shared ancestor. All 37 USB row tests passed after isolating the fixture root. |
+
+The 84,005 cumulative count START ceiling and 4 GiB cap are retained,
+including all earlier debits and eight permanently charged unknown START
+reservations. DAILY keeps its separate residual limits of 36,837 attempts,
+3,327,988,047 bytes and 71,468,572 rows. Original artifacts, registrations,
+and spent claims were left in place. The older checkpoint policy hash in
+§189.3 records that tested snapshot. The pre-existing draft's later
+source-view correction has checkpoint policy
+`d2efe74cde1ed294e20dafcc1d57d1ab79f444033f6b780ac3b6318df1b88e06`.
+Current count actual registration remains pending.
+
+There were zero provider requests, credential reads, new claims, new STARTs,
+outcome looks or QC launches. No QC, Safari, purchases, subscription checks,
+market data qualification or backtest occurred. The lane's next work remains
+source-free custody validation and retained-source qualification before any
+future source or backtest decision.
+
+### 190.3 Offline validation
+
+The final recovery and custody selection passed 1,155 tests in 171.30
+seconds, with one long virtual-clock first-chunk integration case
+deselected. It covered the closed-chunk, checkpoint, transport, negative
+custody, response volume, source authority, coordinator, native Main,
+supervision, and import-boundary files. Pure registration validated the
+92-file SOURCE catalogue and the actual-entry pending refusal. The initial
+terminal volume revision changed the frozen physical predicate's structure
+and failed its AST comparison. The final change routes through that original
+predicate without changing its structure, and passes the comparison and
+causal physical drift tests.
+
+The source review's final affected selections passed 308 and 81 tests.
+The order and revised-source selections passed 291 and 90 tests, and the
+final compact module ran 39 tests including two additional journal checks.
+These are reported as selections rather than one unique total. The active
+document selection passed 69 tests. All 373 lane Python files compiled in
+memory under Python 3.13.15, and the current diff passed the whitespace
+check. No complete lane or repository suite was run.
+
+Two broader selections were stopped while evaluating a lengthy synthetic
+canonical-ranking fixture. They reported 148 and 68 completed passes before
+interruption. Those are partial runs and their unfinished canonical ranking
+tests do not count as verified. The reviewed revised-source ranking tests
+completed in the separate 90-test selection above.
+
+A separate USB and retained-companion selection completed with 365 passes,
+one failure and four calibration cases deselected in 399.66 seconds. Its
+only failure came from the pre-correction USB fixture in SI-RESUME-009.
+The complete affected USB row file was rerun with the correction and
+passed all 37 tests in 15.62 seconds.
+
+Correction commit: `cb037f79ce8450589314ad6513a810212f6881fe`.
+It includes the preserved source-disabled Stage B draft and the review's
+lane software and test changes. Publish that commit, this lane record, and
+their preceding local history together on the matching branch. This is a
+review publication. Source and backtest readiness remain open.

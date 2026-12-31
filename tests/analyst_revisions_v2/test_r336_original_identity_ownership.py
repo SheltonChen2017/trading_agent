@@ -304,6 +304,8 @@ def test_finite_failure_packet_never_depends_on_old_price_globals(monkeypatch):
 def test_launch_arms_parent_deadline_before_preflight_or_bootstrap(monkeypatch):
     args=['M','launch','--expected-head','a'*40,'--caller-sha256','b'*64,'--profile-sha256','c'*64]
     monkeypatch.setattr(sys,'argv',args);events=[];handlers=[]
+    # Match a fresh CLI process even when this caller was imported in collection.
+    monkeypatch.setattr(m, 'ENTRY_DEADLINE', time.monotonic() + m.SECONDS)
     monkeypatch.setattr(m.signal,'signal',lambda sig,callback:handlers.append(callback))
     monkeypatch.setattr(m.signal,'setitimer',lambda kind,seconds:events.append(('alarm',seconds)))
     monkeypatch.setattr(m,'parent',lambda supplied:events.append(('parent',None)) or 'synthetic')

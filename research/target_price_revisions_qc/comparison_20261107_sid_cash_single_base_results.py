@@ -26,7 +26,8 @@ from . import extended_evidence as evidence
 from . import extended_metrics as metrics
 
 MODULE = "research/target_price_revisions_qc/comparison_20261107_sid_cash_single_base_results.py"
-SOURCE_EPOCH = "TPR-SID-CASH-SINGLE-BASE-20261107-v2"
+PARENT_SOURCE_EPOCH = "TPR-SID-CASH-SINGLE-BASE-20261107-v2"
+SOURCE_EPOCH = "TPR-SID-CASH-SINGLE-BASE-NATIVE-RESULTS-20261107-v3"
 SINGLE_BASE_BUNDLE_MODULE = "research/target_price_revisions_qc/comparison_20261107_sid_cash_single_base_bundle.py"
 SINGLE_BASE_BUNDLE_SHA256 = "fb75e8cde2f99b1ace170e42d74d00b77714b3611a1dc7c117f5ec3f614e0dd1"
 RESULT_SCHEMA = "tpr-sid-cash-completion-binding-v1"
@@ -519,7 +520,7 @@ def _expected(binding, public_sources, project_bindings_raw, registry_sha256):
         latest_owner_instruction_sha256=cash_bundle.OWNER_SHA256)
     report = json.loads(report_raw)
     if (report.get("schema") != "tpr-cmp1107-sid-cash-single-base-project-bundle-v2"
-            or report.get("source_epoch") != SOURCE_EPOCH):
+            or report.get("source_epoch") != PARENT_SOURCE_EPOCH):
         _fail()
     config = cash_bundle.preflight._config(files["comparison_20261028_config.py"])
     return {**{key: config[key] for key in ("study_id", "candidate_id", "arm",
@@ -726,6 +727,11 @@ def _audit_accounting(summary_raw, index_raw, config_raw, calendar_raw, source_c
         mismatches_total = risk_breaches = 0
         final_audit = datetime.fromisoformat(sessions[-1]).replace(hour=16, minute=1, tzinfo=NY).astimezone(UTC)
         quantity_ok = ledger_ok = cash_ok = nav_ok = chart_ok = True
+        # Track the strategy's MOO plan/submission rows. Native final delisting
+        # fills have no strategy submission row and do not enter these totals.
+        planned_sessions, outstanding = set(), {}
+        requested_shares, submitted_shares = Fraction(0), Fraction(0)
+        submitted_orders, order_rows_agree = 0, True
         daily, nav_vector, prior_time, pending = [], [], None, None
         while True:
             record = pending if pending is not None else next(records, None)
@@ -750,6 +756,35 @@ def _audit_accounting(summary_raw, index_raw, config_raw, calendar_raw, source_c
                 if missing:
                     reasons["unobserved_fractional_split_cash_in_lieu"] += missing
                 prior_time = instant
+            elif kind == "ORDER":
+                day = row["session"]
+                if "planned" in row:
+                    if day in planned_sessions:
+                        _fail()
+                    planned_sessions.add(day)
+                    seen = set()
+                    for order in row["planned"]:
+                        _closed(order, ("security_id", "requested", "submitted", "reason"))
+                        sid = account._sid(order["security_id"])
+                        requested = None if order["requested"] is None else _fraction(order["requested"])
+                        submitted = _fraction(order["submitted"])
+                        if (sid in seen or submitted.denominator != 1
+                                or requested is not None and requested.denominator != 1):
+                            _fail()
+                        seen.add(sid)
+                        if requested is not None:
+                            requested_shares += abs(requested)
+                        if submitted:
+                            outstanding[day, sid] = requested, submitted, order["reason"]
+                else:
+                    sid = account._sid(row["security_id"])
+                    requested = _fraction(row["requested"])
+                    submitted = _fraction(row["submitted"])
+                    if requested.denominator != 1 or submitted.denominator != 1:
+                        _fail()
+                    submitted_orders += 1
+                    submitted_shares += abs(submitted)
+                    order_rows_agree &= outstanding.pop((day, sid), None) == (requested, submitted, row["reason"])
             elif kind == "FILL":
                 _closed(row, FILL_KEYS)
                 sid, instant = account._sid(row["security_id"]), account._clock(row["utc"])
@@ -860,7 +895,11 @@ def _audit_accounting(summary_raw, index_raw, config_raw, calendar_raw, source_c
             reasons["native_journal_event_multiplicity_mismatch"] += 1
         full_axis = tuple(daily) == sessions
         chart_ok = False  # No engine chart is inferred from producer journal NAV.
-        summary_ok = (fills == _integer(summary["fill_events"]) and absolute_shares == _fraction(summary["filled_shares"])
+        summary_ok = (order_rows_agree and not outstanding
+            and submitted_orders == _integer(summary["submitted_orders"])
+            and requested_shares == _fraction(summary["requested_shares"])
+            and submitted_shares == _fraction(summary["submitted_shares"])
+            and fills == _integer(summary["fill_events"]) and absolute_shares == _fraction(summary["filled_shares"])
             and fees == _fraction(summary["fees"]) and max_name == _fraction(summary["max_name_exposure"])
             and name_breaches == _integer(summary["name_soft_cap_breaches"])
             and mismatches_total == _integer(summary["position_ledger_mismatches"])
@@ -1107,7 +1146,7 @@ PINS = {**cash_bundle.PINS,
     PREFIX + "extended_metrics.py": "a8cfa235c7a54e8f33366570400dbe1bac0a0e900597e94427e5d0c5b7470414",
     PREFIX + "cap_observer.py": "cad8a3306f6b459bc8bf187c8fd8b8bb980c7b1dc0d85465fba11dd318b70c4d"}
 REQUIRED_SOURCES = frozenset(PINS) | {MODULE}
-RUNTIME_AST_SHA256 = "49664b7041afaeb416f3dcb35704d07f914838e7a9f6da4af6206a9e84376ff5"
+RUNTIME_AST_SHA256 = "739824a097fdaa8b277568b1690db1e37afdbbfd703e609c68e8c6a0a08fa14e"
 _RUNTIME_ROOTS = frozenset(("_validate_completion", "_chunk_replay_plan",
     "_replay_chunks", "_mask_replay", "_audit_accounting", "_identity", "_native_history"))
 _GROUP_PATHS = {"r": MODULE, "e": PREFIX + "extended_evidence.py",
@@ -1252,6 +1291,11 @@ def _render_runtime(selected, needed):
                         and _ALIASES[group].get(child.value.id) == "r"):
                     foundation.add(child.attr)
     result_table = {name: node for node in selected["r"] for name in _declared(node)}
+    # Replay consumes these leaf schema/limit constants, but primitives never
+    # consumes the replay routines that use them. Hoist the exact pinned nodes
+    # to preserve the existing three-file split and per-file source ceiling.
+    foundation.update(("INDEX_KEYS", "CONFIG_KEYS", "SUMMARY_KEYS", "DAILY_NAV_KEYS",
+        "PROOF_KEYS", "BAD_REASONS", "_FALSE_FIELDS"))
     while True:
         old = set(foundation)
         for name in old:

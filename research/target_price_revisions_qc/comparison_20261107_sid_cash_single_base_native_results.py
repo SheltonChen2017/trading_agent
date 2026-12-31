@@ -23,12 +23,12 @@ from . import comparison_20261030_job_status as status
 
 api, projects, ops, evidence = financial.api, financial.projects, financial.ops, financial.evidence
 MODULE = 'research/target_price_revisions_qc/comparison_20261107_sid_cash_single_base_native_results.py'
-SOURCE_EPOCH = 'TPR-SID-CASH-SINGLE-BASE-NATIVE-RESULTS-20261107-v2'
+SOURCE_EPOCH = 'TPR-SID-CASH-SINGLE-BASE-NATIVE-RESULTS-20261107-v3'
 FINANCIAL_ACTIONS_SHA256 = 'c463d076f9606e2c929c3f6a44b28bdb1cdd26b36fa31e35d6d08ff8b361dc91'
-RESULTS_SHA256 = '7e5ac45900b93049491ca27312da166a33c61b7b5511f34a9e749fa1259e86a9'
-STATUS_SHA256 = 'f3e463c22b8a4ae0cb37474456b2215ef0c333e5e43a7b504aeddc55aca9c199'
-PRIVATE_ROOT = ops.PRIVATE_PARENT / cash_bundle.STUDY_ID / 'single-base-native-results-actions-20261107-v2'
-NATIVE_ROOT = ops.PRIVATE_PARENT / cash_bundle.STUDY_ID / 'single-base-native-results-receipts-20261107-v2'
+RESULTS_SHA256 = '590ff67dd621f69b685e6f49c5a4ed621b209b028218229fa4c911111bf4b054'
+STATUS_SHA256 = '80fbb43fa13d7fdf2e42b060d679c1010789c2e01d58c2ef86980ad7b16c9a33'
+PRIVATE_ROOT = ops.PRIVATE_PARENT / cash_bundle.STUDY_ID / 'single-base-native-results-actions-20261107-v3'
+NATIVE_ROOT = ops.PRIVATE_PARENT / cash_bundle.STUDY_ID / 'single-base-native-results-receipts-20261107-v3'
 PREFIX = 'tpr_sid_cash_results_20261107'
 REPLAY_MODULE = PREFIX + '_replay.py'
 MAX_INPUT_BYTES, MAX_PROOF_BYTES, MAX_OUTPUT_BYTES = 4*1024*1024, 12*1024*1024, 32*1024*1024
@@ -292,6 +292,8 @@ class Main(QCAlgorithm):
             raise KeyboardInterrupt('private verifier cancelled') from None
         except Exception:
             self._report['end_runtime_custody'] = False
+            if self._report['status'] == 'completed_private_native_accounting_replay':
+                self._report['status'] = 'end_runtime_custody_refused'
         except BaseException:
             raise ReaderStopped('private verifier stopped') from None
         raw = json.dumps(self._report, sort_keys=True, separators=(',', ':'), ensure_ascii=True, allow_nan=False)
@@ -1240,11 +1242,19 @@ def _validate_observed_lineage(report, action):
         _fail()
     if report['status'] not in ('callback_not_fired', 'initialization_refused',
             'completed_private_native_accounting_replay', 'private_read_or_native_replay_refused',
-            'cancelled', 'fatal_or_uncertain', 'clock_bar_bound_refused'):
+            'cancelled', 'fatal_or_uncertain', 'clock_bar_bound_refused',
+            'end_runtime_custody_refused'):
         _fail()
-    if (report['completed_read_replay'] != report['completed_accounting_processing'] or
-            report['status'] == 'completed_private_native_accounting_replay' and
-                report['completed_read_replay'] is not True):
+    if (type(report['end_runtime_custody']) is not bool or
+            report['completed_read_replay'] != report['completed_accounting_processing']):
+        _fail()
+    if report['status'] == 'completed_private_native_accounting_replay':
+        if report['end_runtime_custody'] is not True or report['completed_read_replay'] is not True:
+            _fail()
+    elif report['status'] == 'end_runtime_custody_refused':
+        if report['end_runtime_custody'] is not False or report['completed_read_replay'] is not True:
+            _fail()
+    elif report['status'] != 'clock_bar_bound_refused' and report['completed_read_replay'] is True:
         _fail()
     for flag, field in (('completed_read_replay', 'completion_report'),
             ('completed_accounting_processing', 'accounting_report')):

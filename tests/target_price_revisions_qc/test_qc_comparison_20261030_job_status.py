@@ -83,13 +83,15 @@ def plan():
     return m.prepare_plan(**common())
 
 
-def run(tmp_path, *, raw=None, transport=None, clock=lambda: NOW, guard=lambda _: None):
+def run(tmp_path, *, raw=None, transport=None, clock=lambda: NOW,
+        guard=lambda _: None, monotonic=lambda: 0.0):
     calls = []
-    def native(endpoint, payload, seconds, maximum):
-        calls.append((endpoint, json.loads(payload), seconds, maximum))
-        return response() if raw is None else raw, 200, TOKEN
+    def native(endpoint, payload, seconds, maximum, owner_id):
+        calls.append((endpoint, json.loads(payload), seconds, maximum, owner_id))
+        return response() if raw is None else raw, 200, TOKEN, owner_id
     result = m._execute_fixture(plan(), tmp_path/'native',
-        transport=native if transport is None else transport, clock=clock, guard=guard)
+        transport=native if transport is None else transport, clock=clock,
+        guard=guard, monotonic=monotonic)
     return result, calls
 
 
@@ -205,12 +207,49 @@ def test_plan_is_exactly_one_readonly_request_and_caller_mutation_cannot_change_
 def test_native_fixture_claims_before_effect_and_retains_whole_valid_wire(tmp_path):
     result, calls = run(tmp_path)
     assert result['status'] == 'completed'
-    assert calls == [('backtests/read', {'projectId': PROJECT, 'backtestId': JOB}, 30, m.MAX_BYTES)]
+    assert calls == [('backtests/read', {'projectId': PROJECT, 'backtestId': JOB}, 30, m.MAX_BYTES, 123)]
     assert result['metadata']['backtest_status'] == 'Completed'
     assert result['receipt_published'] is result['lock_cleanup_complete'] is True
     assert (tmp_path/'native'/result['raw_response']['name']).read_bytes() == response()
     assert len(list((tmp_path/'native').glob('*.request.spent.json'))) == 1
     assert result['actual_new_backtests'] == 0 and result['financial_outcome_looks_count'] is None
+
+
+def test_wrong_returned_principal_refuses_before_retention(tmp_path):
+    owners = []
+
+    def transport(endpoint, payload, seconds, maximum, expected_owner=None):
+        owners.append(expected_owner)
+        return response(), 200, TOKEN, 456
+
+    result, _ = run(tmp_path, transport=transport)
+    assert owners == [123]
+    assert result['status'] == 'failed_or_uncertain'
+    assert result['raw_response'] is result['projection'] is result['metadata'] is None
+    assert result['receipt_published'] and result['lock_cleanup_complete']
+
+
+def test_production_dispatch_uses_owner_bound_tls_before_connection(monkeypatch):
+    # Intercept production dispatch before it touches any real path. The fixed
+    # transport is exercised with fake credentials and a deny-only connector.
+    called = []
+
+    def connect(*args, **kwargs):
+        called.append('connection')
+        raise AssertionError('must refuse wrong owner before TLS')
+
+    def dispatch(action, root, *, transport, **kwargs):
+        assert root == m.PRIVATE_ROOT
+        assert transport is m.api.projects._native_request
+        with pytest.raises(m.api.projects.ProjectRefusal):
+            transport('backtests/read', b'{}', 30, m.MAX_BYTES, 123)
+        return {'refused': True}
+
+    monkeypatch.setattr(m.api.ops, 'credential', lambda: ('456', TOKEN))
+    monkeypatch.setattr(m.api.http.client, 'HTTPSConnection', connect)
+    monkeypatch.setattr(m, '_execute', dispatch)
+    assert m.execute_plan({'api_plan': {'mode': 'production'}}) == {'refused': True}
+    assert not called
 
 
 def test_echo_refusal_precedes_raw_retention(tmp_path):
@@ -242,6 +281,35 @@ def test_claim_expiry_prevents_native_effect(tmp_path, monkeypatch):
     assert result['request_claim'] is not None
 
 
+@pytest.mark.parametrize('budget', ['wall', 'monotonic'])
+@pytest.mark.parametrize('remaining', [29.5, 30])
+def test_request_requires_full_timeout_after_claim(tmp_path, monkeypatch, budget, remaining):
+    now, tick = NOW, 0.0
+    original = m.api._publish
+
+    def publish(root, name, raw):
+        nonlocal now, tick
+        descriptor = original(root, name, raw)
+        if name.endswith('.request.spent.json'):
+            if budget == 'wall':
+                now = NOW + timedelta(seconds=59 - remaining)
+            else:
+                tick = 600 - remaining
+        return descriptor
+
+    monkeypatch.setattr(m.api, '_publish', publish)
+    report, calls = run(tmp_path, clock=lambda: now, monotonic=lambda: tick)
+    assert report['request_claim'] is not None
+    assert report['receipt_published'] and report['lock_cleanup_complete']
+    if remaining < 30:
+        assert not calls
+        assert report['status'] == 'failed_or_uncertain'
+        assert report['raw_response'] is report['metadata'] is None
+    else:
+        assert len(calls) == 1 and calls[0][2] == 30
+        assert report['status'] == 'completed'
+
+
 def test_source_change_after_claim_prevents_native_effect(tmp_path, monkeypatch):
     changed = [False]
     original = m.api._publish
@@ -259,8 +327,9 @@ def test_source_change_after_claim_prevents_native_effect(tmp_path, monkeypatch)
 
 
 def test_fixture_cannot_use_actual_native_transport_or_lane_root(tmp_path):
-    with pytest.raises(m.StatusRefusal):
-        m._execute_fixture(plan(), tmp_path/'native', transport=m.api._native_request, clock=lambda: NOW)
+    for transport in (m.api._native_request, m.api.projects._native_request):
+        with pytest.raises(m.StatusRefusal):
+            m._execute_fixture(plan(), tmp_path/'native', transport=transport, clock=lambda: NOW)
     with pytest.raises(m.StatusRefusal):
         m._execute_fixture(plan(), m.api.LANE/'artifacts'/'fixture', transport=lambda *_: None, clock=lambda: NOW)
     with pytest.raises(m.StatusRefusal):

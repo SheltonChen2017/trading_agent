@@ -14,6 +14,7 @@ import dataclasses
 import threading
 import weakref
 from decimal import Decimal
+from fractions import Fraction
 from pathlib import Path
 from typing import Mapping, NoReturn
 
@@ -1686,7 +1687,7 @@ def _validate_dates_and_alpha(cells: tuple[PreregistrationCell, ...]) -> None:
         shared_alpha != SHARED_FAMILY_WISE_ALPHA
         or assigned_alpha != WITHIN_LANE_ALPHA_CEILING
         or within_lane_ceiling != WITHIN_LANE_ALPHA_CEILING
-        or assigned_alpha * len(FIXED_LANE_IDS) != shared_alpha
+        or Fraction(assigned_alpha) * len(FIXED_LANE_IDS) != Fraction(shared_alpha)
     ):
         raise PreregistrationError(
             "the fixed four-slot family must retain 1/80 per lane within total 1/20"
@@ -1717,7 +1718,7 @@ def _validate_dates_and_alpha(cells: tuple[PreregistrationCell, ...]) -> None:
             "every confirmatory TPR cell/look must have an explicit alpha allocation"
         )
     allocation_pairs: set[tuple[str, str]] = set()
-    allocated_alpha = Decimal("0")
+    allocated_alpha = Fraction()
     for index, allocation in enumerate(allocations):
         try:
             require_exact_keys(
@@ -1746,7 +1747,7 @@ def _validate_dates_and_alpha(cells: tuple[PreregistrationCell, ...]) -> None:
                 "confirmatory alpha allocations must be unique and strictly positive"
             )
         allocation_pairs.add(pair)
-        allocated_alpha += alpha
+        allocated_alpha += Fraction(alpha)
 
     permanent_look_ids = tuple(family["permanent_look_ids"])
     permanent_cell_ids = tuple(family["permanent_primary_cell_ids"])

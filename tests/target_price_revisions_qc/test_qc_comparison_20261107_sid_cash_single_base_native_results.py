@@ -339,7 +339,8 @@ def test_all_eight_fixed_compile_proofs_are_required_before_child_launch(tmp_pat
     assert len(result['launch_reservations']) == 3
 
 
-def test_runtime_claims_before_reads_and_sanitizes_all_private_rows(monkeypatch):
+@pytest.mark.parametrize("end_custody", (True, False))
+def test_runtime_claims_before_reads_and_sanitizes_all_private_rows(monkeypatch, end_custody):
     args, _, _, _, _ = common()
     native = args['native_spec']
     _, parent_files, parent, _ = m.financial._candidate(
@@ -415,8 +416,11 @@ def test_runtime_claims_before_reads_and_sanitizes_all_private_rows(monkeypatch)
     algorithm.object_store = Store()
     algorithm.locked = True
     algorithm._audit()
+    algorithm.locked = end_custody
     algorithm.on_end_of_algorithm()
-    assert algorithm._report['status'] == 'completed_private_native_accounting_replay'
+    expected_status = ('completed_private_native_accounting_replay' if end_custody
+        else 'end_runtime_custody_refused')
+    assert algorithm._report['status'] == expected_status
     assert algorithm._report['private_reads'] == 2
     assert algorithm._report['claims_same_node_verified'] == 4
     assert len(algorithm.logged) > 8
@@ -425,7 +429,9 @@ def test_runtime_claims_before_reads_and_sanitizes_all_private_rows(monkeypatch)
     assembled = m.reassemble_result_frames(algorithm.logged,
         expected_operation_id=native['operation_id'], expected_reader_config_sha256=algorithm._frozen_hash,
         expected_parent_job_id=PARENT, expected_child_job_id=CHILD)
-    assert assembled['status'] == 'completed_private_native_accounting_replay'
+    assert assembled['status'] == expected_status
+    assert assembled['end_runtime_custody'] is end_custody
+    assert assembled['completed_accounting_processing'] is True
     assert len(m._wire(assembled)) > 8192
     assert assembled['strategy_accepted'] is False
 
@@ -608,6 +614,25 @@ def test_observed_success_and_report_presence_are_exactly_consistent(observed_li
 
 
 
+@pytest.mark.parametrize('custody', (False, 1, 'unverified'))
+def test_completed_observer_frame_requires_verified_runtime_end_custody(observed_lineage_case, custody):
+    _, action, original = observed_lineage_case
+    report = {**original, 'end_runtime_custody': custody}
+    lines = frames_for_raw(m._wire(report), reader_config_sha256=action['api_plan']['candidate_config_sha256'])
+    raw = m._wire({'success': True, 'logs': lines, 'length': len(lines)})
+    with pytest.raises(m.ActionRefusal):
+        m._capture_result_log(raw, credential='SYNTHETIC-TOKEN', action=action)
+
+
+def test_completed_replay_with_custody_failure_remains_a_negative_diagnostic(observed_lineage_case):
+    _, action, original = observed_lineage_case
+    report = {**original, 'end_runtime_custody': False, 'status': 'end_runtime_custody_refused'}
+    lines = frames_for_raw(m._wire(report), reader_config_sha256=action['api_plan']['candidate_config_sha256'])
+    raw = m._wire({'success': True, 'logs': lines, 'length': len(lines)})
+    captured = m._capture_result_log(raw, credential='SYNTHETIC-TOKEN', action=action)
+    assert captured['report'] == report
+
+
 def test_v1_result_frames_cannot_be_relabelled_as_single_base_epoch(observed_lineage_case):
     _, action, original = observed_lineage_case
     report = json.loads(m._wire(original))
@@ -648,10 +673,12 @@ def test_single_base_capture_refuses_original_v1_parent_source_lineage(observed_
 
 def test_single_base_native_source_and_storage_epoch_are_fixed(observed_lineage_case):
     args, action, _ = observed_lineage_case
-    assert m.SOURCE_EPOCH == 'TPR-SID-CASH-SINGLE-BASE-NATIVE-RESULTS-20261107-v2'
-    assert m.PRIVATE_ROOT.name == 'single-base-native-results-actions-20261107-v2'
-    assert m.NATIVE_ROOT.name == 'single-base-native-results-receipts-20261107-v2'
+    assert m.SOURCE_EPOCH == 'TPR-SID-CASH-SINGLE-BASE-NATIVE-RESULTS-20261107-v3'
+    assert m.PRIVATE_ROOT.name == 'single-base-native-results-actions-20261107-v3'
+    assert m.NATIVE_ROOT.name == 'single-base-native-results-receipts-20261107-v3'
     changed = json.loads(m._wire(action))
-    changed['source_epoch'] = 'TPR-SID-CASH-NATIVE-RESULTS-20261107-v1'
-    with pytest.raises(m.ActionRefusal):
-        m._validate(changed, args['public_sources'])
+    for older in ('TPR-SID-CASH-NATIVE-RESULTS-20261107-v1',
+            'TPR-SID-CASH-SINGLE-BASE-NATIVE-RESULTS-20261107-v2'):
+        changed['source_epoch'] = older
+        with pytest.raises(m.ActionRefusal):
+            m._validate(changed, args['public_sources'])

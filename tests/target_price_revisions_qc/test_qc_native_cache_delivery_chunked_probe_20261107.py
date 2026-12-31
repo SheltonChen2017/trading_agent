@@ -590,3 +590,85 @@ def test_final_source_byte_cap_remains_load_bearing(monkeypatch):
     monkeypatch.setattr(p, "MAX_SOURCE_BYTES", size-1)
     with pytest.raises(p.ParentCacheRefusal):
         render()
+
+
+
+def _audit_delivery(n, report):
+    from research.target_price_revisions_qc import native_cache_delivery_audit as audit
+
+    return audit.audit_report(emit(report), expected_operation_id=OP, expected_head=HEAD,
+        expected_job_id=n.algo._job)
+
+
+def test_delivery_audit_distinguishes_measured_absence_and_stale_cache(native):
+    n = bootstrap(native)
+    result = _audit_delivery(n, complete(n))
+    session = result["sessions"]["2021-02-10"]
+    assert result["delivery_counts_reconciled"] is True
+    assert result["delivered_slices"] == 11
+    assert result["delivered_bar_rows"] == 19
+    assert session["target_events"] == [0, 0]
+    assert session["target_last_end_microseconds"] == [None, None]
+    assert session["target_close_canary"] is False
+    assert session["control_close_canary"] is True
+    assert result["target_close_canary_days"] == 4
+    assert result["provider_wide_absence_proven"] is False
+    assert result["financial_acceptance"] is False
+
+
+@pytest.mark.parametrize("fault", [
+    "missing_session", "unproved_cache", "cap", "failed", "extra_effect", "no_callbacks",
+    "boolean_count", "too_many_events", "wrong_null", "backward_end",
+    "slices", "bars", "entries", "freshness", "freshness_inputs",
+    "bootstrap_without_control", "unverified_configuration", "untyped_trade_predicate",
+])
+def test_delivery_audit_rejects_validly_framed_inconsistent_report(native, fault):
+    from research.target_price_revisions_qc import native_cache_delivery_audit as audit
+
+    n = bootstrap(native)
+    report = json.loads(canonical(complete(n)))
+    day = "2021-02-08"
+    delivery = report["delivery"][day]
+    cell = report["sessions"][day]["target"]
+    if fault == "missing_session":
+        del report["delivery"][day]
+    elif fault == "unproved_cache":
+        cell["status"] = "observation_unproved"
+    elif fault == "cap":
+        report["on_data_entry_cap_reached"] = True
+    elif fault == "failed":
+        report["first_failure_stage"] = "data_delivery"
+    elif fault == "extra_effect":
+        report["history_calls"] = 1
+    elif fault == "no_callbacks":
+        delivery["callbacks"][1] = 0
+    elif fault == "boolean_count":
+        delivery["target"][0] = True
+    elif fault == "too_many_events":
+        delivery["target"][0] = delivery["callbacks"][0] + 1
+    elif fault == "wrong_null":
+        delivery["target"][3] = None
+    elif fault == "backward_end":
+        delivery["target"][3] = delivery["target"][2] - 1
+    elif fault == "bootstrap_without_control":
+        report["delivered_bar_rows"] -= delivery["control"][0]
+        delivery["control"][0] = 0
+        delivery["control"][2] = None
+    elif fault == "unverified_configuration":
+        cell.update(configuration_verified=False, freshness_canary=False)
+        report["target_close_canary_days"] -= 1
+    elif fault == "untyped_trade_predicate":
+        cell.update(typed_trade_bar=False, freshness_canary=False,
+            now_minus_end_microseconds=None, close_minus_end_microseconds=None)
+        report["target_close_canary_days"] -= 1
+    elif fault in ("slices", "bars", "entries", "freshness"):
+        key = {"slices": "delivered_slices", "bars": "delivered_bar_rows",
+            "entries": "on_data_entries", "freshness": "target_close_canary_days"}[fault]
+        report[key] += 1
+    else:
+        cell["same_session"] = False
+    lines = emit(report)
+    assert p.reassemble_report(lines, expected_operation_id=OP, expected_head=HEAD,
+        expected_job_id=n.algo._job)["framing_complete"]
+    with pytest.raises(audit.DeliveryAuditRefusal):
+        _audit_delivery(n, report)

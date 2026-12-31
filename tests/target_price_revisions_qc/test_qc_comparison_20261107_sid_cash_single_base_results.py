@@ -145,6 +145,10 @@ def package(sources, arm="cap_off"):
             add("COVERAGE", {"session": day, "arm": arm, "construction": deepcopy(detail), "source_inputs_admitted": False,
                 "coverage_semantics": {"execution_mask": "post_construction_fixed_sid_to_cash"}, "execution_mask": deepcopy(audit)})
         if day == "2021-01-04":
+            add("ORDER", {"session": day, "planned": [
+                {"security_id": SID, "requested": 1, "submitted": 1, "reason": "submitted"}],
+                "prior_nav": Fraction(100000), "settled_cash": Fraction(100000),
+                "marks": {SID: [Fraction(10), Fraction(1000)]}})
             add("ORDER", {"session": day, "security_id": SID, "order_id": 1, "requested": Fraction(1),
                 "submitted": Fraction(1), "reason": "submitted", "intent": intent, "utc": first_stamp})
             add("FILL", {"order_id": 1, "security_id": SID, "utc": fill_stamp, "status": "Filled",
@@ -264,6 +268,25 @@ def test_all_five_exact_full_axis_replays_preserve_distinct_authority(sources, a
     assert report["native_ticket_average_price_recomputed"] is False
 
 
+@pytest.mark.parametrize("field", ("submitted_orders", "requested_shares", "submitted_shares"))
+def test_replay_rejects_unreconciled_summary_order_totals(sources, field):
+    p = package(sources)
+    p["summary"][field] = 2
+    report = call(rebuild(p), "audit_evidence")
+    assert report["summary_replayed_aggregates_agree"] is False
+    assert report["supplied_evidence_accounting_reconciled"] is False
+
+
+def test_replay_detects_order_plan_submission_mismatch(sources):
+    p = package(sources)
+    plan = next(record["payload"]["planned"] for record in p["records"]
+        if record["kind"] == "ORDER" and "planned" in record["payload"])
+    plan[0]["submitted"] = 0
+    report = call(rebuild(p), "audit_evidence")
+    assert report["summary_replayed_aggregates_agree"] is False
+    assert report["supplied_evidence_accounting_reconciled"] is False
+
+
 @pytest.mark.parametrize("key,value", [
     ("study_id", b.PARENT_STUDY_ID), ("project_id", 37650980), ("candidate_id", "foreign"),
     ("policy_sha256", "a" * 64), ("rendered_source_closure_sha256", "a" * 64),
@@ -342,7 +365,7 @@ def test_independent_history_disagrees_even_when_both_chunk_and_census_hashes_ar
 
 def test_submitted_clock_and_candidate_intent_are_independently_checked(sources):
     p = package(sources)
-    submitted = next(record["payload"] for record in p["records"] if record["kind"] == "ORDER")
+    submitted = next(record["payload"] for record in p["records"] if record["kind"] == "ORDER" and "order_id" in record["payload"])
     submitted["utc"] = "2021-01-04T14:21:00+00:00"
     rebuild(p)
     with pytest.raises(r.CompletionRefusal):
@@ -432,7 +455,7 @@ def test_terminal_history_rejects_coherently_rehashed_impossible_native_states(s
         census["absolute_filled_shares"] = Fraction(2)
     elif mutation == "filled_partial":
         order["quantity"] = order["ticket_quantity"] = Fraction(2)
-        submitted = next(record["payload"] for record in p["records"] if record["kind"] == "ORDER")
+        submitted = next(record["payload"] for record in p["records"] if record["kind"] == "ORDER" and "order_id" in record["payload"])
         submitted["requested"] = submitted["submitted"] = Fraction(2)
     else:
         capture = "2026-10-09T19:59:00+00:00"
@@ -515,7 +538,7 @@ def test_single_base_epoch_is_fixed_and_old_v1_binding_is_not_admitted(sources):
     old_report = json.loads(old_report_raw)
     expected = r._expected(p["binding"], {name: sources[name] for name in b.REQUIRED_SOURCES},
         raw_registry, sha(raw_registry))
-    assert r.SOURCE_EPOCH == b.SOURCE_EPOCH == "TPR-SID-CASH-SINGLE-BASE-20261107-v2"
+    assert r.PARENT_SOURCE_EPOCH == b.SOURCE_EPOCH == "TPR-SID-CASH-SINGLE-BASE-20261107-v2"
     assert b.STUDY_ID == legacy.STUDY_ID
     assert expected["policy_sha256"] == old_report["policy_sha256"]
     assert expected["calendar_sha256"] == old_report["calendar_sha256"]
@@ -533,10 +556,10 @@ def test_single_base_epoch_is_fixed_and_old_v1_binding_is_not_admitted(sources):
     assert b.preflight._config(old_files["comparison_20261028_config.py"])["study_id"] == b.STUDY_ID
 
 
-def test_single_base_result_helpers_report_only_the_fixed_v2_epoch(sources):
+def test_single_base_result_helpers_report_the_fixed_reader_epoch(sources):
     _, report_raw = r.build_runtime_helpers(**arguments(sources))
     report = json.loads(report_raw)
-    assert report["source_epoch"] == r.SOURCE_EPOCH
+    assert report["source_epoch"] == r.SOURCE_EPOCH == "TPR-SID-CASH-SINGLE-BASE-NATIVE-RESULTS-20261107-v3"
     assert report["native_origin_authenticated"] is False
     assert report["accepted_performance"] is None
 
@@ -555,7 +578,7 @@ def test_single_base_expected_context_cannot_use_v1_builder_output(sources, monk
             raw_registry, sha(raw_registry))
 
 
-def test_all_accounting_and_rendered_runtime_functions_preserve_reviewed_v1_ast():
+def test_corrections_leave_other_reviewed_runtime_functions_unchanged():
     legacy_path = ROOT / "research/target_price_revisions_qc/comparison_20261107_sid_cash_results.py"
     old = {node.name: ast.dump(node, include_attributes=False) for node in ast.parse(legacy_path.read_bytes()).body
         if isinstance(node, (ast.FunctionDef, ast.ClassDef))}
@@ -563,5 +586,5 @@ def test_all_accounting_and_rendered_runtime_functions_preserve_reviewed_v1_ast(
         if isinstance(node, (ast.FunctionDef, ast.ClassDef))}
     assert set(current) == set(old)
     for name in old:
-        if name not in {"_expected", "build_runtime_helpers"}:
+        if name not in {"_expected", "_audit_accounting", "_render_runtime", "build_runtime_helpers"}:
             assert current[name] == old[name], name

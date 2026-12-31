@@ -264,24 +264,31 @@ def _execute(plan, root, *, transport, guard, clock, monotonic):
     plan = _validated(plan)
     old = plan['api_plan']
     if ((old['mode'] == 'production' and (root != PRIVATE_ROOT
-            or transport is not api._native_request or guard is not _guard
+            or transport is not api.projects._native_request or guard is not _guard
             or clock is not api._utcnow or monotonic is not time.monotonic))
             or (old['mode'] == 'offline-fixture' and
-                (root == PRIVATE_ROOT or root.is_relative_to(api.LANE) or transport is api._native_request))):
+                (root == PRIVATE_ROOT or root.is_relative_to(api.LANE)
+                 or transport is api._native_request or transport is api.projects._native_request))):
         _fail()
+    registry = api.projects.validate_bindings(old['project_bindings_json'].encode('utf-8'),
+        expected_sha256=old['project_bindings_sha256'])
+    owner_id = registry['owner_id']
     frozen = api._canonical(plan)
     started = monotonic()
     previous_now = previous_tick = None
+    deadline = api._clock(old['expires_utc'])
 
-    def check():
+    def check(seconds=0):
         nonlocal previous_now, previous_tick
         guard(old)
         now, tick = clock(), monotonic()
         if (type(now) is not datetime or now.utcoffset() != timedelta(0)
-                or not api._clock(old['created_utc']) <= now < api._clock(old['expires_utc'])
+                or not api._clock(old['created_utc']) <= now < deadline
                 or type(tick) not in (int, float) or not 0 <= tick - started < 600
                 or previous_now is not None and now < previous_now
                 or previous_tick is not None and tick < previous_tick
+                or deadline - now < timedelta(seconds=seconds)
+                or 600 - (tick - started) < seconds
                 or api._canonical(plan) != frozen):
             _fail()
         previous_now, previous_tick = now, tick
@@ -331,10 +338,13 @@ def _execute(plan, root, *, transport, guard, clock, monotonic):
         report['request_claim'] = api._publish(root, operation + '.job.request.spent.json',
             api._canonical({'plan_sha256': report['plan_sha256'], 'request': request,
                 'attempt_id': None, 'reserved_look_id': None}))
-        check()  # A claim that consumed the deadline grants no native effect.
-        raw, status, credential = transport('backtests/read',
-            api._canonical(request['payload']), 30, MAX_BYTES)
-        if (type(raw) is not bytes or not 0 < len(raw) <= MAX_BYTES
+        # The claim and guards can consume time. The entire transport timeout
+        # must fit both budgets at the last check before the native call.
+        check(request['seconds'])
+        raw, status, credential, actual_owner = transport('backtests/read',
+            api._canonical(request['payload']), request['seconds'], MAX_BYTES, owner_id)
+        if (type(actual_owner) is not int or actual_owner != owner_id
+                or type(raw) is not bytes or not 0 < len(raw) <= MAX_BYTES
                 or type(status) is not int or not 100 <= status <= 599):
             _fail()
         report['http_status'], report['response_bytes'] = status, len(raw)
@@ -391,7 +401,7 @@ def execute_plan(plan):
     try:
         if type(plan) is not dict or plan.get('api_plan', {}).get('mode') != 'production':
             _fail()
-        return _execute(plan, PRIVATE_ROOT, transport=api._native_request,
+        return _execute(plan, PRIVATE_ROOT, transport=api.projects._native_request,
             guard=_guard, clock=api._utcnow, monotonic=time.monotonic)
     except (StatusCancelled, StatusFatal):
         raise

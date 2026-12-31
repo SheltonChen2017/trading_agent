@@ -44,6 +44,10 @@ MAX_PARENTS = 256
 MAX_PARENT_BYTES = 64 * 1024 * 1024
 AMENDMENT_LOOKBACK_SESSIONS = 30
 REPEATED_PURCHASE_EXCLUSION = "purchase_already_reported_in_another_original_filing"
+# A purchase traded before the loaded source starts may have earlier reports we
+# cannot see, so its lot is incomplete. Lots are keyed by trade date: dropping
+# the row drops the whole lot and leaves every lot inside the window intact.
+PRE_WINDOW_PURCHASE_EXCLUSION = "purchase_dated_before_loaded_source_window"
 MAX_EVENTS = 10_000
 _SHA = re.compile(r"[0-9a-f]{64}\Z")
 _TEXT = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}\Z")
@@ -476,6 +480,9 @@ lies outside the lookback; missing source/mapping data never becomes a zero.
                 continue
             if transaction.transaction_date > accepted.astimezone(ZoneInfo("America/New_York")).date():
                 _refuse("transaction date is after public filing availability")
+            if transaction.transaction_date < source_start:
+                excluded[PRE_WINDOW_PURCHASE_EXCLUSION] = excluded.get(PRE_WINDOW_PURCHASE_EXCLUSION, 0) + 1
+                continue
             candidates = [item for item in mappings if item["issuer_cik"] == row["issuer_comparison_key"]
                           and item["security_title"] == transaction.security_title_raw
                           and item["ticker"] == filing.envelope.issuer_symbol_raw

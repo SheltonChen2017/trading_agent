@@ -216,13 +216,32 @@ def test_reanchored_reference_or_registration_contents_do_not_disable_actual_gat
         module.build_source_event_study_manifest(**_edit(kwargs, role, edit))
 
 
-def test_potential_economic_lot_before_source_scope_requires_real_historical_context():
+def _purchase_dated(day, **options):
     kwargs = make_causal_fixture(raw_changes={0: lambda raw: raw.replace(
-        b"<transactionDate><value>2023-01-15</value>", b"<transactionDate><value>2022-09-30</value>")})
-    kwargs = _edit(kwargs, "security_master", lambda body: body["mappings"][0].update(
+        b"<transactionDate><value>2023-01-15</value>", f"<transactionDate><value>{day}</value>".encode())}, **options)
+    return _edit(kwargs, "security_master", lambda body: body["mappings"][0].update(
         mapping_first_session="2022-01-01", knowledge_at_utc="2022-01-01T00:00:00Z"), crossbind=True)
-    with pytest.raises(module.EventStudyManifestError, match="economic lot.*source scope"):
-        module.build_source_event_study_manifest(**kwargs)
+
+
+@pytest.mark.parametrize("day,excluded", [("2022-09-30", True), ("2022-10-01", False)])
+def test_purchase_dated_before_the_source_window_is_excluded_and_counted(day, excluded):
+    # The source starts 2022-10-01. The second filing's purchase must be unaffected.
+    specs = (("4", "2023-01-15", "123456", "0000123456-23-000001", "20230115101112"),
+             ("4", "2023-02-20", "123456", "0000123456-23-000002", "20230220101112"))
+    result = module.build_source_event_study_manifest(**_purchase_dated(day, specs=specs))
+    counts = result.to_payload()["excluded_reason_counts"]
+    assert counts.get(module.base.PRE_WINDOW_PURCHASE_EXCLUSION, 0) == (1 if excluded else 0)
+    assert len(result.events()) == (1 if excluded else 2)
+    lots = [lot for row in result.event_lineage() for lot in row["payload"]["lots"]]
+    assert ("2022-10-01" in {lot["transaction_date"] for lot in lots}) is (not excluded)
+    assert all(lot["transaction_date"] >= "2022-10-01" for lot in lots)
+    assert result.to_payload()["source_submission_count"] == 3
+
+
+def test_a_window_with_only_pre_window_purchases_is_still_not_an_event_population():
+    with pytest.raises(module.EventStudyManifestError, match="no nonempty"):
+        module.build_source_event_study_manifest(**_purchase_dated("2022-09-30",
+            specs=(("4", "2023-01-15", "123456", "0000123456-23-000001", "20230115101112"),)))
 
 
 def test_missing_no_filing_context_is_not_a_zero_or_an_event_exclusion():

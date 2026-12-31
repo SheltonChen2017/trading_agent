@@ -503,3 +503,15 @@ def test_amendment_block_boundary_is_the_thirtieth_session_open():
     assert module.recently_amended(None, opens, 40) is False
     assert module.recently_amended(opens[10], opens, 40) is True
     assert module.recently_amended(opens[10] - timedelta(seconds=1), opens, 40) is False
+
+
+@pytest.mark.parametrize("day,excluded", [("2022-12-31", True), ("2023-01-01", False)])
+def test_purchase_dated_before_the_loaded_quarter_is_excluded_and_counted(day, excluded):
+    kwargs = _edit(make_pipeline_fixture({"transaction_day": {0: day}}), "security_master",
+                   lambda body: body["mappings"][0].update(
+                       mapping_first_session="2022-01-01", knowledge_at_utc="2022-01-01T00:00:00Z"), crossbind=True)
+    result = module.build_evidence_pipeline(**kwargs)
+    days = [event["transaction_date"] for event in result.admitted_events() if event["qc_symbol_id"] == "SID00"]
+    assert sorted(days) == (["2023-01-13"] if excluded else ["2023-01-01", "2023-01-13"])
+    counts = result.to_payload()["excluded_reason_counts"]
+    assert counts.get(module.PRE_WINDOW_PURCHASE_EXCLUSION, 0) == (1 if excluded else 0)

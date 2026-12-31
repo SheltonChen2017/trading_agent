@@ -51,7 +51,7 @@ from research.insider_buying import backtest_source_stream as source_factory
 
 SCHEMA = "insider-pilot-firstopen-two-cutoff-composition-v1"
 REFERENCE_SCHEMA = SCHEMA + "/entry-reference"
-PRE_SOURCE_TARGET_RELEVANCE_POLICY = "literal-first-open-interval-no-historical-carryin-v1"
+PRE_SOURCE_TARGET_RELEVANCE_POLICY = "literal-first-open-interval-no-historical-carryin-excluded-and-counted-v2"
 MAX_REFERENCE_BYTES = clock.MAX_BYTES
 MAX_OUTPUT_BYTES = 128 * 1024 * 1024
 _TOKEN = object()
@@ -222,10 +222,11 @@ def _replay(*, source, mappings, calendar_raw, calendar_sha256, exceptions_raw, 
                 # Any unseen pre-source member predates this complete source
                 # scope. An outside-interval row could affect this target only
                 # through an inside-interval member of the SAME old lot; that
-                # member still refuses below, regardless of its visible value.
+                # member is excluded and counted by name, whatever its value.
                 # Thus no old lot is initialized, reset, replayed or carried in.
-                _need(not previous_open <= accepted < target_open,
-                      "economic_lot_precedes_complete_source_scope")
+                if previous_open <= accepted < target_open:
+                    reasons[base.PRE_WINDOW_PURCHASE_EXCLUSION] += 1
+                    continue
                 pre_source_outside_target_count += 1
                 # The genuine source still owns the full row and its original
                 # parent inventory. Bind this small projection through that

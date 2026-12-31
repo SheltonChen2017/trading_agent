@@ -41,7 +41,7 @@ VERSION = "insider-source-causal-firstopen-manifest-v1"
 ZERO_WINDOW_VERSION = "insider-source-causal-firstopen-zero-window-v1"
 VERSION_V2 = "insider-source-causal-firstopen-manifest-v2"
 ZERO_WINDOW_VERSION_V2 = "insider-source-causal-firstopen-zero-window-v2"
-EVENT_POPULATION_POLICY = "causal-owner-security-transaction-date-first50k-crossing-firstopen-snapshot-no-late-reset-issuer-entrydate-merge-refiled-once-amendment30sessions-v2"
+EVENT_POPULATION_POLICY = "causal-owner-security-transaction-date-first50k-crossing-firstopen-snapshot-no-late-reset-issuer-entrydate-merge-refiled-once-amendment30sessions-prewindow-excluded-v3"
 PRIMARY_SEASONING_EXCLUSION = "primary_factor_calibration_listing_seasoning_below_253_sessions"
 MAX_REFERENCE_BYTES = analysis.MAX_BYTES
 MAX_REFERENCE_MANIFEST_BYTES = 512 * 1024
@@ -351,9 +351,9 @@ def _build_source_event_study_manifest(
     """Build a causal nonempty source-derived manifest before outcome access.
 
     The selected event window is explicit and contained in the complete source
-    scope. A potentially eligible transaction preceding that scope refuses:
-    earlier reports of the same economic lot cannot be manufactured or assumed
-    absent. Missing context is not liquidity zero or an event exclusion.
+    scope. A potentially eligible transaction preceding that scope is excluded
+    and counted: earlier reports of the same economic lot cannot be manufactured
+    or assumed absent. Missing context is not liquidity zero or an event exclusion.
     """
     _need(type(trust_roots) is EventStudyManifestTrustRoots, "exact event-study roots required")
     _need(type(allow_zero_event_window) is bool, "zero-window mode requires an exact explicit boolean")
@@ -483,7 +483,9 @@ def _build_source_event_study_manifest(
                 for outcome in outcomes:
                     exclude(outcome)
                 continue
-            _need(source["source_start"] <= row["transaction_date"], "economic lot transaction precedes complete historical source scope")
+            if row["transaction_date"] < source["source_start"]:
+                exclude(base.PRE_WINDOW_PURCHASE_EXCLUSION)
+                continue
             _need(row["transaction_date"] <= accepted.astimezone(base.ZoneInfo("America/New_York")).date().isoformat(),
                   "transaction date follows public availability")
             candidates = mapping_index.get((row["issuer_cik"], row["security_title_raw"], row["issuer_symbol_raw"]), ())

@@ -296,7 +296,7 @@ def test_pre_source_facts_outside_target_preserve_complete_source_and_ordered_ac
     assert body["canonical_event_count"] == body["provisional_event_count"] == 0
     assert body["source_submission_count"] == 15 and body["relevant_original_count"] == 7
     assert body["all_six_form_source_counts"] == {"3":2,"3/A":2,"4":5,"4/A":2,"5":2,"5/A":2}
-    assert body["pre_source_target_relevance_policy"] == "literal-first-open-interval-no-historical-carryin-v1"
+    assert body["pre_source_target_relevance_policy"] == m.PRE_SOURCE_TARGET_RELEVANCE_POLICY
     assert body["historical_pre_source_lot_replay_or_carryin_used"] is False
     for prefix, source in (("provisional", arguments["entry_source"].source_evidence()),
                            ("canonical", arguments["first_open_source"])):
@@ -319,34 +319,41 @@ def test_pre_source_facts_outside_target_preserve_complete_source_and_ordered_ac
     assert body["canonical_exclusion_reason_counts"]["known_amendment_identity_retained_eligibility_not_evaluated"] == 2
 
 
+def _pre_window(body, view="canonical"):
+    return (body[view + "_exclusion_reason_counts"].get(m.base.PRE_WINDOW_PURCHASE_EXCLUSION, 0),
+            body[view + "_counts"]["pre_source_facts_outside_target_first_open"])
+
+
 @pytest.mark.parametrize("shares", [{3:1}, {3:500}, {3:1,4:1,5:1}])
-def test_target_relevant_pre_source_lot_needs_history_even_below_or_above_threshold(ingredients, registered, shares):
+def test_target_relevant_pre_source_purchase_is_excluded_whatever_its_value(ingredients, registered, shares):
     # Unknown earlier members might have consumed this lot, or might combine
     # with a tiny current member to make its first crossing. Neither a zero
     # assumption nor the visible amount proves the historical state.
-    arguments = _pair(ingredients, registered, shares=shares, transaction_days={3:"2022-09-30"})
-    with pytest.raises(m.PilotEventCompositionError, match="^economic_lot_precedes_complete_source_scope$"):
-        m.compose_pilot_entry_events(**arguments)
+    result = m.compose_pilot_entry_events(**_pair(ingredients, registered, shares=shares, transaction_days={3:"2022-09-30"}))
+    body = result.to_payload()
+    assert body["disposition"] == "SOURCE_EVENTS_MOO_COMPATIBLE"
+    assert _pre_window(body) == _pre_window(body, "provisional") == (1, 0)
+    assert all(lot["transaction_date"] != "2022-09-30" for row in result.event_lineage() for lot in row["payload"]["lots"])
 
 
-def test_earlier_pre_source_member_does_not_clear_target_relevant_same_lot(ingredients, registered):
-    arguments = _pair(ingredients, registered, entry="2023-01-19",
-                      transaction_days={3:"2022-09-30",6:"2022-09-30"})
-    with pytest.raises(m.PilotEventCompositionError, match="^economic_lot_precedes_complete_source_scope$"):
-        m.compose_pilot_entry_events(**arguments)
+def test_purchase_on_the_first_source_day_is_not_treated_as_pre_window(ingredients, registered):
+    result = m.compose_pilot_entry_events(**_pair(ingredients, registered, shares={3:500}, transaction_days={3:"2022-10-01"}))
+    assert _pre_window(result.to_payload()) == (0, 0)
+    assert "2022-10-01" in {lot["transaction_date"] for row in result.event_lineage() for lot in row["payload"]["lots"]}
 
 
-@pytest.mark.parametrize("stamp,refused", [("20230113092959",False), ("20230113093000",True)])
-def test_pre_source_target_interval_includes_exact_previous_open(ingredients, registered, stamp, refused):
-    arguments = _pair(ingredients, registered, entry="2023-01-16", stamps={3:stamp},
-                      transaction_days={3:"2022-09-30"})
-    if refused:
-        with pytest.raises(m.PilotEventCompositionError, match="^economic_lot_precedes_complete_source_scope$"):
-            m.compose_pilot_entry_events(**arguments)
-    else:
-        body = m.compose_pilot_entry_events(**arguments).to_payload()
-        assert body["disposition"] == "SOURCE_EVENTS_MOO_COMPATIBLE"
-        assert body["canonical_counts"]["pre_source_facts_outside_target_first_open"] == 1
+def test_every_member_of_a_pre_source_lot_is_excluded(ingredients, registered):
+    body = m.compose_pilot_entry_events(**_pair(ingredients, registered, entry="2023-01-19",
+        transaction_days={3:"2022-09-30",6:"2022-09-30"})).to_payload()
+    assert body["disposition"] == "SOURCE_EVENTS_MOO_COMPATIBLE" and _pre_window(body) == (1, 1)
+
+
+@pytest.mark.parametrize("stamp,in_interval", [("20230113092959",False), ("20230113093000",True)])
+def test_pre_source_target_interval_includes_exact_previous_open(ingredients, registered, stamp, in_interval):
+    body = m.compose_pilot_entry_events(**_pair(ingredients, registered, entry="2023-01-16", stamps={3:stamp},
+                                              transaction_days={3:"2022-09-30"})).to_payload()
+    assert body["disposition"] == "SOURCE_EVENTS_MOO_COMPATIBLE"
+    assert _pre_window(body) == ((1, 0) if in_interval else (0, 1))
 
 
 def test_pre_source_fact_at_exact_target_open_cannot_rewrite_finalized_event(ingredients, registered):
@@ -361,15 +368,18 @@ def test_pre_source_fact_at_exact_target_open_cannot_rewrite_finalized_event(ing
     assert body["provisional_pre_source_outside_target_rows_sha256"] == hash_bytes(b"")
 
 
-def test_post_moo_pre_source_member_remains_whole_window_history_refusal(ingredients, registered):
+def test_post_moo_pre_source_member_is_excluded_without_changing_the_event(ingredients, registered):
     arguments = _pair(ingredients, registered, stamps={5:"20230113092900"},
                       transaction_days={5:"2022-09-30"})
     assert not any(row["transaction_date"] == "2022-09-30" and row["issuer_cik"] == "0000000003"
                    for row in arguments["entry_source"].source_evidence().transaction_rows())
     assert any(row["transaction_date"] == "2022-09-30" and row["issuer_cik"] == "0000000003"
                for row in arguments["first_open_source"].transaction_rows())
-    with pytest.raises(m.PilotEventCompositionError, match="^economic_lot_precedes_complete_source_scope$"):
-        m.compose_pilot_entry_events(**arguments)
+    result = m.compose_pilot_entry_events(**arguments)
+    body = result.to_payload()
+    assert body["disposition"] == "SOURCE_EVENTS_MOO_COMPATIBLE"
+    assert _pre_window(body, "provisional") == (0, 0) and _pre_window(body) == (1, 0)
+    assert result.event_lineage()[0]["payload"]["lots"][0]["purchase_value_usd"] == "50000"
 
 
 def test_reference_known_at0929_refuses_whole_population_not_backdated(ingredients, registered):

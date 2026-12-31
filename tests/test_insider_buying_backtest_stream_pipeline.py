@@ -193,19 +193,22 @@ def test_stream_package_must_rebind_every_twelve_role_byte_image(role):
         package.build_backtest_study_package(**{**args, "evidence_artifacts": artifacts})
 
 
-def test_transaction_preceding_source_scope_cannot_claim_complete_economic_lot():
-    """Full source quarter is not complete prior same-owner/security/date lots."""
+@pytest.mark.parametrize("day,excluded", [("2022-12-31", True), ("2023-01-01", False)])
+def test_purchase_dated_before_source_window_is_excluded_and_counted(day, excluded):
+    """Its earlier reports are unseen, so only the in-window purchase scores."""
     import hashlib
-    args = make_stream_pipeline_fixture(1)
+    args = make_stream_pipeline_fixture(2)
     prior = args["source_evidence"].to_payload()
-    stream, specs = make_stream_fixture(count=1, lookback=prior["lookback_start_session"],
+    stream, specs = make_stream_fixture(count=2, lookback=prior["lookback_start_session"],
                                        decision=prior["decision_session"])
     record = _record(*specs[0], raw_change=lambda raw: raw.replace(
         b"<transactionDate><value>2023-01-15</value>",
-        b"<transactionDate><value>2022-12-01</value>"))
+        f"<transactionDate><value>{day}</value>".encode()))
+    records = [record, _record(*specs[1])]
     stream = _edit_manifest(stream, lambda body: body["quarters"][0].update(
-        ordered_parent_inventory_sha256=hashlib.sha256(record.entry_bytes + b"\n").hexdigest()))
-    stream["parent_records"] = iter([record])
+        ordered_parent_inventory_sha256=hashlib.sha256(
+            b"".join(item.entry_bytes + b"\n" for item in records)).hexdigest()))
+    stream["parent_records"] = iter(records)
     args["source_evidence"] = build_stream_source_evidence(**stream)
     args["source_manifest"] = stream["population_manifest"]
     master = json.loads(args["security_master"])
@@ -216,8 +219,10 @@ def test_transaction_preceding_source_scope_cannot_claim_complete_economic_lot()
                 security_master_sha256=hash_bytes(args["security_master"]))
     args["authorization"] = enc(auth)
     args["trust_roots"] = roots(args)
-    with pytest.raises(ValueError, match="economic.*source|source.*economic"):
-        module.build_stream_stock_pipeline(**args)
+    result = module.build_stream_stock_pipeline(**args)
+    assert result.to_payload()["excluded_reason_counts"].get(module.base.PRE_WINDOW_PURCHASE_EXCLUSION, 0) == (1 if excluded else 0)
+    assert sorted((event["transaction_date"], event["purchase_value_usd"]) for event in result.admitted_events()) == (
+        [] if excluded else [(day, "50000")]) + [("2023-01-15", "50000")]
 
 
 def test_equal_mutable_byte_facade_is_not_the_exact_factory_payload():

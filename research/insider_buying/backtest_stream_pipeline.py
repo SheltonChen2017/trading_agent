@@ -169,8 +169,11 @@ def build_stream_stock_pipeline(*, source_evidence: StreamSourceEvidence, source
         if reason:
             excluded[reason] = excluded.get(reason, 0) + 1
             continue
-        if row["transaction_date"] is None or row["transaction_date"] < source["source_start"]:
-            base._refuse("complete economic lot requires the earlier source transaction context")
+        if row["transaction_date"] is None:
+            base._refuse("eligible purchase has no transaction date")
+        if row["transaction_date"] < source["source_start"]:
+            excluded[base.PRE_WINDOW_PURCHASE_EXCLUSION] = excluded.get(base.PRE_WINDOW_PURCHASE_EXCLUSION, 0) + 1
+            continue
         candidates = index.get((row["issuer_cik"], row["security_title_raw"], row["issuer_symbol_raw"]), ())
         candidates = [item for item in candidates if item["mapping_first_session"] <= row["transaction_date"] < item["mapping_last_session"]
                       and base._utc(item["knowledge_at_utc"]) <= base._utc(row["accepted_at_utc"])]

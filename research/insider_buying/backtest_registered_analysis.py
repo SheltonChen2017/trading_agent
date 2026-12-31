@@ -244,7 +244,7 @@ def frozen_analysis_policy() -> dict:
             "etf_reserve_transferable": False, "valid_stock_null_closes_family": True,
             "etf_can_rescue_stock_null": False, "qc_can_rescue_stock_null": False,
             "event_clock": "first-regular-session-open-strictly-after-full-public-availability",
-            "event_population": "causal-owner-security-transaction-date-first50k-crossing-firstopen-snapshot-no-late-reset-issuer-entrydate-merge-refiled-once-amendment30sessions-v2",
+            "event_population": "causal-owner-security-transaction-date-first50k-crossing-firstopen-snapshot-no-late-reset-issuer-entrydate-merge-refiled-once-amendment30sessions-prewindow-excluded-v3",
             "minimum_prior_regular_listing_sessions": 253,
             "primary_statistic": "mean-matched-factor-adjusted-20s-net-10bps-per-side",
             "hypothetical_cost_model": "10bps-of-traded-entry-and-split-adjusted-exit-notional-no-fee-on-cash-distributions",

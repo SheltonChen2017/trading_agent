@@ -1,7 +1,7 @@
 # Analyst Revisions ETF Strategy V2 — implementation and session record
 
 Status: **Analyst Revisions V2 remains a research lane, not a live-trading
-strategy. Sections 1–353 retain the milestone, review, preregistration, QC
+strategy. Sections 1–354 retain the milestone, review, preregistration, QC
 run, finding, and correction history; the active cross-project look ledger
 is `docs/research/alpha-result.md`. R-117/R-118 have authenticated but
 preliminary bounded-tilt results. R-119 through R-168 include sequential
@@ -918,7 +918,8 @@ Section 352 implements prospective scoring and ingestion corrections and
 records the isolated full-lane test run.
 Section 353 is Claude's review of the ten Codex commits of sections 350–352:
 all accepted, no P0 or P1, and two P2 corrections to the unused remaining-six
-runner, which would have lost every attempt on QC's default notebook.
+runner. Section 354 counter-reviews both Claude commits and corrects
+remaining gaps in source readback, result evidence, and typed ingestion.
 
 Branch: `codex/strategy-analyst-revisions-v2`
 
@@ -1325,11 +1326,11 @@ claims. Neither category is permitted to overwrite the other.
 
 ## 4. Exact next step
 
-The immediate next step is that Codex counter-reviews section 353 at the
-exact published correction and record. The owner kept QuantConnect recovery paused. A4's
-runtime cause remains unverified and no AR100 result was accepted. The
-new research entry points operate on supplied inputs. A future operation
-requires an independently verified authorization and receipt transition.
+Claude should review section 354 after the owner authorizes publishing
+this counter-review without a next milestone. The corrections and record
+are local. QuantConnect recovery remains paused. A4's runtime cause is
+unverified and no AR100 result was accepted. Future recovery requires
+an independently verified authorization and result receipt transition.
 The shared look floor remains 344 / 260 / 59 / 699.
 
 Historical section348 scope and results below are context, not renewed use:
@@ -2649,7 +2650,7 @@ blocked by the project-running flag and the current fresh-project contract.
 That narrow interim waiver does not cancel Claude's
 independent review after the final single push. Earlier milestone decisions,
 authorities, provider limitations, profile hashes, physical run identities,
-findings, outcomes, and per-run accounting remain in numbered sections 1–353
+findings, outcomes, and per-run accounting remain in numbered sections 1–354
 and `docs/research/alpha-result.md`; this section is only the current
 navigation and handoff state.
 
@@ -80360,3 +80361,78 @@ the owner's standing direction.
 
 These counts overlap and are not summed. No look or result cell was added.
 The floor remains 344 / 260 / 59 / 699.
+
+## 354. Codex counter-review of Claude section 353, 2026-12-31 PST
+
+The owner asked Codex to monitor Claude's review and counter-review its
+push. The branch was monitored from the published section-352 head
+`c40d41210b85221c76e6fc4dc4681cf5902c90d8`. The remote advanced to
+`8e0bbc59f9946104d72d2f6a4febcb5f229c9aa1` with the completed section-353
+record. The designated worktree was clean and local, tracking and remote
+heads agreed after fetching only the matching Analyst branch. Both incoming
+commits were examined in order.
+
+| Commit | Disposition | Basis |
+|---|---|---|
+| `d602273e50ef87d4de3175d139d1a5182d05570c` | Accepted after correction | Preserving and rechecking an optional notebook avoids the previously observed initial-inventory refusal. The arm's own result selects the pinned v2 validator. The original validator still recomputes the historical A4 prerequisite. The readback and retained result needed the additional checks below. |
+| `8e0bbc59f9946104d72d2f6a4febcb5f229c9aa1` | Accepted after clarification | The exact ten Codex commits are accounted for. Section 353's source of evidence, changed-file coverage, and notebook claims have the qualifications below. Independent provider or operational verification remains open. |
+
+### 354.1 Findings and dispositions
+
+| ID | Priority and status | Evidence, reason and correction |
+|---|---|---|
+| ARV2CR354-001 | P2 confirmed and corrected | The fresh engine accepted an initial or controlled files/read packet with the correct per-file IDs but a contradictory outer project ID. This could let an inconsistent response precede source mutation or a compile. The untouched notebook cap also counted characters although its receipt binds UTF-8 bytes. `625b17cb90b6dac6480e05a0d015b513c23a8527` checks an outer ID when present and bounds the exact bytes before the lock. The exact-cap multibyte case passes. The current result readback already rejects the outer contradiction. |
+| ARV2CR354-002 | P2 confirmed and corrected | The retained stdout checker accepted two true semantic flags with stale or missing v2 validation provenance even when the caller profile selected v2. Runtime acceptance likewise trusted the flags alone. `0b35de45bfbe0ce1a40cc2cd4576839ed932f115` checks the v2 result schema and qualification, candidate and percentage, exact frozen evaluation axis identity, 18-source inventory, exact statistic strings and their byte pins, and the applicable false authority flags. The same checks now run before crediting an accepted cell and at supplied stdout/exit validation. They establish internal consistency and depend on the trusted original caller and actual exit. |
+| ARV2CR354-003 | P3 confirmed and corrected | A raw string equal to a string-valued enum passed two prospective ingestion revalidators, then failed typed serialization. `58881e90994a29aace4386ba4d7598fabcc7282a` revalidates retained records, refusal enums, locators and digest types before admitting rebuilt evidence. Positive-sequence tombstones remain valid when their predecessor meets the existing lineage contract. No existing operational ingestion caller selects this version. |
+| ARV2CR354-004 | P3 documentary correction | Section 353 cites historical projects where a notebook was observed. Section 89.1 demonstrates a prior refusal, section 326.24 specifies preservation, and section 326.26 records presence next to eight independently verified Python sources before a separate source job. These do not prove a universal current QC allocation shape or compile behavior. The engine preserves bounded first-observed text at the exact path. It never writes, deletes or claims to authenticate a default template or continuous integrity. The 85 changed test files were a selected batch from the reviewed range of 96 collected modules and three helpers. The snapshot path appears in eight tracked plan or pin files and four preparation scripts. |
+
+ARV2R353-001 and -002 are accepted after these corrections. ARV2R353-003
+remains documented. The v2 modules supply prospective research entry points,
+and a reviewed receipt transition remains required for production inputs.
+ARV2R351-013 remains open. No P0 or P1 finding was established. The code
+review assesses the bounded correction as 8/10. Current QC response models,
+response size, real contact and actual operational exit still require
+separate verified evidence before any future one-use operation. The original
+validator, spent operators, source plans and all historical facts remain
+frozen.
+
+QuantConnect recovery stayed paused. No QC, Mia, provider, credential or
+production artifact was accessed. No additional claim, compile, launch,
+look or cell was incurred. The shared floor remains 344 / 260 / 59 / 699.
+`A4_RESULT_FACT_PIN` remains `None`; the failed historical A4 contract
+does not authorize the six arms. No next milestone was started. This
+counter-review and handoff stay local under the serialized workflow until
+the owner authorizes a standalone push.
+
+### 354.2 Verification
+
+Python 3.13.15 ran with native denial of network, production artifacts,
+USB volumes, and the Keychain files and credential CLI. The environment
+was minimal, all test scratch stayed inside the designated checkout,
+and pytest used `-B --noconftest --ignore=artifacts` with plugin autoload
+and cacheprovider disabled. No full lane suite ran during this review.
+
+- The incoming runner, validators, transport and historical guard selection
+  passed 204 tests with two strict historical expected failures in 7.71 s.
+- The initial notebook mutation run had seven expected failures and three
+  passing controls in 0.34 s. The corrected engine and real caller, Store,
+  engine and transport selection passed 76 in 4.21 s. The synthetic HTTP
+  path reached a deliberate compile error beside the preserved notebook.
+- All 19 retained-output mutations failed before the correction in 3.52 s.
+  The separate selected-result composition run reproduced one stale-schema
+  acceptance with one passing control in 4.24 s. The corrected result
+  selection passed 126 in 8.17 s. The composition passed the real v2
+  validator with synthetic API and candidate/source fixtures and verified
+  its local evidence output. Its accepted cell was a synthetic assertion.
+- The three equal-but-untyped ingestion cases failed before correction,
+  with one legal tombstone control passing in 1.12 s. The final ingestion
+  and import-firewall batch passed 197 in 59.01 s.
+- The final combined selection passed 449 tests with two strict historical
+  expected failures in 147.54 s. The older-contract, scoring, ingestion
+  and import selection passed 375 in 126.94 s, including 212 cases that
+  overlap the final combined selection. An earlier command named a missing
+  file and exited 4 without running any tests.
+- The active-document and lane-record selection passed 86 in 1.60 s
+  before the validation text was finalized. All six changed Python
+  files compiled in memory, diff checks passed, and the historical D1 and
+  D2 plans still match all 210 and 213 public source pins.

@@ -11,6 +11,8 @@ import time
 from types import SimpleNamespace as NS
 
 import pytest
+
+from ._runtime_fixture import redirect_runtime
 import requests
 
 from scripts import inspect_arv2_r298_public_figi_lineage as m
@@ -74,7 +76,8 @@ def no_old_operations(monkeypatch):
 
 
 @pytest.fixture
-def state(monkeypatch):
+def state(monkeypatch, tmp_path):
+    redirect_runtime(monkeypatch, m, tmp_path, 'r326-ad-observer-')
     ac, aa = inventory()
     state = NS(ac=ac, aa=aa, events=[], files={}, stores=0, sends=[], body_reads=0,
         fail_stage=None, status=200, response_raw=None, headers={}, cookies=False, response_bytes=None,

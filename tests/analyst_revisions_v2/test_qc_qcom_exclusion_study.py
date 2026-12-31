@@ -9,6 +9,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from ._private_fixture import require_historical_delta_package
+
 from research.analyst_revisions_v2_qc import six_universe_qcom_exclusion_study as study
 from research.analyst_revisions_v2_qc import six_universe_relaxed_submission as adapter
 from tests.analyst_revisions_v2.test_qc_matched_study_submission import (
@@ -274,6 +276,7 @@ def test_four_stock_arm_comparison_refuses_unmatched_or_invalid_evidence(defect)
 @pytest.fixture(scope="module")
 def actual_family():
     from scripts import run_arv2_qcom_exclusion as script
+    require_historical_delta_package()
     inputs = script.package()
     projected = {candidate: script.projected(candidate, inputs)
                  for candidate in study.CANDIDATES}

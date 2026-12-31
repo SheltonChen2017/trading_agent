@@ -351,7 +351,10 @@ def test_known_native_foreign_refusals_remain_finite():
 
 
 @pytest.mark.parametrize('change', ['none', 'binding', 'code', 'extra'])
-def test_bound_child_refusal_retained_without_private_packet(control, args, monkeypatch, change):
+def test_bound_child_refusal_retained_without_private_packet(control, args, monkeypatch, change, tmp_path):
+    runtime = tmp_path / 'worker-cache'
+    runtime.mkdir()
+    monkeypatch.setattr(m, 'tempfile', NS(mkdtemp=lambda **_: str(runtime)))
     code = 'native_security_metadata_changed'
     def capture(*values, **kwargs):
         failed = {'binding': m.binding(args), 'preflight_failure': code}

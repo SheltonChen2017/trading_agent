@@ -12,6 +12,7 @@ from research.analyst_revisions_v2_qc import accepted_risk_six_universe_order_qc
 from research.analyst_revisions_v2_qc import accepted_risk_six_universe_order_tilt_ladder_qc_projection as projector
 from research.analyst_revisions_v2_qc import six_universe_tilt_ladder_submission as subject
 from tests.analyst_revisions_v2 import test_qc_six_universe_tilt40_submission as r185_tests
+from ._private_fixture import require_private_package
 
 
 PACKAGE_PATH = Path(
@@ -22,8 +23,10 @@ PACKAGE_PATH = Path(
 
 @pytest.fixture(scope="module")
 def projections():
-    if not PACKAGE_PATH.is_dir():
-        pytest.skip("local gitignored ARV2 delta package is unavailable")
+    require_private_package(
+        PACKAGE_PATH,
+        missing_reason="local gitignored ARV2 delta package is unavailable",
+    )
     package = delta.load_accepted_risk_delta_order_package(
         PACKAGE_PATH,
         expected_package_sha256=delta.EXPECTED_DELTA_PACKAGE_SHA256,

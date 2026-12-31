@@ -325,7 +325,10 @@ def test_auth_success_packet_cannot_claim_zero_without_both_independent_predicat
 
 
 @pytest.mark.parametrize('barrier',('source','credential','provider','authenticate','postflight',None))
-def test_parent_claim_and_complete_source_before_one_Keychain_then_actual0_auth_order(store_scope,monkeypatch,barrier):
+def test_parent_claim_and_complete_source_before_one_Keychain_then_actual0_auth_order(
+        store_scope, monkeypatch, barrier, tmp_path):
+    (tmp_path / '.pytest_cache').mkdir()
+    monkeypatch.setattr(m, 'ROOT', tmp_path)
     events=[];calls=[];good=result()
     monkeypatch.setattr(m,'source_context',lambda:events.append('proof') or good['source_context'])
     def preflight(*_):

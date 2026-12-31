@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import sys
+import tempfile
 import time
 from types import SimpleNamespace as NS
 
@@ -358,6 +359,12 @@ def test_accept_child_requires_zero_actual_and_matching_binding(args):
 def pipeline(monkeypatch, tmp_path, args):
     control = tmp_path / 'parent' / 'AL'
     monkeypatch.setattr(m, 'CONTROL', control)
+
+    def make_runtime_directory(*, prefix, dir):
+        assert prefix == 'r326-ap-runtime-' and dir == m.ROOT / '.pytest_cache'
+        return tempfile.mkdtemp(prefix=prefix, dir=tmp_path)
+
+    monkeypatch.setattr(m, 'tempfile', NS(mkdtemp=make_runtime_directory))
     monkeypatch.setattr(m, '_security', lambda fd: ('synthetic-security',))
     def walk(path):
         chain = tuple((os.stat(Path(*path.parts[:index + 1])).st_dev,

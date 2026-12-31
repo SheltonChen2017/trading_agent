@@ -11,6 +11,8 @@ from types import SimpleNamespace as NS
 
 import pytest
 
+from ._runtime_fixture import redirect_runtime
+
 from scripts import prepare_arv2_r298_all_routes_offline_v2 as m
 
 ARGS = NS(expected_head='a' * 40, caller_sha256='b' * 64)
@@ -49,7 +51,8 @@ def no_old_operations(monkeypatch):
 
 
 @pytest.fixture
-def state(monkeypatch):
+def state(monkeypatch, tmp_path):
+    redirect_runtime(monkeypatch, m, tmp_path, 'r326-aa-observer-')
     state = NS(events=[], files={}, stores=0, prepares=0, fail_stage=None,
         private={'rows': ['SYNTHETIC-PRIVATE-ONLY']}, body={name: ('synthetic-' + name).encode()
             for name in m.SOURCE_NAMES})

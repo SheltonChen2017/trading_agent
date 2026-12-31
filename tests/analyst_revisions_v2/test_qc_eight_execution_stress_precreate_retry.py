@@ -4,6 +4,8 @@ import dataclasses
 
 import pytest
 
+from ._private_fixture import require_historical_delta_package
+
 from research.analyst_revisions_v2_qc import eight_universe_execution_stress_study as study
 from research.analyst_revisions_v2_qc import six_universe_relaxed_submission as adapter
 from scripts.run_arv2_qcom_restored import package
@@ -15,6 +17,7 @@ PROJECT_ID = 37165262
 
 @pytest.fixture(scope="module")
 def projection():
+    require_historical_delta_package()
     return study.build_projection(package(), "R281")[0]
 
 

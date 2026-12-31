@@ -4,6 +4,8 @@ import dataclasses
 
 import pytest
 
+from ._private_fixture import require_historical_delta_package
+
 from research.analyst_revisions_v2_qc import six_universe_relaxed_submission as adapter
 from research.analyst_revisions_v2_qc import six_universe_qcom_score_floor1_study as floor1_study
 from scripts import run_arv2_qcom_exclusion_tilt as script
@@ -13,6 +15,7 @@ from tests.analyst_revisions_v2.test_qc_relaxed_submission import ORG
 
 @pytest.fixture(scope="module")
 def projection():
+    require_historical_delta_package()
     return script.projected("R237")[0]
 
 
@@ -103,6 +106,7 @@ def test_r237_a2_precreate_recovery_refuses_ambiguous_predecessor(recovery, defe
 
 @pytest.fixture(scope="module")
 def r263_projection():
+    require_historical_delta_package()
     return floor1_script.projected("R263")[0]
 
 

@@ -16,6 +16,7 @@ from scripts import arv2_newrule_execution_environment as environment
 from tests.analyst_revisions_v2 import test_r298_plain_readiness_remote as cloud_fixtures
 from tests.analyst_revisions_v2 import test_newrule_plain_projection as projection_fixtures
 from tests.analyst_revisions_v2 import test_newrule_plain_storage as storage_fixtures
+from tests.analyst_revisions_v2._post_merge_pins import current_pin
 
 
 @pytest.fixture(autouse=True)
@@ -443,7 +444,7 @@ def test_new_selected_source_pins_match_public_bytes():
     pins = m.selected_pins()
     assert len(pins) >= 90
     for relative, digest in pins.items():
-        assert m.sha((m.ROOT / relative).read_bytes()) == digest, relative
+        assert m.sha((m.ROOT / relative).read_bytes()) == current_pin(relative, digest), relative
 
 
 @pytest.fixture

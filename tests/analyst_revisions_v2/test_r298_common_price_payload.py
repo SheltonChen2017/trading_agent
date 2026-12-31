@@ -187,8 +187,31 @@ def test_archive_is_exact_empty_owned_original_private_regular_FD(sources,archiv
 
 
 @pytest.mark.parametrize('field',('extra','float','flag','normal','hash','range','source_extra','source_count'))
-def test_READY_closed_metadata_does_not_accept_authority_or_count_forgery(sources,archive,field):
-    fd,_=archive;value=m.prepare_archive_fd(fd,expected_initial_metadata=m.metadata(fd),deadline=time.monotonic()+20)
+def test_READY_closed_metadata_does_not_accept_authority_or_count_forgery(field):
+    header = m._header_bytes()
+    value = {
+        'schema': m.SCHEMA + '-READY',
+        'archive_pin': {
+            'byte_count': len(header) + m.header_record()['payload_byte_count'],
+            'sha256': m.sha(b'synthetic archive'),
+        },
+        'header_pin': {'byte_count': len(header), 'sha256': m.sha(header)},
+        'source_receipt': {
+            'schema': m.SCHEMA + '-source-receipt',
+            'data_plan_sha256': m.PLAN_SHA256,
+            'whole_hashes_checked': len(m.ROLES),
+            'copied_ranges': len(m.ROLES),
+            'source_endpoint_sha256': m.sha(b'synthetic source'),
+            'requires_normal_return_before_READY': True,
+            **m.FALSE_FLAGS,
+        },
+        'source_guard_normal_return': True,
+        'range_count': len(m.ROLES),
+        'data_plan_sha256': m.PLAN_SHA256,
+        'archive_metadata_sha256': m.sha(b'synthetic archive metadata'),
+        **m.FALSE_FLAGS,
+    }
+    assert m.validate_receipt(value, ready=True) == value
     if field=='extra':value['catalog']={'private':'row'}
     elif field=='float':value['archive_pin']['byte_count']=float(value['archive_pin']['byte_count'])
     elif field=='flag':value['QC_transfer_granted']=True

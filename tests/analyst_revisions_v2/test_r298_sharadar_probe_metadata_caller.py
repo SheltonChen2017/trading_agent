@@ -308,9 +308,10 @@ def test_journal_cannot_continue_after_refused_status():
         m._events([*values, event(1, 'intent')])
 
 
-@pytest.mark.parametrize('value', [None, False, float('nan'), float('inf'), -1, time.monotonic() - 1,
-    time.monotonic() + 1000])
-def test_deadline_is_finite_exact_and_parent_bounded(value):
+@pytest.mark.parametrize('value', [None, False, float('nan'), float('inf'), -1, 999,
+    1001 + m.DEADLINE_SECONDS])
+def test_deadline_is_finite_exact_and_parent_bounded(value, monkeypatch):
+    monkeypatch.setattr(m, 'time', NS(monotonic=lambda: 1000))
     with pytest.raises(m.Refused, match='deadline'):
         m.remaining(value)
 
@@ -332,7 +333,15 @@ def test_native_validator_policy_denies_all_production_artifacts_and_keys():
     assert 'Keychains' in policy and '/usr/bin/security' in policy
 
 
-def test_observer_preserves_parent_exit_and_has_no_credential_handoff(control, args, workflow, monkeypatch):
+@pytest.fixture
+def observer_scratch(tmp_path, monkeypatch):
+    (tmp_path / '.pytest_cache').mkdir()
+    monkeypatch.setattr(m, 'ROOT', tmp_path)
+    monkeypatch.setattr(m.capture_support, 'ROOT', tmp_path)
+
+
+def test_observer_preserves_parent_exit_and_has_no_credential_handoff(
+        observer_scratch, control, args, workflow, monkeypatch):
     outcome = m.run(args, time.monotonic() + 200)
     raw = envelope(args, outcome)
     calls = []
@@ -352,7 +361,8 @@ def test_observer_preserves_parent_exit_and_has_no_credential_handoff(control, a
 
 @pytest.mark.parametrize('actual, bound, stderr', [(None, None, b''), (False, None, b''),
     (0, 'stdout', b''), (0, None, b'private raw error')])
-def test_observer_does_not_validate_ambiguous_parent(control, args, monkeypatch, actual, bound, stderr):
+def test_observer_does_not_validate_ambiguous_parent(
+        observer_scratch, control, args, monkeypatch, actual, bound, stderr):
     calls = []
     def capture(*unused, **kwargs):
         calls.append(1)

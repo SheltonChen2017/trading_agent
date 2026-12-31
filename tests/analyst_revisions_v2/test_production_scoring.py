@@ -989,7 +989,7 @@ def _reviewed_preopen_acquisition(
         independent_review_receipt_bytes=review_bytes,
         qc_execution_receipt_bytes=execution, summary_receipt_bytes=summary,
     )
-    with tempfile.TemporaryDirectory(dir="/private/tmp") as directory:
+    with tempfile.TemporaryDirectory() as directory:
         pin_path = Path(directory) / "preopen-acquisition-pin.json"
         pin_path.write_bytes(pin)
         os.chmod(pin_path, 0o600)
@@ -1188,7 +1188,7 @@ def _truth_artifact(
         preopen_acquisition_receipt=acquisition,
         package_bytes=package_bytes,
     )
-    with tempfile.TemporaryDirectory(dir="/private/tmp") as directory:
+    with tempfile.TemporaryDirectory() as directory:
         package_path = Path(directory) / "production-evidence-package.json"
         pin_path = Path(directory) / "production-evidence-review-pin.json"
         package_path.write_bytes(package_bytes)

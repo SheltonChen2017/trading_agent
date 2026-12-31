@@ -10,6 +10,8 @@ from types import SimpleNamespace as NS
 
 import pytest
 
+from ._runtime_fixture import redirect_runtime
+
 from scripts import observe_arv2_r298_reference_ticker as m
 from tests.analyst_revisions_v2 import test_r298_quote_diagnostic_caller as base
 from tests.analyst_revisions_v2._post_merge_pins import current_pin
@@ -253,7 +255,8 @@ def test_inert_capture_child_inherits_the_test_runners_native_denial(tmp_path):
     assert raw == b'synthetic-native-profile\n'
 
 
-def test_observer_uses_native_denial_no_credentials_and_authenticated_actual_failure(args, monkeypatch):
+def test_observer_uses_native_denial_no_credentials_and_authenticated_actual_failure(args, monkeypatch, tmp_path):
+    redirect_runtime(monkeypatch, m, tmp_path, 'r323-m-observer-')
     monkeypatch.setenv('QC_API_TOKEN', 'synthetic-token')
     monkeypatch.setenv('SHARADAR_API_KEY', 'synthetic-token')
     expected = {'binding': m.binding(args), 'preflight_failure': 'source_binding'}

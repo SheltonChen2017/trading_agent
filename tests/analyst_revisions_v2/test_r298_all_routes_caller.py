@@ -11,6 +11,8 @@ from types import SimpleNamespace as NS
 
 import pytest
 
+from ._runtime_fixture import redirect_runtime
+
 from scripts import prepare_arv2_r298_all_routes as m
 from scripts import arv2_r298_launch_admission as old_admission
 from tests.analyst_revisions_v2 import test_r298_sharadar_eligibility_v2_observation as fixture
@@ -43,7 +45,8 @@ def no_old_operations(monkeypatch):
 
 
 @pytest.fixture
-def state(monkeypatch):
+def state(monkeypatch, tmp_path):
+    redirect_runtime(monkeypatch, m, tmp_path, 'r326-z-observer-', 'r326-z-worker-')
     transport = fixture.transport.__wrapped__(monkeypatch)
     state = NS(transport=transport, events=[], files={}, writes=[], worker_calls=0,
         fail_post=False, fail_report=False, worker_error=None, stores=0)

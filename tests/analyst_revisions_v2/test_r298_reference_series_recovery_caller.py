@@ -4,7 +4,9 @@ import ast
 import os
 import re
 import sys
+import tempfile
 import time
+from types import SimpleNamespace
 
 import pytest
 
@@ -249,7 +251,12 @@ def test_runtime_error_partial_observation_never_success_or_other_job(args, clou
     with pytest.raises(ValueError): m.validate_output(m.canonical(envelope(bad)), 2, args)
 
 
-def synthetic_worker(monkeypatch, args):
+def synthetic_worker(monkeypatch, args, tmp_path):
+    def make_runtime_directory(*, prefix, dir):
+        assert prefix == 'r323-r-worker-' and dir == m.ROOT / '.pytest_cache'
+        return tempfile.mkdtemp(prefix=prefix, dir=tmp_path)
+
+    monkeypatch.setattr(m, 'tempfile', SimpleNamespace(mkdtemp=make_runtime_directory))
     for key in ('QC_USER_ID', 'QC_API_TOKEN', 'SHARADAR_API_KEY', 'MASSIVE_API_KEY',
         'POLYGON_API_KEY', 'EODHD_API_TOKEN', 'FMP_API_KEY'):
         monkeypatch.delenv(key, raising=False)
@@ -265,7 +272,7 @@ def synthetic_worker(monkeypatch, args):
 
 
 def test_real_own_worker_fd_start_and_parent_adoption_prevent_replay(control, args, monkeypatch):
-    packet = synthetic_worker(monkeypatch, args)
+    packet = synthetic_worker(monkeypatch, args, control.parent)
     def capture(command, env, timeout, **kwargs):
         assert kwargs['pass_fds'] == (store.fd,) and timeout <= 120
         assert not {'QC_USER_ID', 'QC_API_TOKEN'} & set(env)
@@ -284,7 +291,7 @@ def test_real_own_worker_fd_start_and_parent_adoption_prevent_replay(control, ar
 
 @pytest.mark.parametrize('which', ['missing_claim', 'claim_binding', 'claim_bool', 'intent_bool', 'intent_binding'])
 def test_worker_authenticates_claim_and_typed_intent_before_private_reads(control, args, monkeypatch, which):
-    synthetic_worker(monkeypatch, args)
+    synthetic_worker(monkeypatch, args, control.parent)
     with m.Store() as store:
         if which != 'missing_claim':
             claim = {**m.binding(args), 'attempt': 'R', 'old_attempts_spent': True}
@@ -303,7 +310,7 @@ def test_worker_authenticates_claim_and_typed_intent_before_private_reads(contro
 
 @pytest.mark.parametrize('actual', [0, 2, False, None])
 def test_worker_actual_exit_and_exclusive_marker_both_required(control, args, monkeypatch, actual):
-    packet = synthetic_worker(monkeypatch, args)
+    packet = synthetic_worker(monkeypatch, args, control.parent)
     monkeypatch.setattr(m, 'capture', lambda *a, **k: (m.canonical({'binding': m.binding(args), 'packet': packet}),
         b'', {'actual_exit': actual, 'bound': None}))
     with m.Store() as store:

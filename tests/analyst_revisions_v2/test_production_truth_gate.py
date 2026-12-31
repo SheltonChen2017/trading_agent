@@ -74,7 +74,7 @@ def test_admitted_event_cannot_cross_a_refused_eligibility_terminal() -> None:
 
 
 def _write_private_pair(package_bytes: bytes, pin_bytes: bytes):
-    directory = tempfile.TemporaryDirectory(dir="/private/tmp")
+    directory = tempfile.TemporaryDirectory()
     package_path = Path(directory.name) / "production-evidence-package.json"
     pin_path = Path(directory.name) / "production-evidence-review-pin.json"
     package_path.write_bytes(package_bytes)

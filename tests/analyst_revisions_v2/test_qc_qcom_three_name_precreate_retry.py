@@ -4,6 +4,8 @@ import dataclasses
 
 import pytest
 
+from ._private_fixture import require_historical_delta_package
+
 from research.analyst_revisions_v2_qc import six_universe_relaxed_submission as adapter
 from scripts import run_arv2_qcom_exclusion_three_name as script
 from tests.analyst_revisions_v2.test_qc_relaxed_submission import ORG
@@ -14,6 +16,7 @@ _PROJECTS = {"R244": 37065932, "R245": 37065931}
 
 @pytest.fixture(scope="module", params=("R244", "R245"))
 def candidate_projection(request):
+    require_historical_delta_package()
     candidate = request.param
     return candidate, script.projected(candidate)[0]
 

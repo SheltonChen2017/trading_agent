@@ -9,6 +9,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from ._private_fixture import require_historical_delta_package
+
 from research.analyst_revisions_v2_qc import six_universe_qcom_exclusion_tilt_study as study
 from research.analyst_revisions_v2_qc import six_universe_relaxed_submission as adapter
 from tests.analyst_revisions_v2.test_qc_matched_study_submission import order_statistics
@@ -121,6 +123,7 @@ def test_real_package_projects_exact_manifest_and_previews_offline(monkeypatch, 
     assert raw == (json.dumps(value, sort_keys=True, indent=2) + "\n").encode("ascii")
     monkeypatch.setattr(adapter, "FROZEN_QCOM_EXCLUSION_TILT_MANIFEST_SHA256",
                         hashlib.sha256(raw).hexdigest())
+    require_historical_delta_package()
     inputs = script.package()
     projected_by_candidate = {}
     for row in value["candidates"]:

@@ -10,6 +10,8 @@ import time
 from types import SimpleNamespace as NS
 
 import pytest
+
+from ._runtime_fixture import redirect_runtime
 import requests
 
 from scripts import run_arv2_r298_raw_price_acquisition as m
@@ -321,6 +323,7 @@ def test_accept_child_requires_zero_actual_and_matching_binding(args):
 
 @pytest.fixture
 def pipeline(monkeypatch, tmp_path, args):
+    redirect_runtime(monkeypatch, m, tmp_path, 'r326-al-runtime-')
     control = tmp_path / 'parent' / 'AL'
     monkeypatch.setattr(m, 'CONTROL', control)
     monkeypatch.setattr(m, '_security', lambda fd: ('synthetic-security',))

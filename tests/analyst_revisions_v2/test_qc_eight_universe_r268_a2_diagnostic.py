@@ -10,6 +10,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from ._private_fixture import require_historical_delta_package
+
 from research.analyst_revisions_v2_qc import eight_universe_r268_a2_diagnostic as a2
 from research.analyst_revisions_v2_qc import eight_universe_study as study
 from research.analyst_revisions_v2_qc import accepted_risk_six_universe_order_relaxed_qc_projection as loader
@@ -24,6 +26,7 @@ ORG = "a" * 32
 
 @pytest.fixture(scope="module")
 def projections():
+    require_historical_delta_package()
     inputs = script.package()
     return (script.projected("R268", inputs, attempt=1),
             script.projected("R268", inputs, attempt=2))
@@ -321,11 +324,12 @@ def test_a2_reauthenticates_invalid_a1_before_any_cloud_call(
     assert calls == []
 
 
-def test_a2_cli_read_prints_only_rejection_census(monkeypatch, capsys):
+def test_a2_cli_read_prints_only_rejection_census(monkeypatch, capsys, tmp_path):
     import sys
     monkeypatch.setattr(sys, "argv", ["run_arv2_eight_universe.py", "read", "R268",
                                   "--attempt", "2", "--organization", ORG])
     monkeypatch.setattr(script.credentials, "production_client", lambda: object())
+    monkeypatch.setattr(script, "CONTROL", tmp_path / "control")
     monkeypatch.setattr(script.common, "_read", lambda *_: {})
     payload = _payload()
     monkeypatch.setattr(adapter, "read_result_once", lambda *_: {

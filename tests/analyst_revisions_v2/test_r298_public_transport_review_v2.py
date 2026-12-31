@@ -21,6 +21,15 @@ def broker(monkeypatch, tmp_path):
         'expected_head': value.expected_head, 'caller_sha256': value.caller_sha256})
     monkeypatch.setattr(m.security, 'snapshot', lambda fd: ('synthetic-security',))
     monkeypatch.setattr(m, 'preflight', lambda *args: None)
+    support = tmp_path / 'support'
+    support.mkdir()
+    mkdtemp = m.tempfile.mkdtemp
+
+    def synthetic_runtime(*, prefix, dir):
+        assert prefix == 'r326-an-' and dir == m.ROOT / '.pytest_cache'
+        return mkdtemp(prefix=prefix, dir=support)
+
+    monkeypatch.setattr(m, 'tempfile', NS(mkdtemp=synthetic_runtime))
     calls = []
     def complete_state():
         state = m.initial_state()
@@ -47,7 +56,9 @@ def broker(monkeypatch, tmp_path):
             'XDG_CACHE_HOME', 'PYTHONPYCACHEPREFIX'}
         assert set(safe) == expected_names
         assert safe['PATH'] == '/usr/bin:/bin:/usr/sbin:/sbin' and safe['LANG'] == 'C'
-        assert all(Path(safe[key]).is_relative_to(m.ROOT / '.pytest_cache')
+        runtime = Path(safe['TMPDIR'])
+        assert runtime.parent == support and runtime.name.startswith('r326-an-') and runtime.is_dir()
+        assert all(Path(safe[key]) == runtime
             for key in ('TMPDIR', 'TMP', 'TEMP', 'XDG_CACHE_HOME', 'PYTHONPYCACHEPREFIX'))
         assert not {'QC_USER_ID', 'QC_API_TOKEN', 'SHARADAR_API_KEY', 'HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY'} & set(safe)
         fds = kwargs['pass_fds']; assert len(fds) == len(set(fds)) == 4

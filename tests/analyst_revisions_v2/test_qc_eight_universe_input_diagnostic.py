@@ -13,6 +13,7 @@ from research.analyst_revisions_v2_qc import (
     accepted_risk_eight_universe_input_qc_projection as projection,
     accepted_risk_eight_universe_input_qc_runtime as runtime,
 )
+from ._private_fixture import require_private_package
 
 
 PACKAGE_PATH = Path(
@@ -213,12 +214,7 @@ def test_unbounded_statistic_refuses_without_emitting_any_statistic():
 
 
 def test_exact_ten_file_projection_and_r267_manifest():
-    try:
-        present = PACKAGE_PATH.is_dir()
-    except PermissionError:
-        pytest.skip("local private delta package denied by test isolation")
-    if not present:
-        pytest.skip("local private delta package absent")
+    require_private_package(PACKAGE_PATH, missing_reason="local private delta package absent")
     package = delta.load_accepted_risk_delta_order_package(
         PACKAGE_PATH,
         expected_package_sha256=delta.EXPECTED_DELTA_PACKAGE_SHA256,

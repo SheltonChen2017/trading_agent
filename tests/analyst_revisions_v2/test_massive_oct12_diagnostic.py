@@ -14,6 +14,7 @@ from types import SimpleNamespace
 import pytest
 
 from tests.analyst_revisions_v2._dispatch_fence_closure import assert_lane_closure_excludes_dispatch_fence
+from tests.analyst_revisions_v2._native_sandbox import require_native_child_sandbox
 
 from scripts import run_arv2_massive_oct12_diagnostic as d
 
@@ -566,6 +567,8 @@ def test_source_digest_refuses_named_replacement(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("stage", ["capture", "authenticate"])
 def test_real_synthetic_child_fd_transport_and_noise_discard(private_control, monkeypatch, source, capsys, stage):
+    if stage == "authenticate":
+        require_native_child_sandbox()
     directory, claim = _claim()
     real_launch = d.subprocess.Popen
     launches = []

@@ -8,6 +8,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from ._private_fixture import require_historical_delta_package
+
 from research.analyst_revisions_v2_qc import eight_universe_execution_stress_projection as stress
 from research.analyst_revisions_v2_qc import eight_universe_execution_stress_study as study
 from research.analyst_revisions_v2_qc import eight_universe_study as eight
@@ -30,6 +32,7 @@ PINS = {
 
 @pytest.fixture(scope="module")
 def projections():
+    require_historical_delta_package()
     current = package()
     return {candidate: stress.build_projection(current, candidate)
             for candidate in stress.CANDIDATE_PARENTS}
@@ -183,6 +186,7 @@ def test_projected_fill_audit_refuses_zero_slip_or_stale_bar(
 
 
 def test_null_model_mutation_is_refused():
+    require_historical_delta_package()
     projection, _ = stress._parent(package(), "R281")
     source = _source(projection, "main.py")
     mutated = source.replace("lambda: NullSlippageModel()", "lambda: WrongSlippageModel()")
@@ -197,6 +201,7 @@ def test_null_model_mutation_is_refused():
 
 
 def test_diagnostic_slippage_anchor_mutation_is_refused():
+    require_historical_delta_package()
     projection, _ = stress._parent(package(), "R281")
     source = _source(projection, "main.py")
     mutated = source.replace("install_matched_diagnostics(self._arv2_driver, 'ar_on100_weights_only', 0)",

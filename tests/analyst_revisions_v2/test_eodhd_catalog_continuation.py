@@ -348,10 +348,12 @@ except BaseException as error:
  print(m.canonical({'refused':m.finite(error)}).decode('ascii'));raise SystemExit(2)
 """
         cmd=[sys.executable,'-B','-c',code,str(m.CONTROL),role,','.join(map(str,inherited))]
-        out,seen=m._capture_child(cmd,safe,raw,inherited,10)
+        # Cold imports under the suite sandbox can dominate this subprocess.
+        child_timeout = 60
+        out,seen=m._capture_child(cmd,safe,raw,inherited,child_timeout)
         assert seen['actual_exit']==0 and out=={'role':role,'data_fds':5,'nonce':m.sha(raw)}
         store.refresh((role+'-started.json',))
-        out,seen=m._capture_child(cmd,safe,raw,inherited,10)
+        out,seen=m._capture_child(cmd,safe,raw,inherited,child_timeout)
         assert seen['actual_exit']==2 and out=={'refused':'worker_scope'}
 
 

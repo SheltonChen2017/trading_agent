@@ -11,6 +11,8 @@ from types import SimpleNamespace as NS
 
 import pytest
 
+from ._runtime_fixture import redirect_runtime
+
 from scripts import observe_arv2_r298_native_qc_rights as m
 from scripts import arv2_r298_aa_source_binding as aa
 
@@ -76,7 +78,8 @@ def scope(monkeypatch):
 
 
 @pytest.fixture
-def broker(scope,monkeypatch):
+def broker(scope, monkeypatch, tmp_path):
+    redirect_runtime(monkeypatch, m, tmp_path, 'r326-af-runtime-')
     state=NS(events=[],files={},stores=0,role_fault=None)
     class Directory:
         def __init__(self):

@@ -260,8 +260,48 @@ def test_genuine_loader_failure_is_finite_and_canonical_deadline_survives_wrappe
 
 
 @pytest.mark.parametrize('issue',['count_bool','native_bool','binding_bool','missing','flag','extra','hash','roles','contribution_claim','role_bool','native_flag_int','false_flag_int'])
-def test_receipt_validation_is_closed_typed_and_never_grants_admission(case,issue):
-    with fresh() as value:receipt=value.receipt()
+def test_receipt_validation_is_closed_typed_and_never_grants_admission(issue):
+    input_binding = m.expected_input_binding()
+    receipt = {
+        'schema': m.SCHEMA + '-receipt',
+        'input_binding': input_binding,
+        'input_binding_sha256': m.sha(m.canonical(input_binding)),
+        'parsed_role_streams_sha256': m.sha(b'synthetic parsed roles'),
+        'role_row_counts': {
+            'evaluator_manifest': 1,
+            'session_axis': m.AXIS_COUNT,
+            'memberships': 7,
+            'contributions': 1,
+            'runtime_symbol_bindings': m.BINDING_COUNT,
+        },
+        'parsed_roles': list(m.PARSED_ROLES),
+        'source_package_object_count': 6,
+        'plain_upload_object_count': 6,
+        'plain_payload_byte_count': 1,
+        'lineage_byte_count': 1,
+        'genuine_October_package_and_plain_process_authority_authenticated': True,
+        'full_original_binding_stream_authenticated': True,
+        'full_original_axis_authenticated': True,
+        'full_membership_stream_authenticated': True,
+        'all_source_payloads_reauthenticated': True,
+        'contributions_validated_by_genuine_compact_evaluator': True,
+        'contributions_reparsed_by_this_helper': False,
+        'source_guard': {
+            'schema': m.SCHEMA + '-source',
+            'source_leaf_count': 7,
+            'source_payload_byte_count': m.SOURCE_TOTAL_BYTES + 1,
+            'current_endpoint_sha256': m.sha(b'synthetic source endpoint'),
+            'full_current_native_security_checked': True,
+            'full_current_metadata_checked': True,
+            'fixed_leaf_bytes_authenticated': True,
+            'normal_return_required_before_use': True,
+            'historical_continuity_proven': False,
+            'continuous_integrity_proven': False,
+        },
+        'normal_return_required_before_use': True,
+        **m.FALSE_FLAGS,
+    }
+    assert m.validate_receipt(receipt) == receipt
     if issue=='count_bool':receipt['source_package_object_count']=True
     elif issue=='native_bool':receipt['source_guard']['source_leaf_count']=True
     elif issue=='binding_bool':receipt['input_binding']['binding_contract']['binding_count']=True

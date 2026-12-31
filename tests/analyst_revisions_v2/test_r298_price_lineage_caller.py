@@ -11,6 +11,8 @@ from types import SimpleNamespace as NS
 
 import pytest
 
+from ._runtime_fixture import redirect_runtime
+
 from scripts import prepare_arv2_r298_price_lineage as m
 
 ARGS = NS(expected_head='a' * 40, caller_sha256='b' * 64)
@@ -58,7 +60,8 @@ def no_old_operations(monkeypatch):
 
 
 @pytest.fixture
-def state(monkeypatch):
+def state(monkeypatch, tmp_path):
+    redirect_runtime(monkeypatch, m, tmp_path, 'r326-ac-observer-')
     expected = m.source_binding()
     state = NS(events=[], files={}, stores=0, prepares=0, fail_stage=None,
         buffers={role: ('synthetic-data-' + role).encode() for role in m.FILE_PLAN},

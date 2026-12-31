@@ -11,6 +11,7 @@ from types import SimpleNamespace
 import pytest
 
 from scripts import observe_arv2_r298_handoff_recovery as m
+from ._native_sandbox import require_native_child_sandbox
 
 
 def args():
@@ -24,7 +25,13 @@ def captured(stdout=b'', stderr=b'', actual_exit=0, bound=None):
 
 
 @pytest.fixture
-def fake_preflight(monkeypatch):
+def observer_scratch(tmp_path, monkeypatch):
+    (tmp_path / '.pytest_cache').mkdir()
+    monkeypatch.setattr(m, 'ROOT', tmp_path)
+
+
+@pytest.fixture
+def fake_preflight(monkeypatch, observer_scratch):
     calls = []
     monkeypatch.setattr(m, '_preflight', lambda namespace, environment: calls.append((namespace, environment.copy())))
     return calls
@@ -151,7 +158,7 @@ def test_unexpected_exception_is_not_interpolated(monkeypatch, fake_preflight):
     assert b'SYNTHETIC' not in m.canonical(result)
 
 
-def test_concurrent_source_change_refuses_before_validator_import(monkeypatch):
+def test_concurrent_source_change_refuses_before_validator_import(monkeypatch, observer_scratch):
     events = []
     def preflight(namespace, environment):
         events.append('preflight')
@@ -313,6 +320,7 @@ def test_real_synthetic_sleeping_child_is_deadline_bounded_and_reaped(tmp_path):
 
 
 def test_real_native_denied_validator_uses_no_credentials_and_preserves_failure_exit(tmp_path):
+    require_native_child_sandbox()
     # Supply a synthetic module in memory; no operational caller is imported.
     prelude = '''import sys,types,os
 package=types.ModuleType("scripts")

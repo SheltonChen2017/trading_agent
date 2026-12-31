@@ -11,6 +11,7 @@ from research.analyst_revisions_v2_qc import accepted_risk_latest_order_package 
 from research.analyst_revisions_v2_qc import accepted_risk_preliminary_package as package
 from research.analyst_revisions_v2_qc import accepted_risk_six_universe_order_tilt_recent_qc_projection as projector
 from tests.analyst_revisions_v2 import test_qc_six_universe_tilt_recent_projection as projection_tests
+from ._private_fixture import require_private_package
 
 
 prior_package = projection_tests.prior_package
@@ -112,8 +113,10 @@ def test_direct_reader_retains_portable_identity_and_finite_bound_preflight(gene
 def actual_package():
     root = Path("artifacts/analyst_revisions_v2/accepted_risk_latest_order_package_20260925_01")
     location = root / "arv2-preliminary-qc-package-2649577ac55ac39de37a4a70"
-    if not location.is_dir():
-        pytest.skip("local ignored authenticated latest input package unavailable")
+    require_private_package(
+        location,
+        missing_reason="local ignored authenticated latest input package unavailable",
+    )
     return latest.load_latest_order_input_package(
         location, expected_package_sha256="2649577ac55ac39de37a4a70ab4337274f1887e1a113f0972beefab615121be1",
         lineage_path=root / "arv2-latest-lineage-c39b6fe27782a7776891aab67c82d816fcd2109b12928cc84643073d140b2dbb" / "lineage.json",

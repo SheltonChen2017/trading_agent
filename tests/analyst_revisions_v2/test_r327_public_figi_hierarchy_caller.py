@@ -440,7 +440,8 @@ def test_real_child_exact_inherited_FDs_and_started_marker(scope,tamper):
         code+='a=NS(**'+repr(child_args)+');raw=sys.stdin.buffer.read();\n'
         code+='try:\n m._inherited(a,"source",raw,time.monotonic()+5);m.emit({"descriptor_count":11,"nonce_sha256":m.sha(raw)})\n'
         code+='except m.Refused as error:\n m.emit({"refused":m.finite(error)});raise SystemExit(2)\n'
-        result,observed=m._capture_child([sys.executable,'-B','-c',code],_safe_child_environment(),payload,inherited,5)
+        # Allow a cold import under native bytecode denial.
+        result,observed=m._capture_child([sys.executable,'-B','-c',code],_safe_child_environment(),payload,inherited,60)
         assert observed['stderr_bytes']==0
         if tamper:assert result=={'refused':'worker_scope'} and observed['actual_exit']==2
         else:

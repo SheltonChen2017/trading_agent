@@ -272,10 +272,21 @@ def test_public_new_success_needs_own_actual_zero_closed_metadata_pin_and_preser
         m.validate_output(m.canonical(value),exit,ARGS)
 
 
+@pytest.fixture
+def observer_state(state, tmp_path, monkeypatch):
+    mkdtemp = m.tempfile.mkdtemp
+
+    def synthetic_runtime(*, prefix, dir):
+        assert prefix == 'r326-ae-observer-' and dir == m.ROOT / '.pytest_cache'
+        return mkdtemp(prefix=prefix, dir=tmp_path)
+
+    monkeypatch.setattr(m, 'tempfile', NS(mkdtemp=synthetic_runtime))
+    return state
+
 
 @pytest.mark.parametrize('fault', ['producer_nonzero', 'producer_bool', 'producer_timeout',
     'producer_noise', 'producer_binding', 'validator_nonzero', 'validator_bool', 'validator_noise', 'validator_binding'])
-def test_no_data_observer_requires_exact_native_producer_and_separate_validator_actuals(state, monkeypatch, fault):
+def test_no_data_observer_requires_exact_native_producer_and_separate_validator_actuals(observer_state, monkeypatch, fault):
     value = {'binding': m.binding(ARGS), 'outcome': run()}
     raw = m.canonical(value)
     calls = []
@@ -306,8 +317,8 @@ def test_no_data_observer_requires_exact_native_producer_and_separate_validator_
     assert outer['failure_code'] in ('parent_failed', 'validator_failed')
 
 
-def test_observer_authenticates_failure_without_reclassifying_it_success(state, monkeypatch):
-    state.fail_stage = 'prepare'
+def test_observer_authenticates_failure_without_reclassifying_it_success(observer_state, monkeypatch):
+    observer_state.fail_stage = 'prepare'
     raw = m.canonical({'binding': m.binding(ARGS), 'outcome': run()})
     calls = []
     def capture(command, safe, timeout, **kwargs):
@@ -319,7 +330,7 @@ def test_observer_authenticates_failure_without_reclassifying_it_success(state, 
     assert outer['output']['outcome']['failure']['claim_consumed'] is True and len(calls) == 2
 
 
-def test_observer_public_only_success_broker_never_opens_private_output(state, monkeypatch):
+def test_observer_public_only_success_broker_never_opens_private_output(observer_state, monkeypatch):
     value = {'binding': m.binding(ARGS), 'outcome': run()}; raw = m.canonical(value)
     calls = []
     def capture(command, safe, timeout, **kwargs):

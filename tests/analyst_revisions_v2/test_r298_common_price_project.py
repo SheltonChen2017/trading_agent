@@ -9,6 +9,8 @@ import time
 from types import SimpleNamespace as NS
 
 import pytest
+
+from ._runtime_fixture import redirect_runtime
 import requests
 
 from scripts import create_arv2_r298_common_price_project as m
@@ -209,7 +211,8 @@ def test_closed_state_disallows_false_success_or_price_readiness(sequence):
 
 
 @pytest.fixture
-def parent_case(sequence,monkeypatch,tmp_path):
+def parent_case(sequence, monkeypatch, tmp_path):
+    redirect_runtime(monkeypatch, m, tmp_path, 'r326-at-')
     monkeypatch.setattr(m,'CONTROL',tmp_path/'family'/'AT')
     monkeypatch.setattr(m,'preflight',lambda args,deadline:None)
     monkeypatch.setattr(m,'_credential_packet',lambda environ:m.canonical({'QC_USER_ID':'42','QC_API_TOKEN':'SYNTHETIC-KEY-123456789'}))

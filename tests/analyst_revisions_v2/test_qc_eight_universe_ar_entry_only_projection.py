@@ -5,6 +5,8 @@ from decimal import Decimal
 
 import pytest
 
+from ._private_fixture import require_historical_delta_package
+
 from research.analyst_revisions_v2_qc import (
     accepted_risk_six_universe_order_relaxed_qc_projection as loader,
 )
@@ -30,6 +32,7 @@ def _sources(projection):
 
 @pytest.fixture(scope="module")
 def family():
+    require_historical_delta_package()
     package = script.package()
     return (parent.build_projection(package, "R270"),
             subject.build_projection(package))

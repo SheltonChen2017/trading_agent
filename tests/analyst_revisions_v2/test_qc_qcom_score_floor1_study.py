@@ -6,6 +6,8 @@ import json
 
 import pytest
 
+from ._private_fixture import require_historical_delta_package
+
 from research.analyst_revisions_v2_qc import six_universe_qcom_score_floor1_study as study
 from research.analyst_revisions_v2_qc import six_universe_relaxed_submission as adapter
 from scripts import run_arv2_qcom_score_floor1 as script
@@ -23,6 +25,7 @@ def row_for(candidate):
 
 @pytest.fixture(scope="module")
 def exact_projections():
+    require_historical_delta_package()
     inputs = script.package()
     return inputs, {candidate: script.projected(candidate, inputs)
                     for candidate in study.CANDIDATE_PERCENTS}

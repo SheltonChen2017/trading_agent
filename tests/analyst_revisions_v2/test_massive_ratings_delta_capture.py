@@ -14,6 +14,7 @@ from types import SimpleNamespace
 import pytest
 
 from tests.analyst_revisions_v2._dispatch_fence_closure import assert_lane_closure_excludes_dispatch_fence
+from tests.analyst_revisions_v2._native_sandbox import require_native_child_sandbox
 
 from scripts import capture_arv2_massive_ratings_delta as d
 
@@ -473,6 +474,8 @@ def test_finite_capture_result_refusals(field, value):
 
 @pytest.mark.parametrize("stage", ["capture", "authenticate"])
 def test_real_tiny_child_fd_and_discarded_noise(control, monkeypatch, capsys, stage):
+    if stage == "authenticate":
+        require_native_child_sandbox()
     real_launch = d.subprocess.Popen
     children = []
     def launch(args, **kwargs):

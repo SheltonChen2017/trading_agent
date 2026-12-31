@@ -11,6 +11,7 @@ from research.analyst_revisions_v2_qc import (
 from research.analyst_revisions_v2_qc import (
     accepted_risk_six_universe_coverage_qc_projection as subject,
 )
+from ._private_fixture import require_private_package
 
 
 PACKAGE_PATH = Path(
@@ -22,8 +23,10 @@ PACKAGE_PATH = Path(
 
 @pytest.fixture(scope="module")
 def loaded_delta():
-    if not PACKAGE_PATH.is_dir():
-        pytest.skip("local gitignored ARV2 delta package is unavailable")
+    require_private_package(
+        PACKAGE_PATH,
+        missing_reason="local gitignored ARV2 delta package is unavailable",
+    )
     return delta.load_accepted_risk_delta_order_package(
         PACKAGE_PATH,
         expected_package_sha256=delta.EXPECTED_DELTA_PACKAGE_SHA256,

@@ -394,7 +394,19 @@ def transform(raw,changes):
  return (ast.unparse(ast.fix_missing_locations(tree))+'\n').encode()
 bodies={name:(real/name).read_bytes() for name in q.CODE_FILES}
 bodies[q.INSPECTION]=transform(bodies[q.INSPECTION],{'_PINS':repr(pins)})
-bodies[q.READER]=transform(bodies[q.READER],{'ROOT':'Path('+repr(str(root))+')','USB':'Path('+repr(str(usb))+')','INPUTS':repr(inputs)})
+# This fixture owns only its synthetic source tree. Use that tree as the
+# reader's root while retaining full stamps and relative descriptor checks.
+reader_raw=bodies[q.READER].decode()
+for original,fabricated,count in (
+    ('os.open("/", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)',
+     'os.open(ROOT, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)',1),
+    ('self.path.parts[1:-1]', 'self.path.relative_to(ROOT).parts[:-1]',1),
+    ('os.stat("/", follow_symlinks=False)', 'os.stat(ROOT, follow_symlinks=False)',2),
+    ('current = Path("/")', 'current = ROOT',1),
+):
+ assert reader_raw.count(original)==count
+ reader_raw=reader_raw.replace(original,fabricated)
+bodies[q.READER]=transform(reader_raw.encode(),{'ROOT':'Path('+repr(str(root))+')','USB':'Path('+repr(str(usb))+')','INPUTS':repr(inputs)})
 bodies[q.MODEL]=transform(bodies[q.MODEL],{'PINS':repr(tuple((role,len(raw),sha(raw)) for role,raw in sources.items()))})
 hashing=load('_rows_toy_hashing',bodies['data/hashing.py'],root/'data/hashing.py')
 data=types.ModuleType('_rows_toy_data');data.hashing=hashing

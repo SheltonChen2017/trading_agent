@@ -101,6 +101,26 @@ def test_malformed_financial_rows_are_retained_with_origin_not_normalized(change
     assert value["source_origin"]["attempt"] == 1 and value["source_origin"]["row_index"] == 0
 
 
+@pytest.mark.parametrize("changes,key,revision", (
+    ({"ticker": "\ud800"}, None, "2026-10-13"),
+    ({"lastupdated": "\ud800"}, {"table": "stocks", "ticker": "OTHER", "date": "2022-01-03"}, None),
+    ({"lastupdated": {"malformed": ["\ud800"]}}, {"table": "stocks", "ticker": "OTHER", "date": "2022-01-03"}, None),
+))
+def test_unpaired_surrogate_retains_quarantined_monthly_origin_and_valid_peer(changes, key, revision):
+    bad = row("OTHER")
+    bad.update(changes)
+    source = page((row(), bad))
+
+    records = qualify((source,)).to_payload()["rows"]
+
+    assert records[0]["normalized"] is not None
+    assert records[1]["normalized"] is None and records[1]["refusal_reasons"]
+    assert records[1]["source_origin"]["row_index"] == 1
+    assert records[1]["source_origin"]["source_file_sha256"] == source.source_file_sha256
+    assert records[1]["identifiable_grouping_key"] == key
+    assert records[1]["lastupdated_revision_metadata"] == revision
+
+
 @pytest.mark.parametrize("at", ("2022-02-01", "2026-09-01", "2022-01-03T00:00:00Z", "private-source-value"))
 def test_outside_or_unbound_dates_refuse_before_financial_normalization(monkeypatch, at):
     source = page((row(at=at),))

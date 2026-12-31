@@ -116,3 +116,73 @@ def require_dispatch_allowed():
     """
     registered_sha256()
     raise CountSourceAuthorityRefusal("REFUSED: count_source_prior_run_unresolved")
+
+
+# Separate SOFTWARE first-chunk registration.  The historical052 policy and
+# refusal above retain their original AST/hash; this does not release them.
+PRODUCTION_POLICY_SHA256 = "8cb32a24aaf2ee567f566db9cfc6e63ab3fff2f813a5a37e4ed90b5b3873a463"
+PRODUCTION_ACTUAL_PROFILE_SHA256 = "PENDING"
+PRODUCTION_USB_NEED_SHA256 = "PENDING"
+_PRODUCTION_CODES = frozenset(("count_source_production_changed", "count_source_production_unregistered",
+    "count_source_production_actual_pending"))
+
+
+def production_policy():
+    return {"schema":"si-count-production-first-chunk-software-scope-v1",
+        "authority":"SI-AUTH-20261107-01","decision":"SI-DEC-20261108-20",
+        "root":ROOT,"branch":BRANCH,"origin_ref":REF,"chunk":1,"legacy_052_policy_sha256":POLICY_SHA256,
+        "maximum_cumulative_STARTs":84005,"maximum_cumulative_bytes":4294967296,
+        "known_baseline_STARTs":13992,"known_baseline_bytes":23452681,
+        "permanent_unknown_STARTs":8,"permanent_unknown_bytes":16777216,
+        "operative_initial_STARTs":14000,"operative_initial_bytes":40229897,
+        "remaining_STARTs":70005,"remaining_bytes":4254737399,"first_chunk_extras":8,"later_chunk_extras":16,
+        "maximum_lifetime_tries":3,"maximum_inflight":8,"maximum_response_bytes":2097152,
+        "maximum_seconds":3600,"deadline":"minimum_original_beginnings_no_ACK_or_LIVE_reset",
+        "permission":"original_worker_live_opening_and_SourceBegin_same_prepared_origins_only_no_JSON",
+        "budget":"one_original_genuine_plan9_engine_after_actual_gate_no_new_plan_or_refund",
+        "local_settlement":"after_original_source_storage_code_closure_not_public_process_success",
+        "public_success":"separate_producer_owned_worker_wait_bothEOF_Root_kernel_Main_owned_wait_closure",
+        "actual_profile_sha256":PRODUCTION_ACTUAL_PROFILE_SHA256,"USB_need_sha256":PRODUCTION_USB_NEED_SHA256,
+        "actual_entry":"PENDING_no_enabled_CLI_or_source_spending_before_retained_USB_semantic_qualification",
+        "authority_flags":{"software_registration_only":True,"actual_dispatch_admitted":False,
+            "source_admitted":False,"denominator_admitted":False,"actual_input_admitted":False,
+            "ready_for_backtest":False,"daily_budget_changed":False,"QC_or_Safari":False,"purchases":False}}
+
+
+def production_registered_sha256():
+    require(type(PRODUCTION_POLICY_SHA256) is str and re.fullmatch(r"[0-9a-f]{64}",PRODUCTION_POLICY_SHA256)
+        and hash_payload(production_policy())==PRODUCTION_POLICY_SHA256,"count_source_production_unregistered")
+    return PRODUCTION_POLICY_SHA256
+
+
+def _production_pending_gate():
+    registered = production_registered_sha256
+    registered_code = registered.__code__
+    error = CountSourceAuthorityRefusal
+
+    def require_production_dispatch_allowed():
+        """Software registration cannot replace the missing actual witnesses.
+
+        Valid-looking strings or a recomputed software hash are no release.
+        A later actual profile needs a separately reviewed implementation of
+        the genuine runtime/USB conjunction, not a mutable flag or helper.
+        """
+        if (globals().get("production_registered_sha256") is not registered
+                or registered.__code__ is not registered_code):
+            raise error("REFUSED: count_source_production_unregistered")
+        registered()
+        # Deliberately independent of the mutable rejection helper. No return
+        # path, constant substitution or caller argument enables source access.
+        raise error("REFUSED: count_source_production_actual_pending")
+
+    return require_production_dispatch_allowed
+
+
+require_production_dispatch_allowed = _production_pending_gate()
+
+
+def production_failure_summary(error):
+    args=BaseException.args.__get__(error,BaseException) if type(error) is CountSourceAuthorityRefusal else ()
+    code=next((name for name in _PRODUCTION_CODES if len(args)==1 and type(args[0]) is str
+        and args[0]=="REFUSED: "+name),None)
+    return {"category":"local_contract_refusal" if code else "unknown_local_error","contract_code":code,"errno_name":None}

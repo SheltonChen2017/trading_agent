@@ -118,6 +118,7 @@ def test_all_duplicate_ticker_settlement_rows_are_refused(tmp_path):
 @pytest.mark.parametrize("changes", [
     {"short_interest": -1},
     {"short_interest": True},
+    {"ticker": " TOY00 "},
     {"avg_daily_volume": "NaN"},
     {"days_to_cover": "NaN"},
     {"unexpected_field": "invented"},

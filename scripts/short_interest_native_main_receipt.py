@@ -1063,7 +1063,8 @@ class _CountOwnedChild(_Latched):
     """Original process and privately retained original pipe transcript."""
     def __init__(self,process,argv,environment,clock,owner,role,frame):
         caller=sys._getframe(1)
-        require(caller is frame and caller.f_code is _count_spawn.__code__ and caller.f_globals is globals(),"main_factory")
+        require(caller is frame and caller.f_code in (_count_spawn.__code__,
+            globals().get("_COUNT_SOURCE_SPAWN_CODE")) and caller.f_globals is globals(),"main_factory")
         super().__init__();self.process,self.clock,self.owner,self.role=process,clock,owner,role
         opened={process.stdout.fileno():"stdout",process.stderr.fileno():"stderr"}
         for fd in opened:os.set_blocking(fd,False)
@@ -1097,7 +1098,8 @@ class _CountOwnedChild(_Latched):
             and tuple(self.process.args)==original[2] and type(self.process.pid) is int and self.process.pid==original[9]
             and original[4] is self.clock and original[5] is self.owner and original[6]==self.role,"main_factory")
         frame=original[7]
-        require(type(frame) is FrameType and frame.f_code is _count_spawn.__code__ and frame.f_globals is globals()
+        require(type(frame) is FrameType and frame.f_code in (_count_spawn.__code__,
+            globals().get("_COUNT_SOURCE_SPAWN_CODE")) and frame.f_globals is globals()
             and frame.f_locals.get("process") is self.process and frame.f_locals.get("owner") is self.owner
             and tuple(frame.f_locals.get("argv",()))==original[2]
             and hash_payload(frame.f_locals.get("environment"))==original[3],"main_factory")
@@ -1140,6 +1142,7 @@ class _CountOwnedChild(_Latched):
             raw=(canonical_json(value)+"\n").encode();require(len(raw)<=_COUNT_LINE_BYTES,"main_wire")
             _count_positive_write(self.process.stdin,raw);self.live()
         return self._run(action)
+    def send_source_begin(self,value):return _source_send_begin(self,value)
     def send_drain(self,value):
         def action():
             self.live();require(not self.input_closed and type(value) is dict and value.get("event")=="main_drain","main_closed")
@@ -1277,6 +1280,8 @@ def _count_stdio_pin(fd):
 
 
 def _count_role_row(role):
+    if type(role) in (globals().get("CountProductionSourceRootRole"),globals().get("CountProductionFirstChunkWorkerRole")):
+        return _source_role_row(role)
     registry=(_COUNT_ROOT_ROLES if type(role) is CountProductionRootRole else
         _COUNT_WORKER_ROLES if type(role) is CountProductionSourceWorkerRole else {})
     row=registry.get(id(role))
@@ -1410,7 +1415,8 @@ class _CountRoleLines(_Latched):
             state=_count_channel_access(self);require(not state["pending"],"main_wire");clock=_count_role_row(state["role"])[3]
             while True:
                 ready,unused,unused2=select.select([0],[],[],min(.25,clock.check()))
-                if ready:require(os.read(0,1)==b"","main_wire");return
+                if ready:
+                    block=os.read(0,1);require(block==b"","main_wire");_count_record_role_EOF(self,block);return
         return self._run(action)
 
 
@@ -1799,6 +1805,760 @@ def _count_main(argv):
     return 0
 
 
+
+COUNT_PRODUCTION_SOURCE_MAIN_POLICY_SHA256="6f3ff6d178224a0a3f4a9b958357b7283d2d71a260006654ad5b1945ac9a7e79"
+_SOURCE_SCHEMA="si-count-production-source-first-chunk-v1"
+_SOURCE_ROOT_ROLES,_SOURCE_WORKER_ROLES,_SOURCE_ROLE_PHASES={},{},{}
+_SOURCE_ROLE_FAILED=set()
+_SOURCE_MAIN_INVOCATIONS,_SOURCE_LIVE_OPENINGS,_SOURCE_BEGIN_CAPS,_SOURCE_ROOT_MESSAGES={},{},{},{}
+_SOURCE_LIVE_FAILED,_SOURCE_BEGIN_FAILED=set(),set()
+_SOURCE_MAIN_CLOSED,_SOURCE_AUDIT_ROSTERS={},{ }
+_COUNT_ROLE_EOF={}
+
+
+def count_production_source_main_policy():
+    return {"schema":_SOURCE_SCHEMA+"-Main-policy",
+        "native_lifecycle_policy_sha256":p.COUNT_PRODUCTION_SOURCE_POLICY_SHA256,
+        "bootstrap_sha256":hash_bytes(_COUNT_BOOTSTRAP.encode()),"maximum_seconds":3600,
+        "line_bytes":_COUNT_LINE_BYTES,"pipe_bytes":_COUNT_PIPE_BYTES,
+        "birth":"distinct_SOURCE_FIRST_CHUNK_before_anyphysicalcreation_same14_13_11_12_no_StageA_conversion",
+        "sequence":["production_opening","main_open_ack","production_acknowledged","main_source_begin_and_EOF",
+            "fixed_chunk_original_context_closure","local_settlement","worker_wait0_EOF","GUI_kernel0","Root_wait0_EOF"],
+        "source_begin":"original_parent_controlled_fd0_frame_then_EOF_opaque7_no_raw_JSON_authority",
+        "final_observer":"same_original_Main_root_mount_native_backing_codeFDs_exact_creator_terminal_root_roster",
+        "runtime":"SourcePermission_actual_registration_PENDING_before_budget_claim_key_START_HTTP",
+        "closure":"worker_local_nonpublic_settlement_then_independently_owned_parent_wait_EOF_kernel_Main",
+        "worker_failure":"original_worker_frame_private_runtime_independent_negative_FD_preservation_hold_including_all_late_context_exits",
+        "authority":p.count_production_source_authority()}
+
+
+def count_production_source_main_registered():
+    require(_digest(COUNT_PRODUCTION_SOURCE_MAIN_POLICY_SHA256)
+        and hash_payload(count_production_source_main_policy())==COUNT_PRODUCTION_SOURCE_MAIN_POLICY_SHA256,"main_unregistered")
+    p.count_production_source_registered()
+
+
+class CountProductionSourceRootRole:
+    __slots__=("_anchor",)
+    def __init__(self):raise NativeMainReceiptRefusal("REFUSED: main_factory")
+
+
+class CountProductionFirstChunkWorkerRole:
+    __slots__=("_anchor",)
+    def __init__(self):raise NativeMainReceiptRefusal("REFUSED: main_factory")
+
+
+class SourceLiveOpening:
+    __slots__=("_anchor",)
+    def __init__(self):raise NativeMainReceiptRefusal("REFUSED: main_factory")
+
+
+class ProductionSourceBeginCommand:
+    __slots__=("_anchor",)
+    def __init__(self):raise NativeMainReceiptRefusal("REFUSED: main_factory")
+
+
+class RootReceivedSourceMainAck:
+    __slots__=("_anchor",)
+    def __init__(self):raise NativeMainReceiptRefusal("REFUSED: main_factory")
+
+
+class RootReceivedMainSourceBegin:
+    __slots__=("_anchor",)
+    def __init__(self):raise NativeMainReceiptRefusal("REFUSED: main_factory")
+
+
+def _source_role_row(role):
+    registry=_SOURCE_ROOT_ROLES if type(role) is CountProductionSourceRootRole else _SOURCE_WORKER_ROLES
+    row=registry.get(id(role))
+    try:
+        require(type(row) is tuple and len(row)==8 and row[0] is role and role._anchor is row
+            and id(role) not in _SOURCE_ROLE_FAILED and id(role) not in _COUNT_ROLE_FAILED and _SOURCE_ROLE_PHASES.get(id(role))=="LIVE","main_factory")
+        frame=row[6]
+        expected=(_source_root_context.__wrapped__.__code__ if type(role) is CountProductionSourceRootRole
+            else _source_worker_context.__wrapped__.__code__)
+        require(frame.f_code is expected and frame.f_globals is globals() and frame.f_locals.get("role") is role
+            and frame.f_locals.get("row") is row and frame.f_locals.get("code") is row[2]
+            and frame.f_locals.get("clock") is row[3] and os.getppid()==row[5],"main_factory")
+        for pin in row[4]:require(_count_stdio_pin(pin[0])==pin,"main_factory")
+        row[3].check();row[2].audit();return row
+    except BaseException:_SOURCE_ROLE_FAILED.add(id(role));raise
+
+
+@contextmanager
+def _source_root_context(head,remote,operation,main_pid,begin,deadline):
+    _count_role_arguments(head,remote,operation,main_pid,begin,deadline)
+    require(main_pid==os.getppid() and not _SOURCE_ROOT_ROLES,"main_factory")
+    count_production_source_main_registered();p._guard(head,remote)
+    clock=p._CountProductionClock(profile=p.COUNT_PRODUCTION_SOURCE_FIRST_CHUNK);clock.tighten(deadline)
+    code=p._Code7(head,remote,clock);role=None;primary=None
+    try:
+        role=object.__new__(CountProductionSourceRootRole)
+        body={"head":head,"remote":remote,"operation":operation,"main_pid":main_pid,"root_pid":os.getpid(),
+            "original_begin":begin,"original_deadline":clock.deadline}
+        row=role,canonical_json(body).encode(),code,clock,tuple(_count_stdio_pin(fd) for fd in (0,1,2)),os.getppid(),sys._getframe(),object()
+        role._anchor=row;_SOURCE_ROOT_ROLES[id(role)]=row;_SOURCE_ROLE_PHASES[id(role)]="LIVE"
+        production_source_root_role_binding(role);yield role;production_source_root_role_binding(role)
+    except BaseException as error:
+        primary=error
+        if role is not None:_SOURCE_ROLE_FAILED.add(id(role))
+        raise
+    finally:
+        if role is not None:_SOURCE_ROLE_PHASES[id(role)]="CLOSING"
+        try:code.close();code.named();p._guard(head,remote);clock.check()
+        except BaseException:
+            if role is not None:_SOURCE_ROLE_FAILED.add(id(role))
+            if primary is None:raise
+        finally:
+            if role is not None:_SOURCE_ROLE_PHASES[id(role)]="CLOSED"
+
+
+@contextmanager
+def _source_worker_context(head,remote,operation,main_pid,root_pid,producer_pid,begin,deadline):
+    _count_role_arguments(head,remote,operation,main_pid,begin,deadline)
+    require(type(root_pid) is int and root_pid>0 and producer_pid==os.getppid() and not _SOURCE_WORKER_ROLES,"main_factory")
+    count_production_source_main_registered();p._guard(head,remote)
+    clock=p._CountProductionClock(profile=p.COUNT_PRODUCTION_SOURCE_FIRST_CHUNK);clock.tighten(deadline)
+    code=p._Code7(head,remote,clock);role=None;primary=None
+    try:
+        role=object.__new__(CountProductionFirstChunkWorkerRole)
+        body={"head":head,"remote":remote,"operation":operation,"main_pid":main_pid,"root_pid":root_pid,
+            "producer_pid":producer_pid,"worker_pid":os.getpid(),"original_begin":begin,"original_deadline":clock.deadline}
+        row=role,canonical_json(body).encode(),code,clock,tuple(_count_stdio_pin(fd) for fd in (0,1,2)),os.getppid(),sys._getframe(),object()
+        role._anchor=row;_SOURCE_WORKER_ROLES[id(role)]=row;_SOURCE_ROLE_PHASES[id(role)]="LIVE"
+        production_first_chunk_worker_role_binding(role);yield role;production_first_chunk_worker_role_binding(role)
+    except BaseException as error:
+        primary=error
+        if role is not None:_SOURCE_ROLE_FAILED.add(id(role))
+        raise
+    finally:
+        if role is not None:_SOURCE_ROLE_PHASES[id(role)]="CLOSING"
+        try:code.close();code.named();p._guard(head,remote);clock.check()
+        except BaseException:
+            if role is not None:_SOURCE_ROLE_FAILED.add(id(role))
+            if primary is None:raise
+        finally:
+            if role is not None:_SOURCE_ROLE_PHASES[id(role)]="CLOSED"
+
+
+def production_source_root_role_binding(role):
+    require(type(role) is CountProductionSourceRootRole,"main_factory");return _source_role_row(role)[1]
+
+
+def production_source_root_context_binding(role):
+    require(type(role) is CountProductionSourceRootRole,"main_factory");row=_source_role_row(role);return row[2],row[3]
+
+
+def production_first_chunk_worker_role_binding(role):
+    require(type(role) is CountProductionFirstChunkWorkerRole,"main_factory");return _source_role_row(role)[1]
+
+
+def production_first_chunk_worker_context_binding(role):
+    require(type(role) is CountProductionFirstChunkWorkerRole,"main_factory");row=_source_role_row(role);return row[2],row[3]
+
+
+def _source_validate_opening(value,head,remote,nonce,root_pid):
+    require(type(value) is dict and value.get("schema")==_SOURCE_SCHEMA
+        and value.get("head")==head and value.get("remote")==remote and value.get("operation")==nonce,"main_binding")
+    require(set(value)=={"schema","event","head","remote","operation","main_pid","root_pid","producer_pid","worker_pid",
+        "original_begin","original_deadline","code_manifest","code_observations","volume_descriptor","retention_sha256","opening_sha256","authority"}
+        and value["event"]=="production_opening" and value["root_pid"]==root_pid
+        and all(type(value[key]) is int and value[key]>0 for key in ("main_pid","root_pid","producer_pid","worker_pid"))
+        and _exact(value["authority"],p.count_production_source_authority()),"main_shape")
+    require(hash_payload({key:item for key,item in value.items() if key!="opening_sha256"})==value["opening_sha256"],"main_binding")
+    _count_role_arguments(head,remote,nonce,value["main_pid"],value["original_begin"],value["original_deadline"])
+
+
+def _source_begin(opening):
+    return {"schema":_SOURCE_SCHEMA,"event":"main_source_begin","head":opening["head"],"remote":opening["remote"],
+        "operation":opening["operation"],"main_pid":opening["main_pid"],"root_pid":opening["root_pid"],
+        "producer_pid":opening["producer_pid"],"worker_pid":opening["worker_pid"],
+        "opening_sha256":opening["opening_sha256"],"original_deadline":opening["original_deadline"]}
+
+
+def _source_ack(opening,audit_sha):
+    return {**_source_begin(opening),"event":"main_open_ack","main_audit_sha256":audit_sha}
+
+
+def _source_progress(opening,event):
+    return {**_source_begin(opening),"event":event,"authority":p.count_production_source_authority()}
+
+
+def _source_closed(opening,event,metadata):
+    return {"schema":_SOURCE_SCHEMA,"event":event,"head":opening["head"],"remote":opening["remote"],
+        "operation":opening["operation"],"main_pid":opening["main_pid"],"root_pid":opening["root_pid"],
+        "producer_pid":opening["producer_pid"],"worker_pid":opening["worker_pid"],"opening_sha256":opening["opening_sha256"],
+        "local_settlement_sha256":metadata["local_settlement_sha256"],"source_root_members":metadata["source_root_members"],
+        "authority":p.count_production_source_authority()}
+
+
+def _source_receive(role,opening,event):
+    _source_role_row(role);reader=_COUNT_READERS.get(id(role))
+    if reader is None:reader=_CountRoleLines(role)
+    value=reader.read();expected=(_source_ack(opening,value.get("main_audit_sha256")) if event=="main_open_ack"
+        else _source_begin(opening))
+    require(type(value) is dict and _exact(value,expected) and value["event"]==event
+        and (event!="main_open_ack" or _digest(value["main_audit_sha256"])),"main_binding")
+    return value,reader,(canonical_json(value)+"\n").encode()
+
+
+def _count_record_role_EOF(reader,block):
+    caller=sys._getframe(1)
+    require(caller.f_code is _COUNT_ROLE_FINISH_CODE and caller.f_globals is globals()
+        and caller.f_locals.get("self") is reader and caller.f_locals.get("block") is block and block==b""
+        and _COUNT_READERS.get(id(reader.role)) is reader,"main_factory")
+    require(reader not in _COUNT_ROLE_EOF,"main_factory")
+    _COUNT_ROLE_EOF[reader]=(reader,reader.role,_count_role_row(reader.role),sys._getframe())
+
+
+def _source_root_message(role,opening,event):
+    caller=sys._getframe(1)
+    require(caller.f_code is _COUNT_SOURCE_BODY_CODES["count_production_source_root"] and caller.f_globals is globals(),"main_factory")
+    value,reader,raw=_source_receive(role,opening,event)
+    if event=="main_source_begin":reader.finish()
+    cls=RootReceivedSourceMainAck if event=="main_open_ack" else RootReceivedMainSourceBegin
+    cap=object.__new__(cls);row=(cap,role,_source_role_row(role),opening["opening_sha256"],raw,reader,sys._getframe(),object())
+    cap._anchor=row;_SOURCE_ROOT_MESSAGES[id(cap)]=row;return cap
+
+
+def _source_root_message_binding(cap,cls,event):
+    row=_SOURCE_ROOT_MESSAGES.get(id(cap)) if type(cap) is cls else None
+    require(type(row) is tuple and len(row)==8 and row[0] is cap and cap._anchor is row
+        and _source_role_row(row[1]) is row[2] and _COUNT_READERS.get(id(row[1])) is row[5],"main_factory")
+    frame=row[6]
+    require(frame.f_code is _source_root_message.__code__ and frame.f_globals is globals()
+        and frame.f_locals.get("cap") is cap and frame.f_locals.get("row") is row and frame.f_locals.get("raw") is row[4],
+        "main_factory")
+    if event=="main_source_begin":_source_reader_eof(row[5])
+    return row[4]
+
+
+def production_source_main_ack_binding(cap):
+    return _source_root_message_binding(cap,RootReceivedSourceMainAck,"main_open_ack")
+
+
+def production_main_source_begin_binding(cap):
+    return _source_root_message_binding(cap,RootReceivedMainSourceBegin,"main_source_begin")
+
+
+def _source_reader_eof(reader):
+    row=_COUNT_ROLE_EOF.get(reader)
+    require(type(row) is tuple and len(row)==4 and row[0] is reader and row[1] is reader.role
+        and _count_role_row(row[1]) is row[2],"main_factory")
+    frame=row[3]
+    require(frame.f_code is _count_record_role_EOF.__code__ and frame.f_globals is globals()
+        and frame.f_locals.get("reader") is reader and frame.f_locals.get("block")==b"","main_factory")
+    return row
+
+
+def _source_worker_opening(role,objects):
+    from scripts import capture_short_interest_durable_counts as q
+    from scripts import short_interest_count_durable_transport as t
+    from scripts import short_interest_count_response_volume as v
+    from scripts import short_interest_count_negative_custody as n
+    require(type(objects) is tuple and len(objects)==4,"main_factory")
+    session,operation,volume,retention=objects
+    source=q.source_production_prepared_session_binding(session);op=t.source_production_preparing_operation_binding(operation)
+    vb=v.source_production_prepared_volume_binding(volume,operation,session)
+    kept=n.source_production_prepared_preservation_binding(retention,session,operation,volume)
+    row=_source_role_row(role);body=_count_json(row[1]+b"\n");clock=row[3];code=row[2]
+    require(op[1] is session and op[2] is source and vb[7] is op and kept[2] is source and kept[4] is op
+        and source[6:8]==(body["head"],body["remote"]),"main_binding")
+    clock.tighten(min(source[12]+3600,vb[9]));body["original_deadline"]=clock.deadline
+    descriptor=_count_json(v.source_production_prepared_volume_descriptor(volume,operation,session)+b"\n")
+    candidate={"schema":_SOURCE_SCHEMA,"event":"production_opening",**body,"code_manifest":dict(code.manifest),
+        "code_observations":[{"path":name,"stamp9":list(values[1]),"sha256":hash_bytes(values[2])} for name,values in sorted(code.rows.items())],
+        "volume_descriptor":descriptor,"retention_sha256":hash_payload({"policy":kept[9],"root":kept[6][4],
+            "root_identity":kept[6][5],"native":kept[6][6],"node":kept[6][7],"readonly_independent_FD":True}),
+        "authority":p.count_production_source_authority()}
+    opening={**candidate,"opening_sha256":hash_payload(candidate)}
+    _source_validate_opening(opening,body["head"],body["remote"],body["operation"],body["root_pid"])
+    return opening,(source,op,vb,kept)
+
+
+def _source_make_live_opening(role,objects,origins,opening,ack,reader):
+    caller=sys._getframe(1)
+    require(caller.f_code is _COUNT_SOURCE_BODY_CODES["count_production_source_worker_first_chunk"]
+        and caller.f_globals is globals() and _COUNT_READERS.get(id(role)) is reader,"main_factory")
+    cap=object.__new__(SourceLiveOpening)
+    row=(cap,role,_source_role_row(role),objects,origins,canonical_json(opening).encode(),
+        canonical_json(ack).encode(),reader,sys._getframe(),object())
+    cap._anchor=row;_SOURCE_LIVE_OPENINGS[id(cap)]=row
+    production_source_live_opening_binding(cap);return cap
+
+
+def production_source_live_opening_binding(cap):
+    row=_SOURCE_LIVE_OPENINGS.get(id(cap)) if type(cap) is SourceLiveOpening else None
+    try:
+        require(type(row) is tuple and len(row)==10 and row[0] is cap and cap._anchor is row
+            and id(cap) not in _SOURCE_LIVE_FAILED and _source_role_row(row[1]) is row[2]
+            and _COUNT_READERS.get(id(row[1])) is row[7],"main_factory")
+        frame=row[8]
+        require(frame.f_code is _source_make_live_opening.__code__ and frame.f_globals is globals()
+            and frame.f_locals.get("cap") is cap and frame.f_locals.get("row") is row,"main_factory")
+        from scripts import capture_short_interest_durable_counts as q
+        from scripts import short_interest_count_durable_transport as t
+        from scripts import short_interest_count_response_volume as v
+        from scripts import short_interest_count_negative_custody as n
+        session,op,volume,negative=row[3]
+        current=(q.source_production_prepared_session_binding(session),t.source_production_preparing_operation_binding(op),
+            v.source_production_prepared_volume_binding(volume,op,session),
+            n.source_production_prepared_preservation_binding(negative,session,op,volume))
+        require(all(new is old for new,old in zip(current,row[4])),"main_original");return row
+    except BaseException:_SOURCE_LIVE_FAILED.add(id(cap));raise
+
+
+def _source_make_begin(live,role,opening):
+    caller=sys._getframe(1)
+    require(caller.f_code is _COUNT_SOURCE_BODY_CODES["count_production_source_worker_first_chunk"]
+        and caller.f_globals is globals(),"main_factory")
+    value,reader,raw=_source_receive(role,opening,"main_source_begin");reader.finish();_source_reader_eof(reader)
+    original=production_source_live_opening_binding(live)
+    cap=object.__new__(ProductionSourceBeginCommand)
+    row=(cap,live,original,raw,reader,sys._getframe(),object())
+    cap._anchor=row;_SOURCE_BEGIN_CAPS[id(cap)]=row;return cap
+
+
+def production_source_begin_binding(cap):
+    row=_SOURCE_BEGIN_CAPS.get(id(cap)) if type(cap) is ProductionSourceBeginCommand else None
+    try:
+        require(type(row) is tuple and len(row)==7 and row[0] is cap and cap._anchor is row
+            and id(cap) not in _SOURCE_BEGIN_FAILED and production_source_live_opening_binding(row[1]) is row[2]
+            and _COUNT_READERS.get(id(row[2][1])) is row[4],"main_factory")
+        frame=row[5]
+        require(frame.f_code is _source_make_begin.__code__ and frame.f_globals is globals()
+            and frame.f_locals.get("cap") is cap and frame.f_locals.get("row") is row
+            and frame.f_locals.get("raw") is row[3],"main_factory")
+        _source_reader_eof(row[4]);return row
+    except BaseException:_SOURCE_BEGIN_FAILED.add(id(cap));raise
+
+
+def count_production_source_worker_first_chunk(head,remote,operation,main_pid,root_pid,producer_pid,begin,deadline):
+    _source_actual_guard()
+    from scripts import capture_short_interest_durable_counts as q
+    live=command=runtime=role=None
+    try:
+        with _source_worker_context(head,remote,operation,main_pid,root_pid,producer_pid,begin,deadline) as role:
+            clock=production_first_chunk_worker_context_binding(role)[1]
+            with q.prepare_production_source_worker(role) as objects:
+                opening,origins=_source_worker_opening(role,objects);_count_write(1,opening)
+                ack,reader,raw=_source_receive(role,opening,"main_open_ack")
+                live=_source_make_live_opening(role,objects,origins,opening,ack,reader)
+                _count_write(1,_source_progress(opening,"production_acknowledged"))
+                command=_source_make_begin(live,role,opening)
+                permission=q.issue_registered_source_permission(live,command)
+                with q.open_production_source_operation(permission) as runtime:q.execute_production_source_chunk(runtime)
+            _SOURCE_LIVE_FAILED.add(id(live));_SOURCE_BEGIN_FAILED.add(id(command))
+            settled=q.finish_production_source_chunk(runtime)
+            q.production_local_settlement_binding(settled)
+            metadata=q.production_local_settlement_metadata(settled)
+            production_first_chunk_worker_role_binding(role)
+            _count_write(1,_source_closed(opening,"worker_source_first_chunk_closed",metadata));clock.check()
+    except BaseException as error:
+        # The original worker frame remains the owner after a failed context
+        # exit.  Only q's private issued runtime can recover its same original
+        # independent negative FD; expired LIVE callbacks are not consulted.
+        if role is not None:q.preserve_production_source_worker_failure(role,error)
+        raise
+
+
+def _source_root_command(head,remote,nonce,pid,begin,deadline):
+    return [p.worker.PYTHON,"-I","-B","-c",_COUNT_BOOTSTRAP,"count-production-source-root","--head",head,"--remote",remote,
+        "--operation",nonce,"--main-pid",str(pid),"--original-begin",repr(begin),"--original-deadline",repr(deadline)]
+
+
+def _source_worker_command(source):
+    body=_count_json(source[5]+b"\n")
+    return [p.worker.PYTHON,"-I","-B","-c",_COUNT_BOOTSTRAP,"count-production-source-worker","--head",source[1],"--remote",source[2],
+        "--operation",body["operation"],"--main-pid",str(body["main_pid"]),"--root-pid",str(body["root_pid"]),
+        "--producer-pid",str(source[8]),"--original-begin",repr(body["original_begin"]),
+        "--original-deadline",repr(min(body["original_deadline"],source[7].deadline))]
+
+
+def _source_spawn(argv,clock,owner,role):
+    caller=sys._getframe(1)
+    expected=(_COUNT_SOURCE_BODY_CODES["coordinate_count_production_source_first_chunk"] if role=="Root"
+        else _COUNT_SOURCE_BODY_CODES["launch_count_production_source_worker_first_chunk"])
+    require(caller.f_code is expected and caller.f_globals is globals(),"main_factory")
+    if role=="Root":
+        require(_SOURCE_MAIN_INVOCATIONS.get(id(owner)) is owner and owner[6] is caller.f_locals.get("code")
+            and owner[7] is clock and owner[8] is caller,"main_factory")
+        wanted=_source_root_command(*owner[:6])
+    else:
+        source=p.production_source_producer_binding(owner)
+        require(source[7] is clock and caller.f_locals.get("scope") is owner,"main_factory");wanted=_source_worker_command(source)
+    require(type(argv) is list and argv==wanted,"main_factory")
+    environment=p.worker._environment()
+    process=subprocess.Popen(argv,cwd=ROOT,env=environment,stdin=subprocess.PIPE,stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,shell=False,close_fds=True)
+    require(type(process) is _COUNT_POPEN_TYPE and type(process.pid) is int and process.pid>0
+        and all(file is not None for file in (process.stdin,process.stdout,process.stderr)),"main_factory")
+    return _CountOwnedChild(process,argv,environment,clock,owner,role,sys._getframe())
+
+
+def launch_count_production_source_worker_first_chunk(scope):
+    _source_actual_guard()
+    source=p.production_source_producer_binding(scope)
+    return _source_spawn(_source_worker_command(source),source[7],scope,"source_worker")
+
+
+def _source_send_begin(child,value):
+    def action():
+        child._origin()
+        if child.role=="Root":require(_SOURCE_MAIN_INVOCATIONS.get(id(child.owner)) is child.owner,"main_factory")
+        else:require(p.production_source_producer_binding(child.owner)[7] is child.clock,"main_factory")
+        require(type(value) is dict and value.get("schema")==_SOURCE_SCHEMA and value.get("event")=="main_source_begin","main_binding")
+        child.live();_count_positive_write(child.process.stdin,(canonical_json(value)+"\n").encode())
+        child.process.stdin.close();child.input_closed=True;child.clock.check()
+    return child._run(action)
+
+
+def count_production_source_root(head,remote,operation,main_pid,begin,deadline):
+    _source_actual_guard()
+    with _source_root_context(head,remote,operation,main_pid,begin,deadline) as role:
+        clock=production_source_root_context_binding(role)[1]
+        with p.open_count_production_source_root(head,remote,role) as native:
+            opening=native.opening_packet();_source_validate_opening(opening,head,remote,operation,os.getpid())
+            require(opening["main_pid"]==main_pid and opening["original_deadline"]<=clock.deadline,"main_binding")
+            clock.tighten(opening["original_deadline"]);_count_write(1,opening)
+            ack=_source_root_message(role,opening,"main_open_ack")
+            acknowledged=native.accept_main_ack(ack)
+            require(_exact(acknowledged,_source_progress(opening,"production_acknowledged")),"main_binding")
+            _count_write(1,acknowledged)
+            begin_cap=_source_root_message(role,opening,"main_source_begin");native.begin_source(begin_cap)
+        closed=native.closed_packet();_source_validate_root_closed(closed,opening)
+        production_source_root_role_binding(role);_count_write(1,closed);clock.check()
+
+
+def _source_validate_root_closed(value,opening):
+    validate_production_source_closed_metadata(value)
+    expected=_source_closed(opening,"root_source_first_chunk_closed",value)
+    require(set(value)==set(expected)|{"worker_stdout_sha256","worker_stderr_sha256","GUI_kernel_exit"}
+        and all(_exact(value[name],item) for name,item in expected.items())
+        and _digest(value["local_settlement_sha256"]) and _digest(value["worker_stdout_sha256"])
+        and value["worker_stderr_sha256"]==hash_bytes(b"") and type(value["GUI_kernel_exit"]) is int
+        and value["GUI_kernel_exit"]==0,"main_closed")
+
+
+def _source_volume_descriptor(value):
+    from scripts import short_interest_count_response_volume as storage
+    keys={"schema","policy_sha256","operator_registration_sha256","session_code_identity_sha256",
+        "session_code_manifest_sha256","namespace","mount","chunk","plan_sha256","root_protection4",
+        "root_identity4","native_identity9","device_node6","backing_identity5","parents","original_system_entries",
+        "original_begin","original_deadline","mutable_container_not_file_evidence_seal","source_or_FD_capability","authority"}
+    require(type(value) is dict and set(value)==keys
+        and value["schema"]=="si-count-source-production-preparing-volume-descriptor-v1"
+        and value["policy_sha256"]==storage.SOURCE_PRODUCTION_VOLUME_POLICY_SHA256
+        and all(_digest(value[name]) for name in ("policy_sha256","operator_registration_sha256","session_code_identity_sha256",
+            "session_code_manifest_sha256","plan_sha256"))
+        and type(value["chunk"]) is int and value["chunk"]==1
+        and value["mutable_container_not_file_evidence_seal"] is True and value["source_or_FD_capability"] is False
+        and _exact(value["authority"],storage.authority()),"main_shape")
+    namespace="count-production-source-20261108-v1-"+value["plan_sha256"]+"-chunk001"
+    path=ROOT/storage.PARENT/namespace/storage.MOUNT_NAME
+    require(value["namespace"]==namespace and value["mount"]==str(path),"main_binding")
+    for name,length in (("root_protection4",4),("root_identity4",4),("device_node6",6),("backing_identity5",5)):
+        require(type(value[name]) is list and len(value[name])==length
+            and all(type(number) is int and 0<=number<2**64 for number in value[name]),"main_shape")
+    native=_count_native9(value["native_identity9"])
+    require(native[7]==str(path) and re.fullmatch(r"/dev/disk[0-9]+(?:s[0-9]+)+",native[8]) is not None,"main_shape")
+    require(type(value["parents"]) is list and len(value["parents"])==2,"main_shape")
+    for record,expected in zip(value["parents"],(ROOT/storage.PARENT,path.parent)):
+        require(type(record) is list and len(record)==2 and record[0]==str(expected)
+            and type(record[1]) is list and len(record[1])==4
+            and all(type(number) is int and 0<=number<2**64 for number in record[1]),"main_shape")
+    require(type(value["original_system_entries"]) is list and len(value["original_system_entries"])<=1,"main_shape")
+    for record in value["original_system_entries"]:
+        require(type(record) is list and len(record)==2 and record[0]==".fseventsd"
+            and type(record[1]) is list and len(record[1])==5
+            and all(type(number) is int and 0<=number<2**64 for number in record[1]),"main_shape")
+    require(type(value["original_begin"]) in (int,float) and type(value["original_deadline"]) in (int,float)
+        and math.isfinite(value["original_begin"]) and math.isfinite(value["original_deadline"])
+        and 0<=value["original_begin"]<=value["original_deadline"]<=value["original_begin"]+3600,"main_deadline")
+    return path,native
+
+
+_SOURCE_AUDIT_FAILED=set()
+
+class _SourceOpeningAudit(_Latched):
+    """Main's readonly opens against original creator observations, not reseals."""
+    def __init__(self,opening,code,clock):
+        super().__init__();self.fds=[];self.opening=opening;self.code=code;self.clock=clock
+        self.opening_raw=canonical_json(opening).encode();self.parents=[];self.backing=None;self.closed=False
+        from scripts import short_interest_count_response_volume as storage
+        descriptor=opening["volume_descriptor"]
+        path,native=_source_volume_descriptor(descriptor)
+        require(path.resolve()==path,"main_directory")
+        try:
+            for parent,pin in descriptor["parents"]:
+                parent=Path(parent);require(parent.resolve()==parent,"main_directory")
+                fd=os.open(parent,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW);self.fds.append(fd)
+                self.parents.append((parent,fd,tuple(pin)))
+            fd=os.open(storage.IMAGE_NAME,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK,dir_fd=self.parents[-1][1]);self.fds.append(fd)
+            self.backing=fd,tuple(descriptor["backing_identity5"])
+            fd=os.open(path,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW);self.fds.append(fd)
+            self.original=(fd,tuple(descriptor["root_protection4"]),tuple(descriptor["root_identity4"]),native,tuple(descriptor["device_node6"]))
+            self.audit()
+        except BaseException:
+            self.failed=True;_SOURCE_AUDIT_FAILED.add(self);remaining=[]
+            for fd in self.fds:
+                try:os.close(fd)
+                except BaseException:remaining.append(fd)
+            self.fds=remaining;raise
+    def _run(self,action):
+        require(self not in _SOURCE_AUDIT_FAILED and not self.failed,"main_latched")
+        try:return action()
+        except BaseException:self.failed=True;_SOURCE_AUDIT_FAILED.add(self);raise
+    def audit(self):
+        return self._run(self._audit)
+    def _audit(self):
+        from scripts import short_interest_count_response_volume as storage
+        require(not self.closed and not self.failed and canonical_json(self.opening).encode()==self.opening_raw,"main_original")
+        self.clock.check();fd,pin,identity,native,node=self.original
+        for info in (os.fstat(fd),os.lstat(self.opening["volume_descriptor"]["mount"])):
+            require(storage._directory(info)==pin and (info.st_dev,info.st_ino,info.st_uid,info.st_gid)==identity,"main_original")
+        require(storage._mount_identity(storage._native_statfs(fd))==native
+            and storage._node_pin(native[-1],pin[0])==node,"main_original")
+        for path,descriptor,original in self.parents:
+            require(storage._directory(os.fstat(descriptor))==storage._directory(path.lstat())==original,"main_original")
+        require(tuple(sorted(os.listdir(self.parents[-1][1])))==(storage.IMAGE_NAME,storage.MOUNT_NAME),"main_original")
+        require(storage._backing(os.fstat(self.backing[0]))==storage._backing(os.stat(storage.IMAGE_NAME,
+            dir_fd=self.parents[-1][1],follow_symlinks=False))==self.backing[1],"main_original")
+        expected=self.opening["volume_descriptor"]["original_system_entries"]
+        source=_SOURCE_AUDIT_ROSTERS.get(self)
+        members=() if source is None else _source_audit_roster(self,source)
+        expected_names={name for name,_ in expected}|{name for name,_ in members}
+        require(set(os.listdir(fd))==expected_names,"main_original")
+        for name,original in expected:
+            info=os.stat(name,dir_fd=fd,follow_symlinks=False)
+            require((info.st_dev,info.st_ino,info.st_uid,info.st_gid,info.st_mode)==tuple(original),"main_original")
+        for name,member_pin in members:
+            info=os.stat(name,dir_fd=fd,follow_symlinks=False)
+            require(storage._directory(info)==member_pin and info.st_gid==identity[3]
+                and info.st_dev==identity[0],"main_original")
+        require(_exact(self.code.manifest,self.opening["code_manifest"]),"main_code")
+        require(type(self.opening["code_observations"]) is list and len(self.opening["code_observations"])==len(self.code.rows),"main_code")
+        observed=self.opening["code_observations"]
+        require(all(type(record) is dict and set(record)=={"path","stamp9","sha256"}
+            and type(record["path"]) is str for record in observed)
+            and len({record["path"] for record in observed})==len(observed)
+            and {record["path"] for record in observed}==set(self.code.rows),"main_code")
+        for record in observed:
+            require(type(record) is dict and set(record)=={"path","stamp9","sha256"} and record["path"] in self.code.rows,"main_code")
+            unused,stamp,raw=self.code.rows[record["path"]]
+            require(tuple(record["stamp9"])==stamp and hash_bytes(raw)==record["sha256"],"main_code")
+        self.code.audit()
+        require(set(os.listdir(fd))==expected_names,"main_original")
+        self.clock.check()
+        return hash_payload({"opening_sha256":self.opening["opening_sha256"],"root":list(pin),"native":list(native),"code":self.code.manifest})
+    def close(self):
+        if self.closed:return
+        first=None
+        try:self.audit()
+        except BaseException as error:first=error
+        remaining=[]
+        for fd in reversed(self.fds):
+            try:os.close(fd)
+            except BaseException as error:
+                remaining.append(fd)
+                if first is None:first=error
+        self.fds=list(reversed(remaining));self.closed=not self.fds
+        if first is None:
+            try:
+                from scripts import short_interest_count_response_volume as storage
+                for path,unused,original in self.parents:require(storage._directory(path.lstat())==original,"main_original")
+                descriptor=self.opening["volume_descriptor"];root=Path(descriptor["mount"])
+                require(storage._directory(root.lstat())==self.original[1]
+                    and storage._backing((root.parent/storage.IMAGE_NAME).lstat())==self.backing[1],"main_original")
+                self.code.named();self.clock.check()
+            except BaseException as error:first=error
+        if first is not None:self.failed=True;_SOURCE_AUDIT_FAILED.add(self);raise first
+
+
+
+def validate_production_source_opening(value,head,remote,nonce,root_pid):
+    return _source_validate_opening(value,head,remote,nonce,root_pid)
+
+
+def validate_production_source_closed_metadata(value):
+    require(type(value) is dict and _digest(value.get("local_settlement_sha256"))
+        and type(value.get("source_root_members")) is list and len(value["source_root_members"])==3,"main_closed")
+    roles=set()
+    for row in value["source_root_members"]:
+        require(type(row) is list and len(row)==2,"main_shape")
+        role,pin=row
+        require(type(role) is str and role in ("capture","claim","checkpoint") and role not in roles
+            and type(pin) is list and len(pin)==4 and all(type(item) is int and 0<=item<2**64 for item in pin),"main_shape")
+        roles.add(role)
+    return value
+
+
+def _source_audit_roster(audit,source):
+    require(type(source) is tuple and len(source)==4 and source[0] is audit,"main_factory")
+    frame=source[2]
+    require(frame.f_code is _COUNT_SOURCE_BODY_CODES["coordinate_count_production_source_first_chunk"]
+        and frame.f_globals is globals() and frame.f_locals.get("audit") is audit
+        and canonical_json(frame.f_locals.get("closed")).encode()==source[1],"main_factory")
+    value=json.loads(source[1]);return tuple((role,tuple(pin)) for role,pin in value["source_root_members"])
+
+
+def _source_accept_roster(audit,closed,child):
+    caller=sys._getframe(1)
+    require(caller.f_code is _COUNT_SOURCE_BODY_CODES["coordinate_count_production_source_first_chunk"]
+        and caller.f_globals is globals() and caller.f_locals.get("audit") is audit
+        and caller.f_locals.get("closed") is closed and caller.f_locals.get("child") is child
+        and audit not in _SOURCE_AUDIT_ROSTERS,"main_factory")
+    raw=canonical_json(closed).encode()
+    require(raw+b"\n" in child.stdout,"main_original")
+    _SOURCE_AUDIT_ROSTERS[audit]=(audit,raw,caller,object())
+
+
+def coordinate_count_production_source_first_chunk(head,remote):
+    _source_actual_guard()
+    count_production_source_main_registered();require(not _SOURCE_MAIN_INVOCATIONS,"main_latched")
+    p.count_production_source_registered();p._guard(head,remote)
+    clock=p._CountProductionClock(profile=p.COUNT_PRODUCTION_SOURCE_FIRST_CHUNK);code=p._Code7(head,remote,clock)
+    nonce=secrets.token_hex(16);child=audit=None;failure=None
+    invocation=(head,remote,nonce,os.getpid(),clock.begin,clock.deadline,code,clock,sys._getframe(),object())
+    _SOURCE_MAIN_INVOCATIONS[id(invocation)]=invocation
+    try:
+        child=_source_spawn(_source_root_command(*invocation[:6]),clock,invocation,"Root")
+        opening=child.read();_source_validate_opening(opening,head,remote,nonce,child.process.pid)
+        require(opening["main_pid"]==os.getpid() and opening["original_deadline"]<=clock.deadline,"main_binding")
+        clock.tighten(opening["original_deadline"]);child.live()
+        audit=_SourceOpeningAudit(opening,code,clock);digest=audit.audit();child.live()
+        child.send(_source_ack(opening,digest))
+        acknowledged=child.read();require(_exact(acknowledged,_source_progress(opening,"production_acknowledged")),"main_binding")
+        audit.audit();code.audit();p._guard(head,remote);child.live()
+        child.send_source_begin(_source_begin(opening))
+        closed=child.read();_source_validate_root_closed(closed,opening)
+        _source_accept_roster(audit,closed,child)
+        wait=child.finish();audit.audit();code.audit();p._guard(head,remote)
+        audit.close();audit=None;code.close();code.named();clock.check();child.close()
+        p._guard(head,remote);clock.check()
+        summary={"schema":_SOURCE_SCHEMA+"-Main-closed","status":"closed_production_source_first_chunk_transport_only",
+            "runtime_head":head,"actual_remote":remote,"operation":nonce,"opening_sha256":opening["opening_sha256"],
+            "local_settlement_sha256":closed["local_settlement_sha256"],"Root_actual_wait":wait[1],
+            "Root_stdout_sha256":wait[2],"Root_stderr_sha256":wait[3],"original_begin":clock.begin,
+            "original_deadline":clock.deadline,"authority":p.count_production_source_authority()}
+        value=object.__new__(CountProductionSourceObservation)
+        record=(value,canonical_json(summary).encode(),invocation,child,wait,sys._getframe(),object())
+        value._anchor=record;_SOURCE_MAIN_CLOSED[id(value)]=record;return value
+    except BaseException as error:
+        failure=error
+        if child is not None and child not in _COUNT_WAITS:_count_unknown_hold(invocation,child,audit,code,error)
+        raise
+    finally:
+        if failure is not None and (child is None or child in _COUNT_WAITS):
+            if audit is not None:
+                try:audit.close()
+                except BaseException:pass
+            try:code.close()
+            except BaseException:pass
+
+
+class CountProductionSourceObservation:
+    __slots__=("_anchor",)
+    def __init__(self):raise NativeMainReceiptRefusal("REFUSED: main_factory")
+    def public_summary(self):
+        row=_SOURCE_MAIN_CLOSED.get(id(self))
+        require(type(row) is tuple and row[0] is self and self._anchor is row,"main_factory")
+        frame=row[5]
+        require(frame.f_code is _COUNT_SOURCE_BODY_CODES["coordinate_count_production_source_first_chunk"]
+            and frame.f_globals is globals() and frame.f_locals.get("value") is self
+            and frame.f_locals.get("record") is row and _count_wait_binding(row[3]) is row[4],"main_factory")
+        return json.loads(row[1])
+
+
+def _source_actual_guard_factory():
+    from scripts import short_interest_count_source_authority as scope
+    original,code=scope.require_production_dispatch_allowed,scope.require_production_dispatch_allowed.__code__
+    def guard():
+        if scope.require_production_dispatch_allowed is not original or original.__code__ is not code:
+            raise NativeMainReceiptRefusal("REFUSED: main_source_refused")
+        original()
+    return guard
+
+
+def _source_failure_summary(error):
+    from scripts import short_interest_count_source_authority as scope
+    value=scope.production_failure_summary(error)
+    return value if value["contract_code"] is not None else failure_summary(error)
+
+
+def _source_main(argv):
+    parser=argparse.ArgumentParser(description="Fixed pending SOURCE-first-chunk production controller")
+    parser.add_argument("role",choices=("count-production-source-coordinate","count-production-source-root","count-production-source-worker"))
+    parser.add_argument("--head",required=True);parser.add_argument("--remote",required=True)
+    parser.add_argument("--operation");parser.add_argument("--main-pid",type=int);parser.add_argument("--root-pid",type=int)
+    parser.add_argument("--producer-pid",type=int);parser.add_argument("--original-begin",type=float);parser.add_argument("--original-deadline",type=float)
+    args=parser.parse_args(argv)
+    try:
+        _source_actual_guard()
+        if args.role=="count-production-source-coordinate":
+            result=coordinate_count_production_source_first_chunk(args.head,args.remote);_count_write(1,result.public_summary())
+        elif args.role=="count-production-source-root":
+            count_production_source_root(args.head,args.remote,args.operation,args.main_pid,args.original_begin,args.original_deadline)
+        else:count_production_source_worker_first_chunk(args.head,args.remote,args.operation,args.main_pid,args.root_pid,
+            args.producer_pid,args.original_begin,args.original_deadline)
+    except BaseException as error:
+        _count_write(1,{"schema":_SOURCE_SCHEMA,"event":"process_refused","role":args.role,
+            "failure":_source_failure_summary(error),"authority":p.count_production_source_authority()})
+        return 2
+    return 0
+
+
+def _install_source_main_entries():
+    reject,reject_code,error_class=require,require.__code__,NativeMainReceiptRefusal
+    names=("coordinate_count_production_source_first_chunk","count_production_source_root","count_production_source_worker_first_chunk",
+        "launch_count_production_source_worker_first_chunk","production_source_root_role_binding","production_source_root_context_binding",
+        "production_first_chunk_worker_role_binding","production_first_chunk_worker_context_binding","production_source_main_ack_binding",
+        "production_main_source_begin_binding","production_source_live_opening_binding","production_source_begin_binding","_source_role_row")
+    bodies={name:globals()[name].__code__ for name in names};originals=tuple((globals()[name],globals()[name].__code__) for name in names)
+    native_owners=(("os",os),("select",select),("fcntl",fcntl),("sys",sys))
+    native_pins=tuple((owner,name,getattr(owner,name)) for owner,names2 in (
+        (os,("open","close","read","write","fstat","stat","lstat","getuid","getgid","getpid","getppid","listdir","set_blocking")),
+        (select,("select",)),(fcntl,("fcntl",)),(sys,("_getframe",))) for name in names2)
+    check=checker_code=None
+    def fail(args):
+        if not args:return
+        value=args[0]
+        if type(value) in (CountProductionSourceRootRole,CountProductionFirstChunkWorkerRole):_SOURCE_ROLE_FAILED.add(id(value))
+        if type(value) is SourceLiveOpening:_SOURCE_LIVE_FAILED.add(id(value))
+        if type(value) is ProductionSourceBeginCommand:_SOURCE_BEGIN_FAILED.add(id(value))
+        if type(value) is _SourceOpeningAudit:_SOURCE_AUDIT_FAILED.add(value)
+    def wrap(function):
+        def guarded(*args,**kwargs):
+            try:
+                if check.__code__ is not checker_code:raise error_class("REFUSED: main_unregistered")
+                check();return function(*args,**kwargs)
+            except BaseException:fail(args);raise
+        guarded.__name__=function.__name__;return guarded
+    for name in names:globals()[name]=wrap(globals()[name])
+    _SourceOpeningAudit._run=wrap(_SourceOpeningAudit._run)
+    functions=tuple((name,value,value.__code__) for name,value in tuple(globals().items())
+        if (name.startswith("_source_") or name.startswith("production_source_") or name.startswith("production_first_chunk_") or name=="production_main_source_begin_binding")
+        and name not in ("production_source_worker_role_binding","production_source_worker_context_binding")
+        and callable(value) and hasattr(value,"__code__"))
+    methods=tuple((cls,name,method,method.__code__) for cls in (_SourceOpeningAudit,CountProductionSourceObservation)
+        for name,method in vars(cls).items() if hasattr(method,"__code__"))
+    def registration():
+        if require is not reject or reject.__code__ is not reject_code or NativeMainReceiptRefusal is not error_class:
+            raise error_class("REFUSED: main_unregistered")
+        reject(globals().get("count_production_source_main_registered") is registration
+            and all(globals().get(name) is original for name,original in native_owners)
+            and all(getattr(owner,name) is original for owner,name,original in native_pins)
+            and all(globals().get(name) is function and function.__code__ is code for name,function,code in functions)
+            and all(function.__code__ is code for function,code in originals)
+            and all(vars(cls).get(name) is method and method.__code__ is code for cls,name,method,code in methods),
+            "main_unregistered")
+        # Pure software registration; actual entry remains separately PENDING.
+        reject(_digest(COUNT_PRODUCTION_SOURCE_MAIN_POLICY_SHA256)
+            and hash_payload(count_production_source_main_policy())==COUNT_PRODUCTION_SOURCE_MAIN_POLICY_SHA256,"main_unregistered")
+        p.count_production_source_registered()
+    check=registration;checker_code=registration.__code__;return registration,bodies
+
+
 def _count_channel_issuer():
     reject,reject_code=require,require.__code__
     states={}
@@ -1888,6 +2648,8 @@ def _install_count_production_entry_checks():
 
 def main(argv=None):
     arguments=sys.argv[1:] if argv is None else argv
+    if arguments and type(arguments[0]) is str and arguments[0].startswith("count-production-source-"):
+        return _source_main(arguments)
     if arguments and type(arguments[0]) is str and arguments[0].startswith("count-production-"):
         return _count_main(arguments)
     parser = argparse.ArgumentParser(description=__doc__)
@@ -1914,7 +2676,11 @@ def main(argv=None):
 _PUMP_WAIT_CODE = next(item for item in _Pump.finish.__code__.co_consts if isinstance(item, CodeType) and item.co_name == "action")
 _COORDINATE_CODE, _LOAD_CODE = coordinate_registered.__code__, load_registered.__wrapped__.__code__
 _COUNT_FINISH_ACTION_CODE=next(item for item in _CountOwnedChild.finish.__code__.co_consts if isinstance(item,CodeType) and item.co_name=="action")
+_COUNT_ROLE_FINISH_CODE=next(item for item in _CountRoleLines.finish.__code__.co_consts if isinstance(item,CodeType) and item.co_name=="action")
+_COUNT_SOURCE_SPAWN_CODE=_source_spawn.__code__
 _count_channel_access=_count_channel_issuer()
+_source_actual_guard=_source_actual_guard_factory()
+count_production_source_main_registered,_COUNT_SOURCE_BODY_CODES=_install_source_main_entries()
 count_production_main_registered,_COUNT_BODY_CODES=_install_count_production_entry_checks()
 
 

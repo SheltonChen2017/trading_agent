@@ -82,3 +82,78 @@ def test_unregistered_policy_still_refuses_before_operational_gate(monkeypatch):
     monkeypatch.setattr(authority, "POLICY_SHA256", "PENDING")
     with pytest.raises(authority.CountSourceAuthorityRefusal, match="count_source_authority_unregistered"):
         authority.require_dispatch_allowed()
+
+
+def test_production_software_policy_preserves_conservative_floor_and_separate_budget():
+    value = authority.production_policy()
+    assert authority.production_registered_sha256() == hash_payload(value)
+    assert value["legacy_052_policy_sha256"] == authority.registered_sha256()
+    assert (value["operative_initial_STARTs"], value["operative_initial_bytes"]) == (14000, 40229897)
+    assert value["operative_initial_STARTs"] + value["remaining_STARTs"] == 84005
+    assert value["operative_initial_bytes"] + value["remaining_bytes"] == 4 * 1024 ** 3
+    assert (value["first_chunk_extras"], value["later_chunk_extras"]) == (8, 16)
+    assert value["permanent_unknown_STARTs"] == 8
+    assert value["permanent_unknown_bytes"] == 16 * 1024 ** 2
+    assert value["authority_flags"]["daily_budget_changed"] is False
+    assert all(item is False for key, item in value["authority_flags"].items()
+               if key != "software_registration_only")
+
+
+def test_production_actual_gate_remains_pending_after_valid_looking_pins(monkeypatch):
+    # Hash-shaped caller strings and a recomputed software policy are not
+    # the missing genuine USB qualification and original runtime authority.
+    monkeypatch.setattr(authority, "PRODUCTION_ACTUAL_PROFILE_SHA256", "a" * 64)
+    monkeypatch.setattr(authority, "PRODUCTION_USB_NEED_SHA256", "b" * 64)
+    monkeypatch.setattr(authority, "PRODUCTION_POLICY_SHA256", hash_payload(authority.production_policy()))
+    with pytest.raises(authority.CountSourceAuthorityRefusal, match="count_source_production_actual_pending"):
+        authority.require_production_dispatch_allowed()
+
+
+def test_production_pending_gate_does_not_use_replaced_rejection_helper(monkeypatch):
+    monkeypatch.setattr(authority, "require", lambda *unused: None)
+    with pytest.raises(authority.CountSourceAuthorityRefusal, match="count_source_production_actual_pending"):
+        authority.require_production_dispatch_allowed()
+
+
+def test_production_pending_gate_rejects_replaced_registration_alias(monkeypatch):
+    monkeypatch.setattr(authority, "production_registered_sha256", lambda: authority.PRODUCTION_POLICY_SHA256)
+    with pytest.raises(authority.CountSourceAuthorityRefusal):
+        authority.require_production_dispatch_allowed()
+
+
+def test_production_pending_gate_rejects_changed_original_registration_code(monkeypatch):
+    def substituted(): return "a" * 64
+    monkeypatch.setattr(authority.production_registered_sha256, "__code__", substituted.__code__)
+    with pytest.raises(authority.CountSourceAuthorityRefusal, match="count_source_production_unregistered"):
+        authority.require_production_dispatch_allowed()
+
+
+def test_legacy_052_gate_and_policy_are_ast_identical_to_b1159():
+    import ast
+    import hashlib
+    import inspect
+    import textwrap
+    expected = {
+        authority.require_dispatch_allowed: "f0ac1f4d0861b58faa570c8e38de7b935967467147ee26f28caf9fd0fe1e7260",
+        authority.policy: "a086f55c327d80965b532e5010ea8fcb1f10133cb7d144a13a9b1608b17f4eac"}
+    for function, digest in expected.items():
+        definition = ast.parse(textwrap.dedent(inspect.getsource(function))).body[0]
+        assert hashlib.sha256(ast.dump(definition, include_attributes=False).encode()).hexdigest() == digest
+
+
+def test_production_gate_has_no_flag_or_pending_override_argument():
+    with pytest.raises(TypeError):
+        authority.require_production_dispatch_allowed(allow=True)
+    with pytest.raises(authority.CountSourceAuthorityRefusal) as caught:
+        authority.require_production_dispatch_allowed()
+    assert authority.production_failure_summary(caught.value) == {
+        "category": "local_contract_refusal", "contract_code": "count_source_production_actual_pending",
+        "errno_name": None}
+
+
+def test_production_failure_projection_never_formats_private_values():
+    class Hostile:
+        def __str__(self): pytest.fail("private formatting")
+        def __eq__(self, other): pytest.fail("private comparison")
+    assert authority.production_failure_summary(authority.CountSourceAuthorityRefusal(Hostile())) == {
+        "category": "unknown_local_error", "contract_code": None, "errno_name": None}

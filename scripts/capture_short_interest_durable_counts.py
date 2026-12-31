@@ -1477,6 +1477,437 @@ def _production_worker_context_factory():
 
 prepare_production_source_blocked_worker=_production_worker_context_factory()
 
+def production_source_code_paths():
+    """Same REAL92 files; namespace metadata is bound by the native profile."""
+    return production_stage_a_code_paths()
+
+
+SOURCE_PRODUCTION_PREPARING_PROTOCOL_SHA256 = "f5b98d3a4f6b5065bf7d680a4ac1019ad319ddf4aacea2acfb4e9f1aa8611d4a"
+MAXIMUM_SOURCE_PRODUCTION_PREPARING_SESSIONS = 1
+_SOURCE_PRODUCTION_PREPARING_CODES = frozenset("durable_source_production_preparing_factory durable_source_production_preparing_changed durable_source_production_preparing_phase durable_source_production_preparing_failed durable_source_production_preparing_spent durable_source_production_preparing_floor durable_source_production_preparing_pending".split())
+_CODES = _CODES | _SOURCE_PRODUCTION_PREPARING_CODES
+
+
+def source_production_preparing_authority():
+    return {"source_free_preparation_only": True, "source_dispatch_authority": False,
+        "budget_reservation_authority": False, "source_claim_authority": False,
+        "credential_authority": False, "START_authority": False, "HTTP_authority": False,
+        "source_admitted": False, "ready_for_backtest": False, "production_lifecycle_issued": False,
+        "new_STARTs": 0, "new_claims": 0, "provider_HTTP": 0, "credential_reads": 0,
+        "new_charged_bytes": 0, "qc_attempts": 0}
+
+
+def source_production_preparing_policy():
+    return {"schema": "si-count-source-production-preparing-session-v1", "root": str(ROOT), "branch": BRANCH,
+        "decision": "SI-DEC-20261108-20", "authority_id": "SI-AUTH-20261107-01",
+        "conservative_policy_sha256": conservative.POLICY_SHA256,
+        "production_source_policy_sha256": source_scope.PRODUCTION_POLICY_SHA256,
+        "legacy_operator_protocol_sha256": transport.PROTOCOL_SHA256,
+        "code_paths": list(production_source_code_paths()),
+        "scripts_namespace": {"directory": str(ROOT/"scripts"), "loader": "NamespaceLoader", "origin": None, "file": None},
+        "maximum_seconds": 3600,
+        "maximum_sessions": MAXIMUM_SOURCE_PRODUCTION_PREPARING_SESSIONS,
+        "original_basis": "same_closed_archive_genuine_basis9_original_plan9_no_second_mint",
+        "permanent_unknown_STARTs": 8, "permanent_unknown_bytes": 16 * 1024 ** 2,
+        "initial_START_upper_bound": 14000, "initial_byte_upper_bound": 40229897,
+        "remaining_START_upper_bound": 70005, "remaining_byte_upper_bound": 4254737399,
+        "maximum_cumulative_STARTs": 84005, "maximum_cumulative_bytes": 4 * 1024 ** 3,
+        "chunk_extra_limits": "first8_later16", "budget": "not_opened_or_exposed",
+        "operation": "separate_SourceProductionPreparingCountOperation_no_CountSourceLease_or_LIVE_operation",
+        "state": "original_private_production_birth_PREPARING_only_then_CLOSED_or_permanent_FAILED_no_activation",
+        "future_link_contract": "separate_registered_genuine_issuer_may_create_NEW_sourceviews_over_same_still_open_originals_no_conversion_or_reset",
+        "source_preparation": "zero_rights_original_birth_separate_permission_and_linked_views_only_after_Main_SourceBegin",
+        "storage": "separate_original_prepared_volume_and_readonly_negative_FD_no_source_files",
+        "old_gate": "052_and_legacy8_entry_unchanged_source_permission_requires_later_genuine_conjunction",
+        "authority": source_production_preparing_authority()}
+
+
+class SourceProductionPreparedCountSession:
+    __slots__ = ("_anchor", "_identity")
+    def __init__(self): raise DurableCountCaptureRefusal("REFUSED: durable_source_production_preparing_factory")
+    def __repr__(self): return "<SourceProductionPreparedCountSession source-free; no budget or source permission>"
+
+
+def _source_production_preparing_registry():
+    originals, attempted, failed = {}, set(), set()
+    session_class = SourceProductionPreparedCountSession
+    def begin(token, basis):
+        frame = sys._getframe(1)
+        require(frame.f_code is _SOURCE_PRODUCTION_PREPARING_CONTEXT_CODE and frame.f_globals is globals(), "durable_source_production_preparing_factory")
+        require(type(token) is OriginalClosedArchiveToken and type(basis) is conservative.ConservativeCountRecoveryBasis
+            and OriginalClosedArchiveToken.__hash__ is object.__hash__ and OriginalClosedArchiveToken.__eq__ is object.__eq__
+            and conservative.ConservativeCountRecoveryBasis.__hash__ is object.__hash__
+            and conservative.ConservativeCountRecoveryBasis.__eq__ is object.__eq__,
+            "durable_source_production_preparing_factory")
+        key = token, basis
+        if key in attempted:
+            for session, row in originals.items():
+                if row[0][1] is token and row[0][2] is basis: fail(session)
+        require(key not in attempted and len(attempted) < MAXIMUM_SOURCE_PRODUCTION_PREPARING_SESSIONS, "durable_source_production_preparing_spent")
+        attempted.add(key)
+    def issue(session, origin, code, guard, phase, previous, frame, clock):
+        caller = sys._getframe(1)
+        require(caller is frame and frame.f_code is _SOURCE_PRODUCTION_PREPARING_CONTEXT_CODE and frame.f_globals is globals()
+            and frame.f_locals.get("session") is session and frame.f_locals.get("origin") is origin
+            and frame.f_locals.get("basis") is origin[2] and (origin[1], origin[2]) in attempted
+            and session not in originals, "durable_source_production_preparing_factory")
+        originals[session] = origin, code, guard, phase, previous, frame, clock, getattr(clock,"__code__",None)
+    def record(session):
+        require(SourceProductionPreparedCountSession.__hash__ is object.__hash__ and SourceProductionPreparedCountSession.__eq__ is object.__eq__, "durable_source_production_preparing_changed")
+        row = originals.get(session) if type(session) is SourceProductionPreparedCountSession else None
+        require(type(row) is tuple and len(row) == 8 and type(row[0]) is tuple and len(row[0]) == 14
+            and row[0][0] is session and session._anchor is session._identity is row[0], "durable_source_production_preparing_changed")
+        require(session not in failed, "durable_source_production_preparing_failed")
+        return row
+    def fail(session):
+        if type(session) is session_class:
+            failed.add(session)
+            row = originals.get(session)
+            if type(row) is tuple: row[3][0] = "FAILED"
+    def fail_all():
+        for session in tuple(originals): fail(session)
+    return begin, issue, record, fail, fail_all
+
+
+def _source_production_preparing_floor(plan):
+    require(type(plan) is research_budget.CountRecoveryPlan and len(plan._parts) == 9,
+        "durable_source_production_preparing_floor")
+    profile = plan.budget_profile()
+    exposed = research_budget.negative_exposure.exposure_binding(plan._parts[8]); extras = exposed[5]
+    require(all(type(profile.get(key)) is int and profile[key] == expected for key, expected in (
+        ("initial_START_upper_bound", 14000), ("initial_byte_upper_bound", 40229897),
+        ("permanent_unknown_START_upper_debits", 8), ("permanent_unknown_byte_debits", 16777216)))
+        and exposed is plan._parts[8]._parts and exposed[1] is plan._parts[1]
+        and type(extras) is tuple and extras == (8,)+(16,)*132
+        and all(type(value) is int for value in extras) and len(plan._parts[3]) == 133,
+        "durable_source_production_preparing_floor")
+
+
+def source_production_prepared_session_latch(session):
+    _source_production_preparing_fail(session)
+
+
+def source_production_prepared_session_binding(session):
+    """Original14 preparation facts; never a source lease or budget."""
+    try:
+        source_production_preparing_registered(); row = _source_production_preparing_record(session); origin, code, guard, phase, previous, frame, clock, clock_code = row
+        require(type(frame) is FrameType and frame.f_code is _SOURCE_PRODUCTION_PREPARING_CONTEXT_CODE and frame.f_globals is globals()
+            and frame.f_locals.get("session") is session and frame.f_locals.get("origin") is origin
+            and frame.f_locals.get("code") is code and phase == ["PREPARING"], "durable_source_production_preparing_phase")
+        archive = _conservative_archive_binding(origin[1], origin[2])
+        require(archive[3] is origin[3] and archive[4] is origin[4]
+            and type(origin[10]) is _RLOCK_TYPE and origin[5] == ROOT, "durable_source_production_preparing_changed")
+        with origin[10]:
+            require(time.monotonic is clock and getattr(clock,"__code__",None) is clock_code,"durable_capture_clock_refused")
+            now = clock()
+            require(type(now) in (int,float) and 0 <= origin[12] <= previous[0] <= now <= 2 ** 53
+                and now - origin[12] < 3600, "durable_capture_clock_refused")
+            previous[0] = now; _source_production_preparing_floor(origin[4]); guard.check(); code.check()
+            require(_code_identity(origin[6], origin[8]) == origin[9], "durable_source_production_preparing_changed")
+        return origin
+    except BaseException:
+        source_production_prepared_session_latch(session); raise
+
+
+def source_production_prepared_session_boundary(session):
+    source_production_prepared_session_binding(session)
+
+
+def _source_production_preparing_context_factory():
+    # The real generator closes over this one-time original validator.  The
+    # factory wrapper and exposed __wrapped__ cannot bypass lazy entry/resume.
+    check = check_code = fail_all = None; configured = False
+    error_class = DurableCountCaptureRefusal
+    def validate():
+        if not configured or check.__code__ is not check_code:
+            if fail_all is not None: fail_all()
+            raise error_class("REFUSED: durable_source_production_preparing_pending")
+        try: check()
+        except BaseException: fail_all(); raise
+    @contextmanager
+    def prepare_source_production_count_session(token, basis, *, root, runtime_head, actual_remote, complete_code_manifest):
+        """Hold original code/lane/basis for source-free PREPARING; no source engine."""
+        validate(); _source_production_preparing_begin(token,basis)
+        require(root == ROOT and root.resolve() == root and Path.cwd().resolve() == root,
+            "durable_capture_exact_root_required")
+        archive = _conservative_archive_binding(token,basis); bound = archive[3]; plan = archive[4]
+        _source_production_preparing_floor(plan)
+        manifest = _manifest_shape_for_source_production_preparation(complete_code_manifest)
+        guard = lane.LaneGuard(root, expected_head=runtime_head, expected_remote=actual_remote)
+        clock = time.monotonic; began = clock(); started = transport._clock(); previous = [began]; phase = ["PREPARING"]
+        require(type(began) in (int,float) and 0 <= began <= 2 ** 53, "durable_capture_clock_refused")
+        guard.refresh(); session = None
+        def boundary():
+            validate(); guard.check()
+            require(time.monotonic is clock,"durable_capture_clock_refused")
+            now = clock()
+            require(type(now) in (int,float) and began <= previous[0] <= now <= 2 ** 53 and now-began < 3600,
+                "durable_capture_clock_refused")
+            previous[0] = now
+        try:
+            with archive_loader.count.old.cache.HeldFiles(tuple(root/name for name, unused in manifest),
+                    protected=False, boundary=boundary) as code:
+                _audit_code(root,guard,manifest,code)
+                session = object.__new__(SourceProductionPreparedCountSession)
+                origin = (session,token,basis,bound,plan,root,runtime_head,actual_remote,manifest,
+                    _code_identity(runtime_head,manifest),_thread.RLock(),started,began,object())
+                session._anchor = session._identity = origin
+                _source_production_preparing_issue(session,origin,code,guard,phase,previous,sys._getframe(),clock)
+                source_production_prepared_session_binding(session)
+                try: yield session
+                finally: validate()
+                source_production_prepared_session_binding(session)
+                phase[0] = "CLOSING"; code.check(); guard.refresh(); boundary()
+            validate(); _audit_code(root,guard,manifest); guard.refresh(); boundary(); phase[0] = "CLOSED"
+        except BaseException:
+            if session is not None: source_production_prepared_session_latch(session)
+            raise
+    def bind(checker, failure):
+        nonlocal check, check_code, fail_all, configured
+        if configured: raise error_class("REFUSED: durable_source_production_preparing_spent")
+        check, check_code, fail_all, configured = checker, checker.__code__, failure, True
+    return prepare_source_production_count_session, bind
+
+
+prepare_source_production_count_session, _bind_source_production_preparing_context_check = _source_production_preparing_context_factory()
+
+
+def _manifest_shape_for_source_production_preparation(manifest):
+    require(type(manifest) is dict and set(manifest) == set(production_source_code_paths())
+        and all(type(name) is str and _digest(digest) for name,digest in manifest.items()),
+        "durable_capture_code_changed")
+    return tuple(sorted(manifest.items()))
+
+
+def _source_production_preparing_registration():
+    reject, reject_code, error_class = require, require.__code__, DurableCountCaptureRefusal
+    session_class, constructor = SourceProductionPreparedCountSession, SourceProductionPreparedCountSession.__init__
+    constructor_code = constructor.__code__
+    names = ("_source_production_preparing_begin","_source_production_preparing_issue","_source_production_preparing_record","_source_production_preparing_fail",
+        "source_production_prepared_session_binding","source_production_prepared_session_boundary","source_production_prepared_session_latch","_source_production_preparing_floor",
+        "_manifest_shape_for_source_production_preparation","_source_production_preparing_fail_all","source_production_preparing_policy","source_production_preparing_authority")
+    pinned = tuple((name,globals()[name],globals()[name].__code__) for name in names)
+    context = prepare_source_production_count_session, prepare_source_production_count_session.__wrapped__.__code__
+    def check():
+        if require is not reject or reject.__code__ is not reject_code:
+            raise error_class("REFUSED: durable_source_production_preparing_pending")
+        reject(globals().get("source_production_preparing_registered") is check
+            and SourceProductionPreparedCountSession is session_class and session_class.__init__ is constructor
+            and constructor.__code__ is constructor_code and session_class.__hash__ is object.__hash__ and session_class.__eq__ is object.__eq__
+            and all(globals().get(name) is function and function.__code__ is code for name,function,code in pinned)
+            and prepare_source_production_count_session is context[0]
+            and prepare_source_production_count_session.__wrapped__.__code__ is context[1]
+            and _digest(SOURCE_PRODUCTION_PREPARING_PROTOCOL_SHA256) and hash_payload(source_production_preparing_policy()) == SOURCE_PRODUCTION_PREPARING_PROTOCOL_SHA256,
+            "durable_source_production_preparing_pending")
+    return check
+
+
+def _install_source_production_preparing_entry_checks():
+    # Independent original checker/code and private irreversible failure path;
+    # replacing the public registration alias cannot disable this wrapper.
+    check = check_code = None; fail_all = _source_production_preparing_fail_all
+    error_class = DurableCountCaptureRefusal
+    def wrap(function):
+        def checked(*args,**kwargs):
+            try:
+                if check.__code__ is not check_code:
+                    raise error_class("REFUSED: durable_source_production_preparing_pending")
+                check(); return function(*args,**kwargs)
+            except BaseException:
+                fail_all(); raise
+        checked.__name__ = function.__name__
+        if hasattr(function,"__wrapped__"): checked.__wrapped__ = function.__wrapped__
+        return checked
+    for name in ("prepare_source_production_count_session","source_production_prepared_session_binding","source_production_prepared_session_boundary"):
+        globals()[name] = wrap(globals()[name])
+    check = _source_production_preparing_registration(); check_code = check.__code__
+    _bind_source_production_preparing_context_check(check,fail_all)
+    return check
+
+
+_SOURCE_PRODUCTION_PREPARING_CONTEXT_CODE = prepare_source_production_count_session.__wrapped__.__code__
+_source_production_preparing_begin,_source_production_preparing_issue,_source_production_preparing_record,_source_production_preparing_fail,_source_production_preparing_fail_all = _source_production_preparing_registry()
+source_production_preparing_registered = _install_source_production_preparing_entry_checks()
+
+
+PRODUCTION_SOURCE_RUN_PROTOCOL_SHA256="b534e3b08367db92b266fee7fecf4a154f31885f99c1018619eb5d7dcf9fd409"
+_SOURCE_CODES=frozenset("durable_source_factory durable_source_pending durable_source_changed durable_source_spent durable_source_not_live durable_source_not_closed durable_source_budget_changed durable_source_terminal_changed".split())
+_CODES=_CODES|_SOURCE_CODES
+
+
+def production_source_failure_summary(error):
+    detail=source_scope.production_failure_summary(error)
+    if detail["contract_code"] is not None:return detail
+    return failure_summary(error)
+
+
+def production_source_protocol():
+    from scripts import short_interest_count_checkpoint as checkpoints
+    return {"schema":"si-production-count-source-first-chunk-software-v1","decision":"SI-DEC-20261108-20",
+        "source_scope_sha256":source_scope.PRODUCTION_POLICY_SHA256,
+        "session_sha256":SOURCE_PRODUCTION_PREPARING_PROTOCOL_SHA256,
+        "preparing_operator_sha256":transport.SOURCE_PRODUCTION_PREPARING_PROTOCOL_SHA256,
+        "operator_sha256":getattr(transport,"PRODUCTION_SOURCE_OPERATOR_PROTOCOL_SHA256","PENDING"),
+        "volume_sha256":getattr(storage,"SOURCE_PRODUCTION_VOLUME_POLICY_SHA256","PENDING"),
+        "negative_sha256":getattr(negative,"SOURCE_PRODUCTION_PREPARED_PRESERVATION_POLICY_SHA256","PENDING"),
+        "source_volume_sha256":getattr(storage,"SOURCE_VOLUME_VIEW_POLICY_SHA256","PENDING"),
+        "source_negative_sha256":getattr(negative,"SOURCE_NEGATIVE_VIEW_POLICY_SHA256","PENDING"),
+        "native_sha256":native_main.p.COUNT_PRODUCTION_SOURCE_POLICY_SHA256,
+        "Main_sha256":getattr(native_main,"COUNT_PRODUCTION_SOURCE_MAIN_POLICY_SHA256","PENDING"),
+        "checkpoint_sha256":checkpoints.PRODUCTION_SOURCE_CHECKPOINT_POLICY_SHA256,
+        "code_files":list(production_source_code_paths()),"chunk":1,"maximum_seconds":3600,
+        "budget":"same_original_plan9_once_14000_40229897_floor8_16777216_no_reset",
+        "permission":"original_worker_live_opening10_SourceBegin7_same_session14_op13_volume11_negative12",
+        "views":"new_typed_source_views_over_same_open_original_FDs_never_convert_or_reopen",
+        "closure":"original_context_terminal_then_local_accounting_then_parent_wait_EOF_kernel_Main",
+        "actual_entry":"PENDING_no_enabled_actual_CLI","full_round_or_reload_admitted":False}
+
+
+def production_source_registered():
+    source_scope.production_registered_sha256();source_production_preparing_registered();transport.source_production_preparing_registered()
+    transport.production_source_operator_registered();storage.source_production_volume_registered()
+    negative.source_production_prepared_preservation_registered()
+    native_main.p.count_production_source_registered();native_main.count_production_source_main_registered()
+    require(_digest(PRODUCTION_SOURCE_RUN_PROTOCOL_SHA256)
+        and hash_payload(production_source_protocol())==PRODUCTION_SOURCE_RUN_PROTOCOL_SHA256,"durable_source_pending")
+
+
+def _source_actual_entry_factory():
+    actual=source_scope.require_production_dispatch_allowed;code=actual.__code__;error=DurableCountCaptureRefusal
+    def check():
+        if source_scope.require_production_dispatch_allowed is not actual or actual.__code__ is not code:
+            raise error("REFUSED: durable_source_changed")
+        actual()
+    return check
+
+
+_source_actual_entry=_source_actual_entry_factory()
+
+
+class ProductionCountSourcePermission:
+    __slots__=("_anchor",)
+    def __init__(self):raise DurableCountCaptureRefusal("REFUSED: durable_source_factory")
+
+
+class ProductionCountSourceRuntime:
+    __slots__=("_anchor",)
+    def __init__(self):raise DurableCountCaptureRefusal("REFUSED: durable_source_factory")
+
+
+class ProductionLocalCountSettlement:
+    __slots__=("_anchor",)
+    def __init__(self):raise DurableCountCaptureRefusal("REFUSED: durable_source_factory")
+
+
+def _source_permission_factory():
+    issued={};failed=set();used=set();attempted=False
+    reject,error=require,DurableCountCaptureRefusal
+    actual=source_scope.require_production_dispatch_allowed;actual_code=actual.__code__
+    scope_sha=source_scope.PRODUCTION_POLICY_SHA256
+    live_get=getattr(native_main,"production_source_live_opening_binding",None)
+    begin_get=getattr(native_main,"production_source_begin_binding",None)
+    live_code=getattr(live_get,"__code__",None);begin_code=getattr(begin_get,"__code__",None)
+    def check():
+        reject(source_scope.require_production_dispatch_allowed is actual and actual.__code__ is actual_code
+            and source_scope.PRODUCTION_POLICY_SHA256==scope_sha
+            and native_main.production_source_live_opening_binding is live_get and getattr(live_get,"__code__",None) is live_code
+            and native_main.production_source_begin_binding is begin_get and getattr(begin_get,"__code__",None) is begin_code,"durable_source_changed")
+    def issue(live,command):
+        nonlocal attempted
+        try:
+            check();actual();production_source_registered()
+            reject(not attempted,"durable_source_spent");attempted=True
+            opening=live_get(live);begin=begin_get(command);frame=sys._getframe(1)
+            reject(type(opening) is tuple and len(opening)==10 and type(begin) is tuple and len(begin)==7
+                and opening[0] is live and begin[0] is command and begin[1] is live and begin[2] is opening
+                and opening[8].f_back is frame and frame.f_globals is native_main.__dict__
+                and frame.f_locals.get("live") is live and frame.f_locals.get("command") is command,"durable_source_factory")
+            objects=opening[3];reject(type(objects) is tuple and len(objects)==4,"durable_source_factory")
+            session,operation,volume,kept=objects
+            origins=(source_production_prepared_session_binding(session),transport.source_production_preparing_operation_binding(operation),
+                storage.source_production_prepared_volume_binding(volume,operation,session),
+                negative.source_production_prepared_preservation_binding(kept,session,operation,volume))
+            reject(all(new is old for new,old in zip(origins,opening[4])),"durable_source_changed")
+            source,op,original,retained=origins;basis=source[3]
+            reject(len(basis)==9 and basis[4] is source[4] is op[3] and len(source[4]._parts)==9
+                and op[1] is session and op[2] is source and original[7] is op and retained[2] is source,"durable_source_changed")
+            role_code,clock=native_main.production_first_chunk_worker_context_binding(opening[1]);clock.check()
+            deadline=min(clock.deadline,source[12]+3600,original[9]);clock.tighten(deadline)
+            cap=object.__new__(ProductionCountSourcePermission)
+            anchor=(cap,live,opening,command,begin,source,op,original,retained,basis,scope_sha,deadline,source[10],object())
+            cap._anchor=anchor;issued[cap]=(anchor,frame,clock,role_code,object());return cap
+        except BaseException:
+            _source_production_preparing_fail_all()
+            raise
+    def binding(cap):
+        try:
+            check();row=issued.get(cap) if type(cap) is ProductionCountSourcePermission else None
+            reject(type(row) is tuple and row[0] is cap._anchor and cap not in failed,"durable_source_changed")
+            anchor = row[0]
+            with anchor[12]:
+                reject(cap._anchor is anchor and cap not in failed, "durable_source_changed")
+                reject(live_get(anchor[1]) is anchor[2] and begin_get(anchor[3]) is anchor[4],
+                    "durable_source_not_live")
+                row[2].check()
+                reject(row[2].deadline <= anchor[11], "durable_source_changed")
+                return anchor
+        except BaseException:
+            if type(cap) is ProductionCountSourcePermission:failed.add(cap)
+            raise
+    def original(cap):
+        row=issued.get(cap) if type(cap) is ProductionCountSourcePermission else None
+        reject(type(row) is tuple and row[0] is cap._anchor,"durable_source_changed");return row
+    def consume(cap):
+        row=original(cap);caller=sys._getframe(1)
+        reject(caller.f_code is _SOURCE_OPERATION_CONTEXT_CODE and caller.f_globals is globals()
+            and caller.f_locals.get("permission") is cap and cap not in used,"durable_source_spent")
+        used.add(cap);return row
+    return issue,binding,original,consume
+
+
+issue_registered_source_permission,source_permission_binding,_source_permission_original,_source_permission_consume=_source_permission_factory()
+
+
+_SOURCE_PREPARATION_TERMINALS={}
+
+
+def _make_prepare_production_source_worker():
+    entry,entry_code=_source_actual_entry,_source_actual_entry.__code__
+    original_binding,binding_code=source_permission_binding,source_permission_binding.__code__
+    error=DurableCountCaptureRefusal
+    def validate():
+        if entry.__code__ is not entry_code or source_permission_binding is not original_binding or original_binding.__code__ is not binding_code:
+            raise error("REFUSED: durable_source_changed")
+        entry()
+    @contextmanager
+    def prepare_production_source_worker(role):
+        """Fixed SOURCE birth; prep itself grants no spending or source rights."""
+        validate();production_source_registered()
+        raw=native_main.production_first_chunk_worker_role_binding(role);facts=json.loads(raw)
+        code,clock=native_main.production_first_chunk_worker_context_binding(role);code.audit();clock.check()
+        token=load_registered_closed_archive(ROOT,runtime_head=facts["head"],actual_remote=facts["remote"],
+            complete_code_manifest={name:code.manifest[name] for name in archive_loader.code_paths()})
+        basis=freeze_conservative_recovery_from_archive(token)
+        with prepare_source_production_count_session(token,basis,root=ROOT,runtime_head=facts["head"],actual_remote=facts["remote"],
+                complete_code_manifest=dict(code.manifest)) as session:
+            operation=transport.bind_source_production_preparing_operation(session)
+            with storage.prepare_source_production_volume_for_prepared_session(ROOT,session=session,operation=operation,
+                    boundary=lambda:source_production_prepared_session_boundary(session)) as volume:
+                kept=negative.prepare_source_production_prepared_preservation_lease(session,operation,volume)
+                objects=(session,operation,volume,kept);source=source_production_prepared_session_binding(session)
+                origin=storage.source_production_prepared_volume_binding(volume,operation,session)
+                clock.tighten(min(clock.deadline,source[12]+3600,origin[9]));clock.check()
+                try:yield objects
+                finally:validate()
+                source_production_prepared_session_binding(session);clock.check()
+            code.audit();clock.check()
+        code.audit();clock.check()
+        _SOURCE_PREPARATION_TERMINALS[session]=(objects,source,origin,code,clock,sys._getframe(),object())
+    return prepare_production_source_worker
+
+
+prepare_production_source_worker=_make_prepare_production_source_worker()
+
 class CountSourceLease:
     __slots__ = ("_anchor", "_identity")
     def __init__(self): raise DurableCountCaptureRefusal("REFUSED: durable_capture_lease_factory_required")
@@ -1488,6 +1919,7 @@ def _lease_latch(lease):
 
 
 def _lease_record(lease):
+    if _production_source_lease_is(lease):return _production_source_lease_compat(lease)
     record = _LEASES.get(lease) if type(lease) is CountSourceLease else None
     require(type(record) is tuple and len(record) == 7 and lease._anchor is lease._identity is record[0]
         and type(record[0]) is tuple and len(record[0]) == 16 and record[0][0] is lease
@@ -1509,6 +1941,7 @@ def _lease_window(record):
 
 def source_lease_binding(lease):
     """Original16; structural lineage only, not perpetual old-file custody."""
+    if _production_source_lease_is(lease):return _production_source_lease_binding(lease)
     try:
         record = _lease_record(lease); anchor = record[0]
         with anchor[12]:
@@ -1526,6 +1959,7 @@ def source_lease_binding(lease):
 
 
 def source_lease_live_binding(lease):
+    if _production_source_lease_is(lease):return _production_source_lease_live_binding(lease)
     try:
         anchor = source_lease_binding(lease); record = _lease_record(lease)
         with anchor[12]:
@@ -1537,6 +1971,7 @@ def source_lease_live_binding(lease):
 
 
 def source_lease_terminal_binding(lease):
+    if _production_source_lease_is(lease):return _production_source_lease_terminal_binding(lease)
     try:
         anchor = source_lease_binding(lease); record = _lease_record(lease)
         with anchor[12]:
@@ -1717,8 +2152,10 @@ def checkpoint_facts_binding(value):
 
 
 def _issue_checkpoint_facts(operation, candidate, payload, directory_pins, volume_pins):
-    require(sys._getframe(1).f_code in (checkpoint_facts.__code__, checkpoint_round_facts.__code__),
-        "durable_capture_checkpoint_required")
+    caller=sys._getframe(1)
+    source_profile=transport.production_operation_is_original_source(operation)
+    require((caller.f_code is production_source_checkpoint_facts.__code__ and caller.f_globals is globals()) if source_profile
+        else caller.f_code in (checkpoint_facts.__code__,checkpoint_round_facts.__code__),"durable_capture_checkpoint_required")
     require(CountCheckpointFacts.__hash__ is object.__hash__ and CountCheckpointFacts.__eq__ is object.__eq__,
         "durable_capture_checkpoint_changed")
     op = transport.operation_binding(operation); original = transport.provisional_candidate_binding(candidate)
@@ -1799,6 +2236,110 @@ def checkpoint_facts(operation, candidate):
                 "code_identity_sha256": source[8], "source_authority_sha256": source[9],
                 "operator_protocol_sha256": source[10], "run_protocol_sha256": RUN_PROTOCOL_SHA256,
                 "negative_policy_sha256": NEGATIVE_PRESERVATION_POLICY_SHA256, "registration_sha256": op[6]},
+            "archive": {"baseline_sha256": BASELINE_LEDGER_SHA256, "closed_summary_sha256": archive[5]},
+            "plan": {"sha256": op[10], "chunk": op[4], "positions": list(original[6]),
+                "total_chunks": len(op[2]._parts[3])}, "payload_base": "capture",
+            "files": sorted(rows, key=lambda row: row["path"]),
+            "directories": sorted(directories, key=lambda row: row["path"]),
+            "volume": {"mount": str(mount), "namespace": str(state["namespace"]),
+                "backing_pin": list(state["backing_pin"]), "root_pin": list(state["mount_pin"]),
+                "root_identity": list(state["root_creation_pin"][:4]),
+                "native_identity": state["mount_native"], "device": state["device"],
+                "block_node_pin": list(state["device_node_pin"]),
+                "system_entries": [{"name": name, "pin5": list(pin)} for name, pin in system_entries],
+                "parent_directories": [{"path": str(path), "pin4": list(pin)} for path, unused, pin in state["directories"]]},
+            "attempts": attempts, "external_claim_path": claim_path,
+            "final_manifest_sha256": controls.final_control_binding(finals[-1])[3],
+            "account": {"chunk": op[4], "reservation_sha256s": [accounting.ticket_binding(item)[9] for item in original[3]],
+                "charges": charges, "covered_positions": list(original[6]),
+                "manifest_sha256": controls.final_control_binding(finals[-1])[3]},
+            "authority": authority()}
+        if candidate in _CHECKPOINT_CAPS:
+            cap = _CHECKPOINT_CAPS[candidate]; saved = checkpoint_facts_binding(cap)
+            require(saved[1] is operation and saved[2] is candidate and saved[3] is op and saved[4] is original
+                and saved[5] == canonical_json(descriptor).encode() and saved[7] == directory_pins,
+                "durable_capture_checkpoint_changed")
+        else:
+            cap = _issue_checkpoint_facts(operation, candidate, descriptor, directory_pins, volume_pins)
+            _CHECKPOINT_CAPS[candidate] = cap
+        source_lease_live_binding(op[12]); volume.check(); return cap
+
+
+def production_source_checkpoint_facts(operation, candidate):
+    """Mint only from original LIVE fully published FINAL/control/file origins.
+
+    The descriptor describes observed storage, not the future context exits.
+    All original full9 stamps come from creator choices, never current stats.
+    """
+    from scripts import short_interest_count_checkpoint as checkpoints
+    op = transport.active_operation_binding(operation)
+    with op[11]:
+        source = source_lease_live_binding(op[12])
+        op, original, claim, starts, finals = _capture_snapshot(operation, candidate)
+        require(len(finals) == 4, "durable_capture_checkpoint_changed")
+        _audit_membership(operation, candidate)
+        volume = transport.volume_for_operation(operation)
+        volume_origin = storage.volume_binding(volume, live=True)
+        require(callable(getattr(storage, "volume_system_entries", None)), "durable_capture_checkpoint_required")
+        system_entries = storage.volume_system_entries(volume, operation)
+        require(type(system_entries) is tuple, "durable_capture_checkpoint_changed")
+        facts=storage.production_source_checkpoint_volume_facts(volume)
+        require(type(facts) is tuple and len(facts)==10 and facts[0] is volume_origin,"durable_capture_checkpoint_changed")
+        state={"mount_pin":facts[1],"root_creation_pin":facts[2],"mount_native":facts[3],"device_node_pin":facts[4],
+            "backing_pin":facts[5],"directories":facts[6],"namespace":facts[8],"device":facts[9]}
+        mount=volume_origin[2];base=source[11]
+        require(base == mount / "capture", "durable_capture_checkpoint_changed")
+        rows = []
+        def file_row(origin, seal, digest):
+            require(type(origin) is tuple and len(origin) == 15 and type(seal) is tuple and len(seal) == 9
+                and all(type(item) is int for item in seal) and seal[5] == len(origin[4])
+                and hash_bytes(origin[4]) == digest, "durable_capture_checkpoint_changed")
+            path = (origin[1][0] / origin[3]).relative_to(mount).as_posix()
+            rows.append({"path": path, "bytes": len(origin[4]), "sha256": digest, "seal9": list(seal)})
+            return path
+        claimed = controls.claim_binding(claim)
+        claim_path = file_row(claimed[8], claimed[9], claimed[6])
+        attempts, charges = [], []
+        for ticket, obs, evidence, start in zip(original[3], original[4], original[5], starts):
+            reserved = accounting.ticket_binding(ticket); observed = transport.http_observation_binding(obs)
+            started = controls.start_binding(start); received = controls.received_binding(evidence[0])
+            start_path = file_row(started[9], started[10], started[4])
+            received_path = file_row(received[7], received[8], received[6])
+            body_path = receipt_path = None
+            if evidence[1] is not None:
+                pair = responses.response_binding(evidence[1]); ordinal = reserved[4]
+                require(pair[1] is operation and pair[2] is ticket and pair[3] is obs,
+                    "durable_capture_checkpoint_changed")
+                body_path = f"capture/responses/{ordinal:06d}/{responses.BODY_NAME}"
+                receipt_path = f"capture/responses/{ordinal:06d}/{responses.RECEIPT_NAME}"
+                for name, seal, digest in ((body_path, pair[9], pair[6]), (receipt_path, pair[10], pair[8])):
+                    require(type(seal) is tuple and len(seal) == 9 and all(type(item) is int for item in seal),
+                        "durable_capture_checkpoint_changed")
+                    rows.append({"path": name, "bytes": seal[5], "sha256": digest, "seal9": list(seal)})
+                charge = pair[7]
+            else: charge = 2 * 1024 ** 2
+            charges.append(charge)
+            attempts.append({"reservation": json.loads(reserved[13]), "reservation_sha256": reserved[9],
+                "observation_sha256": observed[14], "http_invoked": observed[8], "http_status": observed[9],
+                "received_at": observed[12], "fixed_diagnostic": None if observed[13] is None else dict(observed[13]),
+                "START_path": start_path, "received_path": received_path, "body_path": body_path,
+                "receipt_path": receipt_path, "charged_bytes": charge})
+        for cap in finals:
+            final = controls.final_control_binding(cap); file_row(final[4], final[5], final[3])
+        require(len(rows) == len({row["path"] for row in rows}), "durable_capture_checkpoint_changed")
+        directory_pins = production_source_directory_pins(operation)
+        directories = [{"path": ".", "pin4": list(state["mount_pin"])}]
+        directories.extend({"path": path.relative_to(mount).as_posix(), "pin4": list(pin)}
+            for path, pin in directory_pins)
+        archive = _archive_binding(_lease_record(op[12])[1])
+        volume_pins = (volume_origin, state["mount_pin"], state["root_creation_pin"], state["mount_native"],
+            state["device_node_pin"], state["backing_pin"], tuple(state["directories"]), system_entries)
+        descriptor = {"schema": "si-count-checkpoint-descriptor-v1", "phase": "PROVISIONAL_STORAGE_FACTS",
+            "producer": {"head": source[2], "remote": source[3], "code_manifest": [list(row) for row in source[7]],
+                "code_identity_sha256": source[8], "source_authority_sha256": source[9],
+                "operator_protocol_sha256": source[10], "run_protocol_sha256": PRODUCTION_SOURCE_RUN_PROTOCOL_SHA256,
+                "checkpoint_policy_sha256":checkpoints.PRODUCTION_SOURCE_CHECKPOINT_POLICY_SHA256,
+                "negative_policy_sha256": hash_payload(negative.source_negative_view_policy()), "registration_sha256": op[6]},
             "archive": {"baseline_sha256": BASELINE_LEDGER_SHA256, "closed_summary_sha256": archive[5]},
             "plan": {"sha256": op[10], "chunk": op[4], "positions": list(original[6]),
                 "total_chunks": len(op[2]._parts[3])}, "payload_base": "capture",
@@ -1955,6 +2496,7 @@ def _new_directory(operation, path):
             require(_directory_stamp(os.fstat(fd)) == _directory_stamp(parent.lstat()) == parent_pin,
                 "durable_capture_directory_changed")
             _DIRECTORIES[operation] = (*_DIRECTORIES.get(operation, ()), (path, pin))
+            if transport.production_operation_is_original_source(operation):_production_directory_issue(operation,path,pin,sys._getframe())
             transport._control_volume_binding(operation, live=True)
         finally: _drain_fds(fds)
         return path
@@ -2074,6 +2616,7 @@ def _finish_original_chunk(operation, candidate):
 
 
 def terminal_chunk_binding(operation, candidate):
+    if transport.production_operation_is_original_source(operation):return _production_terminal_chunk_binding(operation,candidate)
     try:
         record = _TERMINALS.get(operation)
         issued = _TERMINAL_ORIGINS.get(operation)
@@ -2306,9 +2849,14 @@ def _failed_original_state(operation):
 
 def _checked_negative_report(operation, lease):
     registered_lease = _PRESERVATION_LEASES.get(operation)
+    source_profile=transport.production_operation_is_original_source(operation)
     require(type(registered_lease) is tuple and len(registered_lease) == 4 and registered_lease[0] is lease
-        and type(lease) is negative.OriginalPreservationLease,
+        and type(lease) is (negative.ProductionNegativeSourceView if source_profile else negative.OriginalPreservationLease),
         "durable_capture_preservation_changed")
+    if source_profile:
+        require(registered_lease[1] is transport.production_operation_original_binding(operation),
+            "durable_capture_preservation_changed")
+        negative.production_negative_retention_binding(lease)
     report = negative.preservation_binding(lease)
     count_names = ("retained_opaque_observations", "originally_closed_negative_attempts",
         "verified_durable_negative_attempts", "pending_already_started_attempts")
@@ -2481,7 +3029,7 @@ def _hold_accounting(operation):
     unknown = {"availability": "unavailable", **{name: None for name in names},
         "actual_START_or_HTTP_observation": False}
     try:
-        op, unused = _failed_original_state(operation); budget = op[1]
+        op, operation_state = _failed_original_state(operation); budget = op[1]
         require(type(budget) is accounting.DurableCountBudget, "durable_capture_preservation_changed")
         with accounting._lock(budget):
             journal = accounting.settled_chunk_accounting(budget)
@@ -2508,9 +3056,21 @@ def _hold_accounting(operation):
             state = original[2]
             require(type(state) is tuple and len(state) == 5 and type(state[1]) is tuple
                 and type(state[2]) is tuple and len(state[1]) <= maximum_starts - initial_starts and len(state[2]) <= 528
-                and type(state[0]) is int and state[0] == op[4]
+                and type(state[0]) is int and type(op[4]) is int and op[4] > 0
                 and type(state[4]) is int and 0 <= state[4] <= maximum_bytes,
                 "durable_capture_preservation_changed")
+            if state[0] != op[4]:
+                # A late failure can occur after the irreversible append and
+                # before the worker's outer closure. Show the genuine journal
+                # only if that append belongs to this exact operation roster.
+                require(state[0] == op[4] + 1 and not state[2] and journal[3]
+                    and journal[3][-1][2] == op[4] and type(operation_state) is tuple
+                    and not operation_state[2], "durable_capture_preservation_changed")
+                settled_tickets = journal[3][-1][3]
+                started_tickets = operation_state[1]
+                require(len(settled_tickets) == len(started_tickets)
+                    and {id(ticket) for ticket in settled_tickets} == {id(ticket) for ticket in started_tickets},
+                    "durable_capture_preservation_changed")
             for ordinal, ticket in enumerate(state[1], 1):
                 part = accounting._TICKETS.get(ticket) if type(ticket) is accounting.CountAttemptTicket else None
                 require(type(part) is tuple and len(part) == 14 and part[0] is ticket
@@ -2749,7 +3309,7 @@ def _fill_live_chunk(operation, volume, lease, budget):
     require(type(bound) is tuple and len(bound) == 12 and bound[1] is operation
         and bound[2] is candidate and bound[3] == "chunk", "durable_capture_checkpoint_changed")
     _WRITTEN_CHECKPOINTS[operation] = checkpoint, bound
-    if chunk == len(budget.plan._parts[3]):
+    if not transport.production_operation_is_original_source(operation) and chunk == len(budget.plan._parts[3]):
         round_cap = checkpoints.publish_provisional_round_checkpoint(operation, candidate)
         round_bound = checkpoints.checkpoint_binding(round_cap)
         require(round_bound[1] is operation and round_bound[2] is candidate and round_bound[3] == "round",
@@ -2859,6 +3419,440 @@ def run_registered(root, *, runtime_head, actual_remote, complete_code_manifest,
     # Main-observed actual exit0 plus independent roots can authorize rereading.
     canonical_json(result); checkpoints.audit_original_checkpoint_roots()
     return result
+
+
+def _production_runtime_store():
+    leases,runtimes,failed={}, {}, set();reject=require
+    def issue_lease(lease,anchor,permission,frame):
+        reject(frame is sys._getframe(1) and frame.f_code is _SOURCE_OPERATION_CONTEXT_CODE
+            and frame.f_globals is globals() and frame.f_locals.get("lease") is lease
+            and frame.f_locals.get("source") is anchor,"durable_source_factory")
+        bound=source_permission_binding(permission);prepared=_source_production_preparing_record(bound[5][0])
+        clock=_source_permission_original(permission)[2]
+        leases[lease]=(anchor,permission,bound,prepared[1],prepared[2],clock,"BINDING",frame,anchor[14],None)
+    def is_source(lease):return type(lease) is CountSourceLease and lease in leases
+    def lease_row(lease,*,failed_ok=False):
+        try:
+            row=leases.get(lease) if type(lease) is CountSourceLease else None
+            reject(type(row) is tuple and lease._anchor is lease._identity is row[0]
+                and (failed_ok or lease not in failed),"durable_source_changed");return row
+        except BaseException:
+            if type(lease) is CountSourceLease and lease in leases:failed.add(lease)
+            raise
+    def lease_phase(lease,phase,witness=None):
+        row=lease_row(lease);caller=sys._getframe(1)
+        reject(caller.f_globals is globals() and caller.f_code in (_SOURCE_OPERATION_CONTEXT_CODE,_SOURCE_FINISH_CODE),"durable_source_factory")
+        reject((row[6],phase) in (("BINDING","LIVE"),("LIVE","CLOSING"),("CLOSING","CLOSED")),"durable_source_not_live")
+        leases[lease]=(*row[:6],phase,row[7],row[8],witness)
+    def tick(lease):
+        row=lease_row(lease);row[5].check();now=time.monotonic()
+        reject(type(now) in (int,float) and row[0][14]<=row[8]<=now<=row[2][11],"durable_capture_clock_refused")
+        leases[lease]=(*row[:8],now,row[9]);return leases[lease]
+    def issue_runtime(runtime,anchor,frame):
+        reject(frame is sys._getframe(1) and frame.f_code is _SOURCE_OPERATION_CONTEXT_CODE and frame.f_globals is globals()
+            and frame.f_locals.get("runtime") is runtime and frame.f_locals.get("anchor") is anchor
+            and runtime not in runtimes,"durable_source_factory")
+        runtimes[runtime]=(anchor,frame,"LIVE",None,None)
+    def runtime_row(runtime):
+        try:
+            row=runtimes.get(runtime) if type(runtime) is ProductionCountSourceRuntime else None
+            reject(type(row) is tuple and runtime._anchor is row[0] and runtime not in failed,"durable_source_changed");return row
+        except BaseException:
+            if type(runtime) is ProductionCountSourceRuntime and runtime in runtimes:failed.add(runtime)
+            raise
+    def runtime_update(runtime,phase,candidate=None,closed=None):
+        row=runtime_row(runtime);caller=sys._getframe(1)
+        reject(caller.f_globals is globals() and caller.f_code in (_SOURCE_OPERATION_CONTEXT_CODE,_SOURCE_EXECUTE_CODE,_SOURCE_FINISH_CODE),"durable_source_factory")
+        reject((row[2],phase) in (("LIVE","FILLED"),("FILLED","CLOSING"),("CLOSING","SETTLED")),"durable_source_changed")
+        runtimes[runtime]=(row[0],row[1],phase,candidate if candidate is not None else row[3],closed)
+    def fail(value):
+        failed.add(value)
+        if type(value) is ProductionCountSourceRuntime and value in runtimes:
+            lease=runtimes[value][0][4];failed.add(lease)
+    def preservation_origin(role,frame):
+        matches=tuple(row[0] for row in runtimes.values() if row[0][2][2][1] is role)
+        reject(len(matches)<=1,"durable_capture_preservation_changed")
+        if not matches:return None  # No original runtime means no dispatch could begin.
+        origin=matches[0]
+        reject(frame is origin[2][2][8].f_back and frame.f_globals is native_main.__dict__
+            and frame.f_locals.get("role") is role,"durable_capture_preservation_changed")
+        return origin
+    return issue_lease,is_source,lease_row,lease_phase,tick,issue_runtime,runtime_row,runtime_update,fail,preservation_origin
+
+
+(_production_source_lease_issue,_production_source_lease_is,_production_source_lease_record,
+ _production_source_lease_phase,_production_source_lease_tick,_production_runtime_issue,
+ _production_runtime_record,_production_runtime_update,_production_runtime_fail,
+ _production_runtime_preservation_origin)=_production_runtime_store()
+
+
+def preserve_production_source_worker_failure(role,error):
+    """Negative-only outer worker boundary, including late original exits.
+
+    The original worker frame derives its once-issued runtime. Failed/closed
+    live callbacks are never reentered to recover the independent negative FD.
+    This cannot issue a source capability, ticket, retry or positive closure.
+    """
+    origin = _production_runtime_preservation_origin(role, sys._getframe(1))
+    if origin is None:
+        return None
+    _production_runtime_fail(origin[0])
+    operation, volume = origin[5], origin[6]
+    try:report=_preserve_failed_chunk(operation,volume,error)
+    except BaseException as preservation_error:
+        _remember_preservation_failure(operation,preservation_error)
+        report=_blocked_negative_summary(operation)
+    if report is not None and report["requires_process_hold"]:_retain_failed_process()
+    return report
+
+
+def _production_source_lease_binding(lease):
+    try:
+        row=_production_source_lease_record(lease);source=row[0];production_source_registered()
+        with accounting._lock(source[5]):
+            original_plan,unused=source[5]._guard(owner=False)
+        require(source[4] is row[2][5][4] and original_plan is source[4] and len(source[4]._parts)==9
+            and source[9]==source_scope.PRODUCTION_POLICY_SHA256 and source[10]==transport.PRODUCTION_SOURCE_OPERATOR_PROTOCOL_SHA256
+            and source[12] is row[2][12] and source[14]==row[2][5][12],"durable_source_changed")
+        return source
+    except BaseException:_production_runtime_fail(lease);raise
+
+
+def production_source_lease_linking_binding(lease,permission):
+    row=_production_source_lease_record(lease);source=_production_source_lease_binding(lease)
+    require(row[1] is permission and row[6]=="BINDING" and source_permission_binding(permission) is row[2],"durable_source_not_live")
+    return source
+
+
+def _production_source_lease_live_binding(lease):
+    try:
+        source = _production_source_lease_record(lease)[0]
+        with source[12]:
+            row = _production_source_lease_tick(lease)
+            require(row[0] is source is _production_source_lease_binding(lease)
+                and row[6] == "LIVE" and source_permission_binding(row[1]) is row[2],
+                "durable_source_not_live")
+            row[3].check()
+            row[4].check()
+            _production_source_lease_tick(lease)
+            return source
+    except BaseException:
+        _production_runtime_fail(lease)
+        raise
+
+
+def _production_source_lease_terminal_binding(lease):
+    try:
+        row=_production_source_lease_record(lease);source=_production_source_lease_binding(lease)
+        require(row[6]=="CLOSED" and type(row[9]) is tuple and row[9][0] is row[2]
+            and row[9][1] is _SOURCE_PREPARATION_TERMINALS.get(row[2][5][0]),"durable_source_not_closed")
+        row[5].check();return source
+    except BaseException:_production_runtime_fail(lease);raise
+
+
+def _production_source_lease_compat(lease):
+    row=_production_source_lease_record(lease)
+    return row[0],row[2][5][1],row[3],row[4],[row[6]],PRODUCTION_SOURCE_RUN_PROTOCOL_SHA256,[row[8]]
+
+
+def production_source_activation_context(permission,operation,volume,retention):
+    frame=sys._getframe(1).f_back
+    require(frame is not None and frame.f_code is _SOURCE_OPERATION_CONTEXT_CODE and frame.f_globals is globals()
+        and frame.f_locals.get("permission") is permission and frame.f_locals.get("operation") is operation
+        and frame.f_locals.get("volume_view") is volume and frame.f_locals.get("negative_view") is retention,"durable_source_factory")
+    source_permission_binding(permission)
+    storage.production_source_volume_linking_binding(volume,permission,operation)
+    negative.production_negative_retention_binding(retention)
+
+
+def production_source_closing_context(operation,*,terminal=False):
+    caller=sys._getframe(1).f_back
+    require(caller is not None and caller.f_globals is globals() and caller.f_code in (_SOURCE_OPERATION_CONTEXT_CODE,_SOURCE_FINISH_CODE)
+        and caller.f_locals.get("operation") is operation,"durable_source_factory")
+    require(type(terminal) is bool and (terminal is (caller.f_code is _SOURCE_FINISH_CODE)),"durable_source_changed")
+
+
+def _make_open_production_source_operation():
+    entry,entry_code=_source_actual_entry,_source_actual_entry.__code__
+    original_binding,binding_code=source_permission_binding,source_permission_binding.__code__
+    error=DurableCountCaptureRefusal
+    def validate():
+        if entry.__code__ is not entry_code or source_permission_binding is not original_binding or original_binding.__code__ is not binding_code:
+            raise error("REFUSED: durable_source_changed")
+        entry()
+    @contextmanager
+    def open_production_source_operation(permission):
+        """One original joint binding; no supplied engine, manifest or operation."""
+        validate();bound=original_binding(permission);production_source_registered()
+        lease=operation=runtime=None
+        try:
+            with bound[12]:
+                _source_permission_consume(permission)
+                budget=accounting.open_durable_count_budget(bound[5][4])
+                require(budget.plan is bound[5][4] and budget.public_summary()["current_chunk"]==1,"durable_source_budget_changed")
+                source=(None,ROOT,bound[5][6],bound[5][7],bound[5][4],budget,
+                    _conservative_archive_binding(bound[5][1],bound[5][2])[1][6],bound[5][8],bound[5][9],
+                    source_scope.PRODUCTION_POLICY_SHA256,transport.PRODUCTION_SOURCE_OPERATOR_PROTOCOL_SHA256,
+                    bound[7][2]/"capture",bound[12],bound[5][11],bound[5][12],object())
+                lease=object.__new__(CountSourceLease);source=(lease,*source[1:]);lease._anchor=lease._identity=source
+                _production_source_lease_issue(lease,source,permission,sys._getframe())
+                operation=transport.bind_production_source_operation(permission,lease)
+                volume_view=storage.link_production_source_volume(permission,operation)
+                negative_view=negative.link_production_negative_view(permission,operation)
+                transport.activate_production_source_operation(permission,operation,volume_view,negative_view)
+                _production_source_lease_phase(lease,"LIVE")
+                from scripts import short_interest_count_checkpoint as checkpoints
+                checkpoints.preflight_checkpoint_resources(operation,volume_view)
+                runtime=object.__new__(ProductionCountSourceRuntime)
+                anchor=(runtime,permission,bound,budget,lease,operation,volume_view,negative_view,sys._getframe(),PRODUCTION_SOURCE_RUN_PROTOCOL_SHA256,object())
+                runtime._anchor=anchor;_production_runtime_issue(runtime,anchor,sys._getframe())
+                _PRESERVATION_LEASES[operation]=(negative_view,transport.operation_binding(operation),volume_view,object())
+            _PRESERVATION_PROFILES[operation]=tuple(negative.authority().items())
+            try:yield runtime
+            finally:validate()
+            row=_production_runtime_record(runtime);require(row[2]=="FILLED","durable_source_changed")
+            transport.close_production_source_operation(operation);_production_source_lease_phase(lease,"CLOSING")
+            _production_runtime_update(runtime,"CLOSING")
+        except BaseException:
+            if runtime is not None:_production_runtime_fail(runtime)
+            if lease is not None:_production_runtime_fail(lease)
+            if operation is not None:transport._latch(operation)
+            raise
+    return open_production_source_operation
+
+
+open_production_source_operation=_make_open_production_source_operation()
+
+_SOURCE_OPERATION_CONTEXT_CODE=open_production_source_operation.__wrapped__.__code__
+
+
+def execute_production_source_chunk(runtime):
+    try:
+        row=_production_runtime_record(runtime);anchor=row[0];operation=anchor[5]
+        require(row[2]=="LIVE" and sys._getframe(1) is anchor[2][2][8].f_back,"durable_source_factory")
+        _production_source_lease_live_binding(anchor[4])
+        try:candidate=_fill_live_chunk(operation,anchor[6],anchor[4],anchor[3])
+        except BaseException as error:
+            report=_preserve_failed_chunk(operation,anchor[6],error)
+            if report is not None and report["requires_process_hold"]:_retain_failed_process()
+            raise
+        _production_runtime_update(runtime,"FILLED",candidate)
+        return None
+    except BaseException:_production_runtime_fail(runtime);raise
+
+
+_SOURCE_EXECUTE_CODE=execute_production_source_chunk.__code__
+
+
+_SOURCE_LOCAL_SETTLEMENTS={}
+
+
+def finish_production_source_chunk(runtime):
+    try:
+        row=_production_runtime_record(runtime);anchor=row[0];operation=anchor[5];permission=anchor[2]
+        require(row[2]=="CLOSING" and sys._getframe(1) is permission[2][8].f_back,"durable_source_factory")
+        terminal=_SOURCE_PREPARATION_TERMINALS.get(permission[5][0])
+        require(type(terminal) is tuple and terminal[0] is permission[2][3] and terminal[1] is permission[5]
+            and terminal[2] is permission[7] and terminal[5].f_code is prepare_production_source_worker.__wrapped__.__code__,"durable_source_not_closed")
+        storage.production_source_volume_terminal_binding(anchor[6]);terminal[3].audit();terminal[4].check()
+        witness=(permission,terminal,storage.production_source_volume_terminal_binding(anchor[6]),sys._getframe(),object())
+        _production_source_lease_phase(anchor[4],"CLOSED",witness)
+        transport.close_production_source_operation(operation,terminal=True)
+        closed=_finish_production_original_chunk(operation,row[3],runtime)
+        contribution=transport_union.freeze_closed_count_transport_contribution(closed)
+        anchor[3].settle_closed_chunk(closed);_retain_settled_contribution(anchor[3],contribution)
+        roots=production_source_root_members(operation)
+        metadata={"schema":"si-production-first-chunk-local-settlement-v1","chunk":1,
+            "source_root_members":[[role,list(pin)] for role,path,pin in roots],
+            "accounting_sha256":hash_payload({"plan":anchor[3].plan.sha256,"settled_chunks":1,
+                "budget":anchor[3].public_summary()}),"authority":authority()}
+        raw=canonical_json(metadata).encode();metadata["local_settlement_sha256"]=hash_bytes(raw)
+        cap=object.__new__(ProductionLocalCountSettlement)
+        original=(cap,runtime,anchor,closed,contribution,roots,canonical_json(metadata).encode(),sys._getframe(),object())
+        cap._anchor=original;_SOURCE_LOCAL_SETTLEMENTS[cap]=original
+        _production_runtime_update(runtime,"SETTLED",closed=closed)
+        return cap
+    except BaseException:_production_runtime_fail(runtime);raise
+
+
+_SOURCE_FINISH_CODE=finish_production_source_chunk.__code__
+
+
+def production_local_settlement_binding(cap):
+    row = _SOURCE_LOCAL_SETTLEMENTS.get(cap) if type(cap) is ProductionLocalCountSettlement else None
+    try:
+        require(type(row) is tuple and len(row) == 9 and row[0] is cap and cap._anchor is row
+            and row[7].f_code is _SOURCE_FINISH_CODE and row[7].f_globals is globals()
+            and row[7].f_locals.get("cap") is cap and row[7].f_locals.get("original") is row,
+            "durable_source_terminal_changed")
+        runtime = _production_runtime_record(row[1])
+        require(runtime[0] is row[2] and runtime[2] == "SETTLED" and runtime[4] is row[3],
+            "durable_source_terminal_changed")
+        operation = row[2][5]
+        closed = row[3]
+        original = reader._ISSUED.get(closed) if type(closed) is reader.ClosedCountChunk else None
+        op = transport.operation_binding(operation)
+        require(type(original) is tuple and len(original) == 6 and original[0] is closed
+            and closed._anchor is closed._identity is original and closed not in reader._FAILED
+            and original[2] is operation and original[3][0] is operation
+            and op[0] is operation and op[12] is row[2][4], "durable_source_terminal_changed")
+        return row
+    except BaseException:
+        if type(row) is tuple and len(row) == 9 and row[0] is cap:
+            _production_runtime_fail(row[1])
+        raise
+
+
+def production_local_settlement_metadata(cap):
+    row = production_local_settlement_binding(cap)
+    try:
+        return json.loads(row[6])
+    except BaseException:
+        _production_runtime_fail(row[1])
+        raise
+
+
+def production_source_runtime_binding(runtime):
+    try:
+        row=_production_runtime_record(runtime);anchor=row[0];frame=row[1]
+        require(frame.f_code is _SOURCE_OPERATION_CONTEXT_CODE and frame.f_globals is globals()
+            and frame.f_locals.get("runtime") is runtime and frame.f_locals.get("anchor") is anchor
+            and anchor[0] is runtime and anchor[2] is _source_permission_original(anchor[1])[0],"durable_source_changed")
+        return anchor
+    except BaseException:_production_runtime_fail(runtime);raise
+
+
+def _production_directory_registry():
+    rows={};reject=require;code=_new_directory.__code__
+    def issue(operation,path,pin,frame):
+        reject(frame is sys._getframe(1) and frame.f_code is code and frame.f_globals is globals()
+            and frame.f_locals.get("operation") is operation and frame.f_locals.get("path") is path
+            and frame.f_locals.get("pin") is pin and transport.production_operation_is_original_source(operation),"durable_source_factory")
+        prior=rows.get(operation,());reject(not any(row[0]==path for row in prior),"durable_capture_directory_changed")
+        rows[operation]=(*prior,(path,pin,frame,object()))
+    def get(operation):
+        original=transport.production_operation_original_binding(operation);stored=rows.get(operation,())
+        for path,pin,frame,nonce in stored:
+            reject(frame.f_code is code and frame.f_globals is globals() and frame.f_locals.get("operation") is operation
+                and frame.f_locals.get("path") is path and frame.f_locals.get("pin") is pin,"durable_capture_directory_changed")
+        result=tuple((path,pin) for path,pin,frame,nonce in stored)
+        reject(tuple(_DIRECTORIES.get(operation,()))==result,"durable_capture_directory_changed")
+        return result
+    return issue,get
+
+
+_production_directory_issue,production_source_directory_pins=_production_directory_registry()
+
+
+def production_source_root_members(operation):
+    op=transport.production_operation_original_binding(operation)
+    source=_production_source_lease_record(op[12],failed_ok=True)[0];mount=source[11].parent
+    rows=[]
+    for path,pin in production_source_directory_pins(operation):
+        if path.parent==mount:
+            require(path.name in ("capture","claim"),"durable_capture_member_changed");rows.append((path.name,path,pin))
+    from scripts import short_interest_count_checkpoint as checkpoints
+    item=checkpoints.original_source_root_member(operation)
+    if item is not None:rows.append(item)
+    retained=_PRESERVATION_LEASES.get(operation)
+    if retained is not None:
+        require(type(retained) is tuple and retained[1] is op,"durable_capture_preservation_changed")
+        item=negative.production_negative_root_member(retained[0])
+        if item is not None:rows.append(item)
+    require(len({row[0] for row in rows})==len(rows) and all(row[0] in ("capture","claim","checkpoint","quarantine")
+        and row[1].parent==mount and type(row[2]) is tuple and len(row[2])==4 for row in rows),"durable_capture_member_changed")
+    return tuple(sorted(rows,key=lambda row:row[0]))
+
+
+_SOURCE_CHUNK_TERMINALS={}
+
+
+def _production_source_postchecks(operation, candidate):
+    op = transport.operation_binding(operation)
+    source = source_lease_terminal_binding(op[12])
+    row = _RUNS.get(operation)
+    require(type(row) is tuple and row is _RUN_ORIGINS.get(operation)
+        and row[0] is op and row[1] is candidate, "durable_source_terminal_changed")
+    volume = row[2]
+    volume.check_after_close()
+    volume_origin = storage.volume_binding(volume)
+    require(transport.volume_for_operation(operation) is volume and volume_origin[1] is operation
+        and volume_origin[2] / "capture" == source[11], "durable_source_terminal_changed")
+    require(production_source_directory_pins(operation) == tuple(_DIRECTORIES.get(operation, ())),
+        "durable_capture_directory_changed")
+    _audit_code(op[7], _production_source_lease_record(op[12])[4], source[7])
+    _audit_membership(operation, candidate)
+
+    from scripts import short_interest_count_checkpoint as checkpoints
+    checkpoint = _WRITTEN_CHECKPOINTS.get(operation)
+    require(type(checkpoint) is tuple and len(checkpoint) == 2, "durable_capture_checkpoint_required")
+    original = checkpoints.checkpoint_binding(checkpoint[0])
+    require(type(original) is tuple and len(original) == 12 and original is checkpoint[1]
+        and original[1] is operation and original[2] is candidate and original[3] == "chunk",
+        "durable_capture_checkpoint_changed")
+    audit = checkpoints.audit_original_checkpoint_roots()
+    require(type(audit) is dict and audit.get("audit_context_closed") is True
+        and type(audit.get("original_roots_checked")) is int and audit["original_roots_checked"] == 1
+        and checkpoints.checkpoint_binding(checkpoint[0]) is original,
+        "durable_capture_checkpoint_changed")
+    volume.check_after_close()
+    previous = _SOURCE_CHUNK_TERMINALS.get(operation)
+    if previous is not None:
+        witnessed = previous[0][3]
+        require(type(witnessed) is tuple and len(witnessed) == 5 and witnessed[0] is volume
+            and witnessed[1] is volume_origin and type(witnessed[2]) is bytes
+            and hash_bytes(witnessed[2]) == witnessed[3]
+            and canonical_json(volume.closed_summary()).encode() == witnessed[2]
+            and type(witnessed[4]) is object, "durable_source_terminal_changed")
+        require(transport.legacy.parallel.clock(previous[0][11]) <= transport.legacy.parallel.clock(transport._clock()),
+            "durable_capture_clock_refused")
+    source_lease_terminal_binding(op[12])
+
+
+def _finish_production_original_chunk(operation,candidate,runtime):
+    caller=sys._getframe(1);anchor=production_source_runtime_binding(runtime)
+    require(caller.f_code is _SOURCE_FINISH_CODE and caller.f_globals is globals()
+        and caller.f_locals.get("runtime") is runtime and anchor[5] is operation
+        and operation not in _SOURCE_CHUNK_TERMINALS,"durable_source_factory")
+    _production_source_postchecks(operation,candidate)
+    op,original,claim,starts,finals=_capture_snapshot(operation,candidate);source=source_lease_terminal_binding(op[12])
+    require(len(finals)==4,"durable_source_terminal_changed")
+    manifest=controls.final_control_binding(finals[-1])[4][4];volume=anchor[6]
+    raw=canonical_json(volume.closed_summary()).encode();vw=(volume,storage.volume_binding(volume),raw,hash_bytes(raw),object())
+    at = transport._clock()
+    closed_at = transport.legacy.parallel.clock(at)
+    began_at = transport.legacy.parallel.clock(source[13])
+    require(began_at <= closed_at and all(began_at <= transport.legacy.parallel.clock(
+        transport.http_observation_binding(observation)[12]) <= closed_at for observation in original[4]),
+        "durable_capture_clock_refused")
+    terminal=(operation,candidate,source,vw,claim,starts,original[4],original[5],finals,manifest,
+        hash_bytes(manifest),at,object(),PRODUCTION_SOURCE_RUN_PROTOCOL_SHA256)
+    _SOURCE_CHUNK_TERMINALS[operation]=(terminal,anchor,sys._getframe(),object())
+    _production_source_postchecks(operation,candidate)
+    return reader.issue_original_production_closed_chunk(operation,candidate,runtime)
+
+
+def _production_terminal_chunk_binding(operation, candidate):
+    try:
+        row = _SOURCE_CHUNK_TERMINALS.get(operation)
+        require(type(row) is tuple and len(row) == 4 and operation not in _TERMINAL_FAILED,
+            "durable_source_terminal_changed")
+        terminal, anchor, frame, nonce = row
+        require(type(terminal) is tuple and len(terminal) == 14
+            and terminal[0] is operation and terminal[1] is candidate
+            and terminal[13] == PRODUCTION_SOURCE_RUN_PROTOCOL_SHA256 and type(nonce) is object,
+            "durable_source_terminal_changed")
+        require(type(frame) is FrameType and frame.f_code is _finish_production_original_chunk.__code__
+            and frame.f_globals is globals() and frame.f_locals.get("terminal") is terminal
+            and frame.f_locals.get("operation") is operation and frame.f_locals.get("candidate") is candidate
+            and frame.f_locals.get("anchor") is anchor, "durable_source_terminal_changed")
+        _production_source_postchecks(operation, candidate)
+        require(_SOURCE_CHUNK_TERMINALS.get(operation) is row, "durable_source_terminal_changed")
+        return terminal
+    except BaseException:
+        _TERMINAL_FAILED.add(operation)
+        transport._latch(operation)
+        raise
 
 
 def _committed_CLI_manifest(guard, head):

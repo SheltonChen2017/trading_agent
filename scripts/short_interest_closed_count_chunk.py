@@ -6,6 +6,7 @@ flags cannot create the witness or release one byte of a budget reservation.
 """
 import json
 import re
+import sys
 
 from data.hashing import canonical_json, hash_bytes, hash_payload
 from scripts import short_interest_count_durable_transport as transport
@@ -157,6 +158,46 @@ def _issue_original_closed_chunk(operation, candidate):
         value = object.__new__(ClosedCountChunk)
         original = value, candidate, operation, terminal, accounting_tuple, object()
         value._anchor = value._identity = original; _ISSUED[value] = original
+        return value
+    except BaseException:
+        transport._latch(operation); raise
+
+
+def issue_original_production_closed_chunk(operation, candidate, runtime):
+    """One worker-local SOURCE settlement witness, never outer process exit.
+
+    The fixed coordinator has already closed the original contexts and
+    issued its source terminal. Neither caller flags nor this wrapper's
+    return can establish the worker/Root owned waits or admit a source.
+    """
+    try:
+        outer = transport._coordinator()
+        frame = sys._getframe(1)
+        require(frame.f_code is outer._finish_production_original_chunk.__code__
+            and frame.f_globals is vars(outer)
+            and frame.f_locals.get("operation") is operation
+            and frame.f_locals.get("candidate") is candidate
+            and frame.f_locals.get("runtime") is runtime, "closed_chunk_factory_required")
+        op = transport.operation_binding(operation)
+        require(type(op) is tuple and len(op) == 14 and op[0] is operation and op[4] == 1
+            and transport.production_operation_is_original_source(operation) is True
+            and op[5] != transport.PROTOCOL_SHA256, "closed_chunk_binding_changed")
+        original = outer.production_source_runtime_binding(runtime)
+        require(type(original) is tuple and len(original) == 11 and original[0] is runtime
+            and original[3] is op[1] and original[4] is op[12] and original[5] is operation
+            and original[9] == outer.PRODUCTION_SOURCE_RUN_PROTOCOL_SHA256
+            and original[9] != outer.RUN_PROTOCOL_SHA256 and type(original[9]) is str
+            and re.fullmatch(r"[0-9a-f]{64}", original[9]) is not None,
+            "closed_chunk_terminal_required")
+        # Reuse the unchanged full terminal/manifest/ticket/receipt core.
+        # Its generic legacy authenticator accepts a registered run hash;
+        # this new origin also needs exact runtime/terminal-domain equality.
+        terminal, accounting_tuple = _checked_terminal(operation, candidate)
+        require(terminal[13] == original[9], "closed_chunk_terminal_required")
+        require(not any(record[1] is candidate for record in _ISSUED.values()), "closed_chunk_reused_origin")
+        value = object.__new__(ClosedCountChunk)
+        issued = value, candidate, operation, terminal, accounting_tuple, object()
+        value._anchor = value._identity = issued; _ISSUED[value] = issued
         return value
     except BaseException:
         transport._latch(operation); raise

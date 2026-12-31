@@ -954,17 +954,20 @@ def count_main(tmp_path, monkeypatch, request):
     tree.body = [node for node in tree.body if not (
         isinstance(node, ast.Assign) and any(
             isinstance(target, ast.Tuple) and any(isinstance(item, ast.Name)
-                and item.id == "_COUNT_BODY_CODES" for item in target.elts)
+                and item.id in ("_COUNT_BODY_CODES","_COUNT_SOURCE_BODY_CODES") for item in target.elts)
             for target in node.targets))]
     fresh = ModuleType("fictional_count_main_prebirth")
     fresh.__file__ = m.__file__
     exec(compile(tree, m.__file__, "exec"), fresh.__dict__)
     fresh.ROOT = tmp_path
+    role_mode=getattr(request,"param",None)
+    is_source=type(role_mode) is str and role_mode.startswith("source")
     state = SimpleNamespace(guard_failure=False, late_code=False, native_failure=False,
         wait_status=0, stderr=b"", trailing=b"", poll_failure=False, partial=7,
-        zero_write=False, duplicate_code=False, on_ack=None, events=[], clocks=[], codes=[], children=[])
+        zero_write=False, duplicate_code=False, on_ack=None, events=[], clocks=[], codes=[], children=[],
+        source_roots=("capture", "claim", "checkpoint"), foreign_capture_device=False)
     class Clock:
-        def __init__(self):
+        def __init__(self,profile=None):
             self.begin = 100.0; self.deadline = 3700.0; self.failed = False
             state.clocks.append(self)
         def check(self):
@@ -992,12 +995,14 @@ def count_main(tmp_path, monkeypatch, request):
     fakep = SimpleNamespace(**vars(p))
     fakep._CountProductionClock = Clock; fakep._Code7 = Code; fakep._guard = guard
     fakep.count_production_registered = lambda: None
+    fakep.count_production_source_registered = lambda: None
     fresh.p = fakep
+    if is_source:fresh._source_actual_guard=lambda:None
 
     parent = tmp_path / storage.PARENT
     parent.mkdir(parents=True, mode=0o700)
     parent.chmod(0o700)
-    namespace = "count-production-preparing-20261107-v1-" + "d"*64 + "-chunk001"
+    namespace = ("count-production-source-20261108-v1-" if is_source else "count-production-preparing-20261107-v1-") + "d"*64 + "-chunk001"
     directory = parent / namespace; directory.mkdir(mode=0o700)
     mount = directory / storage.MOUNT_NAME; mount.mkdir(mode=0o700)
     backing = directory / storage.IMAGE_NAME; backing.write_bytes(b"fictional-image"); backing.chmod(0o600)
@@ -1011,8 +1016,8 @@ def count_main(tmp_path, monkeypatch, request):
         return native
     monkeypatch.setattr(storage, "_native_statfs", native_statfs)
     monkeypatch.setattr(storage, "_node_pin", lambda *args: node)
-    descriptor = {"schema":"si-count-production-preparing-volume-descriptor-v1",
-        "policy_sha256":storage.PRODUCTION_PREPARING_VOLUME_POLICY_SHA256,
+    descriptor = {"schema":("si-count-source-production-preparing-volume-descriptor-v1" if is_source else "si-count-production-preparing-volume-descriptor-v1"),
+        "policy_sha256":(storage.SOURCE_PRODUCTION_VOLUME_POLICY_SHA256 if is_source else storage.PRODUCTION_PREPARING_VOLUME_POLICY_SHA256),
         "operator_registration_sha256":"e"*64, "session_code_identity_sha256":"f"*64,
         "session_code_manifest_sha256":"1"*64, "namespace":namespace, "mount":str(mount),
         "chunk":1, "plan_sha256":"d"*64, "root_protection4":list(storage._directory(info)),
@@ -1025,13 +1030,13 @@ def count_main(tmp_path, monkeypatch, request):
         "authority":storage.authority()}
     def opening(nonce=OPERATION, root_pid=7211, main_pid=None):
         code = state.codes[-1] if state.codes else Code(HEAD,REMOTE,Clock())
-        value={"schema":fresh._COUNT_SCHEMA,"event":"production_opening","head":HEAD,"remote":REMOTE,
+        value={"schema":fresh._SOURCE_SCHEMA if is_source else fresh._COUNT_SCHEMA,"event":"production_opening","head":HEAD,"remote":REMOTE,
             "operation":nonce,"main_pid":os.getpid() if main_pid is None else main_pid,
             "root_pid":root_pid,"producer_pid":7212,"worker_pid":7213,
             "original_begin":100.0,"original_deadline":3700.0,"code_manifest":dict(code.manifest),
             "code_observations":[{"path":name,"stamp9":list(row[1]),"sha256":hash_bytes(row[2])}
                 for name,row in sorted(code.rows.items())],"volume_descriptor":json.loads(canonical_json(descriptor)),
-            "retention_sha256":"2"*64,"authority":fakep.count_production_authority()}
+            "retention_sha256":"2"*64,"authority":(fakep.count_production_source_authority() if is_source else fakep.count_production_authority())}
         if state.duplicate_code: value["code_observations"][1]=value["code_observations"][0]
         value["opening_sha256"]=hash_payload(value)
         return value
@@ -1047,7 +1052,23 @@ def count_main(tmp_path, monkeypatch, request):
                 packet=json.loads(line);state.events.append(packet["event"])
                 if packet["event"]=="main_open_ack":
                     if state.on_ack is not None:state.on_ack()
-                    self.child.emit(fresh._count_progress(self.child.opening,"production_acknowledged"))
+                    self.child.emit((fresh._source_progress if is_source else fresh._count_progress)(self.child.opening,"production_acknowledged"))
+                elif packet["event"]=="main_source_begin":
+                    members = []
+                    for role in state.source_roots:
+                        path = mount / role
+                        path.mkdir(mode=0o700)
+                        info = path.lstat()
+                        if role == "capture" and state.foreign_capture_device:
+                            info = member_on_other_device(info)
+                        members.append([role, list(storage._directory(info))])
+                    metadata={"local_settlement_sha256":"5"*64,"source_root_members":members}
+                    closed={**fresh._source_closed(self.child.opening,"root_source_first_chunk_closed",metadata),
+                        "worker_stdout_sha256":"3"*64,"worker_stderr_sha256":hash_bytes(b""),"GUI_kernel_exit":0}
+                    self.child.emit(closed)
+                    if state.trailing:os.write(self.child.outwrite,state.trailing)
+                    if state.stderr:os.write(self.child.errwrite,state.stderr)
+                    self.child.finish_writes()
                 elif packet["event"]=="main_drain":
                     closed={**fresh._count_closed(self.child.opening,"root_source_blocked_closed"),
                         "worker_stdout_sha256":"3"*64,"worker_stderr_sha256":hash_bytes(b""),"GUI_kernel_exit":0}
@@ -1088,6 +1109,17 @@ def count_main(tmp_path, monkeypatch, request):
     def hold(*args):
         state.events.append("unknown_held");fresh._COUNT_HELD.append(args);raise UnknownHeld()
     fresh._count_unknown_hold=hold
+    def member_on_other_device(info):
+        fields = {name: getattr(info, name) for name in ("st_mode", "st_ino", "st_uid", "st_gid")}
+        return SimpleNamespace(**fields, st_dev=info.st_dev + 1)
+    if is_source:
+        original_stat = os.stat
+        def source_stat(path, *args, **kwargs):
+            info = original_stat(path, *args, **kwargs)
+            if state.foreign_capture_device and path == "capture" and kwargs.get("dir_fd") is not None:
+                return member_on_other_device(info)
+            return info
+        monkeypatch.setattr(fresh.os, "stat", source_stat)
     # Named fd0/1/2 identity seam is used only by separate role-controller tests;
     # Main's child and readonly mount/code path FDs remain real ordinary pipes.
     fresh._count_stdio_pin=lambda fd:(fd,"fictional-owned-pipe")
@@ -1167,6 +1199,102 @@ def count_main(tmp_path, monkeypatch, request):
                 state.events.append("prep_exit")
                 if state.late_source:raise fresh.NativeMainReceiptRefusal("REFUSED: main_original")
         monkeypatch.setattr(coordinator,"prepare_production_source_blocked_worker",worker_body)
+    if role_mode in ("source_root_roles","source_worker_roles"):
+        # Original role reader/factory bodies consume bytes only through this
+        # named pre-birth fd0 transport seam. No caller pending/EOF flag exists.
+        state.fd0=bytearray();state.source_extra=b"";state.source_grants=[]
+        real_read=os.read;real_select=fresh.select.select
+        fake_os=SimpleNamespace(**vars(os))
+        def read(fd,size):
+            if fd!=0:return real_read(fd,size)
+            raw=bytes(state.fd0[:size]);del state.fd0[:size];return raw
+        fake_os.read=read;fresh.os=fake_os
+        fresh.select=SimpleNamespace(select=lambda r,w,x,timeout:([0],[],[]) if r==[0] else real_select(r,w,x,timeout))
+        def source_write(fd,value):
+            state.role_writes.append(value)
+            if value["event"]=="production_opening":
+                ack=fresh._source_ack(value,"a"*64)
+                state.fd0.extend((canonical_json(ack)+"\n"+canonical_json(fresh._source_begin(value))+"\n").encode()+state.source_extra)
+            elif value["event"]=="production_acknowledged" and state.role_after_ack is not None:
+                state.role_after_ack()
+        fresh._count_write=source_write
+        class SourceNative:
+            def __init__(self,role):self.role=role;self.done=False
+            def opening_packet(self):
+                body=json.loads(fresh.production_source_root_role_binding(self.role))
+                self.value=opening(body["operation"],os.getpid(),body["main_pid"])
+                return self.value
+            def accept_main_ack(self,cap):
+                assert json.loads(fresh.production_source_main_ack_binding(cap))["event"]=="main_open_ack"
+                state.role_caps.append(cap);state.events.append("source_ACK")
+                return fresh._source_progress(self.value,"production_acknowledged")
+            def begin_source(self,cap):
+                assert json.loads(fresh.production_main_source_begin_binding(cap))["event"]=="main_source_begin"
+                state.role_caps.append(cap);state.events.append("source_BEGIN_EOF")
+            def closed_packet(self):
+                assert self.done
+                return {**fresh._source_closed(self.value,"root_source_first_chunk_closed",
+                    {"local_settlement_sha256":"5"*64,
+                     "source_root_members":[[role,[1,2,3,0o700]] for role in ("capture","claim","checkpoint")]}),
+                    "worker_stdout_sha256":"3"*64,"worker_stderr_sha256":hash_bytes(b""),"GUI_kernel_exit":0}
+        @contextmanager
+        def source_root_open(head,remote,role):
+            value=SourceNative(role);yield value;value.done=True;state.events.append("source_kernel0")
+        fakep.open_count_production_source_root=source_root_open
+        if role_mode=="source_worker_roles":
+            from scripts import capture_short_interest_durable_counts as coordinator
+            from scripts import short_interest_count_durable_transport as transport
+            from scripts import short_interest_count_negative_custody as negative
+            session=object.__new__(coordinator.SourceProductionPreparedCountSession)
+            source=(session,None,None,tuple(object() for unused in range(9)),object(),tmp_path,HEAD,REMOTE,(),
+                "a"*64,None,None,100.0,object())
+            session._anchor=session._identity=source
+            prep=object.__new__(transport.SourceProductionPreparingCountOperation)
+            op=(prep,session,source,source[4],tmp_path,HEAD,REMOTE,"d"*64,1,None,"b"*64,"c"*64,object())
+            prep._anchor=prep._identity=op
+            volume=object.__new__(storage.SourceProductionPreparingCountVolume);volume._anchor=volume._identity=(object(),)
+            vb=(volume,prep,mount,1,"d"*64,"b"*64,volume._anchor,op,100.0,3700.0,object())
+            retained=object.__new__(negative.SourceProductionPreparedPreservationLease)
+            root=(volume,prep,mount,-1,tuple(descriptor["root_protection4"]),tuple(descriptor["root_identity4"]),
+                tuple(descriptor["native_identity9"]),tuple(descriptor["device_node6"]),volume._anchor,object())
+            kept=(retained,session,source,prep,op,volume,root,None,None,"4"*64,None,object())
+            retained._anchor=retained._identity=kept
+            objects=(session,prep,volume,retained)
+            monkeypatch.setattr(coordinator,"source_production_prepared_session_binding",lambda value:source if value is session else None)
+            monkeypatch.setattr(transport,"source_production_preparing_operation_binding",lambda value:op if value is prep else None)
+            monkeypatch.setattr(storage,"source_production_prepared_volume_binding",lambda *args:vb)
+            monkeypatch.setattr(storage,"source_production_prepared_volume_descriptor",lambda *args:canonical_json(descriptor).encode())
+            monkeypatch.setattr(negative,"source_production_prepared_preservation_binding",lambda *args:kept)
+            @contextmanager
+            def preparing(role):
+                fresh.production_first_chunk_worker_role_binding(role);state.events.append("source_prep_enter")
+                try:yield objects
+                finally:state.events.append("source_prep_exit")
+            monkeypatch.setattr(coordinator,"prepare_production_source_worker",preparing,raising=False)
+            def permission(live,begin):
+                a=fresh.production_source_live_opening_binding(live);b=fresh.production_source_begin_binding(begin)
+                assert b[1] is live and b[2] is a
+                forged=object.__new__(fresh.ProductionSourceBeginCommand);forged._anchor=b
+                with pytest.raises(fresh.NativeMainReceiptRefusal):fresh.production_source_begin_binding(forged)
+                state.source_grants.append((live,begin));return object()
+            monkeypatch.setattr(coordinator,"issue_registered_source_permission",permission)
+            runtime=object();settled=object()
+            @contextmanager
+            def source_operation(permission):
+                state.events.append("source_op_enter")
+                try:yield runtime
+                finally:state.events.append("source_op_exit")
+            monkeypatch.setattr(coordinator,"open_production_source_operation",source_operation,raising=False)
+            monkeypatch.setattr(coordinator,"execute_production_source_chunk",lambda value:state.events.append("source_execute"),raising=False)
+            def finish(value):
+                assert value is runtime and state.events.index("source_op_exit")<state.events.index("source_prep_exit")
+                state.events.append("local_settlement");return settled
+            monkeypatch.setattr(coordinator,"finish_production_source_chunk",finish,raising=False)
+            monkeypatch.setattr(coordinator,"production_local_settlement_binding",lambda value:(settled,),raising=False)
+            monkeypatch.setattr(coordinator,"production_local_settlement_metadata",
+                lambda value:{"local_settlement_sha256":"5"*64,"source_root_members":[]},raising=False)
+    fresh.COUNT_PRODUCTION_SOURCE_MAIN_POLICY_SHA256=hash_payload(fresh.count_production_source_main_policy())
+    fresh.count_production_source_main_registered,fresh._COUNT_SOURCE_BODY_CODES=fresh._install_source_main_entries()
     fresh.count_production_main_registered,fresh._COUNT_BODY_CODES=fresh._install_count_production_entry_checks()
     fresh.count_production_main_registered()
     try:yield SimpleNamespace(m=fresh,state=state,opening=opening,descriptor=descriptor,storage=storage,
@@ -1450,3 +1578,163 @@ def test_count_production_original_fresh_namespace_bootstrap_help_and_foreign_pa
         stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,shell=False,timeout=10)
     assert type(result.returncode) is int and result.returncode!=0
     assert result.stdout==b""  # The foreign namespace refuses before help/target action.
+
+
+
+@pytest.mark.parametrize("role",["count-production-source-coordinate","count-production-source-root","count-production-source-worker"])
+def test_source_first_chunk_real_pending_entry_has_zero_process_volume_or_budget_effects(monkeypatch,role,capfd):
+    calls=[]
+    def forbidden(*args,**kwargs):calls.append("effect");raise AssertionError("real SOURCE effect forbidden")
+    monkeypatch.setattr(m.subprocess,"Popen",forbidden)
+    from scripts import short_interest_count_durable_budget as budget
+    monkeypatch.setattr(budget,"open_durable_count_budget",forbidden)
+    status=m._source_main([role,"--head",HEAD,"--remote",REMOTE])
+    assert status==2 and calls==[]
+    raw=capfd.readouterr().out
+    packet=json.loads(raw)
+    assert packet["event"]=="process_refused"
+    assert packet["failure"]["category"]=="local_contract_refusal"
+    assert packet["failure"]["contract_code"]=="count_source_production_actual_pending"
+    assert set(packet["failure"])=={"category","contract_code","errno_name"}
+
+
+@pytest.mark.parametrize("count_main",["source"],indirect=True)
+def test_source_first_chunk_original_Main_wait_and_creator_roster_after_sourcebegin(count_main):
+    h=count_main;q=h.m
+    result=q.coordinate_count_production_source_first_chunk(HEAD,REMOTE);summary=result.public_summary()
+    assert summary["status"]=="closed_production_source_first_chunk_transport_only"
+    assert summary["Root_actual_wait"]==0 and summary["local_settlement_sha256"]=="5"*64
+    assert h.state.events.index("main_open_ack")<h.state.events.index("main_source_begin")<h.state.events.index("actual_wait")
+    assert (h.mount/"capture").is_dir()
+    child=next(iter(q._COUNT_CHILDREN))
+    assert child.process.stdin.closed and set(row[0] for row in q._COUNT_CHILD_EOF[child])=={"stdout","stderr"}
+    with pytest.raises(q.NativeMainReceiptRefusal):q.coordinate_count_production_source_first_chunk(HEAD,REMOTE)
+
+
+@pytest.mark.parametrize("count_main",["source"],indirect=True)
+@pytest.mark.parametrize("fault",["stderr","trailing","wait_nonzero","late_code"])
+def test_source_first_chunk_owned_terminal_fault_never_issues_public_observation(count_main,fault):
+    h=count_main;q=h.m
+    if fault=="stderr":h.state.stderr=b"fixed-fictional-stderr"
+    if fault=="trailing":h.state.trailing=b'{"extra":true}\n'
+    if fault=="wait_nonzero":h.state.wait_status=2
+    if fault=="late_code":h.state.late_code=True
+    with pytest.raises((q.NativeMainReceiptRefusal,h.UnknownHeld)):q.coordinate_count_production_source_first_chunk(HEAD,REMOTE)
+    assert "main_source_begin" in h.state.events
+    assert not q._SOURCE_MAIN_CLOSED
+
+
+@pytest.mark.parametrize("count_main", ["source"], indirect=True)
+@pytest.mark.parametrize("roots", [
+    (),
+    ("capture", "claim"),
+    ("capture", "claim", "checkpoint", "quarantine"),
+])
+def test_source_first_chunk_success_requires_all_positive_roots(count_main, roots):
+    h = count_main
+    h.state.source_roots = roots
+    with pytest.raises(h.UnknownHeld):
+        h.m.coordinate_count_production_source_first_chunk(HEAD, REMOTE)
+    assert "main_source_begin" in h.state.events
+    assert not h.m._SOURCE_MAIN_CLOSED
+
+
+@pytest.mark.parametrize("count_main", ["source"], indirect=True)
+def test_source_first_chunk_rejects_positive_member_on_a_foreign_device(count_main):
+    h = count_main
+    h.state.foreign_capture_device = True
+    with pytest.raises(h.m.NativeMainReceiptRefusal, match="main_original"):
+        h.m.coordinate_count_production_source_first_chunk(HEAD, REMOTE)
+    assert "actual_wait" in h.state.events
+    assert not h.m._SOURCE_MAIN_CLOSED
+
+
+
+@pytest.mark.parametrize("count_main",["source_root_roles"],indirect=True)
+def test_source_first_chunk_root_sourcebegin_requires_original_frame_read_and_EOF(count_main):
+    h=count_main;q=h.m
+    q.count_production_source_root(HEAD,REMOTE,OPERATION,os.getppid(),100.,3700.)
+    assert [row["event"] for row in h.state.role_writes]==[
+        "production_opening","production_acknowledged","root_source_first_chunk_closed"]
+    assert h.state.events.index("source_ACK")<h.state.events.index("source_BEGIN_EOF")<h.state.events.index("source_kernel0")
+    begin=h.state.role_caps[-1]
+    row=q._SOURCE_ROOT_MESSAGES[id(begin)]
+    assert row[5] in q._COUNT_ROLE_EOF
+    with pytest.raises(q.NativeMainReceiptRefusal):q.production_main_source_begin_binding(begin)
+
+
+@pytest.mark.parametrize("count_main",["source_worker_roles"],indirect=True)
+def test_source_first_chunk_worker_original_sourcebegin7_and_postcontext_settlement(count_main):
+    h=count_main;q=h.m
+    q.count_production_source_worker_first_chunk(HEAD,REMOTE,OPERATION,10,11,os.getppid(),100.,3700.)
+    assert len(h.state.source_grants)==1
+    live,begin=h.state.source_grants[0]
+    assert q._SOURCE_BEGIN_CAPS[id(begin)][4] in q._COUNT_ROLE_EOF
+    assert h.state.events.index("source_execute")<h.state.events.index("source_op_exit")<h.state.events.index(
+        "source_prep_exit")<h.state.events.index("local_settlement")
+    assert h.state.role_writes[-1]["event"]=="worker_source_first_chunk_closed"
+    with pytest.raises(q.NativeMainReceiptRefusal):q.production_source_begin_binding(begin)
+    with pytest.raises(q.NativeMainReceiptRefusal):q.production_source_live_opening_binding(live)
+
+
+@pytest.mark.parametrize("count_main",["source_worker_roles"],indirect=True)
+def test_source_first_chunk_extra_bytes_before_EOF_cannot_grant_permission(count_main):
+    h=count_main;q=h.m;h.state.source_extra=b"X"
+    with pytest.raises(q.NativeMainReceiptRefusal):
+        q.count_production_source_worker_first_chunk(HEAD,REMOTE,OPERATION,10,11,os.getppid(),100.,3700.)
+    assert not h.state.source_grants and not q._SOURCE_BEGIN_CAPS
+    assert [row["event"] for row in h.state.role_writes]==["production_opening","production_acknowledged"]
+
+
+
+@pytest.mark.parametrize("count_main",["source_root_roles"],indirect=True)
+def test_source_first_chunk_original_read_alias_cannot_be_substituted_after_ACK(count_main):
+    h=count_main;q=h.m;original=q.os.read
+    def substitute():q.os.read=lambda *args:b""
+    h.state.role_after_ack=substitute
+    try:
+        with pytest.raises(q.NativeMainReceiptRefusal,match="main_unregistered"):
+            q.count_production_source_root(HEAD,REMOTE,OPERATION,os.getppid(),100.,3700.)
+    finally:q.os.read=original
+    assert not any(type(row[0]) is q.RootReceivedMainSourceBegin for row in q._SOURCE_ROOT_MESSAGES.values())
+    assert [row["event"] for row in h.state.role_writes]==["production_opening","production_acknowledged"]
+
+
+@pytest.mark.parametrize("count_main",["source_worker_roles"],indirect=True)
+@pytest.mark.parametrize("stage",["operation_exit","preparation_exit","settlement","role_exit"])
+def test_source_worker_outer_failure_keeps_original_frame_and_requires_hold(count_main,monkeypatch,stage):
+    """Original worker control flow; named toy producer/retention endpoints.
+
+    The coherent q integration separately proves the genuine independent-FD
+    preservation. This small control ensures no late worker context escapes
+    that handler, including role-code teardown after local publication.
+    """
+    import sys
+    from scripts import capture_short_interest_durable_counts as coordinator
+    h=count_main;q=h.m;captured=[]
+    primary=RuntimeError("FICTIONAL_LATE_ORIGINAL_EXIT")
+    class OriginalHoldEndpoint(BaseException):pass
+    def hold(role,error):
+        frame=sys._getframe(1)
+        assert frame.f_code is q._COUNT_SOURCE_BODY_CODES['count_production_source_worker_first_chunk']
+        assert frame.f_globals is q.__dict__ and frame.f_locals['role'] is role
+        assert q._SOURCE_WORKER_ROLES[id(role)][0] is role
+        captured.append((role,error));raise OriginalHoldEndpoint()
+    monkeypatch.setattr(coordinator,'preserve_production_source_worker_failure',hold)
+    if stage in ('operation_exit','preparation_exit'):
+        name='open_production_source_operation' if stage=='operation_exit' else 'prepare_production_source_worker'
+        original=getattr(coordinator,name)
+        @contextmanager
+        def late(*args):
+            with original(*args) as value:yield value
+            raise primary
+        monkeypatch.setattr(coordinator,name,late)
+    elif stage=='settlement':
+        def fail(value):raise primary
+        monkeypatch.setattr(coordinator,'finish_production_source_chunk',fail)
+    else:h.state.late_code=True
+    with pytest.raises(OriginalHoldEndpoint):
+        q.count_production_source_worker_first_chunk(HEAD,REMOTE,OPERATION,10,11,os.getppid(),100.,3700.)
+    assert len(captured)==1
+    assert captured[0][1] is primary if stage!='role_exit' else type(captured[0][1]) is q.NativeMainReceiptRefusal
+    assert not q._SOURCE_MAIN_CLOSED

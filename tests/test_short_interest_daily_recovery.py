@@ -356,6 +356,91 @@ def test_registered_runtime_raises_after_durable_negative_without_source_calls(m
     assert json.loads((driver.DIRECTORY / "round.closed.json").read_bytes())["complete_recovery_scope"] is False
 
 
+@_DESIGNATED_ROOT_ONLY
+@pytest.mark.parametrize("fail_at", [None, "final_source_check", "output_exit", "source_exit", "code_exit", "final_remote"])
+def test_registered_child_receipt_is_returned_only_after_all_contexts_and_last_remote(monkeypatch, tmp_path, fail_at):
+    publisher, owned, advanced = publisher_case(monkeypatch, tmp_path)
+    owned.close()
+    directory = tmp_path / "new-child"
+    scope, gate, registration = publisher.scope, publisher.gate, publisher.registration
+    audit_written = False
+    exited = []
+
+    def check():
+        if audit_written and fail_at == "final_source_check":
+            raise operational.OperationalRefusal("fabricated_final_source_check")
+
+    @contextmanager
+    def bundle(*args):
+        yield gate.guard, SimpleNamespace(plan=gate.plan, index=gate.index), registration, check
+        exited.append("code")
+        if fail_at == "code_exit":
+            raise OSError("fabricated_code_exit")
+        if fail_at == "final_remote":
+            advanced[0] = True
+
+    @contextmanager
+    def original_scope(*args):
+        yield scope
+        exited.append("source")
+        if fail_at == "source_exit":
+            raise OSError("fabricated_source_exit")
+
+    def produce(root, output, plan, index, **seams):
+        claim = {"schema": "si-daily-recovery-spent-whole-round-v1", "recovery_scope_sha256": scope.sha256,
+            "restart_or_resumption_allowed": False, "code_head": registration.binding()[0],
+            "remote_head": registration.binding()[1]}
+        claim.update(zip(("maximum_attempts", "maximum_total_bytes", "maximum_total_rows"), scope.limits()))
+        seams["claim_budget"](claim)
+        owner = seams["publish_json"].__self__
+        seams["publish_json"](output, "inventory.private.json", completed_cache_fixture(owner))
+
+    def publish(self, name, raw, **kwargs):
+        nonlocal audit_written
+        original_publish(self, name, raw, **kwargs)
+        if name == "round.post-publication-audit.json":
+            audit_written = True
+
+    def close(self):
+        capture_output = self._anchor[0] == directory and not self._closed
+        original_close(self)
+        if capture_output:
+            exited.append("output")
+            if fail_at == "output_exit":
+                raise OSError("fabricated_output_exit")
+
+    original_publish, original_close = custody._OwnedOutput.publish, custody._OwnedOutput.close
+    monkeypatch.setattr(driver, "_bundle", bundle)
+    monkeypatch.setattr(driver, "_original_scope", original_scope)
+    monkeypatch.setattr(driver, "DIRECTORY", directory)
+    monkeypatch.setattr(producer, "capture_with_seams", produce)
+    monkeypatch.setattr(custody._OwnedOutput, "publish", publish)
+    monkeypatch.setattr(custody._OwnedOutput, "close", close)
+
+    def invoke():
+        return driver.run_registered(head="a" * 40, remote="b" * 40, code_manifest=publisher.complete_manifest,
+            manifest_raw=b"fictional-manifest-not-read", expected_scope_sha256=scope.sha256,
+            expected_protocol_sha256=hash_payload(driver.protocol(scope)))
+
+    if fail_at is None:
+        receipt = invoke()
+        assert exited == ["output", "source", "code"]
+        assert receipt["schema"] == m.CHILD_COMPLETION_SCHEMA
+        assert receipt["claim_sha256"] == hash_bytes((directory.parent / driver.CLAIM_NAME).read_bytes())
+        assert receipt["inventory_sha256"] == hash_bytes((directory / "inventory.private.json").read_bytes())
+        assert receipt["closure_sha256"] == hash_bytes((directory / "round.closed.json").read_bytes())
+        assert receipt["post_publication_audit_sha256"] == hash_bytes((directory / "round.post-publication-audit.json").read_bytes())
+    elif fail_at == "final_remote":
+        with pytest.raises(lane.LaneBatchRefusal, match="matching_actual_remote"):
+            invoke()
+    else:
+        with pytest.raises((OSError, operational.OperationalRefusal), match="fabricated_" + fail_at):
+            invoke()
+    assert audit_written
+    assert json.loads((directory / "round.closed.json").read_bytes())["complete_recovery_scope"] is True
+    assert json.loads((directory / "round.post-publication-audit.json").read_bytes())["complete_recovery_scope"] is True
+
+
 @pytest.mark.parametrize("reason", ["remote", "producer_error"])
 @_DESIGNATED_ROOT_ONLY
 def test_preclosure_drift_or_producer_error_cannot_complete_cached_qualified_days(monkeypatch, tmp_path, reason):
@@ -408,9 +493,18 @@ def child_replay_fixture(monkeypatch):
         "matching_remote_equal": True, "complete_recovery_scope": True,
         "audit_started_at": "2026-10-14T02:00:02Z", "audit_received_at": "2026-10-14T02:00:03Z"})
     raw = file_manifest(files)
+    claim_raw = encoded(dict(claim, recovery_registration=registration))
+    directory_identity = "e" * 64
+    completion = encoded({"schema": m.CHILD_COMPLETION_SCHEMA, "recovery_registration": registration,
+        "claim_sha256": hash_bytes(claim_raw), "inventory_sha256": hash_bytes(files["inventory.private.json"]),
+        "closure_sha256": hash_bytes(files["round.closed.json"]),
+        "post_publication_audit_sha256": hash_bytes(files["round.post-publication-audit.json"]),
+        "directory_identity_sha256": directory_identity, "closed_at": "2026-10-14T02:00:04Z"})
     kwargs = {"child_manifest_raw": raw, "child_manifest_sha256": hash_bytes(raw),
-        "read": lambda name, maximum: files[name], "child_claim_raw": encoded(dict(claim, recovery_registration=registration)),
-        "expected_registration": registration, "historical_code": lambda *args: b"fictional-child-code", "boundary": lambda: None}
+        "read": lambda name, maximum: files[name], "child_claim_raw": claim_raw,
+        "expected_registration": registration, "historical_code": lambda *args: b"fictional-child-code", "boundary": lambda: None,
+        "child_completion_raw": completion, "child_completion_sha256": hash_bytes(completion),
+        "child_directory_identity_sha256": directory_identity}
     return scope, files, kwargs
 
 
@@ -420,6 +514,34 @@ def test_whole_chain_combination_exhausts_all1169_and_does_not_change_parent(mon
     actual = [report.to_payload()["day_ordinal"] for report in m.combined_reports(scope, **kwargs)]
     assert actual == list(range(1, 1170))
     assert scope.payload()["parent_status"] == "refused_original_claim_stays_spent"
+
+
+@_POSIX_CAPTURE_ONLY
+def test_persisted_positive_child_controls_require_external_post_context_receipt(monkeypatch):
+    scope, _, kwargs = child_replay_fixture(monkeypatch)
+    kwargs.pop("child_completion_raw")
+    kwargs.pop("child_completion_sha256")
+    with pytest.raises(m.DailyRecoveryRefusal, match="registered_child_completion_receipt_required"):
+        next(m.combined_reports(scope, **kwargs))
+
+
+@_POSIX_CAPTURE_ONLY
+@pytest.mark.parametrize("field,replacement,reason", [
+    ("claim_sha256", "0" * 64, "original_child_completion_receipt_binding"),
+    ("inventory_sha256", "0" * 64, "original_child_completion_receipt_binding"),
+    ("closure_sha256", "0" * 64, "original_child_completion_receipt_binding"),
+    ("post_publication_audit_sha256", "0" * 64, "original_child_completion_receipt_binding"),
+    ("directory_identity_sha256", "0" * 64, "original_child_completion_receipt_binding"),
+    ("closed_at", "2026-10-14T02:00:02Z", "fresh_postpublication_child_audit"),
+])
+def test_child_completion_receipt_must_bind_original_controls_and_clock(monkeypatch, field, replacement, reason):
+    scope, _, kwargs = child_replay_fixture(monkeypatch)
+    completion = json.loads(kwargs["child_completion_raw"])
+    completion[field] = replacement
+    kwargs["child_completion_raw"] = encoded(completion)
+    kwargs["child_completion_sha256"] = hash_bytes(kwargs["child_completion_raw"])
+    with pytest.raises(m.DailyRecoveryRefusal, match=reason):
+        next(m.combined_reports(scope, **kwargs))
 
 
 @_POSIX_CAPTURE_ONLY

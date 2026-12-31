@@ -3223,7 +3223,7 @@ def test_current_main_negative_child_kernel_and_final_close_never_issue_positive
 _COUNT_STAGE_A_BIRTHS=0
 
 
-def count_stage_a_fixture(monkeypatch, *, reverse_latch=False, reverse_component=False, actual_tty=False):
+def count_stage_a_fixture(monkeypatch, *, reverse_latch=False, reverse_component=False, actual_tty=False, source=False):
     """Named RAM code/config/kernel/pipe seams; no actual GUI or source."""
     import importlib.util
     global _COUNT_STAGE_A_BIRTHS
@@ -3268,10 +3268,11 @@ def count_stage_a_fixture(monkeypatch, *, reverse_latch=False, reverse_component
         def __init__(self,*args,**kwargs):pass
     def closed_hold(*items):h.hold.append(items);raise RuntimeError('NAMED_TEST_ONLY_UNKNOWN_HOLD')
     h.root_role,h.ack_cap,h.drain_cap=object(),object(),object()
+    h.begin_cap=h.drain_cap
     facts={'head':HEAD,'remote':REMOTE,'operation':'c'*32,'main_pid':os.getpid()+10,'root_pid':os.getpid(),
         'original_begin':100.,'original_deadline':3700.}
     h.facts=facts
-    def packet(event):return {'schema':'si-count-production-stage-a-v1',**facts,'event':event,
+    def packet(event):return {'schema':'si-count-production-source-first-chunk-v1' if source else 'si-count-production-stage-a-v1',**facts,'event':event,
         'producer_pid':777,'worker_pid':778,'opening_sha256':'d'*64}
     h.packet=packet
     def raw_packet(event):return (canonical_json(packet(event))+'\n').encode()
@@ -3282,36 +3283,72 @@ def count_stage_a_fixture(monkeypatch, *, reverse_latch=False, reverse_component
             h.events.append('child_live')
             if h.worker_dead:raise p.SupervisionRefusal('REFUSED: supervision_unknown')
         def send(self,value):self.live();h.events.append('worker_ACK');self.live()
-        def send_drain(self,value):self.live();h.events.append('worker_drain')
+        def send_drain(self,value):
+            assert value['event']=='main_drain'
+            self.live();h.events.append('worker_drain')
+        def send_source_begin(self,value):
+            # Original fixed sender policy and full-write/close body over a
+            # named memory-pipe/process-origin seam, not an owned-process proof.
+            from scripts import short_interest_native_main_receipt as original_main
+            return original_main._CountOwnedChild.send_source_begin(self,value)
+        def _origin(self):h.events.append('child_origin')
+        def _run(self,action):return action()
         def finish(self):h.events.append('worker_wait_EOF');self.finished=True;return (0,True,'e'*64,'f'*64)
         def close(self):assert self.finished;h.events.append('worker_close')
     def spawn(scope):
-        origin=p.production_producer_binding(scope);assert len(origin)==12 and origin[9]==['LIVE']
-        h.scope=scope;h.child=Child();return h.child
+        origin=(p.production_source_producer_binding if source else p.production_producer_binding)(scope)
+        assert len(origin)==12 and origin[9]==['LIVE']
+        h.scope=scope;h.child=Child()
+        if source:
+            class Input:
+                def write(self,raw):h.source_begin_bytes+=raw;return len(raw)
+                def flush(self):h.events.append('source_begin_flush')
+                def close(self):h.events.append('worker_source_begin')
+            h.source_begin_bytes=b'';h.child.process.stdin=Input()
+            h.child.owner=scope;h.child.role='source_worker';h.child.clock=origin[7];h.child.input_closed=False
+        return h.child
     main=SimpleNamespace(
         production_root_role_binding=lambda role:canonical_json(facts).encode() if role is h.root_role else (_ for _ in ()).throw(p.SupervisionRefusal('REFUSED: supervision_factory')),
         production_root_context_binding=lambda role:(h.code,h.clock),
         production_main_ack_binding=lambda cap:raw_packet('main_open_ack') if cap is h.ack_cap else b'{}\n',
         production_main_drain_binding=lambda cap:raw_packet('main_drain') if cap is h.drain_cap else b'{}\n',
         _count_validate_opening=lambda *args:None,launch_count_production_source_worker=spawn)
+    if source:
+        from scripts import short_interest_native_main_receipt as original_main
+        monkeypatch.setattr(original_main,'p',p)
+        main.production_source_root_role_binding=main.production_root_role_binding
+        main.production_source_root_context_binding=main.production_root_context_binding
+        main.production_source_main_ack_binding=main.production_main_ack_binding
+        main.production_main_source_begin_binding=lambda cap:raw_packet('main_source_begin') if cap is h.begin_cap else b'{}\n'
+        main.validate_production_source_opening=lambda *args:None
+        main.validate_production_source_closed_metadata=lambda packet:None
+        main.launch_count_production_source_worker_first_chunk=spawn
     hooks={'_Code7':Code,'_CountProductionTTY':TTY,'_query_service':kernel,'_launch_service':launch,
         '_LoadTransaction':Transaction,'prepare_bootstrap':lambda *a,**kw:{'spec_sha256':'1'*64},
         '_read_config':lambda *a,**kw:(Config(),Config()),'_count_main_module':lambda:main,
         '_read_count_production_config':lambda *a,**kw:(Config(),Config(),facts),'_count_hold_unknown':closed_hold,
         '_guard':lambda *args:None}
+    if source:
+        for old,new in (('_CountProductionTTY','_SourceProductionTTY'),('_count_main_module','_source_main_module'),
+                ('_read_count_production_config','_read_source_production_config'),('_count_hold_unknown','_source_hold_unknown')):
+            hooks[new]=hooks.pop(old)
+        hooks['_source_actual_gate']=lambda:None
     if actual_tty:
-        del hooks['_CountProductionTTY']
+        del hooks['_SourceProductionTTY' if source else '_CountProductionTTY']
         hooks['prepare_bootstrap']=lambda *a,**kw:(h.on_bootstrap(a[2]) or {'spec_sha256':'1'*64})
     p._TEST_STAGE_A_HOOKS=hooks
     body=path.read_text()
     if reverse_latch:body=body.replace('except BaseException:latch();raise','except BaseException:raise')
     if reverse_component:body=body.replace('_code_component(_profile_of(self), ordinal)','_component("code_file", ordinal)')
-    marker='_COUNT_PRODUCTION_GUARD=_count_production_seal()'
+    marker='_SOURCE_PRODUCTION_GUARD=_source_production_seal()' if source else '_COUNT_PRODUCTION_GUARD=_count_production_seal()'
     body=body.replace(marker,'globals().update(_TEST_STAGE_A_HOOKS)\n'+marker)
     exec(compile(body,str(path),'exec'),p.__dict__)
     p.COUNT_PRODUCTION_POLICY_SHA256=hash_payload(p.count_production_policy())
-    h.clock=p._CountProductionClock();h.code=Code();h.config=Config();h.main=main
-    h.queue=[packet('production_opening'),packet('production_acknowledged'),packet('producer_source_blocked_closed')]
+    if source:p.COUNT_PRODUCTION_SOURCE_POLICY_SHA256=hash_payload(p.count_production_source_policy())
+    h.clock=p._CountProductionClock(profile=p.COUNT_PRODUCTION_SOURCE_FIRST_CHUNK if source else p.COUNT_PRODUCTION_STAGE_A)
+    h.code=Code();h.config=Config();h.main=main
+    h.queue=[packet('production_opening'),packet('production_acknowledged'),
+        packet('producer_source_first_chunk_closed' if source else 'producer_source_blocked_closed')]
     return h
 
 
@@ -3571,3 +3608,82 @@ def test_count_production_generated_GUI_argv_help_has_successful_original_exit()
     result=subprocess.run([*argv,'--help'],cwd=proof.ROOT,env=value['EnvironmentVariables'],stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=False,timeout=10)
     assert result.returncode==0 and b'run-count-production-stage-a' in result.stdout and result.stderr==b''
+
+
+def test_count_source_root_original_ACK_then_SourceBegin_then_kernel_closure(monkeypatch):
+    h=count_stage_a_fixture(monkeypatch,source=True);p=h.p
+    with p.open_count_production_source_root(HEAD,REMOTE,h.root_role) as opening:
+        assert opening.opening_packet()['event']=='production_opening'
+        assert opening.accept_main_ack(h.ack_cap)['event']=='production_acknowledged'
+        assert opening._anchor[9]==['ACKED'] and not h.terminal
+        opening.begin_source(h.begin_cap);h.terminal=True
+    assert opening.closed_packet()['event']=='root_source_first_chunk_closed'
+    assert [item['event'] for item in h.sent]==['main_open_ack','main_source_begin']
+    assert h.events.index('send_main_open_ack')<h.events.index('read_production_acknowledged')<h.events.index('send_main_source_begin')
+    assert not h.hold and proof.MAXIMUM_SECONDS==300
+
+
+@pytest.mark.parametrize('failure',['kernel_restore','late_begin','late_config','producer_replacement'])
+def test_count_source_root_original_failure_is_permanent_and_never_closes(monkeypatch,failure):
+    h=count_stage_a_fixture(monkeypatch,source=True);p=h.p;refused=[]
+    with pytest.raises((p.SupervisionRefusal,RuntimeError)):
+        with p.open_count_production_source_root(HEAD,REMOTE,h.root_role) as opening:
+            if failure=='kernel_restore':
+                for broken in (True,False):
+                    h.kernel_fail=broken
+                    try:opening.opening_packet()
+                    except p.SupervisionRefusal:refused.append(True)
+                    else:refused.append(False)
+            elif failure=='producer_replacement':
+                for pid in (888,777):
+                    opening._anchor[11][0]=h.kernel_pid=pid
+                    try:opening.opening_packet()
+                    except p.SupervisionRefusal:refused.append(True)
+                    else:refused.append(False)
+            else:
+                opening.accept_main_ack(h.ack_cap)
+                if failure=='late_begin':h.tick=3701.
+                opening.begin_source(h.begin_cap);h.terminal=True;h.late_config=True
+    if failure in ('kernel_restore','producer_replacement'):assert refused==[True,True]
+    assert not p._SOURCE_ROOT_CLOSED
+
+
+def test_count_source_GUI_owns_worker_wait_and_EOF_before_source_closed(monkeypatch):
+    h=count_stage_a_fixture(monkeypatch,source=True);p=h.p;h.loaded=h.started=True
+    monkeypatch.setattr(p.os,'getpid',lambda:777)
+    monkeypatch.setattr(p.startup,'_tty_check',lambda *args:None)
+    h.queue=[h.packet('main_open_ack'),h.packet('main_source_begin')]
+    h.child_queue=[h.packet('production_opening'),h.packet('production_acknowledged'),h.packet('worker_source_first_chunk_closed')]
+    observer={'nonce':'c'*32,'terminal':[1,2,3,4,5,6],'slave_path':'/dev/ttys999'}
+    assert p.run_count_production_source_first_chunk(HEAD,REMOTE,'1'*64,observer)==0
+    assert h.events.index('worker_ACK')<h.events.index('worker_source_begin')<h.events.index('worker_wait_EOF')<h.events.index('send_producer_source_first_chunk_closed')
+    assert json.loads(h.source_begin_bytes)['event']=='main_source_begin' and h.child.input_closed
+    assert h.scope._anchor[9]==['CLOSED'] and h.child.finished and not h.hold
+
+
+def test_count_source_actual_pending_refusal_is_fixed_and_before_role_effects(capsys):
+    observer={'nonce':'c'*32,'terminal':[1,2,3,4,5,6],'slave_path':'/dev/ttys999'}
+    assert proof._source_production_service_cli(['run-count-production-source-first-chunk','--head',HEAD,'--remote',REMOTE,
+        '--spec-sha256','1'*64,'--observer',canonical_json(observer)])==2
+    packet=json.loads(capsys.readouterr().out)
+    assert packet['event']=='process_refused'
+    assert packet['failure']['contract_code']=='count_source_production_actual_pending'
+    assert packet['authority']['actual_CLI_enabled'] is False and not proof._SOURCE_ROOTS
+
+
+def test_count_source_actual_guard_original_cannot_be_replaced_with_matching_public_aliases(monkeypatch):
+    replacement=lambda:None
+    monkeypatch.setattr(proof._source_scope,'require_production_dispatch_allowed',replacement)
+    monkeypatch.setattr(proof,'_SOURCE_ACTUAL_GATE',replacement)
+    monkeypatch.setattr(proof,'_SOURCE_ACTUAL_GATE_CODE',replacement.__code__)
+    with pytest.raises(proof.SupervisionRefusal,match='supervision_unregistered'):
+        proof._source_actual_gate()
+
+
+def test_count_source_genuine_generated_GUI_bootstrap_help_is_source_free():
+    observer={'nonce':'c'*32,'terminal':[1,2,3,4,5,6],'slave_path':'/dev/ttys999'}
+    value=proof.build_launchd_plist(HEAD,REMOTE,'1'*64,observer,profile=proof.COUNT_PRODUCTION_SOURCE_FIRST_CHUNK)
+    argv=value['ProgramArguments'];assert argv[1:4]==['-I','-B','-c']
+    result=subprocess.run([*argv,'--help'],cwd=proof.ROOT,env=value['EnvironmentVariables'],stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=False,timeout=10)
+    assert result.returncode==0 and b'run-count-production-source-first-chunk' in result.stdout and result.stderr==b''

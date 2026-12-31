@@ -241,6 +241,17 @@ def _rational(value, *, positive):
     return {"source_number_token": str(value), "numerator": str(number.numerator), "denominator": str(number.denominator)}
 
 
+def _ticker_collision_token(value):
+    if type(value) is not str:
+        return None
+    token = value.strip()
+    try:
+        token.encode("utf-8")
+    except UnicodeEncodeError:
+        return None  # The original raw row carries unrepresentable tokens.
+    return token or None
+
+
 @dataclasses.dataclass(frozen=True, slots=True, init=False)
 class GroupedMarketQualification:
     _plan: GroupedSessionPlan = dataclasses.field(repr=False)
@@ -276,8 +287,10 @@ def qualify_grouped_response(plan, ordinal, *, raw, raw_sha256, request_sha256, 
     for index, item in enumerate(fields["results"]):
         origin = {"row_index": index, "raw_sha256": raw_sha256}
         origins.append(origin)
-        tokens = list(dict.fromkeys(value.strip() for value in item.values("T")
-            if type(value) is str and value.strip())) if type(item) is _Pairs else []
+        ticker_values = item.values("T") if type(item) is _Pairs else ()
+        tokens = list(dict.fromkeys(
+            token for value in ticker_values if (token := _ticker_collision_token(value)) is not None
+        ))
         for token in tokens:
             groups[token].append(index)
         row = [tokens[0] if len(tokens) == 1 else None] + [None] * 9 + [[]]

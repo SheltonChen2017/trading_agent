@@ -77,6 +77,18 @@ def test_invalid_row_not_dropped_or_admitted(rows):
     assert payload["authority"]["historical_identity_admitted"] is False
 
 
+def test_unpaired_surrogate_ticker_retains_refused_origin_and_valid_grouped_peer():
+    malformed = ROW.replace('"T":"SAMPLE"', '"T":"\\ud800"')
+    raw = envelope(ROW + "," + malformed)
+
+    payload = qualify(raw).to_payload()
+
+    assert payload["rows"][0][0] == "SAMPLE" and payload["rows"][0][-1] == []
+    assert payload["rows"][1][0] is None
+    assert payload["rows"][1][-1] == ["exact_source_ticker_required"]
+    assert payload["row_origins"][1] == {"row_index": 1, "raw_sha256": hash_bytes(raw)}
+
+
 def test_duplicate_and_malformed_identifiable_peers_both_fenced():
     malformed = ROW[:-1] + ',"v":4}'
     payload = qualify(envelope(ROW + "," + malformed)).to_payload()

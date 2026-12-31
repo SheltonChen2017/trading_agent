@@ -43,6 +43,11 @@ _PREPARED_USED, _PREPARED_CORRUPT = set(), set()
 PRODUCTION_PREPARED_PRESERVATION_POLICY_SHA256 = "0a9f85d108dabdf002d7098efa6cd6668f9a0b4465619f64710737763b9f9b4c"
 _PRODUCTION_PREPARED_LEASES, _PRODUCTION_PREPARED_PINS, _PRODUCTION_PREPARED_MINTS = {}, {}, {}
 _PRODUCTION_PREPARED_USED, _PRODUCTION_PREPARED_CORRUPT = set(), set()
+SOURCE_PRODUCTION_PREPARED_PRESERVATION_POLICY_SHA256 = "34b5b478cf0b24d9e03fca53acc1aa29c918980c66942b7984dde4fca715d140"
+SOURCE_NEGATIVE_VIEW_POLICY_SHA256 = "89c8dfbcf7aca0f29090f762a74e740427dfbbc603fa5f3ab9a446c7ac9e1705"
+_SOURCE_PREPARED_LEASES, _SOURCE_PREPARED_PINS, _SOURCE_PREPARED_MINTS = {}, {}, {}
+_SOURCE_PREPARED_USED, _SOURCE_PREPARED_CORRUPT = set(), set()
+_SOURCE_NEGATIVE_ANCHORS, _SOURCE_NEGATIVE_ORIGINS, _SOURCE_NEGATIVE_BY_OPERATION = {}, {}, {}
 _CODES = frozenset("""negative_registration_pending negative_lease_factory_required negative_lease_changed
 negative_lease_spent negative_lease_capacity negative_original_volume_changed negative_original_code_changed
 negative_failed_operation_required negative_observation_required negative_ticket_changed
@@ -82,6 +87,8 @@ def _prepared_entry(function):
             for value in ((*args[:1], result)):
                 if type(value) is globals().get("PreparedPreservationLease"): _PREPARED_CORRUPT.add(value)
                 if type(value) is globals().get("ProductionPreparedPreservationLease"): _PRODUCTION_PREPARED_CORRUPT.add(value)
+                if type(value) is globals().get("SourceProductionPreparedPreservationLease"): _SOURCE_PREPARED_CORRUPT.add(value)
+                if type(value) is globals().get("ProductionNegativeSourceView"): _CORRUPT.add(value)
             raise
     guarded.__name__ = function.__name__
     return guarded
@@ -233,6 +240,7 @@ def _directory(info):
 
 
 def _original_anchor(lease):
+    if type(lease) is globals().get("ProductionNegativeSourceView"):return _source_negative_anchor(lease)
     require(_identity_class(OriginalPreservationLease), "negative_lease_changed")
     record = _LEASES.get(lease) if type(lease) is OriginalPreservationLease else None
     require(type(record) is tuple and len(record) == 11 and record[0] is lease, "negative_lease_changed")
@@ -261,7 +269,9 @@ def _check_lease(lease):
         require(lease not in _CORRUPT, "negative_lease_changed")
         checker = next(pin for pin in anchor[6] if pin[0] is sys.modules[__name__] and pin[1] == "_check_code")
         require(checker[2].__code__ is checker[3], "negative_original_code_changed")
-        checker[2](anchor[6]); require(hash_payload(policy()) == anchor[7], "negative_original_code_changed")
+        checker[2](anchor[6]); expected=(hash_payload(source_negative_view_policy())
+            if type(lease) is globals().get("ProductionNegativeSourceView") else hash_payload(policy()))
+        require(expected == anchor[7], "negative_original_code_changed")
         origin, fd = anchor[4], anchor[5]
         require(anchor[1]._anchor is anchor[1]._identity is anchor[2]
             and anchor[3]._anchor is anchor[3]._identity is origin[8], "negative_original_volume_changed")
@@ -1020,3 +1030,263 @@ def _report(lease):
         # Even a detected authority-function substitution cannot make a
         # BLOCKED public report echo changed authority flags.
         "budget_changes_performed": False, "authority": dict(_AUTHORITY_PINS[lease])}
+
+
+
+class SourceProductionPreparedPreservationLease:
+    """SOURCE-born zero-rights retention of ONE original independent RO FD."""
+    __slots__=("_anchor","_identity")
+    def __init__(self):raise NegativePreservationRefusal("REFUSED: negative_lease_factory_required")
+
+
+class ProductionNegativeSourceView:
+    """NEW publication/retention view over the SAME original independent FD."""
+    __slots__=("_anchor","_identity")
+    def __init__(self):raise NegativePreservationRefusal("REFUSED: negative_lease_factory_required")
+
+
+@_prepared_entry
+def source_production_prepared_preservation_policy():
+    return {"schema":"si-source-production-prepared-negative-policy-v1",
+        "volume_birth_policy_sha256":hash_payload(storage.source_production_volume_policy()),
+        "preparing_operation_policy_sha256":hash_payload(transport.source_production_preparing_policy()),
+        "type":"distinct_SourceProductionPreparedPreservationLease_original12_zero_rights",
+        "maximum_leases":1,"FD":"one_original_independent_ROdup_at_birth_only_never_replaced",
+        "after_failure":"independent_original_physical_code_name_protection_checks_no_live_callback",
+        "source_permission_issuer":False,"budget_accepted":False,"authority":authority()}
+
+
+@_prepared_entry
+def source_negative_view_policy():
+    return {"schema":"si-production-negative-source-view-policy-v1",
+        "birth_policy_sha256":hash_payload(source_production_prepared_preservation_policy()),
+        "original_preservation_algorithm_sha256":hash_payload(policy()),
+        "scope":"one_original_chunk001_new_SourcePermission_operation_budget_ticket_lineage",
+        "FD":"borrow_exact_original_prepared_negativeFD_no_dup_reopen_adoption_reseal",
+        "negative":"original_fullpage_debits_privatebytes_immutable_flags_and_original_final_manifest_unchanged",
+        "terminal":"independent_retention_survives_failed_live_source_no_new_dispatch_or_budget_credit",
+        "authority":authority()}
+
+
+@_prepared_entry
+def source_production_prepared_preservation_registered():
+    require(SOURCE_PRODUCTION_PREPARED_PRESERVATION_POLICY_SHA256 == hash_payload(source_production_prepared_preservation_policy())
+        and SOURCE_NEGATIVE_VIEW_POLICY_SHA256 == hash_payload(source_negative_view_policy()),"negative_registration_pending")
+
+
+def _source_prepared_code_pins():
+    from scripts import capture_short_interest_durable_counts as coordinator
+    pins=list(_code_pins())
+    for name in ("SourceProductionPreparedCountSession","source_production_prepared_session_binding",
+            "source_production_prepared_session_boundary","source_production_prepared_session_latch"):
+        value=getattr(coordinator,name)
+        if type(value) is type:pins.append((coordinator,name,value,"CLASS",None,tuple(vars(value).items())))
+        else:pins.append((coordinator,name,value,value.__code__,value.__defaults__,
+            None if value.__kwdefaults__ is None else tuple(value.__kwdefaults__.items())))
+    return tuple(pins)
+
+
+@_prepared_entry
+def source_production_prepared_preservation_binding(lease,session,operation,volume):
+    anchor=_SOURCE_PREPARED_LEASES.get(lease) if type(lease) is SourceProductionPreparedPreservationLease else None
+    try:
+        require(type(anchor) is tuple and len(anchor)==12 and anchor[0] is lease
+            and lease._anchor is lease._identity is anchor and _SOURCE_PREPARED_PINS.get(lease) is anchor
+            and _SOURCE_PREPARED_MINTS.get(anchor[11]) is anchor and lease not in _SOURCE_PREPARED_CORRUPT,
+            "negative_lease_changed")
+        require(anchor[1] is session and anchor[3] is operation and anchor[5] is volume
+            and session._anchor is session._identity is anchor[2] and operation._anchor is operation._identity is anchor[4]
+            and volume._anchor is volume._identity is anchor[6][8],"negative_original_volume_changed")
+        checker=next(pin for pin in anchor[8] if pin[0] is sys.modules[__name__] and pin[1]=="_check_code")
+        require(checker[2].__code__ is checker[3],"negative_original_code_changed");checker[2](anchor[8])
+        require(anchor[9]==hash_payload(source_production_prepared_preservation_policy())
+            and anchor[10]==tuple(authority().items()),"negative_original_code_changed")
+        origin,descriptor=anchor[6:8];fd,access,flags=descriptor
+        require(fcntl.fcntl(fd,fcntl.F_GETFL)==access and access&os.O_ACCMODE==os.O_RDONLY
+            and fcntl.fcntl(fd,fcntl.F_GETFD)==flags,"negative_original_volume_changed")
+        for info in (os.fstat(fd),origin[2].lstat()):
+            require(_directory(info)==origin[4] and (info.st_dev,info.st_ino,info.st_uid,info.st_gid)==origin[5],
+                "negative_original_volume_changed")
+        require(storage._mount_identity(storage._native_statfs(fd))==origin[6]
+            and storage._node_pin(origin[6][-1],origin[4][0])==origin[7],"negative_original_volume_changed")
+        return anchor
+    except BaseException:
+        if type(lease) is SourceProductionPreparedPreservationLease:_SOURCE_PREPARED_CORRUPT.add(lease)
+        raise
+
+
+@_prepared_entry
+def prepare_source_production_prepared_preservation_lease(session,operation,volume):
+    from scripts import capture_short_interest_durable_counts as coordinator
+    source_production_prepared_preservation_registered()
+    source=coordinator.source_production_prepared_session_binding(session)
+    op=transport.source_production_preparing_operation_binding(operation)
+    require(type(session) is coordinator.SourceProductionPreparedCountSession
+        and type(operation) is transport.SourceProductionPreparingCountOperation
+        and type(volume) is storage.SourceProductionPreparingCountVolume and op[1] is session and op[2] is source
+        and operation not in _SOURCE_PREPARED_USED and not _SOURCE_PREPARED_LEASES,"negative_lease_spent")
+    with op[9]:
+        origin=storage.source_production_preservation_volume_origin(volume,operation,session)
+        require(type(origin) is tuple and len(origin)==10 and origin[0] is volume and origin[1] is operation,
+            "negative_original_volume_changed")
+        _SOURCE_PREPARED_USED.add(operation);fd=os.dup(origin[3])
+        try:
+            lease=object.__new__(SourceProductionPreparedPreservationLease)
+            descriptor=(fd,fcntl.fcntl(fd,fcntl.F_GETFL),fcntl.fcntl(fd,fcntl.F_GETFD))
+            anchor=(lease,session,source,operation,op,volume,origin,descriptor,_source_prepared_code_pins(),
+                hash_payload(source_production_prepared_preservation_policy()),tuple(authority().items()),object())
+            lease._anchor=lease._identity=anchor
+            _SOURCE_PREPARED_LEASES[lease]=_SOURCE_PREPARED_PINS[lease]=anchor;_SOURCE_PREPARED_MINTS[anchor[11]]=anchor
+            require(storage.source_production_preservation_volume_origin(volume,operation,session) is origin,
+                "negative_original_volume_changed")
+            source_production_prepared_preservation_binding(lease,session,operation,volume);return lease
+        except BaseException:
+            if "lease" in locals():_SOURCE_PREPARED_CORRUPT.add(lease)
+            try:os.close(fd)
+            except OSError:pass
+            raise
+
+
+@_prepared_entry
+def _source_negative_anchor(view):
+    record=_SOURCE_NEGATIVE_ORIGINS.get(view) if type(view) is ProductionNegativeSourceView else None
+    anchor=_SOURCE_NEGATIVE_ANCHORS.get(view)
+    require(type(record) is tuple and len(record)==5 and record[0] is view and record[1] is anchor
+        and type(anchor) is tuple and len(anchor)==11 and anchor[0] is view
+        and view._anchor is view._identity is anchor and anchor[5]==record[2][7][0]
+        and _SOURCE_NEGATIVE_BY_OPERATION.get(anchor[1]) is view,"negative_lease_changed")
+    return anchor
+
+
+@_prepared_entry
+def link_production_negative_view(permission,operation):
+    from scripts import capture_short_interest_durable_counts as coordinator
+    bound=coordinator.source_permission_binding(permission)
+    op=transport.production_operation_linking_binding(operation,permission)
+    require(type(bound) is tuple and len(bound)==14 and type(op) is tuple and len(op)==14
+        and op[2] is bound[5][4] and op[4]==1 and op[11] is bound[12]
+        and operation not in _SOURCE_NEGATIVE_BY_OPERATION,"negative_lease_spent")
+    original=bound[8];prepared=original[0]
+    require(type(prepared) is SourceProductionPreparedPreservationLease
+        and _SOURCE_PREPARED_PINS.get(prepared) is original and _SOURCE_PREPARED_LEASES.get(prepared) is original,
+        "negative_lease_changed")
+    source_production_prepared_preservation_binding(prepared,original[1],original[3],original[5])
+    volume=storage.production_source_volume_for_linking(permission,operation)
+    vb=storage.production_source_volume_linking_binding(volume,permission,operation)
+    prior=original[6]
+    origin=(volume,operation,prior[2],prior[3],prior[4],prior[5],prior[6],prior[7],vb[6],object())
+    view=object.__new__(ProductionNegativeSourceView)
+    # SAME original independent FD; linking never calls dup/open/reseal.
+    anchor=(view,operation,op,volume,origin,original[7][0],_code_pins(),hash_payload(source_negative_view_policy()),
+        time.monotonic,time.sleep,op[11])
+    view._anchor=view._identity=anchor
+    _SOURCE_NEGATIVE_ANCHORS[view]=anchor
+    _SOURCE_NEGATIVE_ORIGINS[view]=(view,anchor,original,bound,sys._getframe())
+    _SOURCE_NEGATIVE_BY_OPERATION[operation]=view
+    _AUTHORITY_PINS[view]=tuple(authority().items());_STATES[view]=_STATE_PINS[view]=((),(),())
+    source=(anchor,coordinator,coordinator._DIRECTORIES,accounting._BUDGETS,accounting._TICKETS,
+        controls._CAPS,controls._ISSUED,controls._CHOICES,responses._PAIRS,responses._PAIR_ISSUED,
+        responses._FILE_ISSUED,responses._CHOICES,responses._BINDINGS,op[1]._anchor)
+    _SOURCES[view]=_SOURCE_PINS[view]=source
+    _check_lease(view);return view
+
+
+@_prepared_entry
+def production_negative_retention_binding(view):
+    anchor=_check_lease(view);record=_SOURCE_NEGATIVE_ORIGINS[view];original=record[2]
+    source_production_prepared_preservation_binding(original[0],original[1],original[3],original[5])
+    return anchor
+
+
+@_prepared_entry
+def production_negative_root_member(view):
+    anchor=_source_negative_anchor(view);entry=_ROOTS.get(view)
+    if entry is None:return None
+    roots=entry[2];path=anchor[4][2]/ROOT_NAME
+    matches=tuple((name,pin) for name,pin in roots if name==path)
+    require(len(matches)<=1,"negative_membership_changed")
+    return None if not matches else (ROOT_NAME,path,matches[0][1])
+
+
+def preserve_production_failed_observation(view,observation):
+    _source_negative_anchor(view)
+    return preserve_failed_observation(view,observation)
+
+
+def finalize_production_failed_chunk(view):
+    _source_negative_anchor(view)
+    return finalize_failed_chunk(view)
+
+
+def production_negative_view_for_operation(operation):
+    view=_SOURCE_NEGATIVE_BY_OPERATION.get(operation)
+    require(type(view) is ProductionNegativeSourceView,"negative_lease_changed");_source_negative_anchor(view)
+    return view
+
+
+
+def _install_source_negative_entries():
+    reject,reject_code,error_type=require,require.__code__,NegativePreservationRefusal
+    names=tuple(name for name,value in globals().items() if
+        (name.startswith("source_production_") or name.startswith("production_negative_")
+            or name in ("link_production_negative_view","preserve_production_failed_observation",
+                "finalize_production_failed_chunk","_source_negative_anchor"))
+        and callable(value) and hasattr(value,"__code__"))
+    originals=tuple((globals()[name],globals()[name].__code__) for name in names)
+    static=tuple((name,globals()[name]) for name in
+        ("SOURCE_PRODUCTION_PREPARED_PRESERVATION_POLICY_SHA256","SOURCE_NEGATIVE_VIEW_POLICY_SHA256"))
+    def body(function,seen=None):
+        seen=set() if seen is None else seen
+        if id(function) in seen:return None
+        seen.add(id(function))
+        if hasattr(function,"__code__") and function.__code__.co_name=="link_production_negative_view":return function
+        for cell in getattr(function,"__closure__",None) or ():
+            value=cell.cell_contents
+            if callable(value) and hasattr(value,"__code__"):
+                found=body(value,seen)
+                if found is not None:return found
+        return None
+    factory=body(link_production_negative_view);factory_code=factory.__code__
+    def recognize(frame,permission,operation):
+        return (type(frame) is type(sys._getframe()) and frame.f_globals is globals() and frame.f_code is factory_code
+            and factory.__code__ is factory_code and frame.f_locals.get("permission") is permission
+            and frame.f_locals.get("operation") is operation)
+    recognize_code=recognize.__code__
+    failed=set();check=check_code=None
+    def poison(value):
+        if type(value) is SourceProductionPreparedPreservationLease:_SOURCE_PREPARED_CORRUPT.add(value);failed.add(value)
+        elif type(value) is ProductionNegativeSourceView:_CORRUPT.add(value);failed.add(value)
+    def wrap(function):
+        def guarded(*args,**kwargs):
+            value=args[0] if args else None
+            try:
+                if check.__code__ is not check_code:raise error_type("REFUSED: negative_original_code_changed")
+                check()
+                reject(value not in failed if type(value) in (SourceProductionPreparedPreservationLease,ProductionNegativeSourceView)
+                    else True,"negative_lease_changed")
+                return function(*args,**kwargs)
+            except BaseException:poison(value);raise
+        guarded.__name__=function.__name__;return guarded
+    for name in names:globals()[name]=wrap(globals()[name])
+    functions=tuple((name,value,value.__code__) for name,value in tuple(globals().items()) if
+        (name.startswith("source_") or name.startswith("_source_") or name.startswith("production_negative_")
+            or name in ("link_production_negative_view","preserve_production_failed_observation","finalize_production_failed_chunk"))
+        and callable(value) and hasattr(value,"__code__"))
+    classes=(SourceProductionPreparedPreservationLease,ProductionNegativeSourceView)
+    methods=tuple((cls,name,value,value.__code__) for cls in classes for name,value in vars(cls).items()
+        if hasattr(value,"__code__"))
+    registries=tuple((name,value) for name,value in globals().items() if name.startswith("_SOURCE_")
+        and type(value) in (dict,set))
+    def registered():
+        if require is not reject or reject.__code__ is not reject_code or NegativePreservationRefusal is not error_type:
+            raise error_type("REFUSED: negative_original_code_changed")
+        reject(globals().get("production_negative_link_factory_frame") is recognize and recognize.__code__ is recognize_code
+            and all(globals().get(name) is value for name,value in static)
+            and all(globals().get(name) is function and function.__code__ is code for name,function,code in functions)
+            and all(function.__code__ is code for function,code in originals)
+            and all(vars(cls).get(name) is function and function.__code__ is code for cls,name,function,code in methods)
+            and all(globals().get(name) is value for name,value in registries),"negative_original_code_changed")
+    check=registered;check_code=registered.__code__;return registered,recognize
+
+
+source_negative_entries_registered,production_negative_link_factory_frame=_install_source_negative_entries()

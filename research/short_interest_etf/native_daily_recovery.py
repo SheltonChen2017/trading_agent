@@ -28,6 +28,7 @@ SOURCE_COUNTS = {"files": 12553, "attempts_claimed": 3586, "http_invocations": 3
     "days_started": 601, "days_returned": 601, "complete_days": 593,
     "charged_bytes": 966979249, "charged_rows": 3347428, "rows": 3346428}
 ROOT = "/Users/sheltonchen/Documents/Codex/2026-09-03/f/trading_agent__short_interest/"
+CHILD_COMPLETION_SCHEMA = "si-daily-recovery-post-context-completion-v1"
 
 
 class DailyRecoveryRefusal(ValueError):
@@ -322,19 +323,34 @@ def audit_refused_parent(plan, index, *, manifest_raw, read, claim_raw, historic
 
 
 def combined_reports(scope, *, child_manifest_raw, child_manifest_sha256, read, child_claim_raw,
-        expected_registration, historical_code, boundary):
+        expected_registration, historical_code, boundary, child_completion_raw=None,
+        child_completion_sha256=None, child_directory_identity_sha256=None):
     """Exhausted whole-chain union only; no partial parent or page stitching.
 
-The caller registers the child manifest and exact runtime marker from the
-actual child receipt. This replays source evidence, never price/outcome data.
+    The caller registers the exact post-context receipt from the successful
+    child invocation (and verifies exit when a subprocess was used). Persisted
+    provisional controls alone cannot prove successful completion.
     """
     require(type(scope) is DailyRecoveryScope and hash_bytes(child_manifest_raw) == child_manifest_sha256,
         "registered_complete_child_manifest_required")
     scope.check(); plan, index = scope._anchor[:2]
     pins = manifest_index(child_manifest_raw); get = checked_reader(pins, read, boundary)
     require("round.post-publication-refused.json" not in pins, "post_publication_negative_overrides_child_success")
-    claim, inventory, closed = parsed(child_claim_raw), parsed(get("inventory.private.json")), parsed(get("round.closed.json"))
-    after = parsed(get("round.post-publication-audit.json"))
+    require(type(child_completion_raw) is bytes and len(child_completion_raw) <= 64 * 1024
+        and type(child_completion_sha256) is str and hash_bytes(child_completion_raw) == child_completion_sha256,
+        "registered_child_completion_receipt_required")
+    inventory_raw, closed_raw = get("inventory.private.json"), get("round.closed.json")
+    after_raw = get("round.post-publication-audit.json")
+    claim, inventory, closed, after = map(parsed, (child_claim_raw, inventory_raw, closed_raw, after_raw))
+    completion = parsed(child_completion_raw)
+    require(type(completion) is dict and canonical_json(completion).encode() == child_completion_raw
+        and type(child_directory_identity_sha256) is str and re.fullmatch(r"[0-9a-f]{64}", child_directory_identity_sha256)
+        and completion == {"schema": CHILD_COMPLETION_SCHEMA, "recovery_registration": expected_registration,
+            "claim_sha256": hash_bytes(child_claim_raw), "inventory_sha256": hash_bytes(inventory_raw),
+            "closure_sha256": hash_bytes(closed_raw), "post_publication_audit_sha256": hash_bytes(after_raw),
+            "directory_identity_sha256": child_directory_identity_sha256, "closed_at": completion.get("closed_at")}
+        and type(completion.get("closed_at")) is str,
+        "original_child_completion_receipt_binding_changed")
     require(type(expected_registration) is dict and expected_registration.get("scope_sha256") == scope.sha256
         and all(value.get("recovery_registration") == expected_registration for value in (claim, inventory, closed, after)),
         "exact_child_runtime_registration_required")
@@ -342,7 +358,8 @@ actual child receipt. This replays source evidence, never price/outcome data.
         and after.get("matching_remote_equal") is True and after.get("complete_recovery_scope") is True
         and after.get("closure_sha256") == hash_payload(closed)
         and daily._clock(closed["audit_received_at"]) <= daily._clock(after["audit_started_at"])
-        <= daily._clock(after["audit_received_at"]), "fresh_postpublication_child_audit_required")
+        <= daily._clock(after["audit_received_at"]) <= daily._clock(completion["closed_at"]),
+        "fresh_postpublication_child_audit_required")
     require(daily._clock(scope.payload()["parent_retrieved_at"]) <= daily._clock(claim["started_at"])
         <= daily._clock(inventory["retrieved_at"]) <= daily._clock(closed["audit_started_at"])
         <= daily._clock(closed["audit_received_at"]), "parent_child_closure_chronology")

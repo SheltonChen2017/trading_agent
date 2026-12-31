@@ -1013,3 +1013,149 @@ def test_final_component_cannot_drift_to_a_retry_namespace(h, kernel, monkeypatc
     result = negative.finalize_failed_chunk(lease)
     assert result["requires_process_hold"] and not result["final_negative_manifest_issued"]
     assert not (h.mount / "quarantine").exists() and not kernel.calls
+
+
+
+@pytest.fixture
+def source_negative(monkeypatch,tmp_path):
+    """Pre-birth fictional source issuers/native metadata; real tmp RO FDs."""
+    import ast
+    import sys
+    from types import ModuleType
+    tree=ast.parse(Path(negative.__file__).read_bytes())
+    tree.body=[node for node in tree.body if not (isinstance(node,ast.Assign) and any(
+        (isinstance(target,ast.Name) and target.id=="source_negative_entries_registered") or
+        (isinstance(target,ast.Tuple) and any(isinstance(item,ast.Name) and item.id=="source_negative_entries_registered"
+            for item in target.elts)) for target in node.targets))]
+    module=ModuleType("fictional_source_negative_prebirth");module.__file__=negative.__file__
+    monkeypatch.setitem(sys.modules,module.__name__,module)
+    exec(compile(tree,negative.__file__,"exec"),module.__dict__)
+    storage_tree=ast.parse(Path(negative.storage.__file__).read_bytes())
+    storage_tree.body=[node for node in storage_tree.body if not (isinstance(node,ast.Assign) and any(
+        isinstance(target,ast.Tuple) and any(isinstance(item,ast.Name) and item.id=="_source_volume_internal_caller"
+            for item in target.elts) for target in node.targets))]
+    toy_storage=ModuleType("fictional_source_negative_storage_prebirth");toy_storage.__file__=negative.storage.__file__
+    monkeypatch.setitem(sys.modules,toy_storage.__name__,toy_storage)
+    exec(compile(storage_tree,toy_storage.__file__,"exec"),toy_storage.__dict__)
+    module.storage=toy_storage
+    monkeypatch.setitem(globals(),"negative",module)
+    mount=tmp_path/"fictional_SOURCE_mount";mount.mkdir(mode=0o700)
+    fd=os.open(mount,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW);close=os.close;dup=os.dup
+    info=os.fstat(fd);lock=_thread.RLock();plan=object()
+    session=object.__new__(coordinator.SourceProductionPreparedCountSession)
+    source=(session,object(),object(),tuple(object() for unused in range(9)),plan,tmp_path,
+        "c"*40,"d"*40,(),"e"*64,lock,"2026-11-08T12:00:00Z",10.0,object())
+    session._anchor=session._identity=source
+    prep=object.__new__(module.transport.SourceProductionPreparingCountOperation)
+    op=(prep,session,source,plan,tmp_path,"c"*40,"d"*40,"a"*64,1,lock,
+        module.transport.SOURCE_PRODUCTION_PREPARING_PROTOCOL_SHA256,"b"*64,object())
+    prep._anchor=prep._identity=op
+    volume=object.__new__(module.storage.SourceProductionPreparingCountVolume);volume._anchor=volume._identity=(object(),)
+    native={"fsid":(-123,456),"owner":os.getuid(),"flags":0x101000,"flags_ext":0,"type":24,"subtype":0,
+        "fstype":"apfs","mounted_on":str(mount),"mounted_from":"/dev/disk77"}
+    node=(1,2,info.st_dev,stat.S_IFBLK|0o600,os.getuid(),os.getgid())
+    origin=(volume,prep,mount,fd,module._directory(info),(info.st_dev,info.st_ino,info.st_uid,info.st_gid),
+        module.storage._mount_identity(native),node,volume._anchor,object())
+    failed=[False];calls=[];copies=[];binding=[None];live=[None]
+    def session_binding(value):
+        calls.append("session");assert value is session
+        if failed[0]:raise RuntimeError("fictional_SOURCE_session_failed")
+        return source
+    def origin_binding(cap,operation,current):
+        calls.append("volume");assert cap is volume and operation is prep and current is session
+        session_binding(session);return origin
+    def duplicate(value):
+        assert value==fd;copied=dup(value);copies.append(copied);return copied
+    monkeypatch.setattr(coordinator,"source_production_prepared_session_binding",session_binding)
+    monkeypatch.setattr(module.transport,"source_production_preparing_operation_binding",lambda value:op if value is prep else None)
+    monkeypatch.setattr(module.storage,"source_production_preservation_volume_origin",origin_binding)
+    monkeypatch.setattr(module.storage,"_native_statfs",lambda supplied:dict(native))
+    monkeypatch.setattr(module.storage,"_node_pin",lambda *args:node)
+    monkeypatch.setattr(os,"dup",duplicate)
+    monkeypatch.setattr(coordinator,"source_permission_binding",lambda permit:binding[0] if binding[0][0] is permit else None)
+    def linking_operation(operation,permit):
+        assert module.production_negative_link_factory_frame(sys._getframe(1),permit,operation)
+        assert live[0][0] is operation and binding[0][0] is permit
+        return live[0]
+    monkeypatch.setattr(module.transport,"production_operation_linking_binding",linking_operation,raising=False)
+    volume_view=object.__new__(module.storage.ProductionSourceVolumeView)
+    volume_view._anchor=volume_view._identity=(object(),)
+    def linking_volume(permission,operation):return volume_view
+    def production_source_volume_linking_binding(view,permission,operation):
+        assert view is volume_view
+        return (view,operation,mount,1,"a"*64,live[0][5],view._anchor,live[0],object())
+    monkeypatch.setattr(module.storage,"production_source_volume_for_linking",linking_volume)
+    monkeypatch.setattr(module.storage,"production_source_volume_linking_binding",production_source_volume_linking_binding)
+    toy_storage.source_volume_entries_registered,toy_storage._source_volume_internal_caller,toy_storage.production_source_volume_link_factory_frame=toy_storage._install_source_volume_entries()
+    module.source_negative_entries_registered,module.production_negative_link_factory_frame=module._install_source_negative_entries()
+    def prepare():return module.prepare_source_production_prepared_preservation_lease(session,prep,volume)
+    def link(lease):
+        budget=SimpleNamespace(_anchor=(object(),));operation=object.__new__(module.transport.CountCaptureOperation)
+        anchor=(operation,budget,plan,object(),1,"6"*64,"7"*64,tmp_path,"c"*40,"d"*40,"a"*64,lock,object(),object())
+        operation._anchor=operation._identity=anchor;live[0]=anchor
+        kept=module.source_production_prepared_preservation_binding(lease,session,prep,volume)
+        vb=(volume,prep,mount,1,"a"*64,op[10],volume._anchor,op,100.0,3610.0,object())
+        permit=object();binding[0]=(permit,object(),(),object(),(),source,op,vb,kept,source[3],"8"*64,3610.0,lock,object())
+        return module.link_production_negative_view(permit,operation),anchor
+    base_closed=[False]
+    def close_base():close(fd);base_closed[0]=True
+    value=SimpleNamespace(module=module,session=session,source=source,op=op,prep=prep,volume=volume,
+        origin=origin,fd=fd,mount=mount,copies=copies,calls=calls,failed=failed,prepare=prepare,link=link,close_base=close_base)
+    try:yield value
+    finally:
+        for descriptor in (*copies,*(() if base_closed[0] else (fd,))):
+            try:close(descriptor)
+            except OSError:pass
+
+
+def test_source_negative_original_independentFD_survives_session_failure(source_negative):
+    h=source_negative;n=h.module;lease=h.prepare()
+    original=n.source_production_prepared_preservation_binding(lease,h.session,h.prep,h.volume)
+    assert len(original)==12 and len(h.copies)==1 and original[7][0]==h.copies[0]!=h.fd
+    assert fcntl.fcntl(original[7][0],fcntl.F_GETFL)&os.O_ACCMODE==os.O_RDONLY
+    h.failed[0]=True;before=len(h.calls)
+    assert n.source_production_prepared_preservation_binding(lease,h.session,h.prep,h.volume) is original
+    assert len(h.calls)==before and not hasattr(lease,"reserve_start_slot") and not hasattr(lease,"observe")
+
+
+def test_source_negative_link_borrows_same_independentFD_never_duplicates_again(source_negative):
+    h=source_negative;n=h.module;lease=h.prepare();prior=len(h.copies)
+    view,op=h.link(lease)
+    anchor=n.production_negative_retention_binding(view)
+    assert anchor[5]==h.copies[0] and len(h.copies)==prior==1
+    assert anchor[1] is op[0] and anchor[2] is op
+    h.failed[0]=True;before=len(h.calls)
+    assert n.production_negative_retention_binding(view) is anchor and len(h.calls)==before
+    assert n.production_negative_root_member(view) is None
+
+
+@pytest.mark.parametrize("change",["checker","require","fd_flags"])
+def test_source_negative_mutation_restore_cannot_redeem_originallease(source_negative,change):
+    h=source_negative;n=h.module;lease=h.prepare()
+    original=n.source_production_prepared_preservation_binding(lease,h.session,h.prep,h.volume)
+    if change=="checker":
+        saved=n._check_code;n._check_code=lambda *args:None
+        restore=lambda:setattr(n,"_check_code",saved)
+    elif change=="require":
+        saved=n.require;n.require=lambda *args:None
+        restore=lambda:setattr(n,"require",saved)
+    else:
+        saved=fcntl.fcntl(original[7][0],fcntl.F_GETFL)
+        fcntl.fcntl(original[7][0],fcntl.F_SETFL,saved|os.O_NONBLOCK)
+        restore=lambda:fcntl.fcntl(original[7][0],fcntl.F_SETFL,saved)
+    try:
+        with pytest.raises(n.NegativePreservationRefusal):
+            n.source_production_prepared_preservation_binding(lease,h.session,h.prep,h.volume)
+    finally:restore()
+    n._SOURCE_PREPARED_CORRUPT.clear()
+    with pytest.raises(n.NegativePreservationRefusal):
+        n.source_production_prepared_preservation_binding(lease,h.session,h.prep,h.volume)
+
+
+
+def test_source_negative_original_independentFD_survives_base_mountFD_close(source_negative):
+    h=source_negative;n=h.module;lease=h.prepare()
+    original=n.source_production_prepared_preservation_binding(lease,h.session,h.prep,h.volume)
+    h.close_base();h.failed[0]=True;before=len(h.calls)
+    assert n.source_production_prepared_preservation_binding(lease,h.session,h.prep,h.volume) is original
+    assert len(h.calls)==before and os.fstat(original[7][0]).st_ino==h.mount.lstat().st_ino

@@ -141,8 +141,14 @@ def page_payload(raw):
 
 
 def _text(value, maximum=128):
-    return (value if type(value) is str and 1 <= len(value) <= maximum
-            and value == value.strip() and all(32 <= ord(char) != 127 for char in value) else None)
+    if (type(value) is not str or not 1 <= len(value) <= maximum
+            or value != value.strip() or not all(32 <= ord(char) != 127 for char in value)):
+        return None
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        return None
+    return value
 
 
 def _collision(value):
@@ -341,7 +347,7 @@ def qualify_dated_identity(pages, index, *, query_date, started_at, retrieved_at
                     reasons.append("unknown_source_row_fields")
                 ticker, composite, class_figi = _text(raw.get("ticker")), _figi(raw.get("composite_figi")), _figi(raw.get("share_class_figi"))
                 peers.append((_collision(raw.get("ticker")), _collision_figi(raw.get("composite_figi")), _collision_figi(raw.get("share_class_figi"))))
-                if ticker is None or composite is None or class_figi is None:
+                if ticker is None or composite is None or class_figi is None or composite == class_figi:
                     reasons.append("missing_or_malformed_dated_identity_fields")
                 if (raw.get("locale"), raw.get("market"), raw.get("type")) != ("us", "stocks", "CS"):
                     reasons.append("outside_dated_US_listing_common_stock")

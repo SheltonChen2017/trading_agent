@@ -32,7 +32,7 @@ def compact_policy():
     result = {"schema": "si-compact-joint-runtime-draft-v2",
         "economic_sha256": rep.ECONOMIC_SHA256, "decimal_transport_sha256": rep.TRANSPORT_SHA256,
         "cell_ids": list(rep.CELL_IDS), "economic_kernel": "unchanged_affected_projection_of_original_math",
-        "projection_scope": "at_most_one_held_security_one_matching_receivable_no_history",
+        "projection_scope": "one_affected_security_one_receivable_and_matching_action_history_keys",
         "real_ledger": "all_positions_claims_ids_and_append_only_journal_retained_not_reset",
         "transition_namespace": "trade_security_event_side_and_separate_cell_global_action_event",
         "per_fill": "affected_alias_quantity_fee_and_aggregate_cash_delta_only",
@@ -187,6 +187,7 @@ class RuntimeCell:
         self.position_root = self.receivable_root = "0" * 64
         self.order_ids, self.event_keys, self.action_ids = [], [], []  # Append-only, no per-fill copies.
         self.used_orders, self.used_transitions = set(), set()
+        self.dividend_entitlement_keys, self.terminated_security_ids = set(), set()
         self.last_key, self.revision = None, 0
         self.sha256 = hash_payload({"cell": cell, "initial_cash": rep.INITIAL_CASH_USD,
                                     "policy": compact_policy()["policy_sha256"]})
@@ -202,6 +203,8 @@ class RuntimeCell:
             "cash_drift": rep._rational(self.cumulative_cash_drift_usd), "notional_drift": rep._rational(self.cumulative_notional_drift_usd),
             "position_root": self.position_root, "position_count": len(self.positions),
             "receivable_root": self.receivable_root, "receivable_count": len(self.receivables),
+            "dividend_entitlements": len(self.dividend_entitlement_keys),
+            "terminated_securities": len(self.terminated_security_ids),
             "orders": len(self.order_ids), "events": len(self.event_keys), "actions": len(self.action_ids),
             "transition_count": len(self.used_transitions), "last_key": self.last_key,
             "revision": self.revision, "state_sha256": self.sha256}
@@ -214,18 +217,23 @@ class RuntimeCell:
     def projection(self, security, dividend=None):
         self.verify_scalar()
         held = self.positions.get(security)
-        owed = self.receivables.get((security, dividend))
+        dividend_key = security, dividend
+        owed = self.receivables.get(dividend_key)
         state = rep.CellTransportState(self.cell_id, self.economic_cash, self.mirror_cash,
             () if held is None else (held,), (), (), self.economic_fees_paid, self.mirror_fees_paid,
             self.cumulative_cash_drift_usd, self.cumulative_notional_drift_usd)
-        return rep.CellBook(state, () if owed is None else (owed,), (), self.last_key)
+        return rep.CellBook(state, () if owed is None else (owed,), (), self.last_key,
+            dividend_entitlement_keys=(dividend_key,) if dividend_key in self.dividend_entitlement_keys else (),
+            terminated_security_ids=(security,) if security in self.terminated_security_ids else ())
 
     def snapshot(self):
         self.verify_full()
         state = rep.CellTransportState(self.cell_id, self.economic_cash, self.mirror_cash,
             tuple(self.positions[k] for k in sorted(self.positions)), tuple(self.order_ids), tuple(self.event_keys),
             self.economic_fees_paid, self.mirror_fees_paid, self.cumulative_cash_drift_usd, self.cumulative_notional_drift_usd)
-        return rep.CellBook(state, tuple(self.receivables[k] for k in sorted(self.receivables)), tuple(self.action_ids), self.last_key)
+        return rep.CellBook(state, tuple(self.receivables[k] for k in sorted(self.receivables)), tuple(self.action_ids), self.last_key,
+            dividend_entitlement_keys=tuple(sorted(self.dividend_entitlement_keys)),
+            terminated_security_ids=tuple(sorted(self.terminated_security_ids)))
 
     def verify_full(self, *, full_history=False):
         self.verify_scalar()
@@ -233,6 +241,9 @@ class RuntimeCell:
             raise _refuse("runtime_position_map_changed")
         if _root([r.payload() for r in self.receivables.values()]) != self.receivable_root:
             raise _refuse("runtime_receivable_map_changed")
+        if (not self.dividend_entitlement_keys.issuperset(self.receivables)
+                or not self.terminated_security_ids.isdisjoint(self.positions)):
+            raise _refuse("runtime_economic_action_history_changed")
         if (len(self.used_orders) != len(self.order_ids)
                 or len(self.event_keys) != len(self.order_ids)
                 or len(self.used_transitions) != len(self.order_ids) + len(self.action_ids)):
@@ -281,6 +292,8 @@ class RuntimeCell:
             self.event_keys.append((sid, instruction.event_id, instruction.kind))
         else:
             self.action_ids.append(instruction.event_id)
+            self.dividend_entitlement_keys.update(after.dividend_entitlement_keys)
+            self.terminated_security_ids.update(after.terminated_security_ids)
         self.used_transitions.add(key)
         self.last_key, self.revision = after.last_key, self.revision + 1
         # Roots/counts are constant-size commitments; canonical map snapshots
@@ -533,7 +546,7 @@ class CompactJointTransport(old.JointTransport):
         import json
         start, head, cells = ((0, "0" * 64, dict(self.initial_heads)) if full
                               else (self.verified_index, self.verified_head, dict(self.verified_cells)))
-        histories = {cell: ([], [], []) for cell in rep.CELL_IDS} if full else None
+        histories = {cell: ([], [], [], set(), set()) for cell in rep.CELL_IDS} if full else None
         for index in range(start, len(self.journal)):
             text, claimed, instruction = self.journal[index]
             if type(text) is not str or type(claimed) is not str:
@@ -545,19 +558,25 @@ class CompactJointTransport(old.JointTransport):
                     or (instruction.cell_id, instruction.event_id) != (row["cell"], row["event"])):
                 raise _refuse("event_journal_chain_mismatch")
             if histories is not None:
-                orders, events, actions = histories[instruction.cell_id]
+                orders, events, actions, entitlements, terminated = histories[instruction.cell_id]
                 if instruction.order_id is not None:
                     orders.append(instruction.order_id)
                     events.append((instruction.security_id, instruction.event_id, instruction.kind))
                 else:
                     actions.append(instruction.event_id)
+                    if instruction.kind == "dividend_entitlement":
+                        entitlements.add((instruction.security_id, instruction.action.dividend_id))
+                    elif instruction.kind == "terminal":
+                        terminated.add(instruction.security_id)
             head, cells[row["cell"]] = claimed, row["cell_next"]
         if head != self.journal_head or any(cells[c] != self.cells[c].sha256 for c in rep.CELL_IDS):
             raise _refuse("journal_or_state_revision_mismatch")
         if histories is not None:
-            for cell, (orders, events, actions) in histories.items():
+            for cell, (orders, events, actions, entitlements, terminated) in histories.items():
                 actual = self.cells[cell]
-                if (actual.order_ids, actual.event_keys, actual.action_ids) != (orders, events, actions):
+                if (actual.order_ids, actual.event_keys, actual.action_ids,
+                    actual.dividend_entitlement_keys, actual.terminated_security_ids) != (
+                        orders, events, actions, entitlements, terminated):
                     raise _refuse("runtime_history_does_not_match_event_journal")
         self.verified_index, self.verified_head, self.verified_cells = len(self.journal), head, cells
 

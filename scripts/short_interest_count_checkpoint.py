@@ -14,14 +14,17 @@ import resource
 import stat
 import sys
 import time
-from types import FunctionType
+from types import FunctionType, FrameType
 
 from data.hashing import canonical_json, hash_bytes, hash_payload
 from scripts import short_interest_body_receipt_custody as primitive
 from scripts import short_interest_count_response_volume as storage
 from scripts import short_interest_count_durable_transport as transport
+from scripts import short_interest_count_source_authority as source_scope
 
 CHECKPOINT_POLICY_SHA256 = "965fa077fc16141468822ff083756d7f236f52b99b3ecc322844e2278cf2dd67"
+PRODUCTION_SOURCE_CHECKPOINT_POLICY_SHA256 = "d2efe74cde1ed294e20dafcc1d57d1ab79f444033f6b780ac3b6318df1b88e06"
+PRODUCTION_SOURCE_MAXIMUM_OWNED_FDS = 5
 MAXIMUM_CHUNKS, MAXIMUM_BYTES, MAXIMUM_RECEIPT_BYTES = 133, 2097152, 1024
 MAXIMUM_AUDIT_SECONDS, MAXIMUM_TRANSIENT_FDS = 1800, 100
 # Keep the serial 16-FD allowance and add seven concurrent workers at twelve
@@ -93,6 +96,42 @@ def policy():
 
 def _registered():
     require(hash_payload(policy()) == CHECKPOINT_POLICY_SHA256, "checkpoint_registration_pending")
+
+
+def production_source_checkpoint_policy():
+    """New source-domain metadata; no run/joint-policy hash dependency cycle."""
+    require(type(PRODUCTION_SOURCE_MAXIMUM_OWNED_FDS) is int and PRODUCTION_SOURCE_MAXIMUM_OWNED_FDS == 5,
+        "checkpoint_registration_pending")
+    return {"schema": "si-count-production-source-checkpoint-policy-v1",
+        "legacy_metadata_kernel_policy_sha256": hash_payload(policy()),
+        "source_authority_sha256": source_scope.production_registered_sha256(),
+        "source_volume_view_policy_sha256": hash_payload(storage.source_volume_view_policy()),
+        "scope": "one_original_SOURCE_first_chunk001_provisional_storage_only_no_round",
+        "maximum_chunks": 1, "maximum_owned_FDs": PRODUCTION_SOURCE_MAXIMUM_OWNED_FDS,
+        "owned_FD_derivation": "one_independent_mount_checkpoint_child_body_receipt_5_no_round_or_next_chunk",
+        "maximum_transient_FDs": MAXIMUM_TRANSIENT_FDS,
+        "selector": "private_original_LIVE_operation14_SOURCE_origin_not_caller_flag",
+        "root": "same_original_mount_FD_checkpoint_creator_pin_no_adoption_or_live_callback_after_close",
+        "producer": "genuine_original_facts10_selected_SOURCE_run_operator_checkpoint_hashes",
+        "actual_profile": "PENDING_no_source_release_or_reloader_admission",
+        "metadata_charge": "storage_overhead_not_provider_response_no_budget_release",
+        "authority": authority()}
+
+
+def _source_profile(operation):
+    """Structural origin selection also works after successful LIVE closure."""
+    original = transport.operation_binding(operation)
+    require(type(original) is tuple and len(original) == 14 and original[0] is operation,
+        "checkpoint_original_operation_changed")
+    selected = transport.production_operation_is_original_source(operation)
+    require(type(selected) is bool, "checkpoint_original_operation_changed")
+    if not selected:
+        return None
+    require(original[5] != transport.PROTOCOL_SHA256 and original[4] == 1,
+        "checkpoint_original_operation_changed")
+    require(hash_payload(production_source_checkpoint_policy()) == PRODUCTION_SOURCE_CHECKPOINT_POLICY_SHA256,
+        "checkpoint_registration_pending")
+    return PRODUCTION_SOURCE_CHECKPOINT_POLICY_SHA256
 
 
 def failure_summary(error):
@@ -174,8 +213,14 @@ def preflight_checkpoint_resources(operation, volume):
     soft, unused_hard = resource.getrlimit(resource.RLIMIT_NOFILE)
     current = len(os.listdir("/dev/fd"))
     held = sum(2 for unused in _ROOTS.values()) + sum(3 for unused in _KEEPERS.values())
+    if _source_profile(operation) is not None:
+        require(not _ROOTS and not _ISSUED and not _KEEPERS and not _CHUNKS and _ROUND is None,
+            "checkpoint_role_spent")
+        needed = PRODUCTION_SOURCE_MAXIMUM_OWNED_FDS + MAXIMUM_TRANSIENT_FDS
+    else:
+        needed = MAXIMUM_OWNED_FDS - held + MAXIMUM_TRANSIENT_FDS
     require(type(soft) is int and (soft == resource.RLIM_INFINITY
-        or soft - current >= MAXIMUM_OWNED_FDS - held + MAXIMUM_TRANSIENT_FDS), "checkpoint_fd_headroom")
+        or soft - current >= needed), "checkpoint_fd_headroom")
 
 
 def _root(operation, volume, op, origin):
@@ -199,14 +244,21 @@ def _root(operation, volume, op, origin):
         require(_dir(path.lstat()) == pin and pin[0] == origin[4][0] and not os.listdir(fd),
             "checkpoint_directory_changed")
         record = op, volume, origin, mount_fd, fd, path, pin, _code_pins()
-        _ROOTS[operation] = record; fds.clear(); return record
+        _ROOTS[operation] = record
+        if _source_profile(operation) is not None: _issue_original_source_root(operation, record)
+        fds.clear(); return record
     finally: _close_all(fds)
 
 
 def _facts(operation, candidate, role, roots):
     outer = _outer()
-    cap = (outer.checkpoint_facts(operation, candidate) if role == "chunk"
-        else outer.checkpoint_round_facts(operation, candidate, roots))
+    source_profile = _source_profile(operation)
+    if source_profile is not None:
+        require(role == "chunk", "checkpoint_round_incomplete")
+        cap = outer.production_source_checkpoint_facts(operation, candidate)
+    else:
+        cap = (outer.checkpoint_facts(operation, candidate) if role == "chunk"
+            else outer.checkpoint_round_facts(operation, candidate, roots))
     require(_identity(outer.CountCheckpointFacts) and type(cap) is outer.CountCheckpointFacts,
         "checkpoint_original_facts_required")
     facts = outer.checkpoint_facts_binding(cap)
@@ -219,6 +271,16 @@ def _facts(operation, candidate, role, roots):
     require(type(parsed) is dict and canonical_json(parsed).encode() == facts[5]
         and parsed.get("schema") == ("si-count-checkpoint-descriptor-v1" if role == "chunk" else "si-count-checkpoint-round-v1")
         and parsed.get("phase") == "PROVISIONAL_STORAGE_FACTS", "checkpoint_original_facts_required")
+    if source_profile is not None:
+        producer = parsed.get("producer")
+        require(type(producer) is dict and producer.get("checkpoint_policy_sha256") == source_profile
+            and producer.get("source_authority_sha256") == source_scope.production_registered_sha256()
+            and producer.get("operator_protocol_sha256") == facts[3][5]
+            and type(producer.get("run_protocol_sha256")) is str
+            and producer["run_protocol_sha256"] == outer.PRODUCTION_SOURCE_RUN_PROTOCOL_SHA256
+            and len(producer["run_protocol_sha256"]) == 64
+            and all(ch in "0123456789abcdef" for ch in producer["run_protocol_sha256"]),
+            "checkpoint_original_facts_required")
     return facts
 
 
@@ -279,6 +341,8 @@ def _publish(operation, candidate, role):
     global _ROUND
     _registered(); op = _op(operation)
     require(type(role) is str and role in ("chunk", "round"), "checkpoint_original_facts_required")
+    source_profile = _source_profile(operation)
+    if source_profile is not None: require(role == "chunk", "checkpoint_round_incomplete")
     require((operation, role) not in _ATTEMPTED and len(_ISSUED) < MAXIMUM_CHUNKS + 1,
         "checkpoint_role_spent")
     if role == "chunk": require(op[4] not in _CHUNKS, "checkpoint_role_spent")
@@ -302,7 +366,7 @@ def _publish(operation, candidate, role):
         def boundary(): _live(op, volume, origin)
         binding = primitive.freeze_body_receipt_binding(request_sha256=hash_payload(("checkpoint", role, op[10], op[4])),
             attempt_sha256=facts[6], reservation_sha256=hash_payload(("metadata_only_provider_charge_zero", op[10])),
-            protocol_sha256=CHECKPOINT_POLICY_SHA256)
+            protocol_sha256=source_profile if source_profile is not None else CHECKPOINT_POLICY_SHA256)
         with primitive._OwnedOutput(path, boundary) as owned:
             with primitive.prepare_owned_body_receipt(owned, facts[5], binding=binding, boundary=boundary,
                     monotonic=time.monotonic, sleep=time.sleep) as pair:
@@ -442,3 +506,64 @@ def final_checkpoint_roots():
         "producer_facts_sha256": original[4][6], "checkpoint_policy_sha256": CHECKPOINT_POLICY_SHA256,
         "producer": {key: producer[key] for key in producer_fields},
         "authority": authority()}
+
+
+def _production_source_root_registry():
+    """Original creator witness; neither a caller root nor a fresh stat seal."""
+    originals, failed = {}, set()
+    root_function, root_code = _root, _root.__code__
+    profile_function, profile_code = _source_profile, _source_profile.__code__
+    operation_class = _OPERATION_CLASS
+    error = CountCheckpointRefusal
+
+    def validate():
+        if (globals().get("_root") is not root_function or root_function.__code__ is not root_code
+                or globals().get("_source_profile") is not profile_function
+                or profile_function.__code__ is not profile_code):
+            raise error("REFUSED: checkpoint_code_changed")
+
+    def issue(operation, record):
+        key = id(operation)
+        try:
+            validate(); frame = sys._getframe(1)
+            if not (frame.f_code is root_code and frame.f_globals is globals()
+                    and frame.f_locals.get("operation") is operation and frame.f_locals.get("record") is record
+                    and _ROOTS.get(operation) is record and key not in originals and key not in failed
+                    and not originals and profile_function(operation) is not None):
+                raise error("REFUSED: checkpoint_factory_required")
+            originals[key] = operation, record, frame, object()
+        except BaseException:
+            failed.add(key); raise
+
+    def original_source_root_member(operation):
+        """Pure creator pin; None means no issued root, not source absence."""
+        key = id(operation)
+        try:
+            validate()
+            if (key in failed or type(operation) is not operation_class
+                    or operation_class.__hash__ is not object.__hash__
+                    or operation_class.__eq__ is not object.__eq__):
+                raise error("REFUSED: checkpoint_original_operation_changed")
+            row = originals.get(key)
+            if row is None:
+                if _ROOTS.get(operation) is not None:
+                    raise error("REFUSED: checkpoint_original_facts_required")
+                return None
+            if not (row[0] is operation and _ROOTS.get(operation) is row[1]
+                    and type(row[2]) is FrameType and row[2].f_code is root_code
+                    and row[2].f_globals is globals() and row[2].f_locals.get("record") is row[1]
+                    and row[2].f_locals.get("operation") is operation):
+                raise error("REFUSED: checkpoint_original_facts_required")
+            root = row[1]
+            pin = root[6]
+            if not (type(root) is tuple and len(root) == 8 and type(pin) is tuple and len(pin) == 5
+                    and root[0][0] is operation and root[5] == root[2][2] / ROOT_NAME):
+                raise error("REFUSED: checkpoint_original_facts_required")
+            return ROOT_NAME, root[5], (pin[0], pin[1], pin[2], pin[4])
+        except BaseException:
+            failed.add(key); raise
+
+    return issue, original_source_root_member
+
+
+_issue_original_source_root, original_source_root_member = _production_source_root_registry()

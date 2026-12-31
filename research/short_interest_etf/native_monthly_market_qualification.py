@@ -236,9 +236,22 @@ def qualify_monthly_market_panel(table, month, pages, *, retrieved_at):
                     normalized = _normalize(table, rows[index])
                 except MonthlyMarketQualificationError:
                     reasons.append("financial_token_or_OHLC_refused")
+            revision = rows[index].get("lastupdated") if type(rows[index]) is dict else None
+            if reason is not None:
+                # Invalid Unicode scalars cannot be represented in the compact
+                # UTF-8 projection. The original page retains the raw token.
+                if slot is not None:
+                    try:
+                        slot[0].encode("utf-8")
+                    except UnicodeEncodeError:
+                        slot = None
+                try:
+                    canonical_json(revision).encode("utf-8")
+                except UnicodeEncodeError:
+                    revision = None
             record = {"source_origin": origin,
                 "identifiable_grouping_key": None if slot is None else {"table": table, "ticker": slot[0], "date": slot[1]},
-                "lastupdated_revision_metadata": rows[index].get("lastupdated") if type(rows[index]) is dict else None,
+                "lastupdated_revision_metadata": revision,
                 "normalized": normalized, "refusal_reasons": reasons}
             row_bytes += len(canonical_json(record).encode()) + 96
             _require(row_bytes <= MAXIMUM_REPORT_BYTES - 2 * 1024 ** 2, "bounded_private_panel_report_required")

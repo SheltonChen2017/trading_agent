@@ -954,3 +954,49 @@ def test_production_preparing_type_is_not_default_preparing_but_type_error_is_no
         with pytest.raises(t.CountTransportRefusal):t.preparing_operation_binding(op)
         assert t.production_preparing_operation_binding(op) is original
     assert not h.forbidden
+
+
+def test_source_operator_default_pending_before_binding_or_provider(monkeypatch):
+    calls=[]
+    monkeypatch.setattr(transport,'read_named_keychain',lambda *args:calls.append(True))
+    from scripts import short_interest_count_source_authority as scope
+    with pytest.raises(scope.CountSourceAuthorityRefusal):transport.bind_production_source_operation(None,None)
+    assert not calls
+
+
+@pytest.mark.parametrize('name',['require','production_operation_is_original_source','_production_spending_guard'])
+def test_source_operator_original_registrar_rejects_helper_alias_replacement(monkeypatch,name):
+    registered=transport.production_source_operator_registered
+    monkeypatch.setattr(transport,name,lambda *args,**kwargs:False)
+    with pytest.raises(transport.CountTransportRefusal,match='source_not_registered'):
+        registered()
+
+
+def test_source_live_transport_serializes_original_permission_clock_and_window(monkeypatch):
+    lock = _thread.RLock()
+    operation, permission, lease = object(), object(), object()
+    anchor = (operation, None, None, None, 1, None, None, None, None, None, None, lock, lease)
+    row = (anchor, permission, None, "LIVE")
+    calls = []
+
+    def checked(label, actual, expected):
+        assert actual is expected
+        assert lock._is_owned(), label
+        calls.append(label)
+
+    # Only the source registry and native/original source callbacks are
+    # fabricated; call the unchanged public active-binding dispatcher.
+    coordinator = SimpleNamespace(
+        source_permission_binding=lambda value: checked("permission", value, permission),
+        source_lease_live_binding=lambda value: checked("lease", value, lease),
+    )
+    monkeypatch.setattr(transport, "production_operation_is_original_source", lambda value: value is operation)
+    monkeypatch.setattr(transport, "_production_spending_guard", lambda: None)
+    monkeypatch.setattr(transport, "production_source_operator_registered", lambda: None)
+    monkeypatch.setattr(transport, "_production_operation_record", lambda value: row)
+    monkeypatch.setattr(transport, "_OPERATIONS", {operation: (anchor, ("LIVE",))})
+    monkeypatch.setattr(transport, "_coordinator", lambda: coordinator)
+    monkeypatch.setattr(transport, "_window", lambda value: checked("window", value, operation))
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        assert pool.submit(transport.active_operation_binding, operation).result() is anchor
+    assert calls == ["permission", "lease", "window"]

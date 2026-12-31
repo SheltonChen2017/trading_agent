@@ -522,8 +522,11 @@ def load_latest_revised_bundle(
             # Identify collisions before financial/schema validation: a bad
             # copy must not make an otherwise valid duplicate unambiguous.
             if type(raw) is dict:
+                ticker = raw.get("ticker")
                 try:
-                    raw_slot = (_text(raw.get("ticker"), "ticker"),
+                    # Trim solely to recognize an identifiable malformed peer.
+                    # The original ticker still must pass the canonical check.
+                    raw_slot = (_text(ticker.strip() if type(ticker) is str else ticker, "ticker"),
                                 _date(raw.get("settlement_date"), "settlement_date"))
                 except (TypeError, ValueError):
                     pass  # The full row validation below records its refusal.

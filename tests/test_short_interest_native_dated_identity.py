@@ -78,6 +78,7 @@ def test_duplicate_nonfinite_counts_and_malformed_JSON_refuse(bad):
     ({"active": False}, "active_panel_assertion_conflict"),
     ({"composite_figi": None}, "missing_or_malformed_dated_identity_fields"),
     ({"share_class_figi": "1"}, "missing_or_malformed_dated_identity_fields"),
+    ({"share_class_figi": COMPOSITE}, "missing_or_malformed_dated_identity_fields"),
     ({"new_shares": 100}, "unknown_source_row_fields"),
     ({"last_updated_utc": "2023-01-13"}, "malformed_optional_identity_clock")])
 def test_outside_and_malformed_rows_are_retained_not_admitted(changes, reason):
@@ -97,6 +98,26 @@ def test_missing_and_malformed_rows_keep_every_original_row_locator():
     payload = qualify((page(True, [row(), {}, 15]), page(False))).to_payload()
     assert [record[:2] for record in payload["rows"]] == [[1, 0], [1, 1], [1, 2]]
     assert "source_row_not_object" in payload["rows"][2][-1]
+
+
+@pytest.mark.parametrize("field,reason", [
+    ("ticker", "missing_or_malformed_dated_identity_fields"),
+    ("primary_exchange", "malformed_optional_identity_field"),
+])
+def test_unpaired_surrogate_quarantines_only_the_malformed_dated_row(field, reason):
+    bad = row(ticker="OTHER", composite_figi="BBG000000003", share_class_figi="BBG000000004")
+    bad[field] = "\ud800"
+    raw = json.dumps({"status": "OK", "results": [row(), bad]}).encode()
+    index = identity.build_composite_native_index(
+        archive("stocks,2,OTHER,XNYS,N,Domestic Common Stock Primary Class,BBG000000003\n")
+    )
+
+    records = qualify((page(True, raw=raw), page(False)), index).to_payload()["rows"]
+
+    assert [record[:2] for record in records] == [[1, 0], [1, 1]]
+    assert records[0][5] == "sharadar:permaticker:1"
+    assert records[1][5] is None and reason in records[1][-1]
+    assert records[1][identity.ROW_FIELDS.index(field)] is None
 
 
 def test_conflicting_composite_class_rows_all_refuse_even_when_tickers_differ():

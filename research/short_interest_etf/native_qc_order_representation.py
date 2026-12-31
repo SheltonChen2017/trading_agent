@@ -59,6 +59,7 @@ def representation_requirements():
         "action_order": ["split", "dividend_entitlement", "dividend_payment", "terminal", "sell", "buy"],
         "dividend": "entitled_pre_ex_open_quantity_receivable_cash_only_at_payment",
         "terminal": "verified_consideration_and_payment_explicit_cash_and_close_no_fake_trade",
+        "action_identity": "one_entitlement_per_native_class_dividend_and_no_reentry_after_terminal_per_book",
         "authority": _authority(),
         "actual_blockers": ["independent_actual_native_source_qualification",
                             "exact_source_processing_route",
@@ -147,6 +148,8 @@ class CellBook:
     receivables: tuple[Receivable, ...] = ()
     action_ids: tuple[str, ...] = ()
     last_key: tuple[str, int, str, str] | None = None
+    dividend_entitlement_keys: tuple[tuple[str, str], ...] = ()
+    terminated_security_ids: tuple[str, ...] = ()
     _anchor: str = dataclasses.field(init=False, repr=False)
 
     def __post_init__(self):
@@ -167,9 +170,27 @@ class CellBook:
         if type(self.receivables) is not tuple or any(type(r) is not Receivable for r in self.receivables):
             raise _refuse("immutable_receivables_required")
         rows = [r.payload() for r in self.receivables]
-        keys = [(r.security_id, r.dividend_id) for r in self.receivables]
-        if keys != sorted(set(keys)):
+        receipt_keys = [(r.security_id, r.dividend_id) for r in self.receivables]
+        if receipt_keys != sorted(set(receipt_keys)):
             raise _refuse("duplicate_or_unordered_receivables")
+        if type(self.dividend_entitlement_keys) is not tuple:
+            raise _refuse("immutable_dividend_entitlement_history_required")
+        for key in self.dividend_entitlement_keys:
+            if type(key) is not tuple or len(key) != 2:
+                raise _refuse("invalid_dividend_entitlement_key")
+            _identifier(key[0]); _identifier(key[1])
+        entitlement_keys = set(self.dividend_entitlement_keys)
+        if (self.dividend_entitlement_keys != tuple(sorted(entitlement_keys))
+                or not entitlement_keys.issuperset(receipt_keys)):
+            raise _refuse("inconsistent_dividend_entitlement_history")
+        if type(self.terminated_security_ids) is not tuple:
+            raise _refuse("immutable_terminated_security_history_required")
+        for security_id in self.terminated_security_ids:
+            _identifier(security_id)
+        terminated = set(self.terminated_security_ids)
+        if (self.terminated_security_ids != tuple(sorted(terminated))
+                or any(p.security_id in terminated for p in self.transport.positions)):
+            raise _refuse("inconsistent_terminated_security_history")
         if type(self.action_ids) is not tuple:
             raise _refuse("immutable_actions_required")
         for action in self.action_ids:
@@ -181,10 +202,12 @@ class CellBook:
                     or type(self.last_key[1]) is not int or self.last_key[1] not in _PRIORITY.values()):
                 raise _refuse("invalid_event_key")
             _stamp(self.last_key[0]); _identifier(self.last_key[2]); _identifier(self.last_key[3])
-        return {"schema": "si-qc-independent-cell-book-prototype-v1",
+        return {"schema": "si-qc-independent-cell-book-prototype-v2",
                 "transport": source, "receivables": rows,
                 "action_ids": list(self.action_ids),
                 "last_key": None if self.last_key is None else list(self.last_key),
+                "dividend_entitlement_keys": [list(key) for key in self.dividend_entitlement_keys],
+                "terminated_security_ids": list(self.terminated_security_ids),
                 "authority": _authority()}
 
     def to_payload(self):
@@ -209,6 +232,8 @@ def _key(book, *, at, kind, security_id, event_id):
         raise _refuse("event_outside_frozen_evaluation")
     if kind in ("buy", "sell") and _stamp(at) != _open_instant(at[:10]):
         raise _refuse("order_not_at_XNYS_raw_open")
+    if kind == "buy" and security_id in book.terminated_security_ids:
+        raise _refuse("cannot_buy_terminated_security")
     key = at, _PRIORITY[kind], security_id, event_id
     if book.last_key is not None:
         old = (_stamp(book.last_key[0]), *book.last_key[1:])
@@ -355,6 +380,8 @@ def _action_after(book: CellBook, action: CorporateAction) -> CellBook:
     source = book.transport
     held = _position(source, action.security_id)
     receivables = list(book.receivables)
+    entitlement_keys = book.dividend_entitlement_keys
+    terminated = book.terminated_security_ids
     cash, mirror = source.economic_cash, Fraction(source.mirror_cash)
     cash_drift, notional_drift = source.cumulative_cash_drift_usd, source.cumulative_notional_drift_usd
     positions = list(source.positions)
@@ -383,17 +410,20 @@ def _action_after(book: CellBook, action: CorporateAction) -> CellBook:
         positions.append(TransportPosition(action.security_id, exact, _decimal(posted)))
         notional_drift += abs(unrounded - posted) * action.valuation_price
     elif action.kind == "dividend_entitlement":
-        if any((r.security_id, r.dividend_id) == (action.security_id, action.dividend_id) for r in receivables):
+        entitlement_key = action.security_id, action.dividend_id
+        if entitlement_key in entitlement_keys:
             raise _refuse("duplicate_dividend_entitlement")
         exact = held.economic_quantity * action.cash_per_share
         posted = _lattice(Fraction(held.mirror_quantity) * action.cash_per_share, "nearest_even")
         receivables.append(Receivable(action.security_id, action.dividend_id, action.at,
                                       action.cash_per_share, exact, _decimal(posted)))
+        entitlement_keys = tuple(sorted((*entitlement_keys, entitlement_key)))
     elif action.kind == "terminal":
         exact = held.economic_quantity * action.cash_per_share
         posted = _lattice(Fraction(held.mirror_quantity) * action.cash_per_share, "nearest_even")
         cash += exact; mirror += posted; cash_drift += abs(exact - posted)
         positions.remove(held)
+        terminated = tuple(sorted((*terminated, action.security_id)))
     if cash_drift + notional_drift > MAXIMUM_COMBINED_DRIFT_USD:
         raise _refuse("corporate_action_cumulative_drift_budget")
     after_transport = dataclasses.replace(source, economic_cash=cash, mirror_cash=_decimal(mirror),
@@ -401,7 +431,8 @@ def _action_after(book: CellBook, action: CorporateAction) -> CellBook:
                     cumulative_cash_drift_usd=cash_drift, cumulative_notional_drift_usd=notional_drift)
     return dataclasses.replace(book, transport=after_transport,
                                receivables=tuple(sorted(receivables, key=lambda r: (r.security_id, r.dividend_id))),
-                               action_ids=book.action_ids + (action.event_id,), last_key=key)
+                               action_ids=book.action_ids + (action.event_id,), last_key=key,
+                               dividend_entitlement_keys=entitlement_keys, terminated_security_ids=terminated)
 
 
 def prepare_corporate_control(book, action):

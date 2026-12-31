@@ -2387,7 +2387,7 @@ def test_current_Main_selector_is_opaque_and_not_a_permission_flag(conservative_
 _PREPARING_TOY_BIRTHS = 0
 
 
-def make_preparing_context(monkeypatch, *, production=False, worker_joint_seam=False, defer_basis=False):
+def make_preparing_context(monkeypatch, *, production=False, worker_joint_seam=False, defer_basis=False, source=False):
     """Fresh RAM module births and genuine toy basis; explicit code/Git seam.
 
     No actual source, HeldFiles, Git, namespace or provider operation is run.
@@ -2418,6 +2418,9 @@ def make_preparing_context(monkeypatch, *, production=False, worker_joint_seam=F
             "_preparing_floor = _TOY_PREPARATION_FLOOR\n_PREPARING_CONTEXT_CODE = prepare_conservative_count_session.__wrapped__.__code__")
         if production:body=body.replace("_PRODUCTION_PREPARING_CONTEXT_CODE = prepare_production_count_session.__wrapped__.__code__",
             "_production_preparing_floor = _TOY_PREPARATION_FLOOR\n_PRODUCTION_PREPARING_CONTEXT_CODE = prepare_production_count_session.__wrapped__.__code__")
+        if source:
+            body=body.replace("_SOURCE_PRODUCTION_PREPARING_CONTEXT_CODE = prepare_source_production_count_session.__wrapped__.__code__",
+                "_source_production_preparing_floor = _TOY_PREPARATION_FLOOR\n_SOURCE_PRODUCTION_PREPARING_CONTEXT_CODE = prepare_source_production_count_session.__wrapped__.__code__")
         if production:
             module._TOY_PRODUCTION_PATHS=lambda:("fictional-preparing-code.py",)
             body=body.replace('def _production_worker_context_factory():','production_stage_a_code_paths=_TOY_PRODUCTION_PATHS\n\ndef _production_worker_context_factory():')
@@ -2464,10 +2467,13 @@ def make_preparing_context(monkeypatch, *, production=False, worker_joint_seam=F
             (t.wire,"http"),(q.controls,"prepare_owned_count_claim"),(q.controls,"prepare_owned_count_start"),
             (q.source_scope,"require_dispatch_allowed"),(q.storage,"prepare_registered_volume")):
         monkeypatch.setattr(module,attribute,forbidden)
+    if source:
+        q.SOURCE_PRODUCTION_PREPARING_PROTOCOL_SHA256=hash_payload(q.source_production_preparing_policy())
+        t.SOURCE_PRODUCTION_PREPARING_PROTOCOL_SHA256=hash_payload(t.source_production_preparing_policy())
     if production:
         q.PRODUCTION_PREPARING_PROTOCOL_SHA256=hash_payload(q.production_preparing_policy())
         t.PRODUCTION_PREPARING_PROTOCOL_SHA256=hash_payload(t.production_preparing_policy())
-    h.context=lambda **kwargs:(q.prepare_production_count_session if production else q.prepare_conservative_count_session)(kwargs.pop("token",h.token),kwargs.pop("basis",h.basis),
+    h.context=lambda **kwargs:(q.prepare_source_production_count_session if source else q.prepare_production_count_session if production else q.prepare_conservative_count_session)(kwargs.pop("token",h.token),kwargs.pop("basis",h.basis),
         root=h.root,runtime_head="c"*40,actual_remote="b"*40,complete_code_manifest=kwargs.pop("manifest",h.manifest),**kwargs)
     return h
 
@@ -2773,3 +2779,546 @@ def test_production_real_code_catalogue_has_only_existing_declared_python_files(
                 relative=module.replace('.','/')
                 for candidate in (relative+'.py',relative+'/__init__.py'):
                     if (outer.ROOT/candidate).is_file():assert candidate in declared,(name,candidate)
+
+
+def test_source_actual_pending_before_permission_budget_claim_or_key(monkeypatch):
+    effects=[]
+    def forbidden(*args,**kwargs):effects.append(True);pytest.fail('actual SOURCE effect')
+    for module,name in ((outer.accounting,'open_durable_count_budget'),(outer.controls,'prepare_owned_count_claim'),
+            (outer.controls,'prepare_owned_count_start'),(outer.transport,'read_named_keychain')):
+        monkeypatch.setattr(module,name,forbidden)
+    with pytest.raises(outer.source_scope.CountSourceAuthorityRefusal) as caught:
+        outer.issue_registered_source_permission(None,None)
+    assert outer.production_source_failure_summary(caught.value)['contract_code']=='count_source_production_actual_pending'
+    assert not effects
+
+
+def test_source_permission_actual_guard_rebinding_never_releases_default(monkeypatch):
+    monkeypatch.setattr(outer.source_scope,'require_production_dispatch_allowed',lambda:None)
+    with pytest.raises(outer.DurableCountCaptureRefusal,match='source_changed'):
+        outer.issue_registered_source_permission(None,None)
+
+
+@pytest.mark.parametrize('entry',['context','raw_generator'])
+def test_source_operation_pending_at_actual_lazy_enter_before_budget(monkeypatch,entry):
+    calls=[]
+    monkeypatch.setattr(outer.accounting,'open_durable_count_budget',lambda *args:calls.append(True))
+    cm=outer.open_production_source_operation(None) if entry=='context' else outer.open_production_source_operation.__wrapped__(None)
+    with pytest.raises(outer.source_scope.CountSourceAuthorityRefusal):
+        cm.__enter__() if entry=='context' else next(cm)
+    assert not calls
+
+
+def test_source_preparation_keeps_original_zero_rights14_13_and_permanent_floor(monkeypatch):
+    h=make_preparing_context(monkeypatch,source=True);q=h.outer;t=h.transport
+    with h.context() as session:
+        original=q.source_production_prepared_session_binding(session)
+        operation=t.bind_source_production_preparing_operation(session)
+        op=t.source_production_preparing_operation_binding(operation)
+        assert type(session) is q.SourceProductionPreparedCountSession and len(original)==14
+        assert type(operation) is t.SourceProductionPreparingCountOperation and len(op)==13
+        assert op[1] is session and op[2] is original and op[3] is h.plan and len(h.plan._parts)==9
+        assert q._LEASES=={} and t._OPERATIONS=={} and not h.forbidden
+    with pytest.raises(q.DurableCountCaptureRefusal):q.source_production_prepared_session_binding(session)
+
+
+@pytest.fixture
+def source_joint_original_worker(tmp_path, monkeypatch):
+    """Original SOURCE worker/issuers/publishers over explicitly fictional IO.
+
+    Fresh canonical modules are installed BEFORE any operational object or
+    SOURCE entry seal is born.  The named seams are: toy38 archive/floor,
+    committed-code/Git/root observations, fd0/stdio transport, fake hdiutil/APFS
+    device metadata, immutable-flag syscall, key value and provider response.
+    c/r/checkpoint per-file clocks/sleeps are PRE-BIRTH thread-local virtual
+    clocks; source/session clock100 is separate. Original8s/sample/quiet tests
+    execute, but a semantic green does not prove real-wall feasibility. The
+    preceding real-clock experiment refused at its unchanged8s bound.
+    Real tmp inodes/readonly FDs, all original creator/seal/claim/START/HTTP
+    decoder/response/checkpoint/reader/accounting bodies and worker threads
+    remain in the conjunction.  This is no actual storage/domain qualification.
+    """
+    import ast
+    import inspect
+    import stat
+    import sys
+    import textwrap
+    import time
+    from http.client import HTTPMessage
+    from pathlib import Path
+    from types import MethodType, ModuleType
+    import scripts
+    import test_short_interest_body_receipt_volume as physical
+    import test_short_interest_body_receipt_custody as flag_support
+
+    repo=Path(__file__).resolve().parents[1]
+    names=('short_interest_count_durable_transport','short_interest_native_main_receipt',
+        'short_interest_count_control_custody','short_interest_count_response_custody',
+        'short_interest_count_response_volume','short_interest_count_negative_custody',
+        'short_interest_closed_count_chunk','short_interest_count_checkpoint','short_interest_count_transport_union',
+        'capture_short_interest_durable_counts')
+    modules={}
+    for name in names:
+        value=ModuleType('scripts.'+name);value.__file__=str(repo/'scripts'/f'{name}.py')
+        modules[name]=value
+        monkeypatch.setitem(sys.modules,value.__name__,value);monkeypatch.setattr(scripts,name,value)
+    t,m,c,r,v,n,reader,checkpoint,union,q=(modules[name] for name in names)
+    h=SimpleNamespace(events=[],wire_calls=[],packets=[],fd0=bytearray(),tick=100.,virtual_file_sleeps=[],
+        boundary_failed=False,role_codes=[],role_clocks=[],objects=None,runtime=None)
+    toy_time=SimpleNamespace(monotonic=lambda:h.tick,sleep=time.sleep)
+    file_ticks=threading.local()
+    def file_now():return getattr(file_ticks,'value',100.)
+    def file_sleep(seconds):
+        assert type(seconds) in (int,float) and 0<seconds<=1
+        h.virtual_file_sleeps.append((threading.get_ident(),seconds));file_ticks.value=file_now()+seconds
+    file_time=SimpleNamespace(monotonic=file_now,sleep=file_sleep)
+    def toy_floor(plan):
+        assert len(plan._parts)==9 and plan._parts[8] is plan.negative_exposure()
+        assert plan.budget_profile()['permanent_unknown_START_upper_debits']==8
+        assert plan.budget_profile()['permanent_unknown_byte_debits']==16777216
+        assert plan.chunk_extra_limit(1)==8
+    # Module shells exist for canonical cycles; no object/registry from an
+    # earlier module epoch is borrowed as an operational capability.
+    def execute(module, *, defer=(), replacements=()):
+        raw=Path(module.__file__).read_text()
+        for old,new in replacements:
+            assert old in raw,old;raw=raw.replace(old,new,1)
+        tree=ast.parse(raw);kept=[]
+        for node in tree.body:
+            assigned={item.id for target in getattr(node,'targets',()) for item in ast.walk(target) if isinstance(item,ast.Name)}
+            if assigned.intersection(defer):continue
+            kept.append(node)
+        tree.body=kept;exec(compile(tree,module.__file__,'exec'),module.__dict__)
+    scope=SimpleNamespace(**vars(outer.source_scope));scope.require_production_dispatch_allowed=lambda:None
+    t._TOY_SCOPE=scope
+    execute(t,defer=('_SOURCE_OPERATOR_GUARD',),replacements=(
+        ('from scripts import short_interest_count_source_authority as _production_source_scope','_production_source_scope=_TOY_SCOPE'),))
+    execute(m,defer=('_COUNT_SOURCE_BODY_CODES','_COUNT_BODY_CODES'))
+    c._TOY_FILE_TIME=r._TOY_FILE_TIME=checkpoint._TOY_FILE_TIME=file_time
+    execute(c,replacements=(('import time','time=_TOY_FILE_TIME'),))
+    execute(r,replacements=(('import time','time=_TOY_FILE_TIME'),))
+    v._TOY_TIME=toy_time
+    execute(v,defer=('_source_volume_internal_caller',),replacements=(('import time','time=_TOY_TIME'),))
+    execute(n,defer=('source_negative_entries_registered',))
+    execute(reader);execute(checkpoint,replacements=(('import time','time=_TOY_FILE_TIME'),));execute(union)
+
+    # Reuse the established fake physical engine, not its fake op issuer.
+    monkeypatch.setattr(physical,'volume',v)
+    v.NAMESPACE='unused-physical-fixture-prefix'
+    device=physical.Harness(tmp_path,monkeypatch)
+    runner_source=textwrap.dedent(inspect.getsource(physical.Harness.runner)).replace(
+        'SI_BODY_RECEIPT_CUSTODY_V2','SI_COUNT_RESPONSE_CUSTODY_V1')
+    function={};exec(compile(runner_source,'<named_fake_SOURCE_hdiutil>','exec'),{**physical.__dict__,'volume':v},function)
+    device.runner=MethodType(function['runner'],device)
+    monkeypatch.setattr(v.subprocess,'run',device.runner)
+    v.sys=SimpleNamespace(**{**vars(sys),'platform':'darwin'})
+    v.time=toy_time
+    # All members of the fictional mounted tree share its fabricated device;
+    # preserve actual inode/mode/flags/size/time observations independently.
+    actual_stat,actual_fstat=os.stat,os.fstat
+    def mounted(info):
+        fields={name:getattr(info,name) for name in dir(info) if name.startswith('st_')}
+        fields['st_dev']=device.host_device+101;return SimpleNamespace(**fields)
+    def member_stat(path,*args,**kwargs):
+        info=actual_stat(path,*args,**kwargs)
+        if isinstance(path,(str,bytes,os.PathLike)):
+            candidate=Path(os.fsdecode(path))
+            if not candidate.is_absolute() and kwargs.get('dir_fd') is not None:
+                raw=fcntl.fcntl(kwargs['dir_fd'],50,bytes(1024)).split(b'\0',1)[0]
+                candidate=Path(os.fsdecode(raw))/candidate
+            if device.mount_inode is not None and (candidate==device.mount or device.mount in candidate.parents):return mounted(info)
+        return info
+    import fcntl
+    def member_fstat(fd):
+        info=actual_fstat(fd)
+        try:raw=fcntl.fcntl(fd,50,bytes(1024)).split(b'\0',1)[0];candidate=Path(os.fsdecode(raw))
+        except OSError:return info
+        if device.mount_inode is not None and (candidate==device.mount or device.mount in candidate.parents):
+            named=physical.REAL_STAT(candidate,follow_symlinks=False)
+            if named.st_ino==info.st_ino:return mounted(info)
+        return info
+    monkeypatch.setattr(os,'stat',member_stat);monkeypatch.setattr(os,'fstat',member_fstat)
+    flag_support.kernel.__wrapped__(monkeypatch)
+
+    class Clock:
+        def __init__(self,profile=None):self.begin=100.;self.deadline=3700.;h.role_clocks.append(self)
+        def check(self):
+            if h.boundary_failed:raise m.NativeMainReceiptRefusal('REFUSED: main_deadline')
+            assert h.tick<=self.deadline;return self.deadline-h.tick
+        def tighten(self,value):self.deadline=min(self.deadline,value);self.check()
+    code_raw=b'# named fictional committed code/Git boundary\n';code_name='fictional-SOURCE-code.py'
+    class Code:
+        def __init__(self,head,remote,clock):
+            self.clock=clock;self.manifest={code_name:hash_bytes(code_raw)}
+            self.rows={code_name:(None,tuple(range(9)),code_raw)};h.role_codes.append(self)
+        def audit(self):self.clock.check();h.events.append('role_code')
+        def close(self):self.audit();h.events.append('role_code_closed')
+        def named(self):self.audit()
+    fakep=SimpleNamespace(**vars(m.p));fakep._CountProductionClock=Clock;fakep._Code7=Code
+    fakep._guard=lambda *args:None;fakep.count_production_source_registered=lambda:None
+    fakep.count_production_registered=lambda:None
+    m.p=fakep;m.ROOT=device.root;m._source_actual_guard=lambda:None
+    real_read=os.read;real_select=m.select.select
+    fake_os=SimpleNamespace(**vars(os))
+    def fd0_read(fd,maximum):
+        if fd!=0:return real_read(fd,maximum)
+        raw=bytes(h.fd0[:maximum]);del h.fd0[:maximum];return raw
+    fake_os.read=fd0_read;m.os=fake_os
+    m.select=SimpleNamespace(select=lambda rs,ws,xs,seconds:([0],[],[]) if rs==[0] else real_select(rs,ws,xs,seconds))
+    m._count_stdio_pin=lambda fd:(fd,stat.S_IFIFO|0o600,1,fd+100,os.getuid(),os.getgid(),0,0)
+    def channel_write(fd,value):
+        assert fd==1;h.packets.append(value)
+        if value['event']=='production_opening':
+            h.fd0.extend((canonical_json(m._source_ack(value,'a'*64))+'\n'+canonical_json(m._source_begin(value))+'\n').encode())
+    m._count_write=channel_write
+    m.COUNT_PRODUCTION_SOURCE_MAIN_POLICY_SHA256=hash_payload(m.count_production_source_main_policy())
+    m.count_production_source_main_registered,m._COUNT_SOURCE_BODY_CODES=m._install_source_main_entries()
+    m.count_production_main_registered,m._COUNT_BODY_CODES=m._install_count_production_entry_checks()
+
+    # A named toy actual guard is captured by original permission factories;
+    # the real installed actual-policy module stays hard-PENDING and unchanged.
+    q._TOY_SCOPE=scope;q._TOY_PREPARATION_FLOOR=toy_floor;q._TOY_ROOT=device.root
+    q._TOY_SOURCE_CODE_PATHS=lambda:(code_name,)
+    q._TOY_JOINT_REGISTRATION=lambda:None
+    execute(q,replacements=(
+        ('from scripts import short_interest_count_source_authority as source_scope','source_scope=_TOY_SCOPE'),
+        ('ROOT, BRANCH = transport.ROOT, lane.BRANCH','ROOT, BRANCH = _TOY_ROOT, lane.BRANCH'),
+        ('_SOURCE_PRODUCTION_PREPARING_CONTEXT_CODE = prepare_source_production_count_session.__wrapped__.__code__',
+         'production_source_code_paths=_TOY_SOURCE_CODE_PATHS\n_source_production_preparing_floor=_TOY_PREPARATION_FLOOR\n_SOURCE_PRODUCTION_PREPARING_CONTEXT_CODE = prepare_source_production_count_session.__wrapped__.__code__'),
+        ('def _source_actual_entry_factory():','production_source_registered=_TOY_JOINT_REGISTRATION\n\ndef _source_actual_entry_factory():'),))
+    q.time=toy_time;t.time=toy_time;t.ROOT=device.root
+    t.PROTOCOL_SHA256=hash_payload(t.policy())
+    monkeypatch.setattr(sys.modules[__name__],'outer',q)
+    archive=conservative_archive.__wrapped__(monkeypatch);h.token=archive.token;h.model=archive.model
+    # Only the SOURCE-held *code* lease is fictional. Do not replace the
+    # shared original HeldFiles class used by physical file creators/readers.
+    q.archive_loader=SimpleNamespace(**vars(q.archive_loader))
+    q.archive_loader.code_paths=lambda:(code_name,)
+    monkeypatch.setattr(q,'load_registered_closed_archive',lambda *args,**kwargs:h.token)
+    q.CONSERVATIVE_PREFLIGHT_SHA256=hash_payload(q.conservative_preflight_policy())
+    monkeypatch.setattr(q.accounting,'_EXPECTED_SOURCE_PROFILE',q.accounting._source_profile())
+    class Guard:
+        def __init__(self,root,*,expected_head,expected_remote):self.root,self.head,self.remote=root,expected_head,expected_remote
+        def check(self):
+            if h.boundary_failed:raise q.DurableCountCaptureRefusal('REFUSED: durable_capture_code_changed')
+        def refresh(self):
+            self.check()
+            return q.lane._evidence({'schema':'si-bounded-batch-lane-evidence-v1','HEAD':self.head,
+                'branch':q.BRANCH,'actual_remote':self.remote,'actual_ref':q.lane.REF,
+                'status':'clean','maximum_HTTP_slots':8})
+        def binding(self):return self.root,self.head,self.remote
+    class Held:
+        def __init__(self,paths,*,protected,boundary):self.paths,self.boundary=paths,boundary
+        def __enter__(self):self.boundary();return self
+        def check(self):self.boundary()
+        def read(self,path,limit):self.check();assert path==device.root/code_name;return code_raw
+        def __exit__(self,*unused):self.check();h.events.append('source_code_closed')
+    monkeypatch.setattr(q.lane,'LaneGuard',Guard)
+    q.archive_loader.count=SimpleNamespace(**vars(q.archive_loader.count))
+    q.archive_loader.count.old=SimpleNamespace(**vars(q.archive_loader.count.old))
+    q.archive_loader.count.old.cache=SimpleNamespace(**vars(q.archive_loader.count.old.cache))
+    q.archive_loader.count.old.cache.HeldFiles=Held
+    def audit(root,guard,manifest,held=None):
+        guard.refresh();assert manifest==((code_name,hash_bytes(code_raw)),)
+        if held is not None:assert held.read(root/code_name,1024)==code_raw
+    q._audit_code=audit
+    # No real credential or provider: original outbound issuer/decoder still
+    # accepts the bounded response and establishes its own HttpObservation.
+    secret=t.KeychainSecret('FICTIONAL_KEY_NOT_A_CREDENTIAL')
+    monkeypatch.setattr(t,'read_named_keychain',lambda name:secret)
+    class Response:
+        def __init__(self):
+            self.status=200;self.offset=0;self.raw=b'{"status":"OK","results":[]}'
+            self.headers=HTTPMessage();self.headers['Content-Type']='application/json';self.headers['Content-Length']=str(len(self.raw))
+        def read(self,maximum):
+            part=self.raw[self.offset:self.offset+maximum];self.offset+=len(part);return part
+        def close(self):pass
+    class Opener:
+        def open(self,request,*,timeout):
+            assert timeout==30 and request.get_method()=='GET';h.wire_calls.append(threading.get_ident());return Response()
+    opener=Opener()
+    monkeypatch.setattr(t.legacy.transport,'build_protected_opener',lambda:opener)
+    monkeypatch.setattr(t.legacy.transport,'_opener',lambda value:None if value is opener else pytest.fail('wrong toy opener'))
+    # Freeze all new source guards only after the graph and physical seams.
+    q.SOURCE_PRODUCTION_PREPARING_PROTOCOL_SHA256=hash_payload(q.source_production_preparing_policy())
+    t.SOURCE_PRODUCTION_PREPARING_PROTOCOL_SHA256=hash_payload(t.source_production_preparing_policy())
+    v.SOURCE_PRODUCTION_VOLUME_POLICY_SHA256=hash_payload(v.source_production_volume_policy())
+    v.SOURCE_VOLUME_VIEW_POLICY_SHA256=hash_payload(v.source_volume_view_policy())
+    n.SOURCE_PRODUCTION_PREPARED_PRESERVATION_POLICY_SHA256=hash_payload(n.source_production_prepared_preservation_policy())
+    n.SOURCE_NEGATIVE_VIEW_POLICY_SHA256=hash_payload(n.source_negative_view_policy())
+    t.PRODUCTION_SOURCE_OPERATOR_PROTOCOL_SHA256=hash_payload(t.production_source_operator_policy())
+    # Toy ROOT/domain change the registered policy identities too; establish
+    # their dependent hashes before births, never overwrite an issued anchor.
+    checkpoint.CHECKPOINT_POLICY_SHA256=hash_payload(checkpoint.policy())
+    checkpoint.PRODUCTION_SOURCE_CHECKPOINT_POLICY_SHA256=hash_payload(checkpoint.production_source_checkpoint_policy())
+    q.PRODUCTION_SOURCE_RUN_PROTOCOL_SHA256=hash_payload(q.production_source_protocol())
+    v.source_volume_entries_registered,v._source_volume_internal_caller,v.production_source_volume_link_factory_frame=v._install_source_volume_entries()
+    n.source_negative_entries_registered,n.production_negative_link_factory_frame=n._install_source_negative_entries()
+    if hasattr(t,'_install_production_source_operator_registration'):
+        t._SOURCE_OPERATOR_GUARD=t._install_production_source_operator_registration()
+    # The original namespace is derived only after the genuine plan is born.
+    old_runner=device.runner
+    def runner(arguments,**kwargs):
+        if arguments[1]=='create':
+            device.namespace=Path(arguments[-1]).parent;device.image=Path(arguments[-1]);device.mount=device.namespace/v.MOUNT_NAME
+            device.current_entities[-1]['mount-point']=str(device.mount)
+        return old_runner(arguments,**kwargs)
+    monkeypatch.setattr(v.subprocess,'run',runner)
+    class FictionalRetentionHeld(BaseException):pass
+    def retain_originals():
+        h.retained=(q._PRESERVATION_HOLD,q._WORKER_RETAINED,q._PRESERVATION_LEASES)
+        raise FictionalRetentionHeld('unit endpoint retains original fictional bytes/FD references')
+    q._retain_failed_process=retain_originals
+    h.q,h.t,h.m,h.v,h.n,h.device,h.reader,h.checkpoint=q,t,m,v,n,device,reader,checkpoint
+    # Read-only call attribution; only public code labels/counts/inclusive
+    # elapsed are retained. Never inspect frame locals/arguments/data/heap.
+    selected=frozenset(('_guard','canonical_json','hash_payload','_archive_binding','_conservative_archive_binding',
+        'conservative_basis_binding','source_production_prepared_session_binding',
+        'production_source_live_opening_binding','_source_role_row','_check_mount','_check_parents','_source_root_membership'))
+    public_files=frozenset(('capture_short_interest_durable_counts.py','short_interest_native_main_receipt.py',
+        'short_interest_count_response_volume.py','native_count_conservative_readmission.py',
+        'native_count_run13448_exposure.py','native_count_recovery_budget.py','native_count_epoch_ledger.py','hashing.py'))
+    def run():
+        starts={};counts={};elapsed={};began=time.perf_counter();last_emit=began
+        def profile(frame,event,arg):
+            nonlocal last_emit
+            code=frame.f_code
+            if code.co_name not in selected:return
+            filename=code.co_filename.rsplit('/',1)[-1]
+            if filename not in public_files:return
+            key=threading.get_ident(),id(frame);label=filename+':'+code.co_qualname
+            if event=='call':starts[key]=time.perf_counter();counts[label]=counts.get(label,0)+1
+            elif event=='return' and key in starts:elapsed[label]=elapsed.get(label,0.)+time.perf_counter()-starts.pop(key)
+            now=time.perf_counter()
+            if now-last_emit>=30:
+                last_emit=now
+                print(canonical_json({'profile_progress_elapsed':round(now-began,3),
+                    'calls':[[name,counts[name],round(elapsed.get(name,0.),4)] for name in sorted(counts)]}),flush=True)
+        old,threads=sys.getprofile(),threading.getprofile()
+        sys.setprofile(profile);threading.setprofile(profile)
+        try:return m.count_production_source_worker_first_chunk('c'*40,'b'*40,'a'*32,os.getpid(),3211,os.getppid(),100.,3700.)
+        finally:
+            sys.setprofile(old);threading.setprofile(threads)
+            h.metrics={'profile':'toy38_firstchunk8_virtual_file_clocks_source_clock100','elapsed':time.perf_counter()-began,
+                'calls':[[label,counts[label],round(elapsed.get(label,0.),4)] for label in sorted(counts)]}
+            print(canonical_json(h.metrics))
+    h.run=run
+    return h
+
+
+def test_source_joint_original_worker_sameFD_publishers_reader_accounting(source_joint_original_worker):
+    h=source_joint_original_worker
+    h.run()
+    assert [packet['event'] for packet in h.packets]==['production_opening','production_acknowledged','worker_source_first_chunk_closed']
+    assert len(h.q._SOURCE_LOCAL_SETTLEMENTS)==1 and h.wire_calls
+    assert h.virtual_file_sleeps and h.tick==100.
+    assert all(ident!=threading.get_ident() for ident in h.wire_calls)
+    local=next(iter(h.q._SOURCE_LOCAL_SETTLEMENTS))
+    row=h.q.production_local_settlement_binding(local);runtime=row[1]
+    anchor=h.q.production_source_runtime_binding(runtime)
+    permission=anchor[2];root=permission[8][6]
+    assert anchor[3].plan.chunk_positions(1)==tuple(range(5,13)) and len(anchor[3].plan._parts)==9
+    assert anchor[3].plan.budget_profile()['permanent_unknown_START_upper_debits']==8
+    retained=h.n.production_negative_retention_binding(anchor[7])
+    assert retained[5]==permission[8][7][0] and retained[4][2:8]==root[2:8]
+    assert h.v.production_source_volume_terminal_binding(anchor[6])
+    assert len(h.q.accounting.settled_chunk_accounting(anchor[3])[3])==1
+    assert not h.checkpoint._ROUND and len(h.reader._ISSUED)==1
+    assert h.packets[-1]['local_settlement_sha256']==h.q.production_local_settlement_metadata(local)['local_settlement_sha256']
+
+
+def test_source_live_lease_serializes_direct_clock_and_code_checks(monkeypatch):
+    import _thread
+
+    lock = _thread.RLock()
+    lease, permit, issued = object(), object(), object()
+    source = (None,) * 12 + (lock,)
+    calls = []
+
+    def checked(label):
+        assert lock._is_owned(), label
+        calls.append(label)
+
+    def tick(value):
+        assert value is lease
+        checked("tick")
+        return row
+
+    def permission(value):
+        assert value is permit
+        checked("permission")
+        return issued
+
+    row = (
+        source, permit, issued, SimpleNamespace(check=lambda: checked("code")),
+        SimpleNamespace(check=lambda: checked("lane")), None, "LIVE",
+    )
+    # Explicit test seam supplies existing source/permission origins, allowing
+    # the public live lease boundary to be exercised off the coordinator thread.
+    monkeypatch.setattr(outer, "_production_source_lease_is", lambda value: value is lease)
+    monkeypatch.setattr(outer, "_production_source_lease_record", lambda value: row)
+    monkeypatch.setattr(outer, "_production_source_lease_tick", tick)
+    monkeypatch.setattr(outer, "_production_source_lease_binding", lambda value: source)
+    monkeypatch.setattr(outer, "source_permission_binding", permission)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        assert pool.submit(outer.source_lease_live_binding, lease).result() is source
+    assert calls == ["tick", "permission", "code", "lane", "tick"]
+
+
+def test_prehold_accounting_keeps_original_settlement_after_late_failure(fabricated_outer_run, monkeypatch):
+    h = fabricated_outer_run
+    h.run()
+    profile = h.plan.budget_profile()
+    monkeypatch.setattr(outer, "_HOLD_BASELINE", (
+        profile["known_baseline_START_debits"], profile["known_baseline_charged_bytes"],
+        profile["maximum_cumulative_STARTs"], profile["maximum_cumulative_bytes"],
+        profile["maximum_response_bytes"],
+    ))
+    before = h.budget._state
+    (settlement,) = outer.accounting.settled_chunk_accounting(h.budget)[3]
+    assert before[0] == 2 and settlement[3] == h.tickets
+    transport._latch(h.op)
+    detail = outer._hold_accounting(h.op)
+    assert detail["availability"] == "authenticated_original_pure_journal"
+    assert detail["closed_chunks"] == 1 and detail["new_START_reservations"] == len(h.tickets)
+    assert detail["outstanding_full_page_bytes"] == 0
+    assert detail["closed_charged_bytes"] == sum(settlement[4])
+    assert detail["cumulative_charged_plus_reserved_bytes"] == profile["initial_byte_upper_bound"] + sum(settlement[4])
+    assert h.budget._state is before and outer.accounting.settled_chunk_accounting(h.budget)[3][0] is settlement
+
+
+def test_source_direct_terminal_binding_failure_cannot_be_restored(monkeypatch):
+    import sys
+    from types import FunctionType
+
+    # Fabricate only the saved issuer frame and storage postchecks. The actual
+    # source terminal dispatcher must latch even when called outside the reader.
+    operation, candidate, anchor = object(), object(), object()
+    terminal = (operation, candidate) + (None,) * 11 + (outer.PRODUCTION_SOURCE_RUN_PROTOCOL_SHA256,)
+
+    def make_frame(operation, candidate, terminal, anchor):
+        return sys._getframe()
+
+    # Supply an issuer with original module globals and explicit test inputs.
+    issuer = FunctionType(make_frame.__code__, vars(outer), closure=make_frame.__closure__)
+    frame = issuer(operation, candidate, terminal, anchor)
+    monkeypatch.setattr(outer, "_finish_production_original_chunk", issuer)
+    monkeypatch.setattr(outer, "_SOURCE_CHUNK_TERMINALS", {operation: (terminal, anchor, frame, object())})
+    monkeypatch.setattr(transport, "production_operation_is_original_source", lambda value: value is operation)
+    failed = set()
+
+    def fail(value):
+        assert value is operation
+        failed.add(value)
+
+    monkeypatch.setattr(transport, "_latch", fail)
+    checks = []
+    monkeypatch.setattr(outer, "_production_source_postchecks", lambda *args: checks.append(args))
+    assert outer.terminal_chunk_binding(operation, candidate) is terminal
+    with pytest.raises(outer.DurableCountCaptureRefusal):
+        outer.terminal_chunk_binding(operation, object())
+    assert operation in failed
+    with pytest.raises(outer.DurableCountCaptureRefusal):
+        outer.terminal_chunk_binding(operation, candidate)
+    assert checks == [(operation, candidate)]
+
+
+def test_source_terminal_postchecks_require_original_checkpoint_after_closure(monkeypatch, tmp_path):
+    from scripts import short_interest_count_checkpoint as checkpoints
+
+    operation, candidate, lease = object(), object(), object()
+    op = (operation,) + (None,) * 11 + (lease,)
+    source = (lease,) + (None,) * 6 + ((), None, None, None, tmp_path / "capture")
+    volume = SimpleNamespace(check_after_close=lambda: None)
+    row = op, candidate, volume
+    monkeypatch.setattr(outer, "_RUNS", {operation: row})
+    monkeypatch.setattr(outer, "_RUN_ORIGINS", {operation: row})
+    monkeypatch.setattr(outer, "_SOURCE_CHUNK_TERMINALS", {})
+    monkeypatch.setattr(outer, "_production_source_lease_record", lambda value: (None,) * 5)
+    monkeypatch.setattr(outer, "source_lease_terminal_binding", lambda value: source)
+    monkeypatch.setattr(outer, "production_source_directory_pins", lambda value: ())
+    monkeypatch.setattr(outer, "_audit_code", lambda *args: None)
+    monkeypatch.setattr(outer, "_audit_membership", lambda *args: None)
+    monkeypatch.setattr(transport, "operation_binding", lambda value: op)
+    monkeypatch.setattr(transport, "volume_for_operation", lambda value: volume)
+    monkeypatch.setattr(outer.storage, "volume_binding", lambda value: (volume, operation, tmp_path))
+    audited = []
+    monkeypatch.setattr(checkpoints, "audit_original_checkpoint_roots", lambda: audited.append(True))
+    with pytest.raises(outer.DurableCountCaptureRefusal, match="durable_capture_checkpoint_required"):
+        outer._production_source_postchecks(operation, candidate)
+    assert not audited
+
+
+def test_source_worker_late_failure_latches_local_success_before_preservation(monkeypatch):
+    # Scope the fixture to the worker's already issued runtime and negative
+    # preservation entry. This exercises their original outer ordering.
+    role, runtime, operation, volume = object(), object(), object(), object()
+    origin = (runtime,) + (None,) * 4 + (operation, volume)
+    error = RuntimeError("fixture worker role-exit failure")
+    events = []
+    monkeypatch.setattr(outer, "_production_runtime_preservation_origin", lambda owner, frame: origin)
+    monkeypatch.setattr(outer, "_production_runtime_fail", lambda value: events.append(("failed", value)))
+
+    def preserve(op, mounted, primary):
+        events.append(("preserved", op, mounted, primary))
+        return {"requires_process_hold": False}
+
+    monkeypatch.setattr(outer, "_preserve_failed_chunk", preserve)
+    assert outer.preserve_production_source_worker_failure(role, error) == {"requires_process_hold": False}
+    assert events == [("failed", runtime), ("preserved", operation, volume, error)]
+
+
+@pytest.mark.parametrize("failure", ["copied_anchor", "failed_operator"])
+def test_source_settlement_metadata_refusal_latches_original_runtime(monkeypatch, failure):
+    import sys
+    from types import FunctionType
+
+    runtime, operation, lease = object(), object(), object()
+    operator = (operation,) + (None,) * 11 + (lease,)
+    anchor = (runtime, None, None, None, lease, operation)
+    closed = object.__new__(outer.reader.ClosedCountChunk)
+    closed_origin = (closed, object(), operation, (operation,), object(), object())
+    closed._anchor = closed._identity = closed_origin
+
+    def make_cap(cap):
+        frame = sys._getframe()
+        original = (cap, runtime, anchor, closed, None, None, b'{}', frame, object())
+        return original
+
+    issuer = FunctionType(make_cap.__code__, vars(outer), closure=make_cap.__closure__)
+    cap = object.__new__(outer.ProductionLocalCountSettlement)
+    original = issuer(cap)
+    cap._anchor = original
+    monkeypatch.setattr(outer, "_SOURCE_FINISH_CODE", issuer.__code__)
+    monkeypatch.setattr(outer, "_SOURCE_LOCAL_SETTLEMENTS", {cap: original})
+    monkeypatch.setattr(outer.reader, "_ISSUED", {closed: closed_origin})
+    operator_failed = False
+
+    def operation_binding(value):
+        assert value is operation
+        if operator_failed:
+            raise transport.CountTransportRefusal("REFUSED: count_operator_binding_changed")
+        return operator
+
+    monkeypatch.setattr(transport, "operation_binding", operation_binding)
+    failed = set()
+
+    def runtime_record(value):
+        assert value is runtime
+        if value in failed:
+            raise outer.DurableCountCaptureRefusal("REFUSED: durable_source_changed")
+        return anchor, None, "SETTLED", None, closed
+
+    monkeypatch.setattr(outer, "_production_runtime_record", runtime_record)
+    monkeypatch.setattr(outer, "_production_runtime_fail", failed.add)
+    assert outer.production_local_settlement_metadata(cap) == {}
+    if failure == "copied_anchor":
+        cap._anchor = tuple(list(original))
+    else:
+        operator_failed = True
+    with pytest.raises((outer.DurableCountCaptureRefusal, transport.CountTransportRefusal)):
+        outer.production_local_settlement_metadata(cap)
+    cap._anchor = original
+    operator_failed = False
+    with pytest.raises(outer.DurableCountCaptureRefusal):
+        outer.production_local_settlement_metadata(cap)

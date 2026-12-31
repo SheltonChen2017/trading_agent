@@ -687,3 +687,208 @@ def test_fresh_capacity_thresholds_match_initial_fixed_thresholds_exactly(h, mon
         h.host_change = lambda row: {**row, "bsize": 4096, "bavail": (9 * 1024 ** 3) // 4096}
         h.native_change = lambda row: {**row, "bsize": 4096, "bavail": (4 * 1024 ** 3) // 4096}
         cap.check_capacity_before_dispatch(ticket)
+
+
+
+@pytest.fixture
+def source_volume(tmp_path,monkeypatch,request):
+    """Named BEFORE-birth issuer/native/command seams; real tmp FDs, no image."""
+    import ast
+    from types import ModuleType
+    tree=ast.parse(Path(volume.__file__).read_bytes())
+    tree.body=[node for node in tree.body if not (isinstance(node,ast.Assign) and any(
+        isinstance(target,ast.Tuple) and any(isinstance(item,ast.Name) and item.id=="_source_volume_internal_caller"
+            for item in target.elts) for target in node.targets))]
+    module=ModuleType("fictional_source_volume_prebirth");module.__file__=volume.__file__
+    exec(compile(tree,volume.__file__,"exec"),module.__dict__)
+    monkeypatch.setitem(globals(),"volume",module)
+    h=request.getfixturevalue("h")
+    import sys as actual_sys
+    # Preserve real original-frame introspection under the named Darwin seam.
+    monkeypatch.setattr(module,"sys",SimpleNamespace(**{**vars(actual_sys),"platform":"darwin"}))
+    session=object.__new__(coordinator.SourceProductionPreparedCountSession)
+    source=(session,object(),object(),tuple(object() for unused in range(9)),h.plan,h.root,
+        "d"*40,"e"*40,(),"f"*64,h.lock,"2026-11-08T12:00:00Z",10.0,object())
+    session._anchor=session._identity=source
+    prep=object.__new__(transport.SourceProductionPreparingCountOperation)
+    prep_policy={"schema":"fictional_SOURCE_preparing_operation","source_rights":False}
+    prep_proto=hash_payload(prep_policy)
+    origin=(prep,session,source,h.plan,h.root,"d"*40,"e"*40,"a"*64,1,h.lock,prep_proto,"c"*64,object())
+    prep._anchor=prep._identity=origin
+    failed=[False];counts=[]
+    def session_binding(value):
+        counts.append("session");assert value is session
+        if failed[0]:raise RuntimeError("fictional_failed_SOURCE_session")
+        return source
+    monkeypatch.setattr(coordinator,"source_production_prepared_session_binding",session_binding)
+    monkeypatch.setattr(coordinator,"source_production_prepared_session_boundary",lambda value:session_binding(value))
+    monkeypatch.setattr(transport,"source_production_preparing_operation_binding",lambda value:origin if value is prep else None)
+    monkeypatch.setattr(transport,"source_production_preparing_policy",lambda:prep_policy)
+    monkeypatch.setattr(module,"SOURCE_PRODUCTION_VOLUME_POLICY_SHA256",hash_payload(module.source_production_volume_policy()))
+    monkeypatch.setattr(module,"SOURCE_VOLUME_VIEW_POLICY_SHA256",hash_payload(module.source_volume_view_policy()))
+    monkeypatch.setattr(module,"time",SimpleNamespace(monotonic=h.monotonic))
+    h.clock.value=100.0;h.namespace=h.parent/module._source_namespace(origin)
+    h.image,h.mount=h.namespace/module.IMAGE_NAME,h.namespace/module.MOUNT_NAME
+    h.current_entities[-1]["mount-point"]=str(h.mount)
+    # Explicit mounted-child-device metadata seam; no chown/mount/device write.
+    actual_stat=os.stat
+    def member_stat(path,*args,**kwargs):
+        info=actual_stat(path,*args,**kwargs)
+        if Path(os.fspath(path)).name in ("capture","claim","checkpoint","quarantine"):
+            fields={name:getattr(info,name) for name in dir(info) if name.startswith("st_")}
+            fields["st_dev"]=h.host_device+101;return SimpleNamespace(**fields)
+        return info
+    monkeypatch.setattr(os,"stat",member_stat)
+    binding=[None];operation=[None];members=[]
+    def permission(value):
+        assert binding[0] is not None and binding[0][0] is value;return binding[0]
+    def link_op(op,permit):
+        import sys
+        assert module.production_source_volume_link_factory_frame(sys._getframe(1),permit,op)
+        assert operation[0] is not None and operation[0][0] is op and binding[0][0] is permit;return operation[0]
+    monkeypatch.setattr(coordinator,"source_permission_binding",permission)
+    monkeypatch.setattr(coordinator,"production_source_root_members",lambda op:tuple(members),raising=False)
+    monkeypatch.setattr(transport,"production_operation_linking_binding",link_op,raising=False)
+    monkeypatch.setattr(transport,"production_operation_original_binding",lambda op:operation[0] if op is operation[0][0] else None,raising=False)
+    h.source_session,h.source_origin,h.source_prep=session,source,prep
+    h.source_calls,h.source_failed,h.source_members=counts,failed,members
+    h.prepare_source=lambda:module.prepare_source_production_volume_for_prepared_session(h.root,
+        session=session,operation=prep,boundary=h.boundary,monotonic=h.monotonic)
+    def link(cap):
+        vb=module.source_production_prepared_volume_binding(cap,prep,session)
+        permit=object();liveop=object.__new__(transport.CountCaptureOperation)
+        budget=object()
+        op=(liveop,budget,h.plan,object(),1,"6"*64,"7"*64,h.root,"d"*40,"e"*40,"a"*64,h.lock,object(),object())
+        liveop._anchor=liveop._identity=op;operation[0]=op
+        bound=(permit,object(),(),object(),(),source,origin,vb,(),source[3],"8"*64,3610.0,h.lock,object())
+        binding[0]=bound
+        return module.link_production_source_volume(permit,liveop),bound,op
+    h.link_source=link
+    module.source_volume_entries_registered,module._source_volume_internal_caller,module.production_source_volume_link_factory_frame=module._install_source_volume_entries()
+    return h
+
+
+def test_source_volume_birth_zero_rights_original11_and_original10(source_volume):
+    h=source_volume
+    with h.prepare_source() as cap:
+        original=volume.source_production_prepared_volume_binding(cap,h.source_prep,h.source_session)
+        assert len(original)==11 and original[8:10]==(100.0,3610.0)
+        pin=volume.source_production_preservation_volume_origin(cap,h.source_prep,h.source_session)
+        assert volume.source_production_preservation_volume_origin(cap,h.source_prep,h.source_session) is pin
+        assert fcntl.fcntl(pin[3],fcntl.F_GETFL)&os.O_ACCMODE==os.O_RDONLY
+        raw=volume.source_production_prepared_volume_descriptor(cap,h.source_prep,h.source_session)
+        assert json.loads(raw)["source_or_FD_capability"] is False
+        assert h.namespace.name.startswith("count-production-source-20261108-v1-")
+    assert h.image.exists() and h.mount.exists()
+
+
+def test_source_volume_link_sameFD_creator_roster_and_expired_live_terminal(source_volume):
+    h=source_volume
+    with h.prepare_source() as cap:
+        origin=volume.source_production_preservation_volume_origin(cap,h.source_prep,h.source_session)
+        view,permission,op=h.link_source(cap)
+        binding=volume.volume_binding(view,live=True)
+        assert binding[1] is op[0] and binding[2] is origin[2]
+        facts=volume.production_source_checkpoint_volume_facts(view)
+        assert facts[0] is binding and len(facts)==10 and facts[1] is origin[4]
+        path=h.mount/"capture";path.mkdir(mode=0o700)
+        h.source_members.append(("capture",path,volume._directory(path.lstat())))
+        view.check()
+        # Zero-rights SOURCE getter retains lineage after publication, without
+        # recursing through active SourcePermission or pretending root empty.
+        assert volume.source_production_prepared_volume_binding(cap,h.source_prep,h.source_session) is permission[7]
+    h.source_failed[0]=True;before=len(h.source_calls)
+    terminal=volume.production_source_volume_terminal_binding(view)
+    assert volume.production_source_volume_terminal_binding(view) is terminal
+    assert len(h.source_calls)==before
+    assert view.closed_summary()["status"]=="closed_production_source_volume_only"
+
+
+def test_source_view_original_preservation_accessor_sameFD_and_no_new_open(source_volume):
+    h=source_volume
+    with h.prepare_source() as cap:
+        prior=volume.source_production_preservation_volume_origin(cap,h.source_prep,h.source_session)
+        view,permission,op=h.link_source(cap)
+        descriptors=tuple(sorted(os.listdir('/dev/fd')))
+        original=volume.preservation_volume_origin(view,op[0])
+        assert len(original)==10 and original[0] is view and original[1] is op[0]
+        assert original[2:8]==prior[2:8] and original[8] is view._anchor
+        assert volume.preservation_volume_origin(view,op[0]) is original
+        assert fcntl.fcntl(original[3],fcntl.F_GETFL)&os.O_ACCMODE==os.O_RDONLY
+        assert tuple(sorted(os.listdir('/dev/fd')))==descriptors
+        assert volume.volume_system_entries(view,op[0])==()
+        for unrelated in (cap,object.__new__(volume.PreparingCountVolume),
+                object.__new__(volume.ProductionPreparingCountVolume)):
+            with pytest.raises(volume.CountResponseVolumeRefusal):volume.preservation_volume_origin(unrelated,op[0])
+    assert volume.volume_system_entries(view,op[0])==()
+    assert volume.production_source_volume_terminal_binding(view)
+
+
+@pytest.mark.parametrize("drift", ("roster", "backing"))
+def test_source_volume_after_close_detects_physical_drift_and_latches(source_volume, drift):
+    h = source_volume
+    with h.prepare_source() as cap:
+        view, permission, operation = h.link_source(cap)
+    h.source_failed[0] = True
+    calls = len(h.source_calls)
+    view.check_after_close()
+    assert len(h.source_calls) == calls
+    changed = h.mount / "unissued"
+    if drift == "roster":
+        changed.mkdir(mode=0o700)
+    else:
+        h.image.chmod(0o644)
+    with pytest.raises(volume.CountResponseVolumeRefusal):
+        view.check_after_close()
+    if drift == "roster":
+        changed.rmdir()
+    else:
+        h.image.chmod(0o600)
+    with pytest.raises(volume.CountResponseVolumeRefusal):
+        view.closed_summary()
+    assert len(h.source_calls) == calls
+
+
+def test_source_view_wrong_preservation_owner_permanently_latches(source_volume):
+    h=source_volume
+    with pytest.raises(volume.CountResponseVolumeRefusal):
+        with h.prepare_source() as cap:
+            view,permission,op=h.link_source(cap)
+            original=volume.preservation_volume_origin(view,op[0])
+            with pytest.raises(volume.CountResponseVolumeRefusal):volume.preservation_volume_origin(view,object())
+            volume._SOURCE_VIEW_FAILED.clear()
+            with pytest.raises(volume.CountResponseVolumeRefusal):volume.preservation_volume_origin(view,op[0])
+            assert fcntl.fcntl(original[3],fcntl.F_GETFL)&os.O_ACCMODE==os.O_RDONLY
+
+
+def test_source_volume_unissued_root_and_caller_state_callback_permanently_refuse(source_volume):
+    h=source_volume;reached=[]
+    with pytest.raises(volume.CountResponseVolumeRefusal):
+        with h.prepare_source() as cap:
+            reached.append(cap)
+            with pytest.raises(volume.CountResponseVolumeRefusal):cap._guarded(lambda state:state)
+            assert id(cap) in volume._SOURCE_FAILED
+            volume.source_production_prepared_volume_binding(cap,h.source_prep,h.source_session)
+    assert len(reached)==1
+
+
+def test_source_volume_unauthorized_membership_not_adopted_after_restore(source_volume):
+    h=source_volume;reached=[]
+    with pytest.raises(volume.CountResponseVolumeRefusal):
+        with h.prepare_source() as cap:
+            view,permission,op=h.link_source(cap);reached.append(view)
+            path=h.mount/"capture";path.mkdir(mode=0o700)
+            with pytest.raises(volume.CountResponseVolumeRefusal):view.check()
+            h.source_members.append(("capture",path,volume._directory(path.lstat())))
+            volume._SOURCE_VIEW_FAILED.clear()
+            with pytest.raises(volume.CountResponseVolumeRefusal):view.check()
+    assert len(reached)==1
+
+
+def test_source_volume_lazy_require_rebind_refuses_before_any_physical_work(source_volume):
+    h=source_volume;context=h.prepare_source();before=len(h.calls)
+    original=volume.require;volume.require=lambda *args:None
+    try:
+        with pytest.raises(volume.CountResponseVolumeRefusal):context.__enter__()
+    finally:volume.require=original
+    assert len(h.calls)==before and not h.image.exists()

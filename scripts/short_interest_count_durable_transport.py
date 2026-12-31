@@ -156,7 +156,8 @@ def _source_closed(lease):
 
 def _capacity_before_dispatch(operation, ticket):
     volume = volume_for_operation(operation)
-    require(type(volume) is _volume_module().CountResponseVolume, "count_operator_storage_not_registered")
+    require(type(volume) is (_volume_module().ProductionSourceVolumeView if production_operation_is_original_source(operation)
+        else _volume_module().CountResponseVolume),"count_operator_storage_not_registered")
     volume.check_capacity_before_dispatch(ticket)
 
 
@@ -167,6 +168,8 @@ def _closed_storage(operation, bundle):
 
 
 def _latch(operation):
+    if type(operation) is SourceProductionPreparingCountOperation:
+        _source_production_preparing_operator_latch(operation); return
     if type(operation) is ProductionPreparingCountOperation:
         _production_preparing_operator_latch(operation); return
     if type(operation) is PreparingCountOperation:
@@ -182,6 +185,8 @@ def _latch(operation):
             _FAILED.add(operation); return
         with anchor[11]:  # Original shared op lock A, then original budget lock B.
             _FAILED.add(operation)  # Always first, even if the budget is corrupt.
+            if production_operation_is_original_source(operation):
+                _production_operation_fail(operation)
             budget = anchor[1]
             original = accounting._BUDGETS.get(budget) if type(budget) is accounting.DurableCountBudget else None
             lock = accounting._LOCKS.get(budget) if type(budget) is accounting.DurableCountBudget else None
@@ -247,6 +252,14 @@ def operation_binding(operation):
     """Original14: op,budget,plan,budgetid,chunk,protocol,registration,root,
     HEAD,remote,planSHA,RLock,sourcelease,nonce. Read-only worker authentication.
     """
+    if production_operation_is_original_source(operation):
+        try:
+            row=_production_operation_record(operation);production_source_operator_registered()
+            require(row[0][5]==PRODUCTION_SOURCE_OPERATOR_PROTOCOL_SHA256,"count_operator_binding_changed")
+            return row[0]
+        except BaseException:
+            _latch(operation)
+            raise
     record = _OPERATIONS.get(operation) if type(operation) is CountCaptureOperation else None
     try:
         anchor = object.__getattribute__(operation, "_anchor")
@@ -263,6 +276,7 @@ def operation_binding(operation):
 
 
 def active_operation_binding(operation):
+    if production_operation_is_original_source(operation):return _production_live_operation_binding(operation)
     anchor = operation_binding(operation)
     with anchor[11]:
         # Fixed budget native lock permits immutable worker authentication;
@@ -978,6 +992,326 @@ _production_preparing_operator_begin,_production_preparing_operator_issue,_produ
 production_preparing_registered = _install_production_preparing_operator_checks()
 
 
+SOURCE_PRODUCTION_PREPARING_PROTOCOL_SHA256 = "5f35431f921ab073c0088bd34f3bf576ece37ea880524342382a8bc056139b5a"
+_SOURCE_PRODUCTION_PREPARING_CODES = frozenset("count_source_production_preparing_factory count_source_production_preparing_changed count_source_production_preparing_spent count_source_production_preparing_failed count_source_production_preparing_pending".split())
+_CODES = _CODES | _SOURCE_PRODUCTION_PREPARING_CODES
+
+
+def source_production_preparing_policy():
+    coordinator = _coordinator()
+    return {"schema": "si-count-source-production-preparing-operation-v1", "session_schema": "si-count-production-preparing-session-v1",
+        "session_protocol_sha256": coordinator.SOURCE_PRODUCTION_PREPARING_PROTOCOL_SHA256,
+        "scope": "separate_exact_no_budget_source_production_preparing_operation_no_LIVE_or_source_lease",
+        "origin": "original13_op_session_session14_plan_root_HEAD_remote_planSHA_chunk1_RLock_policy_registration_nonce",
+        "birth": "same_original_closed_archive_conservative9_plan_permanent8_START_16MiB_floor",
+        "budget": "none_no_tickets_reservations_or_settlement", "activation": "not_implemented_no_stub_flag",
+        "maximum_seconds": 3600, "maximum_operations": 1,
+        "storage": "separate_source_production_preparing_volume_and_negative_retention_only_no_oldLIVE_capability",
+        "authority": coordinator.source_production_preparing_authority()}
+
+
+class SourceProductionPreparingCountOperation:
+    __slots__ = ("_anchor", "_identity")
+    def __init__(self): raise CountTransportRefusal("REFUSED: count_source_production_preparing_factory")
+    def __repr__(self): return "<SourceProductionPreparingCountOperation no budget or source permission>"
+
+
+def _source_production_preparing_operator_registry():
+    original, sessions, failed = {}, set(), set()
+    operation_class = SourceProductionPreparingCountOperation
+    def begin(session):
+        frame = sys._getframe(1)
+        require(frame.f_code is _SOURCE_PRODUCTION_PREPARING_BIND_CODE and frame.f_globals is globals(), "count_source_production_preparing_factory")
+        require(type(session) is _coordinator().SourceProductionPreparedCountSession
+            and type(session).__hash__ is object.__hash__ and type(session).__eq__ is object.__eq__,"count_source_production_preparing_factory")
+        if session in sessions:
+            for operation,row in original.items():
+                if row[0][1] is session: fail(operation)
+        require(session not in sessions and len(sessions) < 1, "count_source_production_preparing_spent")
+        sessions.add(session)
+    def issue(operation, origin, frame, source_pins):
+        require(frame is sys._getframe(1) and frame.f_code is _SOURCE_PRODUCTION_PREPARING_BIND_CODE and frame.f_globals is globals()
+            and frame.f_locals.get("operation") is operation and frame.f_locals.get("origin") is origin
+            and origin[1] in sessions and operation not in original, "count_source_production_preparing_factory")
+        original[operation] = origin, frame, source_pins
+    def record(operation):
+        require(SourceProductionPreparingCountOperation.__hash__ is object.__hash__ and SourceProductionPreparingCountOperation.__eq__ is object.__eq__, "count_source_production_preparing_changed")
+        row = original.get(operation) if type(operation) is SourceProductionPreparingCountOperation else None
+        require(type(row) is tuple and len(row) == 3 and type(row[0]) is tuple and len(row[0]) == 13
+            and row[0][0] is operation and operation._anchor is operation._identity is row[0], "count_source_production_preparing_changed")
+        require(operation not in failed, "count_source_production_preparing_failed")
+        return row
+    def fail(operation):
+        if type(operation) is operation_class:
+            failed.add(operation)
+            row = original.get(operation)
+            if type(row) is tuple:
+                try: next(function for name,function,unused in row[2][1] if name=="source_production_prepared_session_latch")(row[0][1])
+                except BaseException: pass
+    def fail_all():
+        for operation in tuple(original): fail(operation)
+    return begin,issue,record,fail,fail_all
+
+
+def bind_source_production_preparing_operation(session):
+    """Source-free exact13 birth; never opens/accepts a DurableCountBudget."""
+    source_production_preparing_registered(); coordinator = _coordinator()
+    try:
+        _source_production_preparing_operator_begin(session)
+        require(type(session) is coordinator.SourceProductionPreparedCountSession, "count_source_production_preparing_factory")
+        source = coordinator.source_production_prepared_session_binding(session)
+        require(type(source) is tuple and len(source) == 14 and source[0] is session
+            and source[5] == ROOT and type(source[10]) is accounting._RLOCK_TYPE,
+            "count_source_production_preparing_changed")
+        operation = object.__new__(SourceProductionPreparingCountOperation)
+        registration = hash_payload({"schema": "si-count-production-preparing-operation-registration-v1",
+            "session_policy": coordinator.SOURCE_PRODUCTION_PREPARING_PROTOCOL_SHA256, "operator_policy": SOURCE_PRODUCTION_PREPARING_PROTOCOL_SHA256,
+            "plan_sha256": source[4].sha256, "code_identity_sha256": source[9],
+            "runtime_head": source[6], "actual_remote": source[7], "chunk": 1})
+        origin = (operation,session,source,source[4],source[5],source[6],source[7],source[4].sha256,
+            1,source[10],SOURCE_PRODUCTION_PREPARING_PROTOCOL_SHA256,registration,object())
+        operation._anchor = operation._identity = origin
+        functions = tuple((name,getattr(coordinator,name),getattr(coordinator,name).__code__) for name in
+            ("source_production_prepared_session_binding","source_production_prepared_session_latch","source_production_preparing_registered"))
+        _source_production_preparing_operator_issue(operation,origin,sys._getframe(),(coordinator,functions))
+        source_production_preparing_operation_binding(operation); return operation
+    except BaseException:
+        try: coordinator.source_production_prepared_session_latch(session)
+        except BaseException: pass
+        raise
+
+
+def _source_production_preparing_operator_latch(operation):
+    _source_production_preparing_operator_fail(operation)
+
+
+def source_production_preparing_operation_binding(operation):
+    """Original13 PREPARING facts, never the old LIVE14 operation binding."""
+    try:
+        source_production_preparing_registered(); row = _source_production_preparing_operator_record(operation); origin,frame,pins = row
+        coordinator,functions = pins
+        require(coordinator is _coordinator() and all(getattr(coordinator,name) is function and function.__code__ is code
+            for name,function,code in functions), "count_source_production_preparing_changed")
+        require(type(frame) is type(sys._getframe()) and frame.f_code is _SOURCE_PRODUCTION_PREPARING_BIND_CODE
+            and frame.f_globals is globals() and frame.f_locals.get("operation") is operation
+            and frame.f_locals.get("origin") is origin and origin[1] is frame.f_locals.get("session"), "count_source_production_preparing_factory")
+        source = coordinator.source_production_prepared_session_binding(origin[1])
+        require(source is origin[2] and source[4] is origin[3] and source[5] == origin[4] == ROOT
+            and source[6] == origin[5] and source[7] == origin[6] and source[4].sha256 == origin[7]
+            and type(origin[8]) is int and origin[8] == 1 and source[10] is origin[9]
+            and origin[10] == SOURCE_PRODUCTION_PREPARING_PROTOCOL_SHA256 and type(origin[12]) is object,
+            "count_source_production_preparing_changed")
+        return origin
+    except BaseException:
+        _source_production_preparing_operator_latch(operation); raise
+
+
+def source_production_preparing_session_for_operation(operation):
+    return source_production_preparing_operation_binding(operation)[1]
+
+
+def _source_production_preparing_operator_registration():
+    reject, reject_code, error_class = require, require.__code__, CountTransportRefusal
+    operation_class, constructor = SourceProductionPreparingCountOperation, SourceProductionPreparingCountOperation.__init__
+    constructor_code = constructor.__code__
+    names = ("_source_production_preparing_operator_begin","_source_production_preparing_operator_issue","_source_production_preparing_operator_record","_source_production_preparing_operator_fail",
+        "_source_production_preparing_operator_latch","source_production_preparing_operation_binding","source_production_preparing_session_for_operation","bind_source_production_preparing_operation",
+        "_source_production_preparing_operator_fail_all","source_production_preparing_policy")
+    pinned = tuple((name,globals()[name],globals()[name].__code__) for name in names)
+    def check():
+        if require is not reject or reject.__code__ is not reject_code:
+            raise error_class("REFUSED: count_source_production_preparing_pending")
+        reject(globals().get("source_production_preparing_registered") is check
+            and SourceProductionPreparingCountOperation is operation_class and operation_class.__init__ is constructor
+            and constructor.__code__ is constructor_code and operation_class.__hash__ is object.__hash__ and operation_class.__eq__ is object.__eq__
+            and all(globals().get(name) is function and function.__code__ is code for name,function,code in pinned)
+            and type(SOURCE_PRODUCTION_PREPARING_PROTOCOL_SHA256) is str and re.fullmatch(r"[0-9a-f]{64}",SOURCE_PRODUCTION_PREPARING_PROTOCOL_SHA256)
+            and hash_payload(source_production_preparing_policy()) == SOURCE_PRODUCTION_PREPARING_PROTOCOL_SHA256,
+            "count_source_production_preparing_pending")
+    return check
+
+
+def _install_source_production_preparing_operator_checks():
+    check = check_code = None; fail_all = _source_production_preparing_operator_fail_all
+    error_class = CountTransportRefusal
+    def wrap(function):
+        def checked(*args,**kwargs):
+            try:
+                if check.__code__ is not check_code:
+                    raise error_class("REFUSED: count_source_production_preparing_pending")
+                check(); return function(*args,**kwargs)
+            except BaseException:
+                fail_all(); raise
+        checked.__name__ = function.__name__
+        return checked
+    for name in ("bind_source_production_preparing_operation","source_production_preparing_operation_binding","source_production_preparing_session_for_operation"):
+        globals()[name] = wrap(globals()[name])
+    check = _source_production_preparing_operator_registration(); check_code = check.__code__
+    return check
+
+
+_SOURCE_PRODUCTION_PREPARING_BIND_CODE = bind_source_production_preparing_operation.__code__
+_source_production_preparing_operator_begin,_source_production_preparing_operator_issue,_source_production_preparing_operator_record,_source_production_preparing_operator_fail,_source_production_preparing_operator_fail_all = _source_production_preparing_operator_registry()
+source_production_preparing_registered = _install_source_production_preparing_operator_checks()
+
+
+from scripts import short_interest_count_source_authority as _production_source_scope
+
+
+def _production_spending_guard_factory():
+    actual=_production_source_scope.require_production_dispatch_allowed;code=actual.__code__;error=CountTransportRefusal
+    def guard():
+        if _production_source_scope.require_production_dispatch_allowed is not actual or actual.__code__ is not code:
+            raise error("REFUSED: count_operator_source_not_registered")
+        actual()
+    return guard
+
+
+_production_spending_guard=_production_spending_guard_factory()
+
+
+PRODUCTION_SOURCE_OPERATOR_PROTOCOL_SHA256="43df78ed47e8a613880b68da12c6a7ff19ca1b2faed829cc5d94f9819191f239"
+
+
+def production_source_operator_policy():
+    coordinator=_coordinator()
+    return {"schema":"si-count-production-source-operator-first-chunk-v1",
+        "decision":"SI-DEC-20261108-20","source_policy_sha256":coordinator.source_scope.PRODUCTION_POLICY_SHA256,
+        "primitive_transport_policy_sha256":PROTOCOL_SHA256,"chunk":1,"maximum_inflight":8,
+        "maximum_response_bytes":2097152,"maximum_seconds":3600,
+        "birth":"same_original_SourcePermission_SourceLease16_original_session_lock_plan9_budget_once",
+        "activation":"private_BINDING_then_both_original_sameFD_sourceviews_then_LIVE_no_flag",
+        "deadline":"original_session_and_live_opening_minimum_never_new_clock",
+        "terminal":"original_source_context_exit_not_process_exit_no_next_dispatch",
+        "actual_entry":"PENDING_software_only_no_real_SourceBegin_budget_or_provider",
+        "authority":authority()}
+
+
+def production_source_operator_registered():
+    require(type(PRODUCTION_SOURCE_OPERATOR_PROTOCOL_SHA256) is str
+        and re.fullmatch(r"[0-9a-f]{64}",PRODUCTION_SOURCE_OPERATOR_PROTOCOL_SHA256)
+        and hash_payload(production_source_operator_policy())==PRODUCTION_SOURCE_OPERATOR_PROTOCOL_SHA256
+        and hash_payload(policy())==PROTOCOL_SHA256,"count_operator_registration_pending")
+
+
+def _production_operation_registry():
+    originals,failed={},set();reject,error=require,CountTransportRefusal
+    checker=checker_code=None;configured=False
+    def validate():
+        if not configured or checker.__code__ is not checker_code:
+            raise error("REFUSED: count_operator_source_not_registered")
+        checker()
+    def issue(operation,origin,permission,permission_origin,frame):
+        validate()
+        reject(frame is sys._getframe(1) and frame.f_code is _PRODUCTION_BIND_CODE and frame.f_globals is globals()
+            and frame.f_locals.get("value") is operation and frame.f_locals.get("anchor") is origin
+            and type(operation) is CountCaptureOperation and operation not in originals,"count_operator_source_not_registered")
+        originals[operation]=(origin,permission,permission_origin,"BINDING",frame,object())
+    def record(operation,*,allow_failed=False):
+        try:
+            validate();row=originals.get(operation) if type(operation) is CountCaptureOperation else None
+            reject(type(row) is tuple and row[0] is operation._anchor is operation._identity
+                and _OPERATIONS.get(operation,(None,))[0] is row[0] and (allow_failed or operation not in failed and operation not in _FAILED),
+                "count_operator_binding_changed")
+            return row
+        except BaseException:
+            if type(operation) is CountCaptureOperation and operation in originals:failed.add(operation)
+            raise
+    def is_source(operation):return type(operation) is CountCaptureOperation and operation in originals
+    def phase(operation,value):
+        row=record(operation);caller=sys._getframe(1)
+        reject(caller.f_globals is globals() and caller.f_code in (_PRODUCTION_ACTIVATE_CODE,_PRODUCTION_CLOSE_CODE),"count_operator_source_not_registered")
+        reject((row[3],value) in (("BINDING","LIVE"),("LIVE","CLOSING"),("CLOSING","CLOSED")),"count_operator_not_live")
+        originals[operation]=(*row[:3],value,*row[4:])
+    def fail(operation):
+        if operation in originals:failed.add(operation);row=originals[operation];originals[operation]=(*row[:3],"FAILED",*row[4:])
+    def bind(value):
+        nonlocal checker,checker_code,configured
+        reject(not configured,"count_operator_source_not_registered")
+        checker,checker_code,configured=value,value.__code__,True
+    return issue,record,is_source,phase,fail,bind
+
+
+(_production_operation_issue,_production_operation_record,production_operation_is_original_source,
+ _production_operation_phase,_production_operation_fail,_bind_production_operation_registration)=_production_operation_registry()
+
+
+def production_operation_original_binding(operation):
+    """Original14 only; no live callback or authority, including after failure."""
+    return _production_operation_record(operation,allow_failed=True)[0]
+
+
+def production_operation_linking_binding(operation,permission):
+    frame=sys._getframe(1)
+    require(_volume_module().production_source_volume_link_factory_frame(frame,permission,operation)
+        or __import__("scripts.short_interest_count_negative_custody",fromlist=["production_negative_link_factory_frame"]).production_negative_link_factory_frame(frame,permission,operation),
+        "count_operator_source_not_registered")
+    row=_production_operation_record(operation)
+    require(row[1] is permission and row[3]=="BINDING","count_operator_not_live")
+    source=_coordinator().source_permission_binding(permission)
+    require(source is row[2] and row[0][5]==PRODUCTION_SOURCE_OPERATOR_PROTOCOL_SHA256,"count_operator_binding_changed")
+    return row[0]
+
+
+def bind_production_source_operation(permission,lease):
+    _production_spending_guard()
+    coordinator=_coordinator();source=coordinator.production_source_lease_linking_binding(lease,permission)
+    permission_origin=coordinator.source_permission_binding(permission);budget=source[5]
+    require(type(lease) is coordinator.CountSourceLease and type(budget) is accounting.DurableCountBudget
+        and budget.plan is source[4] is permission_origin[5][4] and len(source[4]._parts)==9,"count_operator_source_not_registered")
+    production_source_operator_registered();value=object.__new__(CountCaptureOperation)
+    require(budget.public_summary()["current_chunk"]==1,"count_operator_source_not_registered")
+    registration=hash_payload({"permission_source_policy":permission_origin[10],"plan":source[4].sha256,
+        "code":source[8],"profile":PRODUCTION_SOURCE_OPERATOR_PROTOCOL_SHA256,"chunk":1})
+    anchor=(value,budget,source[4],budget.budget_identity,1,PRODUCTION_SOURCE_OPERATOR_PROTOCOL_SHA256,registration,
+        source[1],source[2],source[3],source[4].sha256,source[12],lease,object())
+    value._anchor=value._identity=anchor;_OPERATIONS[value]=(anchor,("BINDING",(),(),(),None,None))
+    _production_operation_issue(value,anchor,permission,permission_origin,sys._getframe())
+    _RESPONSE_CAPS[value],_RECEIVED_CAPS[value],_FINAL_CAPS[value]=(),(),()
+    _issue_cap_indexes(value,anchor,(),(),(),());_WINDOWS[value]=(source[14],source[14]);return value
+
+
+_PRODUCTION_BIND_CODE=bind_production_source_operation.__code__
+
+
+def activate_production_source_operation(permission,operation,volume,retention):
+    row=_production_operation_record(operation);require(row[1] is permission,"count_operator_source_not_registered")
+    coordinator=_coordinator();coordinator.production_source_activation_context(permission,operation,volume,retention)
+    _VOLUMES[operation]=volume;_production_operation_phase(operation,"LIVE")
+    state=_OPERATIONS[operation][1];_OPERATIONS[operation]=(row[0],("LIVE",*state[1:]))
+    return operation
+
+
+_PRODUCTION_ACTIVATE_CODE=activate_production_source_operation.__code__
+
+
+def close_production_source_operation(operation,*,terminal=False):
+    row=_production_operation_record(operation)
+    _coordinator().production_source_closing_context(operation,terminal=terminal)
+    phase="CLOSED" if terminal else "CLOSING";_production_operation_phase(operation,phase)
+    state=_OPERATIONS[operation][1];_OPERATIONS[operation]=(row[0],(phase,*state[1:]))
+
+
+_PRODUCTION_CLOSE_CODE=close_production_source_operation.__code__
+
+
+def _production_live_operation_binding(operation):
+    try:
+        _production_spending_guard()
+        anchor = _production_operation_record(operation)[0]
+        with anchor[11]:
+            row = _production_operation_record(operation)
+            require(row[0] is anchor and row[3] == "LIVE" and _OPERATIONS[operation][1][0] == "LIVE",
+                "count_operator_not_live")
+            _coordinator().source_permission_binding(row[1])
+            _coordinator().source_lease_live_binding(anchor[12])
+            _window(operation)
+            return anchor
+    except BaseException:
+        _latch(operation)
+        raise
+
+
 class CountCaptureOperation:
     __slots__ = ("_anchor", "_identity")
     def __init__(self): raise CountTransportRefusal("REFUSED: count_operator_factory_required")
@@ -1307,6 +1641,37 @@ def _terminal_binding(operation, candidate):
     return _coordinator().terminal_chunk_binding(operation, candidate)
 
 
-_INDEX_ISSUER_CODES = frozenset((bind_registered_operation.__code__,
+def _install_production_source_operator_registration():
+    """Original SOURCE checker; no changes to the legacy registration route."""
+    policy_check,policy_code=production_source_operator_registered,production_source_operator_registered.__code__
+    reject,reject_code,error=require,require.__code__,CountTransportRefusal
+    names=("production_source_operator_policy","_production_spending_guard","production_operation_is_original_source",
+        "_production_operation_issue","_production_operation_record","_production_operation_phase","_production_operation_fail",
+        "production_operation_original_binding","production_operation_linking_binding","bind_production_source_operation",
+        "activate_production_source_operation","close_production_source_operation","_production_live_operation_binding",
+        "operation_binding","active_operation_binding","_latch","_window","_coordinator","_volume_module")
+    functions=tuple((name,globals()[name],globals()[name].__code__) for name in names)
+    cls=CountCaptureOperation
+    methods=tuple((name,value,value.__code__) for name,value in cls.__dict__.items() if hasattr(value,"__code__"))
+    original=None;original_code=None
+    def check():
+        if (require is not reject or reject.__code__ is not reject_code
+                or production_source_operator_registered is not original or original.__code__ is not original_code
+                or CountCaptureOperation is not cls or cls.__hash__ is not object.__hash__ or cls.__eq__ is not object.__eq__
+                or policy_check.__code__ is not policy_code
+                or any(globals().get(name) is not function or function.__code__ is not code for name,function,code in functions)
+                or any(cls.__dict__.get(name) is not function or function.__code__ is not code for name,function,code in methods)):
+            raise error("REFUSED: count_operator_source_not_registered")
+        policy_check()
+    original,original_code=check,check.__code__
+    globals()["production_source_operator_registered"]=check
+    _bind_production_operation_registration(check)
+    return check
+
+
+_SOURCE_OPERATOR_GUARD=_install_production_source_operator_registration()
+
+
+_INDEX_ISSUER_CODES = frozenset((bind_registered_operation.__code__,bind_production_source_operation.__code__,
     CountCaptureOperation.accept_received_control.__wrapped__.__code__,
     CountCaptureOperation.accept_closed_response.__wrapped__.__code__))

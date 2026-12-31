@@ -35,7 +35,7 @@ def required_code_paths():
 
 def protocol(scope):
     require(type(scope) is recovery.DailyRecoveryScope, "audited_scope_required")
-    return {"schema": "si-daily-recovery-operational-v1", "recovery_scope_sha256": scope.sha256,
+    return {"schema": "si-daily-recovery-operational-v2", "recovery_scope_sha256": scope.sha256,
         "scope": scope.payload(), "output": str(DIRECTORY), "claim": CLAIM_NAME,
         "source_directory": str(PARENT_DIRECTORY), "source_head": recovery.SOURCE_HEAD,
         "current_code_paths": list(required_code_paths()), "producer_default_protocol": producer.PROTOCOL_SHA256,
@@ -44,7 +44,7 @@ def protocol(scope):
         "maximum_concurrency": 8, "maximum_HTTP_starts_per_remote_batch": 8,
         "automatic_retries": 0, "restart_or_resumption_allowed": False,
         "proxies": False, "redirects": False, "parent_claim": "remains_spent_refused",
-        "closure": "fresh_postpublication_child_scope_only_then_separate_all1169_replay",
+        "closure": "external_receipt_after_all_context_exits_and_final_lane_audit_required_for_all1169_replay",
         "source_admitted": False, "ready_for_empirical_backtest": False, "outcome_looks": 0, "qc_attempts": 0}
 
 
@@ -70,8 +70,10 @@ def _bundle(head, remote, code_manifest):
             guard.check(); bundle.check(); extra.check()
         yield guard, bundle, registration, check
     finally:
-        if extra is not None: extra.close()
-        bundle.close()
+        try:
+            if extra is not None: extra.close()
+        finally:
+            bundle.close()
 
 
 def _names(owned):
@@ -163,6 +165,8 @@ class RecoveryPublisher:
         self.inner = operational.ScopedPublisher(owned, gate, directory)
         self.registration = registration; self.complete_manifest = dict(complete_manifest)
         self.inventory = None
+        self.claim_sha256 = None
+        self.completion = None
     def marker(self):
         return {"head": self.registration.binding()[0], "remote": self.registration.binding()[1],
             "code_manifest": self.complete_manifest, "code_manifest_sha256": hash_payload(self.complete_manifest),
@@ -177,7 +181,9 @@ class RecoveryPublisher:
             and value.get("restart_or_resumption_allowed") is False
             and (value.get("code_head"), value.get("remote_head")) == self.registration.binding()[:2],
             "exact_new_recovery_claim_required")
-        self.owned.publish(CLAIM_NAME, canonical_json(dict(value, recovery_registration=self.marker())).encode(), parent=True)
+        raw = canonical_json(dict(value, recovery_registration=self.marker())).encode()
+        self.owned.publish(CLAIM_NAME, raw, parent=True)
+        self.claim_sha256 = hash_bytes(raw)
     def publish(self, directory, name, value, json_value=False):
         self.check(); require(directory == self.directory, "fixed_child_directory")
         match = re.match(r"day-([0-9]{4})(?:-page-([0-9]{2}))?\.", name)
@@ -235,7 +241,8 @@ class RecoveryPublisher:
             "closure_sha256": hash_payload(closed), "recovery_registration": self.marker(),
             "matching_remote_equal": True, "audit_started_at": after_start, "audit_received_at": _utc_now(),
             "complete_recovery_scope": complete, "complete_frozen_sequence": False}
-        self.check(); self.owned.publish("round.post-publication-audit.json", canonical_json(after).encode())
+        after_raw = canonical_json(after).encode()
+        self.check(); self.owned.publish("round.post-publication-audit.json", after_raw)
         final_start = _utc_now()
         try:
             self.gate.guard.refresh(); self.check()
@@ -247,10 +254,28 @@ class RecoveryPublisher:
             self.check()
             self.owned.publish("round.post-publication-refused.json", canonical_json(negative).encode())
             return negative
+        if complete and self.claim_sha256 is not None:
+            inventory_raw = canonical_json(dict(value, recovery_registration=self.marker())).encode()
+            self.completion = {"recovery_registration": self.marker(), "claim_sha256": self.claim_sha256,
+                "inventory_sha256": hash_bytes(inventory_raw), "closure_sha256": hash_payload(closed),
+                "post_publication_audit_sha256": hash_bytes(after_raw)}
         return closed
 
 
+def _child_directory_identity(stamps):
+    directory, parent = DIRECTORY, DIRECTORY.parent
+    require(directory.resolve() == directory and parent.resolve() == parent
+        and tuple(custody._OwnedOutput._stamp(path.lstat()) for path in (directory, parent)) == stamps,
+        "original_child_directory_or_parent_changed")
+    return hash_payload(stamps)
+
+
 def run_registered(*, head, remote, code_manifest, manifest_raw, expected_scope_sha256, expected_protocol_sha256):
+    """Return the external receipt only after every original context closes.
+
+    A subprocess caller must also establish its successful termination before
+    registering the returned receipt for offline replay.
+    """
     with _bundle(head, remote, code_manifest) as (guard, bundle, registration, check):
         with _original_scope(bundle, manifest_raw, check) as scope:
             require(scope.sha256 == expected_scope_sha256 and hash_payload(protocol(scope)) == expected_protocol_sha256,
@@ -272,13 +297,25 @@ def run_registered(*, head, remote, code_manifest, manifest_raw, expected_scope_
                     raise recovery.DailyRecoveryRefusal("REFUSED: daily_recovery_closed_negative") from None
                 closed = publisher.finish()
                 require(closed["complete_recovery_scope"] is True, "daily_recovery_closed_negative")
-                return closed
+                require(publisher.completion is not None, "durable_child_controls_required_before_context_exit")
+                completion = publisher.completion
+                owned.check(); stamps = owned._anchor[4:6]
+                last_audit = _utc_now()
+        check()
+    guard.refresh()
+    directory_identity = _child_directory_identity(stamps)
+    ended = _utc_now()
+    require(daily._clock(closed["audit_received_at"]) <= daily._clock(last_audit) <= daily._clock(ended),
+        "post_context_child_closure_clock")
+    return dict(completion, schema=recovery.CHILD_COMPLETION_SCHEMA,
+        directory_identity_sha256=directory_identity, closed_at=ended)
 
 
 @contextmanager
 def combined_registered(*, head, remote, code_manifest, parent_manifest_raw, child_manifest_raw,
-        child_manifest_sha256, child_claim_sha256, expected_child_registration):
-    """Offline source-only whole-chain union, retaining both original claims."""
+        child_manifest_sha256, child_claim_sha256, expected_child_registration,
+        child_completion_raw=None, child_completion_sha256=None):
+    """Offline union using preregistered original post-context return bytes."""
     with _bundle(head, remote, code_manifest) as (_, bundle, _, check):
         with _original_scope(bundle, parent_manifest_raw, check) as scope:
             require(expected_child_registration.get("protocol_sha256") == hash_payload(protocol(scope)),
@@ -308,7 +345,9 @@ def combined_registered(*, head, remote, code_manifest, parent_manifest_raw, chi
                 try:
                     reports = recovery.combined_reports(scope, child_manifest_raw=child_manifest_raw,
                         child_manifest_sha256=child_manifest_sha256, read=read, child_claim_raw=claim.bytes(),
-                        expected_registration=expected_child_registration, historical_code=historical, boundary=boundary)
+                        expected_registration=expected_child_registration, historical_code=historical, boundary=boundary,
+                        child_completion_raw=child_completion_raw, child_completion_sha256=child_completion_sha256,
+                        child_directory_identity_sha256=_child_directory_identity(owned._anchor[4:6]))
                     exhausted = [0]
                     def stream():
                         for report in reports:

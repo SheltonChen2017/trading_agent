@@ -132,3 +132,103 @@ def test_witness_origin_is_single_issuance_not_multiple_capacity_releases(chunk)
 def test_fixed_failure_projection_never_formats_source_body_or_exception_text():
     value = reader.failure_summary(RuntimeError("PRIVATE TOKEN BODY AND URL"))
     assert value == {"category": "unknown_local_error", "contract_code": None, "errno_name": None}
+
+
+@pytest.fixture
+def production_wrapper(monkeypatch):
+    """Named wrapper-only runtime/terminal seams before ClosedChunk birth.
+
+    No source permission or financial closure is asserted by this fixture.
+    Existing reader tests cover the real accounting core; the joint producer
+    tests cover genuine SOURCE origins with that unchanged core.
+    """
+    monkeypatch.setattr(reader, "_ISSUED", {})
+    monkeypatch.setattr(reader, "_FAILED", set())
+    operation = object.__new__(transport.CountCaptureOperation)
+    budget, plan, lease, candidate, runtime = (object() for unused in range(5))
+    op = (operation, budget, plan, object(), 1, "a" * 64, "b" * 64,
+        object(), "c" * 40, "d" * 40, "e" * 64, object(), lease, object())
+    operation._anchor = operation._identity = op
+    source = [True]
+    monkeypatch.setattr(transport, "operation_binding", lambda supplied: op if supplied is operation else None)
+    monkeypatch.setattr(transport, "production_operation_is_original_source", lambda supplied:
+        source[0] if supplied is operation else False, raising=False)
+    latches, core_calls = [], []
+    monkeypatch.setattr(transport, "_latch", lambda supplied: latches.append(supplied))
+    outer = SimpleNamespace(PRODUCTION_SOURCE_RUN_PROTOCOL_SHA256="1" * 64,
+        RUN_PROTOCOL_SHA256="2" * 64, _reader_issue=reader.issue_original_production_closed_chunk)
+    origin = [(runtime, object(), (object(),) * 14, budget, lease, operation,
+        object(), object(), object(), outer.PRODUCTION_SOURCE_RUN_PROTOCOL_SHA256, object())]
+    def runtime_binding(supplied):
+        assert supplied is runtime
+        return origin[0]
+    outer.production_source_runtime_binding = runtime_binding
+    exec("def _finish_production_original_chunk(operation, candidate, runtime):\n"
+         "    return _reader_issue(operation, candidate, runtime)\n", vars(outer))
+    monkeypatch.setattr(transport, "_coordinator", lambda: outer)
+    terminal = [(object(),) * 13 + (outer.PRODUCTION_SOURCE_RUN_PROTOCOL_SHA256,)]
+    accounting = object(), plan, 1, (), (), (), "f" * 64
+    def checked(supplied, supplied_candidate):
+        assert supplied is operation and supplied_candidate is candidate
+        core_calls.append(True)
+        return terminal[0], accounting
+    monkeypatch.setattr(reader, "_checked_terminal", checked)
+    return SimpleNamespace(op=operation, op_origin=op, budget=budget, candidate=candidate,
+        runtime=runtime, outer=outer, origin=origin, source=source, core_calls=core_calls,
+        accounting=accounting, terminal=terminal, latches=latches,
+        issue=lambda: outer._finish_production_original_chunk(operation, candidate, runtime))
+
+
+def test_production_wrapper_requires_original_finish_frame_before_core(production_wrapper):
+    h = production_wrapper
+    with pytest.raises(reader.ClosedCountChunkRefusal, match="factory_required"):
+        reader.issue_original_production_closed_chunk(h.op, h.candidate, h.runtime)
+    assert h.core_calls == [] and reader._ISSUED == {} and h.latches == [h.op]
+
+
+def test_production_wrapper_selected_runtime_uses_unchanged_single_issuance(production_wrapper):
+    h = production_wrapper
+    cap = h.issue()
+    assert type(cap) is reader.ClosedCountChunk
+    assert reader.closed_count_chunk_accounting(cap) is h.accounting
+    assert reader.authority()["ready_for_backtest"] is False
+    with pytest.raises(reader.ClosedCountChunkRefusal, match="reused_origin"): h.issue()
+
+
+@pytest.mark.parametrize("index", [0, 3, 4, 5, 9])
+def test_production_wrapper_wrong_runtime_relation_cannot_reach_core(production_wrapper, index):
+    h = production_wrapper
+    changed = list(h.origin[0]); changed[index] = object(); h.origin[0] = tuple(changed)
+    with pytest.raises(reader.ClosedCountChunkRefusal, match="terminal_required"): h.issue()
+    assert not h.core_calls and not reader._ISSUED
+
+
+def test_production_wrapper_legacy_operation_is_not_a_source_origin(production_wrapper):
+    h = production_wrapper; h.source[0] = False
+    with pytest.raises(reader.ClosedCountChunkRefusal, match="binding_changed"): h.issue()
+    assert not h.core_calls
+
+
+def test_production_wrapper_legacy_run_hash_is_not_a_source_terminal(production_wrapper):
+    h = production_wrapper
+    h.outer.PRODUCTION_SOURCE_RUN_PROTOCOL_SHA256 = h.outer.RUN_PROTOCOL_SHA256
+    changed = list(h.origin[0]); changed[9] = h.outer.RUN_PROTOCOL_SHA256; h.origin[0] = tuple(changed)
+    with pytest.raises(reader.ClosedCountChunkRefusal, match="terminal_required"): h.issue()
+    assert not h.core_calls
+
+
+def test_production_wrapper_terminal_and_runtime_must_share_selected_run(production_wrapper):
+    h = production_wrapper
+    h.terminal[0] = (*h.terminal[0][:13], h.outer.RUN_PROTOCOL_SHA256)
+    with pytest.raises(reader.ClosedCountChunkRefusal, match="terminal_required"): h.issue()
+    assert h.core_calls == [True] and reader._ISSUED == {}
+
+
+def test_production_wrapper_same_code_in_other_globals_is_not_original_finish(production_wrapper):
+    from types import FunctionType
+    h = production_wrapper
+    fake = FunctionType(h.outer._finish_production_original_chunk.__code__,
+        {"_reader_issue": reader.issue_original_production_closed_chunk})
+    with pytest.raises(reader.ClosedCountChunkRefusal, match="factory_required"):
+        fake(h.op, h.candidate, h.runtime)
+    assert not h.core_calls

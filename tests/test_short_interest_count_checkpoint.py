@@ -32,6 +32,13 @@ def isolated(monkeypatch):
     monkeypatch.setattr(checkpoint, "_FAILED", set())
     monkeypatch.setattr(checkpoint, "_FAILED_NONCES", set())
     monkeypatch.setattr(checkpoint, "_ROUND", None)
+    # Explicit legacy-origin seam: these old fabricated operation14 fixtures
+    # use a toy hash rather than a real production-source origin.
+    monkeypatch.setattr(checkpoint.transport, "production_operation_is_original_source",
+        lambda operation: False, raising=False)
+    issue, member = checkpoint._production_source_root_registry()
+    monkeypatch.setattr(checkpoint, "_issue_original_source_root", issue)
+    monkeypatch.setattr(checkpoint, "original_source_root_member", member)
     def one_chunk_plan(patcher):
         ledger = budget_support.support.baseline(patcher)
         model = budget_support.budget.research_budget
@@ -58,6 +65,10 @@ def isolated(monkeypatch):
 def h(source_h, kernel, monkeypatch):
     """Fake typed facts issuer, LIVE native origin and C function; real files."""
     original = source_h
+    def fabricated_operation_binding(operation):
+        assert operation is original.op and not original.failed[0]
+        return original.anchor
+    monkeypatch.setattr(checkpoint.transport, "operation_binding", fabricated_operation_binding)
     monkeypatch.setattr(checkpoint.transport, "volume_for_operation", lambda op: original.volume if op is original.op else None)
     monkeypatch.setattr(checkpoint.transport, "_source_check", lambda lease: lease is original.anchor[12])
     monkeypatch.setattr(checkpoint.time, "monotonic", original.clock)
@@ -137,6 +148,131 @@ def test_genuine_metadata_kernel_closes_pair_then_issues_original_root_and_pins(
     assert h.calls == [("chunk", ()), ("chunk", ())]
     assert checkpoint.audit_original_checkpoint_roots()["original_roots_checked"] == 1
     assert not result.public_summary()["authority"]["actual_process_EXIT0_attested"]
+
+
+@pytest.fixture
+def production_source_h(h, monkeypatch):
+    """Named fabricated SOURCE/facts issuers, bound before metadata birth.
+
+    These are metadata-kernel controls, not genuine SourcePermission tests.
+    The joint coordinator tests own that missing conjunction.
+    """
+    monkeypatch.setattr(checkpoint.transport, "production_operation_is_original_source",
+        lambda operation: operation is h.op)
+    profile = hash_payload(checkpoint.production_source_checkpoint_policy())
+    monkeypatch.setattr(checkpoint, "PRODUCTION_SOURCE_CHECKPOINT_POLICY_SHA256", profile)
+    h.outer.PRODUCTION_SOURCE_RUN_PROTOCOL_SHA256 = "1" * 64
+    cache, mutation = {}, [None]
+    def issue(operation, candidate):
+        assert operation is h.op and candidate is h.candidate
+        if cache: return cache["cap"]
+        base = h.outer.checkpoint_facts(operation, candidate)
+        original = h.facts[base]
+        payload = json.loads(original[5])
+        payload["producer"].update(checkpoint_policy_sha256=profile,
+            source_authority_sha256=checkpoint.source_scope.production_registered_sha256(),
+            operator_protocol_sha256=h.anchor[5],
+            run_protocol_sha256=h.outer.PRODUCTION_SOURCE_RUN_PROTOCOL_SHA256)
+        if mutation[0] is not None: payload["producer"].update(mutation[0])
+        raw = canonical_json(payload).encode()
+        cap = object.__new__(h.outer.CountCheckpointFacts)
+        facts = cap, operation, candidate, original[3], original[4], raw, hash_bytes(raw), original[7], original[8], object()
+        cap._anchor = cap._identity = facts
+        h.facts[cap] = facts; cache["cap"] = cap
+        return cap
+    h.outer.production_source_checkpoint_facts = issue
+    h.source_profile, h.source_mutation = profile, mutation
+    return h
+
+
+def test_production_source_metadata_uses_selected_policy_and_original_creator_root(production_source_h):
+    h = production_source_h
+    assert checkpoint.original_source_root_member(h.op) is None
+    cap = h.publish(); original = checkpoint.checkpoint_binding(cap)
+    root = checkpoint.original_source_root_member(h.op)
+    assert root == ("checkpoint", h.mount / "checkpoint",
+                    tuple(checkpoint._ROOTS[h.op][6][i] for i in (0, 1, 2, 4)))
+    receipt = json.loads((h.mount / original[10] / checkpoint.primitive.RECEIPT_NAME).read_bytes())
+    assert receipt["binding"]["protocol_sha256"] == h.source_profile
+    producer = json.loads(original[4][5])["producer"]
+    assert producer["checkpoint_policy_sha256"] == h.source_profile
+    assert producer["operator_protocol_sha256"] == h.anchor[5]
+    assert checkpoint.audit_original_checkpoint_roots()["audit_context_closed"] is True
+    assert not cap.public_summary()["authority"]["actual_process_EXIT0_attested"]
+
+
+def test_production_source_root_getter_does_not_reenter_failed_source_callbacks(production_source_h, monkeypatch):
+    h = production_source_h
+    h.publish(); original = checkpoint.original_source_root_member(h.op)
+    h.fail()
+    def expired(*unused): pytest.fail("expired source callback")
+    monkeypatch.setattr(checkpoint.transport, "operation_binding", expired)
+    monkeypatch.setattr(checkpoint.transport, "active_operation_binding", expired)
+    assert checkpoint.original_source_root_member(h.op) == original
+
+
+def test_production_source_root_cannot_adopt_equal_copy_or_revive_after_restore(production_source_h):
+    h = production_source_h
+    h.publish(); original = checkpoint._ROOTS[h.op]
+    checkpoint._ROOTS[h.op] = tuple(list(original))
+    with pytest.raises(checkpoint.CountCheckpointRefusal): checkpoint.original_source_root_member(h.op)
+    checkpoint._ROOTS[h.op] = original
+    with pytest.raises(checkpoint.CountCheckpointRefusal): checkpoint.original_source_root_member(h.op)
+
+
+def test_production_source_root_rejects_mutated_hash_without_calling_it(production_source_h, monkeypatch):
+    h = production_source_h
+    h.publish()
+    original = type(h.op).__hash__
+    def hostile(*unused): pytest.fail("caller hash called")
+    monkeypatch.setattr(type(h.op), "__hash__", hostile)
+    try:
+        with pytest.raises(checkpoint.CountCheckpointRefusal): checkpoint.original_source_root_member(h.op)
+    finally:
+        monkeypatch.setattr(type(h.op), "__hash__", original)
+    with pytest.raises(checkpoint.CountCheckpointRefusal): checkpoint.original_source_root_member(h.op)
+
+
+def test_production_source_round_is_refused_before_creating_metadata(production_source_h):
+    h = production_source_h
+    with pytest.raises(checkpoint.CountCheckpointRefusal, match="round_incomplete"): h.round()
+    assert not (h.mount / "checkpoint").exists()
+
+
+@pytest.mark.parametrize("headroom,accepted", [(104, False), (105, True)])
+def test_production_source_headroom_is_derived_for_one_chunk_not_legacy_round(
+        production_source_h, monkeypatch, headroom, accepted):
+    h = production_source_h
+    real_listdir = os.listdir
+    monkeypatch.setattr(checkpoint.os, "listdir", lambda path:
+        [None] * 10 if path == "/dev/fd" else real_listdir(path))
+    monkeypatch.setattr(checkpoint.resource, "getrlimit", lambda unused: (10 + headroom, 10000))
+    if accepted:
+        checkpoint.preflight_checkpoint_resources(h.op, h.volume)
+    else:
+        with pytest.raises(checkpoint.CountCheckpointRefusal, match="fd_headroom"):
+            checkpoint.preflight_checkpoint_resources(h.op, h.volume)
+    assert not (h.mount / "checkpoint").exists()
+    assert checkpoint.MAXIMUM_OWNED_FDS == 668
+
+
+def test_production_source_has_no_second_metadata_preflight(production_source_h):
+    h = production_source_h
+    h.publish()
+    with pytest.raises(checkpoint.CountCheckpointRefusal, match="role_spent"):
+        checkpoint.preflight_checkpoint_resources(h.op, h.volume)
+
+
+@pytest.mark.parametrize("change", [
+    {"checkpoint_policy_sha256": "0" * 64},
+    {"source_authority_sha256": "0" * 64},
+    {"operator_protocol_sha256": "0" * 64},
+    {"run_protocol_sha256": "f" * 64},
+    {"run_protocol_sha256": "x" * 64}])
+def test_production_source_wrong_domain_facts_refuse_before_inode(production_source_h, change):
+    h = production_source_h; h.source_mutation[0] = change
+    with pytest.raises(checkpoint.CountCheckpointRefusal, match="original_facts_required"): h.publish()
+    assert not (h.mount / "checkpoint").exists()
 
 
 def test_pure_binding_and_own_metadata_audit_survive_old_source_failure_and_original_fd_close(h):

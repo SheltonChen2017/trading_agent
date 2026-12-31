@@ -102,6 +102,39 @@ def test_dividend_is_receivable_until_payment_and_survives_exit():
     assert paid.receivables == ()
 
 
+def test_paid_dividend_cannot_be_entitled_again_under_another_event_id():
+    entitled = action(trade(qc.CellBook.new(qc.CELL_IDS[0])))
+    paid = action(entitled, event="payment-1", kind="dividend_payment")
+    assert paid.receivables == ()
+    with pytest.raises(qc.RepresentationRefusal, match="duplicate_dividend_entitlement"):
+        action(paid, event="repeat-entitlement", at="2023-01-05T14:30:00Z")
+
+    second = action(paid, event="new-entitlement", dividend="dividend-2", at="2023-01-05T14:30:00Z")
+    assert second.receivables[0].dividend_id == "dividend-2"
+
+
+def test_terminal_prevents_same_class_reentry_and_preserves_dividend_payment():
+    entitled = action(trade(qc.CellBook.new(qc.CELL_IDS[0])))
+    ended = action(entitled, event="terminal-1", kind="terminal", cash=Fraction(8), dividend=None)
+    at = "2023-01-05T14:30:00Z"
+    with pytest.raises(qc.RepresentationRefusal, match="terminated_security"):
+        trade(ended, at=at, event="reentry", order_id="reentry")
+
+    # Acceptance authenticates the order again even if scheduling is called
+    # through the lower-level fractional transport.
+    order = qc.prepare_order(ended.transport, security_id="native:fabricated-1",
+                            event_id="reentry", order_id="reentry", side="buy",
+                            economic_quantity=Fraction(1, 3), economic_price=Fraction(30))
+    scheduled = qc.ScheduledCellOrder(order, at, ended.sha256)
+    with pytest.raises(qc.RepresentationRefusal, match="terminated_security"):
+        qc.accept_cell_order(ended, scheduled, proof(order), at=at, control=order_control(ended, order, at))
+
+    paid = action(ended, event="payment-1", kind="dividend_payment", at=at)
+    assert paid.transport.economic_cash == ended.transport.economic_cash + Fraction(1, 3)
+    assert paid.receivables == ()
+    assert trade(paid, at=at, security="native:fabricated-2", event="new-entry", order_id="new-entry").transport.positions
+
+
 def test_payment_amount_cannot_change_original_entitlement_after_exit():
     entitled = action(trade(qc.CellBook.new(qc.CELL_IDS[0])))
     with pytest.raises(qc.RepresentationRefusal, match="amount_mismatch"):

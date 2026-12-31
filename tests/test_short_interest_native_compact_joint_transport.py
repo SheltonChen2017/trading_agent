@@ -172,6 +172,63 @@ def test_compact_projection_preserves_unrelated_position_and_two_frozen_claims()
     assert hub.finish_v1()["software_accounting_complete"]
 
 
+def test_compact_projection_remembers_settled_dividend_on_later_cohort():
+    cell, native = rep.CELL_IDS[0], "native:fabricated-a"
+    rt, hub, _ = setup((cell,))
+    run_cohort(hub, (command(cell),), cohort="entry", at=rt.at)
+    at = "2023-01-04T14:30:00Z"
+    entitlement = rep.CorporateAction("entitle", native, at, "dividend_entitlement", Fraction(1), "div")
+    payment = rep.CorporateAction("pay", native, at, "dividend_payment", Fraction(1), "div")
+    run_cohort(hub, tuple(compact.action_instruction(cell, a) for a in (entitlement, payment)), cohort="dividend", at=at)
+    assert hub.book(cell).receivables == {}
+    before = rt.cash()
+    at = "2023-01-05T14:30:00Z"
+    repeat = rep.CorporateAction("repeat", native, at, "dividend_entitlement", Fraction(1), "div")
+    with pytest.raises(ValueError, match="duplicate_dividend_entitlement"):
+        run_cohort(hub, (compact.action_instruction(cell, repeat),), cohort="repeated-dividend", at=at)
+    assert rt.cash() == before
+    assert hub.book(cell).receivables == {}
+
+
+def test_compact_projection_prevents_terminal_reentry_on_later_cohort():
+    cell, native = rep.CELL_IDS[0], "native:fabricated-a"
+    rt, hub, _ = setup((cell,))
+    run_cohort(hub, (command(cell),), cohort="entry", at=rt.at)
+    at = "2023-01-04T14:30:00Z"
+    terminal = rep.CorporateAction("terminate", native, at, "terminal", Fraction(8))
+    run_cohort(hub, (compact.action_instruction(cell, terminal),), cohort="terminal", at=at)
+    before = rt.cash()
+    at = "2023-01-05T14:30:00Z"
+    repeat = command(cell, at=at, event="reentry", order="reentry")
+    with pytest.raises(ValueError, match="terminated_security"):
+        run_cohort(hub, (repeat,), cohort="terminal-reentry", at=at)
+    assert rt.cash() == before
+    assert hub.book(cell).positions == {}
+
+
+@pytest.mark.parametrize("field,replacement", [
+    ("dividend_entitlement_keys", {("native:fabricated-a", "other-dividend")}),
+    ("terminated_security_ids", {"native:fabricated-b"}),
+])
+def test_full_snapshot_authenticates_economic_action_history_against_journal(field, replacement):
+    cell, native = rep.CELL_IDS[0], "native:fabricated-a"
+    rt, hub, _ = setup((cell,))
+    run_cohort(hub, (command(cell),), cohort="entry", at=rt.at)
+    at = "2023-01-04T14:30:00Z"
+    actions = (
+        rep.CorporateAction("entitle", native, at, "dividend_entitlement", Fraction(1), "div"),
+        rep.CorporateAction("pay", native, at, "dividend_payment", Fraction(1), "div"),
+        rep.CorporateAction("terminate", native, at, "terminal", Fraction(8)),
+    )
+    run_cohort(hub, tuple(compact.action_instruction(cell, a) for a in actions), cohort="actions", at=at)
+    book = hub.snapshot_family()[0]
+    assert book.dividend_entitlement_keys == ((native, "div"),)
+    assert book.terminated_security_ids == (native,)
+    setattr(hub.book(cell), field, replacement)
+    with pytest.raises(ValueError, match="runtime_history_does_not_match_event_journal"):
+        hub.snapshot_family()
+
+
 @pytest.mark.parametrize("fault", ["journal_row", "ordered_history", "scalar", "position_map"])
 def test_full_report_refuses_tampered_journal_history_scalar_or_maps(fault):
     cell = rep.CELL_IDS[0]

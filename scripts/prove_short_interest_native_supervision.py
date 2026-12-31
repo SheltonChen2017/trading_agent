@@ -110,6 +110,11 @@ class _StorageProfile:
 
 LEGACY_V4, LOCAL_NATIVE_V1, LOCAL_MAIN_V1, LOCAL_MAIN_CURRENT_V2 = (object.__new__(_StorageProfile) for unused in range(4))
 COUNT_PRODUCTION_STAGE_A = object.__new__(_StorageProfile)
+COUNT_PRODUCTION_SOURCE_FIRST_CHUNK = object.__new__(_StorageProfile)
+COUNT_PRODUCTION_SOURCE_POLICY_SHA256="490a235c93d746369d8575771913859b7d6cd2a9e36d034c303bff9ef961ce1d"
+COUNT_PRODUCTION_SOURCE_BASE=Path("/Users/sheltonchen/Library/Application Support/CodexShortInterestCountSource20261108V1")
+COUNT_PRODUCTION_SOURCE_RUN=COUNT_PRODUCTION_SOURCE_BASE/"first-chunk001"
+COUNT_PRODUCTION_SOURCE_LABEL="com.codex.short-interest.count-source-20261108-v1"
 COUNT_PRODUCTION_POLICY_SHA256 = "f949ea40932d4d89f9548e42a5bf8c41bcb50a72033b214f7f4d53ec523b182a"
 COUNT_PRODUCTION_BASE = Path("/Users/sheltonchen/Library/Application Support/CodexShortInterestCountProduction20261107V1")
 COUNT_PRODUCTION_RUN = COUNT_PRODUCTION_BASE / "first-chunk001"
@@ -121,22 +126,24 @@ COUNT_PRODUCTION_LINE_BYTES, COUNT_PRODUCTION_PIPE_BYTES = 65536, 1024 * 1024
 
 def _profile(value):
     require(value is LEGACY_V4 or value is LOCAL_NATIVE_V1 or value is LOCAL_MAIN_V1
-        or value is LOCAL_MAIN_CURRENT_V2 or value is COUNT_PRODUCTION_STAGE_A, "supervision_arguments")
+        or value is LOCAL_MAIN_CURRENT_V2 or value is COUNT_PRODUCTION_STAGE_A or value is COUNT_PRODUCTION_SOURCE_FIRST_CHUNK, "supervision_arguments")
     return value
 
 
 def _profile_id(value):
     value = _profile(value)
+    if value is COUNT_PRODUCTION_SOURCE_FIRST_CHUNK:return "count-production-source-first-chunk-v1"
     if value is COUNT_PRODUCTION_STAGE_A: return "count-production-preparing-v1"
     return ("legacy-v4" if value is LEGACY_V4 else "local-native-v1" if value is LOCAL_NATIVE_V1
         else "local-main-v1" if value is LOCAL_MAIN_V1 else "local-main-current-v2")
 
 
 def _is_main_profile(value):
-    return _profile(value) is LOCAL_MAIN_V1 or value is LOCAL_MAIN_CURRENT_V2 or value is COUNT_PRODUCTION_STAGE_A
+    return _profile(value) is LOCAL_MAIN_V1 or value is LOCAL_MAIN_CURRENT_V2 or value is COUNT_PRODUCTION_STAGE_A or value is COUNT_PRODUCTION_SOURCE_FIRST_CHUNK
 
 
 def _local_base(profile):
+    if _profile(profile) is COUNT_PRODUCTION_SOURCE_FIRST_CHUNK:return COUNT_PRODUCTION_SOURCE_BASE
     if _profile(profile) is COUNT_PRODUCTION_STAGE_A: return COUNT_PRODUCTION_BASE
     return CURRENT_MAIN_BASE if _profile(profile) is LOCAL_MAIN_CURRENT_V2 else LOCAL_BASE
 
@@ -161,17 +168,20 @@ def _same_profile(profile, *values):
 
 def _policy_sha(profile):
     profile = _profile(profile)
+    if profile is COUNT_PRODUCTION_SOURCE_FIRST_CHUNK:return COUNT_PRODUCTION_SOURCE_POLICY_SHA256
     if profile is COUNT_PRODUCTION_STAGE_A: return COUNT_PRODUCTION_POLICY_SHA256
     return (POLICY_SHA256 if profile is LEGACY_V4 else LOCAL_POLICY_SHA256 if profile is LOCAL_NATIVE_V1
         else MAIN_POLICY_SHA256 if profile is LOCAL_MAIN_V1 else CURRENT_MAIN_POLICY_SHA256)
 
 
 def _code_files(profile):
+    if _profile(profile) is COUNT_PRODUCTION_SOURCE_FIRST_CHUNK:return _source_production_code_paths()
     if _profile(profile) is COUNT_PRODUCTION_STAGE_A: return _count_production_code_paths()
     return (*CODE_FILES, MAIN_DRIVER) if _is_main_profile(profile) else CODE_FILES
 
 
 def _local_run(profile):
+    if _profile(profile) is COUNT_PRODUCTION_SOURCE_FIRST_CHUNK:return COUNT_PRODUCTION_SOURCE_RUN
     require(_profile(profile) is not LEGACY_V4, "supervision_arguments")
     if profile is COUNT_PRODUCTION_STAGE_A: return COUNT_PRODUCTION_RUN
     return CURRENT_MAIN_RUN if profile is LOCAL_MAIN_CURRENT_V2 else MAIN_RUN if profile is LOCAL_MAIN_V1 else LOCAL_RUN
@@ -183,6 +193,7 @@ def _local_children(profile):
 
 def _base_children(profile, *, before_creation=False):
     profile = _profile(profile)
+    if profile is COUNT_PRODUCTION_SOURCE_FIRST_CHUNK:return set() if before_creation else {COUNT_PRODUCTION_SOURCE_RUN.name}
     if profile is COUNT_PRODUCTION_STAGE_A:
         return set() if before_creation else {COUNT_PRODUCTION_RUN.name}
     if profile is LOCAL_MAIN_CURRENT_V2:
@@ -211,6 +222,7 @@ def _domain_path(profile):
 
 def _label(profile):
     profile = _profile(profile)
+    if profile is COUNT_PRODUCTION_SOURCE_FIRST_CHUNK:return COUNT_PRODUCTION_SOURCE_LABEL
     if profile is COUNT_PRODUCTION_STAGE_A: return COUNT_PRODUCTION_LABEL
     return (LABEL if profile is LEGACY_V4 else LOCAL_LABEL if profile is LOCAL_NATIVE_V1
         else MAIN_LABEL if profile is LOCAL_MAIN_V1 else CURRENT_MAIN_LABEL)
@@ -222,6 +234,7 @@ def _prepared_key(head, remote, digest, observer, profile):
 
 
 def _registered_for(profile):
+    if _profile(profile) is COUNT_PRODUCTION_SOURCE_FIRST_CHUNK:_source_actual_gate()
     return registered() if _profile(profile) is LEGACY_V4 else registered(profile)
 
 
@@ -307,7 +320,9 @@ count_production_registered,_bind_count_registration_guard=_count_registration_f
 
 class _CountProductionClock:
     __slots__=("_anchor",)
-    def __init__(self):_count_clock_issue(self);_bind_profile(self,COUNT_PRODUCTION_STAGE_A)
+    def __init__(self,*,profile=COUNT_PRODUCTION_STAGE_A):
+        require(profile is COUNT_PRODUCTION_STAGE_A or profile is COUNT_PRODUCTION_SOURCE_FIRST_CHUNK,"supervision_arguments")
+        _count_clock_issue(self);_bind_profile(self,profile)
     @property
     def begin(self):return _count_clock_record(self)[0][3]
     @property
@@ -364,7 +379,7 @@ def _component(value, ordinal=0):
 
 def _code_component(profile, ordinal):
     """The production closure is92; the original proof catalogue stays32."""
-    if _profile(profile) is not COUNT_PRODUCTION_STAGE_A:return _component("code_file",ordinal)
+    if _profile(profile) not in (COUNT_PRODUCTION_STAGE_A,COUNT_PRODUCTION_SOURCE_FIRST_CHUNK):return _component("code_file",ordinal)
     global _COMPONENT
     require(type(ordinal) is int and 1<=ordinal<=len(_count_production_code_paths())==92,"supervision_arguments")
     _COMPONENT="code_file"
@@ -422,6 +437,7 @@ def authority():
 
 def policy(profile=LEGACY_V4):
     _profile(profile)
+    if profile is COUNT_PRODUCTION_SOURCE_FIRST_CHUNK:return count_production_source_policy()
     if profile is COUNT_PRODUCTION_STAGE_A: return count_production_policy()
     value = {"schema": "si-native-supervision-v2-policy-v4", "root": str(ROOT), "bootstrap": BOOTSTRAP,
         "domain": DOMAIN, "label": LABEL, "code_files": list(CODE_FILES), "roles": list(ROLES),
@@ -484,6 +500,7 @@ def policy(profile=LEGACY_V4):
 
 
 def registered(profile=LEGACY_V4):
+    if _profile(profile) is COUNT_PRODUCTION_SOURCE_FIRST_CHUNK:return count_production_source_registered()
     if _profile(profile) is COUNT_PRODUCTION_STAGE_A: return count_production_registered()
     expected = _policy_sha(profile)
     require(type(expected) is str and re.fullmatch(r"[0-9a-f]{64}", expected)
@@ -538,6 +555,10 @@ def _new_domain(clock): return _DomainVolume(clock)
 
 
 def _clock_for(profile):
+    if _profile(profile) is COUNT_PRODUCTION_SOURCE_FIRST_CHUNK:
+        clock=_CountProductionClock(profile=profile)
+        rows=[row for row in _SOURCE_ROOTS.values() if row[9][0]=="PREPARING"]
+        require(len(rows)==1,"supervision_factory");rows[0][5].check();clock.tighten(rows[0][5].deadline);return clock
     if _profile(profile) is COUNT_PRODUCTION_STAGE_A:
         clock=_CountProductionClock()
         rows=[row for row in _COUNT_ROOTS.values() if row[9][0]=="PREPARING"]
@@ -955,7 +976,7 @@ class _Directory:
             path = Path("/"); self.nodes.append((path, parent, _local_dir(os.fstat(parent))))
             for part in self.path.parts[1:]:
                 path /= part
-                if create and (path == self.path or profile in (LOCAL_MAIN_CURRENT_V2, COUNT_PRODUCTION_STAGE_A) and name == "container" and path == base):
+                if create and (path == self.path or profile in (LOCAL_MAIN_CURRENT_V2, COUNT_PRODUCTION_STAGE_A,COUNT_PRODUCTION_SOURCE_FIRST_CHUNK) and name == "container" and path == base):
                     if path == self.path and name == "container":
                         require(set(os.listdir(parent)) == _base_children(profile, before_creation=True), "native_proof_membership")
                     try: os.stat(part, dir_fd=parent, follow_symlinks=False)
@@ -1715,6 +1736,8 @@ def _payload(head, remote, manifest, observer, *, profile=LEGACY_V4):
     value=_tag({"schema": "si-native-supervision-bootstrap-v1", "runtime_head": head, "actual_remote": remote,
         "policy_sha256": _policy_sha(profile), "code_manifest": manifest, "observer": startup._observer_config(observer),
         "authority": authority()}, profile)
+    if profile is COUNT_PRODUCTION_SOURCE_FIRST_CHUNK:
+        value={**value,"production":_source_current_root_facts(head,remote,observer),"authority":count_production_source_authority()}
     if profile is COUNT_PRODUCTION_STAGE_A:
         value={**value,"production":_count_current_root_facts(head,remote,observer),"authority":count_production_authority()}
     return value
@@ -1722,6 +1745,7 @@ def _payload(head, remote, manifest, observer, *, profile=LEGACY_V4):
 
 def _wrapper_body(profile=LEGACY_V4):
     profile = _profile(profile)
+    if profile is COUNT_PRODUCTION_SOURCE_FIRST_CHUNK:return _source_wrapper_body()
     if profile is COUNT_PRODUCTION_STAGE_A:
         return ("import sys;sys.path.insert(0,"+repr(str(ROOT))+")\n"+count_production_namespace_bootstrap()
             +"from scripts import prove_short_interest_native_supervision as p\n"
@@ -1746,12 +1770,12 @@ def build_launchd_plist(head, remote, digest, observer, *, profile=LEGACY_V4):
     require(worker._hash(head) and worker._hash(remote) and re.fullmatch(r"[0-9a-f]{64}", digest), "supervision_arguments")
     observer = startup._observer_config(observer)
     action = ("run-proof" if profile is LEGACY_V4 else "run-local-proof" if profile is LOCAL_NATIVE_V1
-        else "run-main-proof" if profile is LOCAL_MAIN_V1 else "run-count-production-stage-a" if profile is COUNT_PRODUCTION_STAGE_A else "run-main-proof-v2")
+        else "run-main-proof" if profile is LOCAL_MAIN_V1 else "run-count-production-source-first-chunk" if profile is COUNT_PRODUCTION_SOURCE_FIRST_CHUNK else "run-count-production-stage-a" if profile is COUNT_PRODUCTION_STAGE_A else "run-main-proof-v2")
     value = {"Label": _label(profile), "ProgramArguments": [worker.PYTHON, "-B", "-c", _wrapper(profile), action, "--head", head,
         "--remote", remote, "--spec-sha256", digest, "--observer", canonical_json(observer)],
         "WorkingDirectory": str(ROOT), "EnvironmentVariables": worker._environment(), "RunAtLoad": False, "KeepAlive": False,
         "StandardOutPath": "/dev/null", "StandardErrorPath": observer["slave_path"]}
-    if profile is COUNT_PRODUCTION_STAGE_A:
+    if profile in (COUNT_PRODUCTION_STAGE_A,COUNT_PRODUCTION_SOURCE_FIRST_CHUNK):
         value["StandardInPath"]=observer["slave_path"]
         value["ProgramArguments"]=[worker.PYTHON,"-I",*value["ProgramArguments"][1:]]
     return value
@@ -3551,6 +3575,526 @@ def _count_production_seal():
 
 _COUNT_PRODUCTION_GUARD=_count_production_seal()
 _bind_count_root_guard(_COUNT_PRODUCTION_GUARD);_bind_count_producer_guard(_COUNT_PRODUCTION_GUARD);_bind_count_public_guard(_COUNT_PRODUCTION_GUARD);_bind_count_registration_guard(_COUNT_PRODUCTION_GUARD)
+
+
+from scripts import short_interest_count_source_authority as _source_scope
+_SOURCE_ACTUAL_GATE=_source_scope.require_production_dispatch_allowed
+_SOURCE_ACTUAL_GATE_CODE=_SOURCE_ACTUAL_GATE.__code__
+
+
+def _source_actual_gate_factory():
+    scope=_source_scope;actual=scope.require_production_dispatch_allowed;code=actual.__code__
+    error=SupervisionRefusal
+    def check():
+        if (_source_scope is not scope or scope.require_production_dispatch_allowed is not actual
+                or actual.__code__ is not code):
+            raise error("REFUSED: supervision_unregistered")
+        actual()
+    return check
+
+
+_source_actual_gate=_source_actual_gate_factory()
+
+
+def _source_production_code_paths():
+    from scripts import capture_short_interest_durable_counts as coordinator
+    return coordinator.production_source_code_paths()
+
+
+def production_source_failure_summary(error):
+    detail=_source_scope.production_failure_summary(error)
+    if detail["contract_code"] is not None:return detail
+    return failure_summary(error)
+
+
+def count_production_source_authority():
+    return {"software_first_chunk_only":True,"actual_CLI_enabled":False,"source_admitted":False,
+        "denominator_admitted":False,"actual_input_admitted":False,"ready_for_backtest":False,
+        "daily_budget_changed":False,"qc_attempts":0,"outcome_looks":0}
+
+
+def count_production_source_policy():
+    return {"schema":"si-count-production-source-first-chunk-lifecycle-v1","decision":"SI-DEC-20261108-20",
+        "source_scope_sha256":_source_scope.PRODUCTION_POLICY_SHA256,"root":str(ROOT),
+        "base":str(COUNT_PRODUCTION_SOURCE_BASE),"run":str(COUNT_PRODUCTION_SOURCE_RUN),"label":COUNT_PRODUCTION_SOURCE_LABEL,
+        "code_files":list(_source_production_code_paths()),"maximum_seconds":3600,"line_bytes":65536,"pipe_bytes":1048576,
+        "chunk":1,"GUI_isolated_python_argv":["-I","-B","-c"],
+        "namespace_bootstrap_sha256":hash_bytes(count_production_namespace_bootstrap().encode()),
+        "sequence":["production_opening","main_open_ack","production_acknowledged","main_source_begin",
+            "worker_source_first_chunk_closed","producer_source_first_chunk_closed","root_source_first_chunk_closed"],
+        "SourceBegin":"Main_pipe_EOF_Root_to_GUI_one_PTY_frame_GUI_owned_worker_pipe_EOF_no_later_drain",
+        "closure":"original_worker_wait_bothEOF_GUI_kernel_Main_Root_wait_bothEOF_never_JSON_capability",
+        "source_membership":"same_original_creator_root_roster_never_rebaseline_StageA_empty_observer_unchanged",
+        "deadline":"minimum_original_beginnings_no_new_source_clock","actual_entry":"PENDING",
+        "authority":count_production_source_authority()}
+
+
+def _source_policy_registered():
+    count_production_namespace_registered();_source_scope.production_registered_sha256()
+    require(type(COUNT_PRODUCTION_SOURCE_POLICY_SHA256) is str and re.fullmatch(r"[0-9a-f]{64}",COUNT_PRODUCTION_SOURCE_POLICY_SHA256)
+        and hash_payload(count_production_source_policy())==COUNT_PRODUCTION_SOURCE_POLICY_SHA256,"supervision_unregistered")
+
+
+count_production_source_registered,_bind_source_registration_guard=_count_registration_factory()
+
+
+def _source_wrapper_body():
+    return ("import sys;sys.path.insert(0,"+repr(str(ROOT))+")\n"+count_production_namespace_bootstrap()
+        +"from scripts import prove_short_interest_native_supervision as p\n"
+        +"_status=p._source_production_service_cli(sys.argv[1:])\n"
+        +"if type(_status) is not int or _status!=0: raise SystemExit(2)\n")
+
+
+_SOURCE_SCHEMA="si-count-production-source-first-chunk-v1"
+_SOURCE_ROOTS,_SOURCE_PRODUCER_SCOPES,_SOURCE_ROOT_CLOSED={}, {}, {}
+_SOURCE_ROOT_ATTEMPTED=False
+
+
+def _source_packet(raw):
+    def pairs(items):
+        value={}
+        for key,item in items:
+            require(key not in value,"supervision_original");value[key]=item
+        return value
+    require(type(raw) is bytes and 0<len(raw)<=COUNT_PRODUCTION_LINE_BYTES and raw.endswith(b"\n"),"supervision_original")
+    value=json.loads(raw,object_pairs_hook=pairs,parse_constant=lambda unused:require(False,"supervision_original"))
+    require(type(value) is dict and (canonical_json(value)+"\n").encode()==raw,"supervision_original")
+    return value
+
+
+def _source_common(packet,facts):
+    require(type(packet) is dict and packet.get("schema")==_SOURCE_SCHEMA
+        and all(packet.get(key)==facts[key] for key in ("head","remote","operation","main_pid","root_pid")),"supervision_original")
+
+
+def _source_tty_registry():
+    originals,failed={},set();reject,error=require,SupervisionRefusal;methods=();receiver=None;configured=False
+    def issue(value,read_fd,write_fd,observer,clock,slave):
+        frame=sys._getframe(2)
+        reject(frame.f_globals is globals() and frame.f_code in (_SOURCE_ROOT_BODY_CODE,run_count_production_source_first_chunk.__code__)
+            and id(value) not in originals,"supervision_factory")
+        raw=canonical_json(startup._observer_config(observer)).encode()
+        row=(value,read_fd,write_fd,raw,clock,slave,startup._tty_pin(read_fd),startup._tty_pin(write_fd),object())
+        value._anchor=row;originals[id(value)]=(row,bytearray(),bytearray(),[],[0]);return row
+    def record(value):
+        try:
+            frame=sys._getframe(1)
+            reject(configured and frame.f_globals is globals() and frame.f_code in methods
+                and frame.f_locals.get("self") is value,"supervision_factory")
+            origin=originals.get(id(value)) if type(value) is receiver else None
+            reject(origin is not None and value._anchor is origin[0] and id(value) not in failed,"supervision_original")
+            row=origin[0];row[4].check();startup._tty_check(row[5],json.loads(row[3]))
+            reject(startup._tty_pin(row[1])==row[6] and startup._tty_pin(row[2])==row[7],"supervision_original")
+            return origin
+        except BaseException:failed.add(id(value));raise
+    def fail(value):failed.add(id(value))
+    def bind(cls):
+        nonlocal methods,receiver,configured
+        reject(not configured,"supervision_factory")
+        methods=tuple(item.__code__ if type(item) is not property else item.fget.__code__
+            for item in cls.__dict__.values() if hasattr(item,"__code__") or type(item) is property)
+        receiver,configured=cls,True
+    return issue,record,fail,bind
+
+
+_source_tty_issue,_source_tty_record,_source_tty_fail,_bind_source_tty_methods=_source_tty_registry()
+
+
+class _SourceProductionTTY:
+    __slots__=("_anchor",)
+    def __init__(self,read_fd,write_fd,observer,clock,*,slave):
+        _source_tty_issue(self,read_fd,write_fd,observer,clock,slave)
+    @property
+    def pending(self):return bytes(_source_tty_record(self)[1])
+    def check(self):_source_tty_record(self)
+    def read(self):
+        try:
+            while True:
+                row,pending,raw,sent,total=_source_tty_record(self);index=pending.find(b"\n")
+                if index>=0:
+                    line=bytes(pending[:index+1]);del pending[:index+1];return _source_packet(line)
+                require(len(pending)<COUNT_PRODUCTION_LINE_BYTES,"supervision_original")
+                ready,unused,unused2=select.select([row[1]],[],[],min(.25,row[4].check()))
+                if not ready:continue
+                try:block=os.read(row[1],COUNT_PRODUCTION_LINE_BYTES)
+                except BlockingIOError:continue
+                require(bool(block),"supervision_unknown");raw.extend(block);pending.extend(block);total[0]+=len(block)
+                require(total[0]<=COUNT_PRODUCTION_PIPE_BYTES,"supervision_unknown")
+        except BaseException:_source_tty_fail(self);raise
+    def send(self,packet):
+        try:
+            row,pending,observed,sent,total=_source_tty_record(self);raw=(canonical_json(packet)+"\n").encode()
+            require(len(raw)<=COUNT_PRODUCTION_LINE_BYTES and total[0]+len(raw)<=COUNT_PRODUCTION_PIPE_BYTES,"supervision_original")
+            sent.append(raw);total[0]+=len(raw);offset=0
+            while offset<len(raw):
+                _source_tty_record(self);count=os.write(row[2],raw[offset:]);require(type(count) is int and count>0,"supervision_original");offset+=count
+        except BaseException:_source_tty_fail(self);raise
+
+
+_bind_source_tty_methods(_SourceProductionTTY)
+
+def _source_main_module():
+    from scripts import short_interest_native_main_receipt as main
+    return main
+
+
+def _source_root_record(value):
+    row=_SOURCE_ROOTS.get(id(value)) if type(value) is CountProductionSourceRootOpening else None
+    require(type(row) is tuple and row[0] is value and value._anchor is row,"supervision_factory")
+    _source_actor_record(value,row);frame=row[8]
+    require(frame.f_code is _SOURCE_ROOT_BODY_CODE and frame.f_globals is globals()
+        and frame.f_locals.get("opening") is value and frame.f_locals.get("row") is row,"supervision_factory")
+    return row
+
+
+def _source_current_root_facts(head,remote,observer):
+    rows=[row for row in _SOURCE_ROOTS.values() if row[1]==head and row[2]==remote and row[6] is observer]
+    require(len(rows)==1,"supervision_factory");row=rows[0]
+    require(row[9][0]=="PREPARING" and _source_main_module().production_source_root_role_binding(row[3])==row[4],"supervision_original")
+    return json.loads(row[4])
+
+
+def _source_hold_unknown(*originals):
+    _HELD.append(("count-production-source-first-chunk",originals,sys._getframe()))
+    while True:time.sleep(1)
+
+
+class CountProductionSourceRootOpening:
+    __slots__=("_anchor",)
+    def __init__(self):raise SupervisionRefusal("REFUSED: supervision_factory")
+    def opening_packet(self):
+        row=_source_root_record(self);require(row[9][0]=="OPENING" and row[10][0] is not None,"supervision_original")
+        row[5].check();kernel=_query_service(row[1],row[2],profile=COUNT_PRODUCTION_SOURCE_FIRST_CHUNK)
+        require(kernel is not None and kernel["pid"]==row[11][0] and not _terminal(kernel),"supervision_kernel")
+        return json.loads(row[10][0])
+    def accept_main_ack(self,ack):
+        row=_source_root_record(self);require(row[9][0]=="OPENING","supervision_original")
+        main=_source_main_module();packet=_source_packet(main.production_source_main_ack_binding(ack))
+        facts=json.loads(row[4]);_source_common(packet,facts)
+        opening=json.loads(row[10][0]);require(packet.get("event")=="main_open_ack"
+            and packet.get("opening_sha256")==opening["opening_sha256"],"supervision_original")
+        self.opening_packet();row[7].send(packet);response=row[7].read();_source_common(response,facts)
+        require(response.get("event")=="production_acknowledged" and response.get("opening_sha256")==opening["opening_sha256"],"supervision_original")
+        self.opening_packet();_source_actor_transition(self,"ACKED");row[5].check();return response
+    def begin_source(self,begin):
+        row=_source_root_record(self);require(row[9][0]=="ACKED","supervision_original")
+        packet=_source_packet(_source_main_module().production_main_source_begin_binding(begin));facts=json.loads(row[4]);_source_common(packet,facts)
+        require(packet.get("event")=="main_source_begin" and packet.get("opening_sha256")==json.loads(row[10][0])["opening_sha256"],"supervision_original")
+        row[5].check();kernel=_query_service(row[1],row[2],profile=COUNT_PRODUCTION_SOURCE_FIRST_CHUNK)
+        require(kernel is not None and kernel["pid"]==row[11][0] and not _terminal(kernel),"supervision_kernel")
+        row[7].send(packet);_source_actor_transition(self,"BEGUN")
+    def closed_packet(self):
+        row=_source_root_record(self);closed=_SOURCE_ROOT_CLOSED.get(id(self))
+        require(type(closed) is tuple and closed[0] is row and row[9][0]=="CLOSED","supervision_original")
+        return json.loads(closed[1])
+
+
+def _source_root_factory():
+    checker=checker_code=None;configured=False;error=SupervisionRefusal;attempted=False
+    def validate():
+        if not configured or checker.__code__ is not checker_code:raise error("REFUSED: supervision_unregistered")
+        checker()
+    @contextmanager
+    def open_count_production_source_root(head,remote,root_role):
+        global _SOURCE_ROOT_ATTEMPTED
+        nonlocal attempted
+        validate();_source_actual_gate();count_production_source_registered();main=_source_main_module()
+        facts_raw=main.production_source_root_role_binding(root_role);facts=json.loads(facts_raw)
+        require(_SOURCE_ROOT_ATTEMPTED is attempted and not attempted and facts["head"]==head and facts["remote"]==remote
+            and facts["root_pid"]==os.getpid(),"supervision_factory");_SOURCE_ROOT_ATTEMPTED=attempted=True
+        code,clock=main.production_source_root_context_binding(root_role);clock.check();code.audit()
+        master=slave=None;transaction=directory=config=channel=None;loaded=started=False;kernel=None
+        opening=None;observer=None;row=None
+        try:
+            require(_query_service(head,remote,profile=COUNT_PRODUCTION_SOURCE_FIRST_CHUNK) is None,"supervision_kernel")
+            master,slave=os.openpty();os.set_blocking(master,False)
+            settings=startup.termios.tcgetattr(slave);settings[1]&=~startup.termios.ONLCR;settings[3]&=~startup.termios.ECHO
+            startup.termios.tcsetattr(slave,startup.termios.TCSANOW,settings)
+            observer={"nonce":facts["operation"],"terminal":list(startup._tty_pin(slave)),"slave_path":os.ttyname(slave)}
+            channel=_SourceProductionTTY(master,master,observer,clock,slave=slave)
+            opening=object.__new__(CountProductionSourceRootOpening)
+            phase,packet,producer=["PREPARING"],[None],[None]
+            row=(opening,head,remote,root_role,facts_raw,clock,observer,channel,sys._getframe(),phase,packet,producer)
+            opening._anchor=row;_SOURCE_ROOTS[id(opening)]=row;_source_actor_issue(opening,row,9,"PREPARING")
+            digest=prepare_bootstrap(head,remote,observer,profile=COUNT_PRODUCTION_SOURCE_FIRST_CHUNK)["spec_sha256"]
+            transaction=_LoadTransaction(head,remote,digest,observer,profile=COUNT_PRODUCTION_SOURCE_FIRST_CHUNK)
+            require(_launch_service("load",profile=COUNT_PRODUCTION_SOURCE_FIRST_CHUNK).returncode==0,"supervision_kernel");loaded=True
+            transaction.audit();transaction.close();transaction=None
+            kernel=_query_service(head,remote,profile=COUNT_PRODUCTION_SOURCE_FIRST_CHUNK);_never_started(kernel)
+            directory,config=_read_config(head,remote,digest,observer,code.manifest,profile=COUNT_PRODUCTION_SOURCE_FIRST_CHUNK)
+            result=_launch_service("start",profile=COUNT_PRODUCTION_SOURCE_FIRST_CHUNK)
+            require(result.returncode==0 and re.fullmatch(rb"[1-9][0-9]{0,9}\n?",result.stdout),"supervision_kernel")
+            producer[0]=int(result.stdout);started=True
+            received=channel.read();_source_common(received,facts)
+            require(received.get("event")=="production_opening" and received.get("producer_pid")==producer[0],"supervision_original")
+            main.validate_production_source_opening(received,head,remote,facts["operation"],os.getpid())
+            kernel=_query_service(head,remote,profile=COUNT_PRODUCTION_SOURCE_FIRST_CHUNK)
+            require(kernel is not None and kernel["pid"]==producer[0] and not _terminal(kernel),"supervision_kernel")
+            packet[0]=canonical_json(received).encode();_source_actor_transition(opening,"OPENING")
+            try:yield opening
+            finally:validate()
+            _source_actor_record(opening,row);require(phase[0]=="BEGUN","supervision_original")
+            final=channel.read();_source_common(final,facts)
+            require(final.get("event")=="producer_source_first_chunk_closed" and final.get("opening_sha256")==received["opening_sha256"],"supervision_original")
+            while True:
+                clock.check();kernel=_query_service(head,remote,profile=COUNT_PRODUCTION_SOURCE_FIRST_CHUNK)
+                require(kernel is not None and kernel["pid"] in (None,producer[0]),"supervision_kernel")
+                if _terminal(kernel):break
+                time.sleep(min(.25,clock.check()))
+            require(kernel["exit"]==0,"supervision_negative");code.audit();config.audit();clock.check()
+            config.close();config.audit(named=True);config=None;directory.close();directory.named();directory=None
+            startup._tty_check(slave,observer);require(not channel.pending,"supervision_original")
+            os.close(master);master=None;os.close(slave);slave=None;code.audit();code.named();clock.check()
+            _source_actor_transition(opening,"CLOSED")
+            closed={**final,"event":"root_source_first_chunk_closed","GUI_kernel_exit":0,"authority":count_production_source_authority()}
+            _SOURCE_ROOT_CLOSED[id(opening)]=(row,canonical_json(closed).encode(),kernel,sys._getframe(),object())
+        except BaseException:
+            if row is not None:_source_actor_fail(opening)
+            if loaded and (kernel is None or not _terminal(kernel)):_source_hold_unknown(root_role,row,transaction,directory,config,channel,kernel)
+            raise
+        finally:
+            for item in (transaction,config,directory):
+                if item is not None:
+                    try:item.close()
+                    except BaseException:pass
+            for fd in (master,slave):
+                if fd is not None:
+                    try:os.close(fd)
+                    except OSError:pass
+    def bind(value):
+        nonlocal checker,checker_code,configured
+        if configured:raise error("REFUSED: supervision_factory")
+        checker,checker_code,configured=value,value.__code__,True
+    return open_count_production_source_root,bind
+
+
+open_count_production_source_root,_bind_source_root_guard=_source_root_factory()
+
+
+_SOURCE_ROOT_BODY_CODE=open_count_production_source_root.__wrapped__.__code__
+
+
+def _read_source_production_config(head,remote,digest,observer,code):
+    directory=_directory_for("bootstrap",create=False,profile=COUNT_PRODUCTION_SOURCE_FIRST_CHUNK);inputs=_Inputs(directory)
+    try:
+        raw=inputs.read("launch.spec.json");value=json.loads(raw)
+        require(hash_bytes(raw)==digest and type(value) is dict and value.get("storage_profile")==_profile_id(COUNT_PRODUCTION_SOURCE_FIRST_CHUNK)
+            and value.get("runtime_head")==head and value.get("actual_remote")==remote
+            and value.get("policy_sha256")==COUNT_PRODUCTION_SOURCE_POLICY_SHA256 and value.get("code_manifest")==code.manifest
+            and value.get("observer")==startup._observer_config(observer),"supervision_original")
+        expected_job=plistlib.dumps(build_launchd_plist(head,remote,digest,observer,profile=COUNT_PRODUCTION_SOURCE_FIRST_CHUNK),sort_keys=True)
+        inputs.read("job.plist",expected=expected_job);inputs.audit();facts=value["production"]
+        require(type(facts) is dict and set(facts)=={"head","remote","operation","main_pid","root_pid","original_begin","original_deadline"}
+            and facts["head"]==head and facts["remote"]==remote and facts["operation"]==observer["nonce"],"supervision_original")
+        return directory,inputs,facts
+    except BaseException:inputs.close();directory.close();raise
+
+
+class CountProductionSourceProducerScope:
+    __slots__=("_anchor",)
+    def __init__(self):raise SupervisionRefusal("REFUSED: supervision_factory")
+
+
+def production_source_producer_binding(scope):
+    row=_SOURCE_PRODUCER_SCOPES.get(id(scope)) if type(scope) is CountProductionSourceProducerScope else None
+    require(type(row) is tuple and len(row)==12 and row[0] is scope and scope._anchor is row,"supervision_factory")
+    _source_actor_record(scope,row);frame=row[10]
+    require(frame.f_code is run_count_production_source_first_chunk.__code__ and frame.f_globals is globals()
+        and frame.f_locals.get("scope") is scope and frame.f_locals.get("origin") is row,"supervision_factory")
+    require(row[9]==["LIVE"],"supervision_original")
+    row[7].check();row[6].audit();startup._tty_check(0,json.loads(row[4]));startup._tty_check(2,json.loads(row[4]));return row
+
+
+def _source_producer_factory():
+    checker=checker_code=None;configured=False;error=SupervisionRefusal
+    def validate():
+        if not configured or checker.__code__ is not checker_code:raise error("REFUSED: supervision_unregistered")
+        checker()
+    def run_count_production_source_first_chunk(head,remote,digest,observer):
+        """GUI owns ONE original source-worker Popen, never a provider callback."""
+        validate();_source_actual_gate();count_production_source_registered();observer=startup._observer_config(observer);clock=_CountProductionClock(profile=COUNT_PRODUCTION_SOURCE_FIRST_CHUNK)
+        directory=config=code=child=channel=None;scope=None;wait=None
+        def boundary():
+            validate();clock.check()
+            if scope is not None:
+                _source_actor_record(scope,origin);require(origin[9]==["LIVE"],"supervision_original")
+        try:
+            with _source_denied():
+                _guard(head,remote);code=_Code7(head,remote,clock)
+                directory,config,facts=_read_source_production_config(head,remote,digest,observer,code)
+                clock.tighten(facts["original_deadline"])
+                kernel=_query_service(head,remote,profile=COUNT_PRODUCTION_SOURCE_FIRST_CHUNK)
+                require(kernel is not None and kernel["pid"]==os.getpid() and not _terminal(kernel),"supervision_kernel")
+                scope=object.__new__(CountProductionSourceProducerScope)
+                origin=(scope,head,remote,digest,canonical_json(observer).encode(),canonical_json(facts).encode(),code,clock,os.getpid(),["LIVE"],sys._getframe(),object())
+                scope._anchor=origin;_SOURCE_PRODUCER_SCOPES[id(scope)]=origin;_source_actor_issue(scope,origin,9,"LIVE")
+                main=_source_main_module();channel=_SourceProductionTTY(0,2,observer,clock,slave=0)
+                boundary();child=main.launch_count_production_source_worker_first_chunk(scope)
+                opening=child.read();_source_common(opening,facts)
+                require(opening.get("event")=="production_opening" and opening.get("worker_pid")==child.process.pid
+                    and opening.get("producer_pid")==os.getpid(),"supervision_original")
+                child.live();channel.send(opening)
+                boundary();ack=channel.read();_source_common(ack,facts);require(ack.get("event")=="main_open_ack"
+                    and ack.get("opening_sha256")==opening.get("opening_sha256"),"supervision_original")
+                boundary();child.live();child.send(ack);acked=child.read();_source_common(acked,facts)
+                require(acked.get("event")=="production_acknowledged" and acked.get("opening_sha256")==opening["opening_sha256"],"supervision_original")
+                child.live();channel.send(acked)
+                boundary();begin=channel.read();_source_common(begin,facts);require(begin.get("event")=="main_source_begin"
+                    and begin.get("opening_sha256")==opening["opening_sha256"],"supervision_original")
+                boundary();child.send_source_begin(begin);closed=child.read();_source_common(closed,facts)
+                require(closed.get("event")=="worker_source_first_chunk_closed" and closed.get("opening_sha256")==opening["opening_sha256"],"supervision_original")
+                main.validate_production_source_closed_metadata(closed)
+                boundary();wait=child.finish();code.audit();config.audit();clock.check();_source_actor_transition(scope,"CLOSING")
+                code.close();code.named();config.close();config.audit(named=True);config=None;directory.close();directory.named();directory=None
+                closed={**closed,"event":"producer_source_first_chunk_closed","worker_stdout_sha256":wait[2],"worker_stderr_sha256":wait[3],"authority":count_production_source_authority()}
+                channel.send(closed);child.close();_source_actor_transition(scope,"CLOSED");return 0
+        except BaseException:
+            if scope is not None:_source_actor_fail(scope)
+            if child is not None and wait is None:_source_hold_unknown(scope,child,code,config,directory,channel)
+            raise
+        finally:
+            for item in (config,directory,code):
+                if item is not None:
+                    try:item.close()
+                    except BaseException:pass
+    def bind(value):
+        nonlocal checker,checker_code,configured
+        if configured:raise error("REFUSED: supervision_factory")
+        checker,checker_code,configured=value,value.__code__,True
+    return run_count_production_source_first_chunk,bind
+
+
+run_count_production_source_first_chunk,_bind_source_producer_guard=_source_producer_factory()
+
+
+def _source_production_service_cli(arguments):
+    parser=argparse.ArgumentParser();parser.add_argument("command",choices=("run-count-production-source-first-chunk",))
+    for name in ("head","remote","spec-sha256","observer"):parser.add_argument("--"+name,required=True)
+    try:args=parser.parse_args(arguments)
+    except SystemExit as outcome:
+        if type(outcome.code) is int and outcome.code==0:return 0
+        raise
+    # Always dispatch canonically, including the fixed -c launchd bootstrap.
+    from scripts import prove_short_interest_native_supervision as original
+    try:
+        _source_actual_gate()
+        return original.run_count_production_source_first_chunk(args.head,args.remote,args.spec_sha256,json.loads(args.observer))
+    except BaseException as error:
+        print(canonical_json({"schema":_SOURCE_SCHEMA,"event":"process_refused",
+            "failure":production_source_failure_summary(error),"authority":count_production_source_authority()}),flush=True)
+        return 2
+
+
+
+def _source_actor_registry():
+    originals,failed={},set();reject,error=require,SupervisionRefusal
+    root_code=_SOURCE_ROOT_BODY_CODE;producer_code=run_count_production_source_first_chunk.__code__
+    transitions=(root_code,producer_code,CountProductionSourceRootOpening.accept_main_ack.__code__,CountProductionSourceRootOpening.begin_source.__code__)
+    def fail(value):
+        failed.add(id(value));row=originals.get(id(value))
+        if row is not None:row[0][row[1]][0]="FAILED"
+    def issue(value,row,index,phase):
+        caller=sys._getframe(1)
+        reject(caller.f_code in (root_code,producer_code) and caller.f_globals is globals()
+            and id(value) not in originals and row[0] is value and row[index]==[phase],"supervision_factory")
+        originals[id(value)]=(row,index,phase,canonical_json(row[6]).encode() if type(value) is CountProductionSourceRootOpening else None,
+            None if type(value) is CountProductionSourceRootOpening else row[4:6],None)
+    def record(value,row):
+        try:
+            origin=originals.get(id(value))
+            reject(origin is not None and origin[0] is row and value._anchor is row
+                and row[origin[1]]==[origin[2]] and id(value) not in failed,"supervision_original")
+            if type(value) is CountProductionSourceRootOpening:
+                reject(canonical_json(row[6]).encode()==origin[3] and row[10][0]==origin[4]
+                    and row[11][0]==origin[5],"supervision_original")
+            return origin
+        except BaseException:fail(value);raise
+    def transition(value,phase):
+        row=originals.get(id(value));reject(row is not None,"supervision_factory")
+        origin=row
+        if type(value) is CountProductionSourceRootOpening and origin[2]=="PREPARING":
+            reject(value._anchor is origin[0] and origin[0][origin[1]]==["PREPARING"] and id(value) not in failed
+                and canonical_json(origin[0][6]).encode()==origin[3],"supervision_original")
+        else:origin=record(value,row[0])
+        caller=sys._getframe(1)
+        reject(caller.f_globals is globals() and caller.f_code in transitions,"supervision_factory")
+        allowed={"PREPARING":"OPENING","OPENING":"ACKED","ACKED":"BEGUN","BEGUN":"CLOSED","LIVE":"CLOSING","CLOSING":"CLOSED"}
+        reject(allowed.get(origin[2])==phase,"supervision_original")
+        packet,producer=origin[4:6]
+        if type(value) is CountProductionSourceRootOpening and origin[2]=="PREPARING":
+            packet=origin[0][10][0];reject(type(packet) is bytes,"supervision_original")
+            producer=json.loads(packet)["producer_pid"]
+            reject(type(producer) is int and producer>1 and origin[0][11][0]==producer,"supervision_original")
+        originals[id(value)]=(origin[0],origin[1],phase,origin[3],packet,producer);origin[0][origin[1]][0]=phase
+    def fail_all():
+        for row in tuple(originals.values()):fail(row[0][0])
+    return issue,record,transition,fail,fail_all
+
+
+_source_actor_issue,_source_actor_record,_source_actor_transition,_source_actor_fail,_source_actor_fail_all=_source_actor_registry()
+
+
+def _source_public_guard_install():
+    checker=checker_code=None;configured=False;error=SupervisionRefusal;failed=set()
+    def latch():
+        _source_actor_fail_all()
+        for table,index in ((_SOURCE_ROOTS,9),(_SOURCE_PRODUCER_SCOPES,9)):
+            for row in tuple(table.values()):
+                if type(row) is tuple and len(row)>index and type(row[index]) is list:
+                    failed.add(id(row[0]));_source_actor_fail(row[0])
+    def wrap(function):
+        def checked(*args,**kwargs):
+            try:
+                if not configured or checker.__code__ is not checker_code:raise error("REFUSED: supervision_unregistered")
+                if args and id(args[0]) in failed:raise error("REFUSED: supervision_original")
+                checker();return function(*args,**kwargs)
+            except BaseException:latch();raise
+        checked.__name__=function.__name__;return checked
+    for name in ("opening_packet","accept_main_ack","begin_source","closed_packet"):
+        setattr(CountProductionSourceRootOpening,name,wrap(getattr(CountProductionSourceRootOpening,name)))
+    globals()["production_source_producer_binding"]=wrap(production_source_producer_binding)
+    def bind(value):
+        nonlocal checker,checker_code,configured
+        if configured:raise error("REFUSED: supervision_factory")
+        checker,checker_code,configured=value,value.__code__,True
+    return bind
+
+
+_bind_source_public_guard=_source_public_guard_install()
+
+def _source_production_seal():
+    reject,reject_code,error=require,require.__code__,SupervisionRefusal
+    registered,registered_code=count_production_source_registered,count_production_source_registered.__code__
+    policy_check,policy_code=_source_policy_registered,_source_policy_registered.__code__
+    names=("count_production_source_policy","count_production_source_authority","_source_production_code_paths","_source_policy_registered",
+        "count_production_namespace_bootstrap","count_production_namespace_registered",
+        "open_count_production_source_root","run_count_production_source_first_chunk","production_source_producer_binding",
+        "_source_root_record","_source_current_root_facts","_source_packet","_source_common","_code_component","_source_actual_gate",
+        "_source_main_module","_read_source_production_config","_source_hold_unknown",
+        "_query_service","_launch_service","_read_config","prepare_bootstrap","_guard","_git",
+        "_count_clock_issue","_count_clock_record","_count_clock_check","_count_clock_tighten",
+        "_source_actor_issue","_source_actor_record","_source_actor_transition","_source_actor_fail","_source_actor_fail_all",
+        "_source_tty_issue","_source_tty_record","_source_tty_fail")
+    functions=tuple((name,globals()[name],globals()[name].__code__) for name in names)
+    classes=tuple((name,globals()[name]) for name in ("_CountProductionClock","_SourceProductionTTY","CountProductionSourceRootOpening","_Code7","_LoadTransaction"))
+    methods=tuple((cls,name,item,item.__code__) for unused,cls in classes
+        for name,item in cls.__dict__.items() if hasattr(item,"__code__"))
+    properties=tuple((cls,name,item,item.fget.__code__) for cls in (_CountProductionClock,_SourceProductionTTY)
+        for name,item in cls.__dict__.items() if type(item) is property)
+    def check():
+        if (require is not reject or reject.__code__ is not reject_code
+                or count_production_source_registered is not registered or registered.__code__ is not registered_code
+                or any(globals().get(name) is not function or function.__code__ is not code for name,function,code in functions)
+                or any(globals().get(name) is not cls for name,cls in classes)
+                or any(cls.__dict__.get(name) is not function or function.__code__ is not code for cls,name,function,code in methods)
+                or any(cls.__dict__.get(name) is not prop or prop.fget.__code__ is not code for cls,name,prop,code in properties)):
+            raise error("REFUSED: supervision_unregistered")
+        policy_check()
+    return check
+
+
+_SOURCE_PRODUCTION_GUARD=_source_production_seal()
+_bind_source_root_guard(_SOURCE_PRODUCTION_GUARD);_bind_source_producer_guard(_SOURCE_PRODUCTION_GUARD);_bind_source_public_guard(_SOURCE_PRODUCTION_GUARD);_bind_source_registration_guard(_SOURCE_PRODUCTION_GUARD)
 
 
 def main(argv=None):

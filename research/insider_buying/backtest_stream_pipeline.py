@@ -194,7 +194,11 @@ def build_stream_stock_pipeline(*, source_evidence: StreamSourceEvidence, source
         owner = row["reporting_owners"][0]["owner_cik"]
         key = owner, mapping["qc_symbol_id"], row["transaction_date"]
         group = grouped.setdefault(key, {"owner_cik": owner, "qc_symbol_id": key[1], "transaction_date": key[2],
-                                         "values": [], "member_ids": [], "available": row["accepted_at_utc"]})
+                                         "values": [], "member_ids": [], "available": row["accepted_at_utc"], "reported": {}})
+        if base.repeats_reported_purchase(group["reported"], row["accession_number"], row["shares"],
+                                          row["price_per_share"], row["shares_owned_after"]):
+            excluded[base.REPEATED_PURCHASE_EXCLUSION] = excluded.get(base.REPEATED_PURCHASE_EXCLUSION, 0) + 1
+            continue
         group["values"].append(Decimal(row["purchase_value_usd"]))
         group["member_ids"].append(row["event_id"])
         group["available"] = max(group["available"], row["accepted_at_utc"])

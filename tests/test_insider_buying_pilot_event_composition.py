@@ -10,6 +10,7 @@ import csv
 import hashlib
 import io
 import json
+import re
 import zipfile
 
 import pytest
@@ -86,7 +87,7 @@ def registered(ingredients):
     return m.pilot.bind_pilot_production_registration(**_registration_inputs(ingredients))
 
 
-def _pair(ingredients, registered, *, entry="2023-01-13", stamps=None, shares=None, transaction_days=None,
+def _pair(ingredients, registered, *, entry="2023-01-13", stamps=None, shares=None, transaction_days=None, holdings=None,
           reference_edit=None, metadata_prior_listing=None):
     stamps = stamps or {}
     shares = shares or {}
@@ -116,6 +117,8 @@ def _pair(ingredients, registered, *, entry="2023-01-13", stamps=None, shares=No
             def change(raw, amount=amount, transaction_day=transaction_day):
                 changed = raw.replace(b"<transactionShares><value>500</value>", b"<transactionShares><value>" + amount + b"</value>").replace(
                     b"<transactionDate><value>2023-01-18</value>", b"<transactionDate><value>2023-01-13</value>")
+                if holdings is not None:
+                    changed = re.sub(rb"(<sharesOwnedFollowingTransaction><value>)[0-9]+", rb"\g<1>" + holdings, changed)
                 return changed.replace(b"<transactionDate><value>2023-01-13</value>",
                     b"<transactionDate><value>" + transaction_day + b"</value>")
             record = _record(period, spec, raw_change=change)
@@ -563,3 +566,13 @@ def test_seals_detach_views_and_refuse_reconstruction(ingredients, registered):
         replace(result).canonical_bytes()
     summary = result.to_payload()
     assert '"lots":' not in m._raw(summary).decode() and "purchase_value_usd" not in m._raw(summary).decode()
+
+
+def test_refiled_purchase_is_one_purchase_in_the_pilot_replay(ingredients, registered):
+    # Three 250-share filings at $100 cross $50,000 only as separate purchases.
+    result = m.compose_pilot_entry_events(**_pair(ingredients, registered))
+    assert result.to_payload()["canonical_event_count"] == 1
+    result = m.compose_pilot_entry_events(**_pair(ingredients, registered, holdings=b"12000"))
+    summary = result.to_payload()
+    assert summary["canonical_event_count"] == 0
+    assert summary["canonical_exclusion_reason_counts"][m.base.REPEATED_PURCHASE_EXCLUSION] == 2

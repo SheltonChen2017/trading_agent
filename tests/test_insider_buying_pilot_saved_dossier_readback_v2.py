@@ -206,3 +206,77 @@ def test_extract_identity_refuses_unanchored_or_differently_bound_saved_identity
     elif fault == "original-head": monkeypatch.setattr(m, "ORIGINAL_HEAD", "f" * 40)
     else: value["controls"]["reservation.json"]["code_identity"]["unknown"] = True
     with pytest.raises(m.SavedReadbackError): m.extract_original_identity(value)
+
+
+def _with_original_source(name, digest="1" * 64):
+    """An invented original run that also bound ``name``; resealed end to end."""
+    value, original, reader, _anchor, helper = _fixture()
+    for identity in (original, value["controls"]["reservation.json"]["code_identity"], reader):
+        identity["source_sha256"][name] = digest
+        identity["source_inventory_sha256"] = m._sha(m._raw(identity["source_sha256"]))
+    return value, original, reader, helper
+
+
+def _identities_after(original, reader, name, digest):
+    if digest is None:
+        del reader["source_sha256"][name]
+    else:
+        reader["source_sha256"][name] = digest
+    reader["source_inventory_sha256"] = m._sha(m._raw(reader["source_sha256"]))
+    return m._identities(original, reader, fixture=True)
+
+
+def test_strategy_source_may_change_after_the_saved_run():
+    name = m.STRATEGY_PACKAGE + "form4_xml.py"
+    _value, original, reader, _helper = _with_original_source(name)
+    checked, current = _identities_after(original, reader, name, "2" * 64)
+    assert checked["source_sha256"][name] == "1" * 64 and current["source_sha256"][name] == "2" * 64
+    assert m.changed_strategy_sources(checked, current) == [name]
+
+
+@pytest.mark.parametrize("name,digest", (
+    ("research/insider_buying/form4_xml.py", None),
+    ("research/insider_buying_pilot_historical_dossier_v1.py", "2" * 64),
+    ("research/insider_buying_pilot_stable_custody_v2.py", "2" * 64),
+    ("research/insider_buying_pilot_storage_transition_v1.py", None),
+    ("tests/insider_buying/form4_xml.py", "2" * 64),
+))
+def test_missing_or_changed_receipt_code_is_still_refused(name, digest):
+    _value, original, reader, _helper = _with_original_source(name)
+    with pytest.raises(m.SavedReadbackError, match="^saved_source_overlap_refused$"):
+        _identities_after(original, reader, name, digest)
+
+
+def test_no_module_that_validates_the_saved_receipt_is_in_the_strategy_package():
+    prior = m.prior
+    executed = (m, prior, prior.transition, prior.dossier, prior.stable, prior.controls, prior.prior, prior.prior.audit)
+    assert not [module.__name__ for module in executed
+                if module.__name__.startswith(m.STRATEGY_PACKAGE.rstrip("/").replace("/", ".") + ".")]
+
+
+@pytest.mark.parametrize("constant,wrong", (("ORIGINAL_HEAD", "f" * 40), ("ORIGINAL_INVENTORY", "0" * 64),
+                                              ("ORIGINAL_SOURCE_COUNT", 1000)))
+def test_original_identity_anchors_bind_on_their_own(monkeypatch, constant, wrong):
+    value, original, reader, anchor, _helper = _fixture()
+    _toy_actual_anchors(monkeypatch, original, anchor)
+    m._identities(original, reader, fixture=False)
+    monkeypatch.setattr(m, constant, wrong)
+    with pytest.raises(m.SavedReadbackError, match="^saved_original_anchor_refused$"):
+        m._identities(original, reader, fixture=False)
+
+
+@pytest.mark.parametrize("constant", ("TRANSITION_SHA256", "DOSSIER_SHA256", "REFERENCE_AUDIT_SHA256"))
+def test_saved_leaf_anchors_bind_on_their_own(monkeypatch, constant):
+    value, original, reader, anchor, _helper = _fixture()
+    fixture_result = _validate(value, original, reader, anchor)
+    _toy_actual_anchors(monkeypatch, original, anchor)
+    monkeypatch.setattr(m, "TRANSITION_SHA256", fixture_result["transition_sha256"])
+    monkeypatch.setattr(m, "DOSSIER_SHA256", fixture_result["dossier_sha256"])
+    monkeypatch.setattr(m, "REFERENCE_AUDIT_SHA256", fixture_result["reference_audit_sha256"])
+    monkeypatch.setattr(m, "ACTUAL_COUNTS", fixture_result["counts"])
+    summary = m.validate_saved(value, original_identity=original, reader_identity=reader)
+    monkeypatch.setattr(m, constant, "0" * 64)
+    with pytest.raises(m.SavedReadbackError, match="^saved_complete_anchor_refused$"):
+        m.validate_saved(value, original_identity=original, reader_identity=reader)
+    with pytest.raises(m.SavedReadbackError, match="^saved_summary_refused$"):
+        m.validate_summary(summary, original_identity=original, reader_identity=reader)

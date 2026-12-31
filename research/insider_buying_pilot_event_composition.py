@@ -253,10 +253,14 @@ def _replay(*, source, mappings, calendar_raw, calendar_sha256, exceptions_raw, 
             ordinary_overrides += classified["ordinary_share_exception_applied"]
             key = row["reporting_owners"][0]["owner_cik"], mapping["qc_symbol_id"], row["transaction_date"]
             lot = lots.setdefault(key, {"total_value": Decimal(0), "member_ids": [], "issuer_cik": row["issuer_cik"],
-                "mapping": mapping, "available_at_utc": row["accepted_at_utc"], "consumed": False, "entry_index": None})
+                "mapping": mapping, "available_at_utc": row["accepted_at_utc"], "consumed": False, "entry_index": None, "reported": {}})
             _need(len(lots) <= causal.MAX_LOTS, "economic_lot_population_bound_refused")
             if lot["consumed"]:
                 late_members += 1
+                continue
+            if base.repeats_reported_purchase(lot["reported"], row["accession_number"], row["shares"],
+                                              row["price_per_share"], row["shares_owned_after"]):
+                reasons[base.REPEATED_PURCHASE_EXCLUSION] += 1
                 continue
             value = Decimal(row["purchase_value_usd"])
             _need(value.is_finite() and value > 0, "finite_positive_exact_purchase_required")

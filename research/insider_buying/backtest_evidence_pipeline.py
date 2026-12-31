@@ -42,6 +42,7 @@ PIPELINE_VERSION = "INSETF-IB-BACKTEST-EVIDENCE-PIPELINE-v1"
 MAX_ARTIFACT_BYTES = 8 * 1024 * 1024
 MAX_PARENTS = 256
 MAX_PARENT_BYTES = 64 * 1024 * 1024
+REPEATED_PURCHASE_EXCLUSION = "purchase_already_reported_in_another_original_filing"
 MAX_EVENTS = 10_000
 _SHA = re.compile(r"[0-9a-f]{64}\Z")
 _TEXT = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}\Z")
@@ -259,6 +260,20 @@ def _acceptance(raw: str, official: object) -> datetime:
     return actual
 
 
+def repeats_reported_purchase(reported: dict, accession_number: str, shares, price_per_share, shares_owned_after) -> bool:
+    """Whether another original filing already reported this lot's purchase.
+
+    A lot already fixes owner, security and transaction date. A second filing
+    with the same shares, price and resulting holdings re-reports one purchase:
+    a further purchase would have raised the holdings. Identical rows inside
+    one filing stay separate fills, and absent holdings prove nothing.
+    """
+    if shares_owned_after is None:
+        return False
+    purchase = Decimal(shares), Decimal(price_per_share), Decimal(shares_owned_after)
+    return reported.setdefault(purchase, accession_number) != accession_number
+
+
 def _mappings(body: dict, sessions: list[str], cutoff: datetime, issuers: set[str]) -> list[dict]:
     _keys(body, {"schema", "trust_scope", "mappings", "source_exclusions"}, "security master")
     records = body["mappings"]
@@ -456,7 +471,11 @@ lies outside the lookback; missing source/mapping data never becomes a zero.
             mapping = candidates[0]
             key = (owner.owner_cik, mapping["qc_symbol_id"], transaction.transaction_date.isoformat())
             group = grouped.setdefault(key, {"owner_cik": owner.owner_cik, "qc_symbol_id": mapping["qc_symbol_id"],
-                "transaction_date": key[2], "values": [], "member_ids": [], "available": accepted})
+                "transaction_date": key[2], "values": [], "member_ids": [], "available": accepted, "reported": {}})
+            if repeats_reported_purchase(group["reported"], filing.envelope.accession_number, transaction.shares,
+                                         transaction.price_per_share, transaction.shares_owned_after):
+                excluded[REPEATED_PURCHASE_EXCLUSION] = excluded.get(REPEATED_PURCHASE_EXCLUSION, 0) + 1
+                continue
             group["values"].append(transaction.purchase_value_usd)
             group["member_ids"].append(transaction.event_id)
             group["available"] = max(group["available"], accepted)

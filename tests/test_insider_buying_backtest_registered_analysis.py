@@ -1233,3 +1233,75 @@ def test_stream_rejects_reanchored_source_event_order_before_outcome_iterator():
         def __iter__(self): raise AssertionError("reordered source population consumed outcomes")
     with pytest.raises(mod.RegisteredAnalysisError, match="source event inventory"):
         stream_evaluate(raw, Explodes())
+
+
+@pytest.mark.parametrize("make", [fixture, dynamic_fixture])
+def test_event_security_cannot_become_its_own_control_under_another_issuer(make):
+    def with_event_in_pool(issuer):
+        value = make()
+        manifest, event = value["manifest"], value["manifest"]["events"][0]
+        day, sid = event["entry_session"], event["security_id"]
+        row = next(item for item in value["panel"]["control_pools"][day] if item["security_id"] == "control-1")
+        row.update(security_id=sid, issuer_id=issuer)
+        members = sorted(sid if item == "control-1" else item for item in manifest["eligible_control_security_ids"])
+        manifest["eligible_control_security_ids"] = members
+        if "eligible_control_security_ids_by_entry_session" in manifest:
+            manifest["eligible_control_security_ids_by_entry_session"] = {day: list(members)}
+        return value, event
+
+    value, event = with_event_in_pool("issuer-1")
+    assert event["issuer_id"] == "issuer-1"
+    assert event["security_id"] not in evaluate(value)["matched_control_ids"][event["signal_id"]]
+    value, _event = with_event_in_pool("invented-other-issuer")
+    with pytest.raises(mod.RegisteredAnalysisError, match="contradicts same-day event security"):
+        evaluate(value)
+
+
+def test_calendar_with_two_sessions_on_one_date_is_refused():
+    value = fixture()
+    rows = value["manifest"]["sessions"]
+    first = rows[100]
+    rows[100:101] = [{**first, "close_utc": first["session"] + "T15:00:00Z"},
+                     {**first, "open_utc": first["session"] + "T16:00:00Z"}]
+    with pytest.raises(mod.RegisteredAnalysisError, match="calendar ordering"):
+        evaluate(value)
+
+
+def _placebo(securities, *, issuers=None, days=None):
+    sessions = tuple(business_days())
+    count = len(securities)
+    issuers = issuers or ["issuer-" + str(i) for i in range(count)]
+    days = days or [270 + 3 * i for i in range(count)]
+    descriptors = tuple({"signal_id": "event-" + str(i), "issuer_id": issuers[i], "security_id": securities[i],
+                         "industry": "industrial", "size_bucket": "small", "entry_session": sessions[days[i]],
+                         "source_event_sha256": format(i, "064x"), "pit_context_available_at_utc": "2019-12-01T00:00:00Z"}
+                        for i in range(count))
+    result = mod.build_negative_control_schedules(descriptors=descriptors, sessions=sessions,
+        session_open_utc=tuple(utc(day) for day in sessions), source_inventory_sha256="3" * 64)
+    return {row["signal_id"]: row for row in descriptors}, result
+
+
+@pytest.mark.parametrize("securities", [["a", "a"], ["a", "b", "a", "a"], ["a", "a", "b"]])
+def test_security_placebo_without_a_changing_shift_is_reported_unavailable(securities):
+    _source, result = _placebo(securities)
+    assert not [row for row in result["schedules"] if row["recipe"] == "security-within-industry-size"]
+    unavailable = [row for row in result["unavailable_groups"] if row["recipe"] == "security-within-industry-size"]
+    assert [row["reason"] for row in unavailable] == ["no-cyclic-shift-changes-every-target"]
+    assert sorted(unavailable[0]["signal_ids"]) == ["event-" + str(i) for i in range(len(securities))]
+
+
+@pytest.mark.parametrize("securities", [list("abab"), list("aabc"), list("cabacb"), list("aaabbbcc"), list("abcdefg")])
+def test_every_placebo_changes_its_own_target_even_with_repeated_events(securities):
+    source, result = _placebo(securities)
+    rows = [row for row in result["schedules"] if row["recipe"] == "security-within-industry-size"]
+    assert len(rows) == len(securities)
+    assert all(row["target_security_id"] != source[row["source_signal_id"]]["security_id"] for row in rows)
+    assert sorted(row["target_security_id"] for row in rows) == sorted(securities)
+
+    # One issuer with two events per date: the date shuffle obeys the same rule.
+    days = [270 + 3 * "abcdefg".index(name) for name in securities]
+    source, result = _placebo(["sid-" + str(i) for i in range(len(securities))],
+                              issuers=["issuer-0"] * len(securities), days=days)
+    rows = [row for row in result["schedules"] if row["recipe"] == "filing-date-within-issuer"]
+    assert len(rows) == len(securities)
+    assert all(row["entry_session"] != source[row["source_signal_id"]]["entry_session"] for row in rows)

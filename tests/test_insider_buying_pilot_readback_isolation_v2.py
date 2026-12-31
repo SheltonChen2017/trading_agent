@@ -153,6 +153,24 @@ def test_git_profile_only_adds_exact_admin_and_directory_literals(monkeypatch):
     assert str(m.EPOCH_ROOT) not in profile
 
 
+@pytest.mark.parametrize("size,accepted", ((5 * 1024 * 1024, True), (m.MAX_RECORD, True), (m.MAX_RECORD + 1, False)))
+def test_growing_lane_record_cannot_disable_the_reader(monkeypatch, size, accepted):
+    _runtime(monkeypatch)
+    original = Path.stat
+    def sized(path, **kwargs):
+        result = original(path, **kwargs)
+        if path != m.RECORD_SOURCE: return result
+        fields = list(result); fields[6] = size
+        return m.os.stat_result(fields)
+    monkeypatch.setattr(Path, "stat", sized)
+    arguments = dict(sources=("research/invented.py",), admin=_layout(), git=True,
+                     source_directories=(m.ROOT / "research",), gitignore_leaves=(m.ROOT / ".gitignore",))
+    if accepted:
+        assert '(literal "' + str(m.RECORD_SOURCE) + '")' in m.policy(**arguments)
+    else:
+        with pytest.raises(m.IsolationError, match="^source_refused$"): m.policy(**arguments)
+
+
 @pytest.mark.parametrize("path", (m.ROOT.parent, m.ROOT / "research/../docs", Path("/Volumes")))
 def test_git_directory_literals_cannot_leave_or_alias_the_current_source(monkeypatch, path):
     _runtime(monkeypatch)

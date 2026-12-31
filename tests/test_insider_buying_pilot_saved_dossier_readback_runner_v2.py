@@ -77,6 +77,7 @@ def _verified(manifest, original):
             "reader_source_images_verified": len(manifest["identity"]["source_sha256"]),
             "original_inventory": original["source_inventory_sha256"] if original is not None else None,
             "original_source_images_verified": len(original["source_sha256"]) if original is not None else 0,
+            "strategy_sources_changed_since_original": 0,
             "admin_sha256": m.sha(m.raw(manifest["admin"])),
             "runtime_sha256": m.sha(m.raw(manifest["runtime_pins"])),
             "ignore_sha256": m.sha(m.raw(manifest["ignore_pins"]))}
@@ -223,6 +224,7 @@ def test_saved_summary_refusal_stops_before_source_verification(monkeypatch):
 
 
 @pytest.mark.parametrize("field,value", (("completed", 1), ("original_source_images_verified", False),
+    ("strategy_sources_changed_since_original", False), ("strategy_sources_changed_since_original", 1),
     ("reader_head", "c" * 40), ("runtime_sha256", "0" * 64)))
 def test_source_verifier_result_requires_exact_types_and_reader_binding(monkeypatch, field, value):
     def mutate(result): result[field] = value
@@ -433,6 +435,54 @@ def test_source_verifier_refuses_a_missing_receipt_bound_reader_image(monkeypatc
     del manifest["identity"]["source_sha256"][name]
     del manifest["versions"][name]
     manifest["identity"]["source_inventory_sha256"] = m.sha(m.raw(manifest["identity"]["source_sha256"]))
+    with pytest.raises(m.ReadbackError, match="^original_source_refused$"):
+        m.verify_sources(manifest, original)
+    assert not calls
+
+
+def _rename_original(manifest, original, old, new):
+    for identity in (manifest["identity"], original):
+        identity["source_sha256"][new] = identity["source_sha256"].pop(old)
+        identity["source_inventory_sha256"] = m.sha(m.raw(identity["source_sha256"]))
+    manifest["versions"][new] = manifest["versions"].pop(old)
+
+
+@pytest.mark.parametrize("name,accepted", (("research/insider_buying/invented_strategy.py", True),
+                                           ("research/insider_buying_pilot_invented_validator.py", False)))
+def test_only_strategy_source_may_differ_from_the_original_run(monkeypatch, name, accepted):
+    manifest, original, _events, calls, _positions = _source_verification_setup(monkeypatch)
+    _rename_original(manifest, original, "research/invented_old_a.py", name)
+    monkeypatch.setattr(m.receipt, "ORIGINAL_INVENTORY", original["source_inventory_sha256"])
+    fixed = b"repaired strategy source"
+    manifest["identity"]["source_sha256"][name] = m.sha(fixed)
+    manifest["identity"]["source_inventory_sha256"] = m.sha(m.raw(manifest["identity"]["source_sha256"]))
+    history = m.git
+    def git(arguments, admin):
+        head, path = arguments[1].split(":", 1)
+        if path != name: return history(arguments, admin)
+        calls.append((head, path))
+        return b"old-a" if head == original["head"] else fixed
+    monkeypatch.setattr(m, "git", git)
+    if not accepted:
+        with pytest.raises(m.ReadbackError, match="^original_source_refused$"):
+            m.verify_sources(manifest, original)
+        return
+    result = m.verify_sources(manifest, original)
+    assert result["strategy_sources_changed_since_original"] == 1
+    assert m.validate_source_result(result, manifest, original) == result
+    assert (original["head"], name) in calls and (manifest["identity"]["head"], name) in calls
+    original["source_sha256"][name] = m.sha(b"forged history")
+    original["source_inventory_sha256"] = m.sha(m.raw(original["source_sha256"]))
+    monkeypatch.setattr(m.receipt, "ORIGINAL_INVENTORY", original["source_inventory_sha256"])
+    with pytest.raises(m.ReadbackError, match="^original_source_refused$"):
+        m.verify_sources(manifest, original)
+
+
+@pytest.mark.parametrize("constant,wrong", (("ORIGINAL_HEAD", "e" * 40), ("ORIGINAL_INVENTORY", "0" * 64),
+                                              ("ORIGINAL_SOURCE_COUNT", 1000)))
+def test_source_verifier_requires_each_original_anchor(monkeypatch, constant, wrong):
+    manifest, original, _events, calls, _positions = _source_verification_setup(monkeypatch)
+    monkeypatch.setattr(m.receipt, constant, wrong)
     with pytest.raises(m.ReadbackError, match="^original_source_refused$"):
         m.verify_sources(manifest, original)
     assert not calls

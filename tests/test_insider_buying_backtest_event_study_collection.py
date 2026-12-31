@@ -3,6 +3,7 @@ from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone
 import hashlib
 import json
+import re
 import weakref
 from zoneinfo import ZoneInfo
 
@@ -59,7 +60,8 @@ def make_children(windows=(("2023-01-03", "2023-01-04"), ("2023-01-05", "2023-01
             if child_index in zero_windows:
                 raw = raw.replace(b"<transactionShares><value>500</value>", b"<transactionShares><value>250</value>")
             if child_index == changed_quarter_child:
-                raw = raw.replace(b"<sharesOwnedFollowingTransaction><value>10000</value>", b"<sharesOwnedFollowingTransaction><value>10001</value>")
+                raw, changed = re.subn(rb"(?<=<sharesOwnedFollowingTransaction><value>)[0-9]+", lambda held: b"%d" % (int(held[0]) + 1), raw)
+                assert changed == 1
             return raw
         records = [_record(period, spec, raw_change=transform) for period, spec in ordered_specs]
         digests = {}

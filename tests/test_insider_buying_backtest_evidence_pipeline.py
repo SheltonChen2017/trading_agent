@@ -75,7 +75,8 @@ def make_pipeline_fixture(overrides=None):
         price = options.get("price", {}).get(index, str(100 + index // members * 10))
         transaction_day = options.get("transaction_day", {}).get(index, "2023-01-13")
         code = options.get("code", {}).get(index, "P")
-        txn = f"<nonDerivativeTable><nonDerivativeTransaction><securityTitle><value>Common Stock</value></securityTitle><transactionDate><value>{transaction_day}</value></transactionDate><transactionCoding><transactionCode>{code}</transactionCode></transactionCoding><transactionAmounts><transactionShares><value>{shares}</value></transactionShares><transactionPricePerShare><value>{price}</value></transactionPricePerShare><transactionAcquiredDisposedCode><value>A</value></transactionAcquiredDisposedCode></transactionAmounts><postTransactionAmounts><sharesOwnedFollowingTransaction><value>10000</value></sharesOwnedFollowingTransaction></postTransactionAmounts><ownershipNature><directOrIndirectOwnership><value>D</value></directOrIndirectOwnership></ownershipNature></nonDerivativeTransaction></nonDerivativeTable>"
+        holdings = options.get("holdings", {}).get(index, str(10000 + 500 * index))
+        txn = f"<nonDerivativeTable><nonDerivativeTransaction><securityTitle><value>Common Stock</value></securityTitle><transactionDate><value>{transaction_day}</value></transactionDate><transactionCoding><transactionCode>{code}</transactionCode></transactionCoding><transactionAmounts><transactionShares><value>{shares}</value></transactionShares><transactionPricePerShare><value>{price}</value></transactionPricePerShare><transactionAcquiredDisposedCode><value>A</value></transactionAcquiredDisposedCode></transactionAmounts><postTransactionAmounts><sharesOwnedFollowingTransaction><value>{holdings}</value></sharesOwnedFollowingTransaction></postTransactionAmounts><ownershipNature><directOrIndirectOwnership><value>D</value></directOrIndirectOwnership></ownershipNature></nonDerivativeTransaction></nonDerivativeTable>"
         if index in options.get("no_transactions", ()):
             txn = ""
         xml = f'<ownershipDocument><documentType>{form}</documentType><issuer><issuerCik>{issuer}</issuerCik><issuerName>Invented Issuer</issuerName><issuerTradingSymbol>T{index // members:02d}</issuerTradingSymbol></issuer>{owner_xml}{txn}</ownershipDocument>\n'.encode()
@@ -452,3 +453,32 @@ def test_math_is_ambient_context_independent_and_frozen_policy_drift_refuses(mon
     monkeypatch.setattr(module.seed, "FORM4_STOCK_SIGNAL_SEED_TOP_FRACTION_DENOMINATOR", 5)
     with pytest.raises(ValueError, match="frozen"):
         module.build_evidence_pipeline(**kwargs)
+
+
+def _below_threshold_pair(**options):
+    return make_pipeline_fixture({"shares": {0: "300", 1: "300"}, "price": {0: "100", 1: "100"},
+                                  "owner": {1: "0000900000"}, **options})
+
+
+def test_one_purchase_reported_in_two_original_filings_is_counted_once():
+    result = module.build_evidence_pipeline(**_below_threshold_pair(holdings={0: "10000", 1: "10000.0"}))
+    assert not [event for event in result.admitted_events() if event["qc_symbol_id"] == "SID00"]
+    counts = result.to_payload()["excluded_reason_counts"]
+    assert counts[module.REPEATED_PURCHASE_EXCLUSION] == 1
+    # The second purchase raised the holdings, so both count and the lot qualifies.
+    result = module.build_evidence_pipeline(**_below_threshold_pair(holdings={0: "10000", 1: "10300"}))
+    lot = [event for event in result.admitted_events() if event["qc_symbol_id"] == "SID00"]
+    assert len(lot) == 1 and lot[0]["purchase_value_usd"] == "60000"
+    assert module.REPEATED_PURCHASE_EXCLUSION not in result.to_payload()["excluded_reason_counts"]
+
+
+def test_repeat_rule_needs_another_filing_equal_terms_and_known_holdings():
+    reported = {}
+    first = ("accession-1", "300", "100", "10000")
+    assert module.repeats_reported_purchase(reported, *first) is False
+    assert module.repeats_reported_purchase(reported, *first) is False  # equal fills in one filing
+    assert module.repeats_reported_purchase(reported, "accession-2", "300.0", "100.00", "10000") is True
+    for terms in (("301", "100", "10000"), ("300", "101", "10000"), ("300", "100", "10300")):
+        assert module.repeats_reported_purchase(dict(reported), "accession-2", *terms) is False
+    assert module.repeats_reported_purchase({}, "accession-1", "300", "100", None) is False
+    assert module.repeats_reported_purchase({}, "accession-2", "300", "100", None) is False

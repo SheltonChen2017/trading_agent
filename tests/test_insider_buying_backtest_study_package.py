@@ -404,6 +404,18 @@ def test_completed_order_path_closes_candidate_but_does_not_pass_statistics(pack
     assert status["statistical_gate"] == "UNADJUDICATED"
 
 
+def test_terminal_result_cannot_finish_an_attempt_begun_with_other_source(package):
+    payload = package.to_payload()
+    ledger = module.new_attempt_ledger(candidate_id=payload["candidate_id"], registered_look_id=payload["registered_look_id"], trust_scope="fixture")
+    pending = json.loads(module.begin_attempt(ledger_raw=ledger, expected_ledger_sha256=_sha(ledger), package=package, attempt_id="attempt-1"))
+    pending["attempts"][0]["source_sha256"] = "f" * 64
+    pending = module.canonical_bytes(pending)
+    raw = module.canonical_bytes(_terminal(package))
+    with pytest.raises(module.StudyPackageError, match="pending candidate"):
+        module.finish_attempt(ledger_raw=pending, expected_ledger_sha256=_sha(pending), package=package,
+                              result_raw=raw, expected_result_sha256=_sha(raw))
+
+
 def test_ledger_anchor_prevents_replacing_prior_attempts(package):
     ledger = module.new_attempt_ledger(candidate_id="invented-stock-candidate", registered_look_id="invented-study-1", trust_scope="fixture")
     with pytest.raises(module.StudyPackageError, match="anchor"):

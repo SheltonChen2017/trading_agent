@@ -497,10 +497,14 @@ def _build_source_event_study_manifest(
             ordinary_overrides += classification["ordinary_share_exception_applied"]
             key = row["reporting_owners"][0]["owner_cik"], mapping["qc_symbol_id"], row["transaction_date"]
             lot = lots.setdefault(key, {"total_value": Decimal(0), "member_ids": [], "issuer_cik": row["issuer_cik"],
-                "mapping": mapping, "available_at_utc": row["accepted_at_utc"], "consumed": False, "entry_index": None})
+                "mapping": mapping, "available_at_utc": row["accepted_at_utc"], "consumed": False, "entry_index": None, "reported": {}})
             _need(len(lots) <= MAX_LOTS, "economic lot population exceeds finite bound")
             if lot["consumed"]:
                 late_members += 1
+                continue
+            if base.repeats_reported_purchase(lot["reported"], row["accession_number"], row["shares"],
+                                              row["price_per_share"], row["shares_owned_after"]):
+                exclude(base.REPEATED_PURCHASE_EXCLUSION)
                 continue
             lot["total_value"] = exact_decimal_sum(
                 (lot["total_value"], Decimal(row["purchase_value_usd"])),

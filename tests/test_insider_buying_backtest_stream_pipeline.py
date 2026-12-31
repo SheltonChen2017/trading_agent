@@ -225,3 +225,23 @@ def test_equal_mutable_byte_facade_is_not_the_exact_factory_payload():
     object.__setattr__(result, "_bytes", bytearray(result._bytes))
     with pytest.raises(ValueError, match="reconstructed|altered"):
         result.to_payload()
+
+
+@pytest.mark.parametrize("separate_purchases", [True, False])
+def test_stream_scores_count_a_refiled_purchase_once(monkeypatch, separate_purchases):
+    import test_insider_buying_backtest_source_stream as source_tests
+    original = source_tests._record
+    def record(period, spec, **options):
+        def change(raw):
+            if separate_purchases:
+                return raw
+            start = raw.index(b"<sharesOwnedFollowingTransaction><value>")
+            end = raw.index(b"</sharesOwnedFollowingTransaction>", start)
+            return raw[:start] + b"<sharesOwnedFollowingTransaction><value>12000</value>" + raw[end:]
+        return original(period, spec, **options, raw_change=change)
+    monkeypatch.setattr(source_tests, "_record", record)
+    result = module.build_stream_stock_pipeline(**make_stream_pipeline_fixture(count=3))
+    event = result.admitted_events()[0]
+    excluded = result.to_payload()["excluded_reason_counts"]
+    assert event["purchase_value_usd"] == ("150000" if separate_purchases else "50000")
+    assert excluded.get(module.base.REPEATED_PURCHASE_EXCLUSION, 0) == (0 if separate_purchases else 2)

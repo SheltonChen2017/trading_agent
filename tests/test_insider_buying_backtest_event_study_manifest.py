@@ -522,3 +522,28 @@ def test_production_causal_context_cannot_silently_use_v2_fixture_listing_compat
     mappings=json.loads(kwargs["security_master"])["mappings"]
     with pytest.raises(module.EventStudyManifestError,match="production causal reference requires"):
         module._reference(reference_enc(reference),roots,mappings,calendar_raw,sessions,opens,closes,None)
+
+
+def _same_holdings(raw):
+    start = raw.index(b"<sharesOwnedFollowingTransaction><value>")
+    end = raw.index(b"</sharesOwnedFollowingTransaction>", start)
+    return raw[:start] + b"<sharesOwnedFollowingTransaction><value>12000</value>" + raw[end:]
+
+
+def test_refiled_purchase_cannot_reach_the_threshold_by_being_counted_twice():
+    def half(raw):
+        return raw.replace(b"<transactionShares><value>500</value>", b"<transactionShares><value>300</value>")
+    specs = _specs(count=2)
+    separate = module.build_source_event_study_manifest(**make_causal_fixture(specs=specs, raw_changes=dict.fromkeys(range(2), half)))
+    assert separate.event_lineage()[0]["payload"]["lots"][0]["purchase_value_usd"] == "60000"
+    with pytest.raises(module.EventStudyManifestError, match="nonempty"):
+        module.build_source_event_study_manifest(**make_causal_fixture(
+            specs=specs, raw_changes=dict.fromkeys(range(2), lambda raw: _same_holdings(half(raw)))))
+
+
+def test_refiled_purchase_keeps_one_event_and_a_named_count():
+    result = module.build_source_event_study_manifest(**make_causal_fixture(
+        specs=_specs(count=2), raw_changes=dict.fromkeys(range(2), _same_holdings)))
+    lot = result.event_lineage()[0]["payload"]["lots"][0]
+    assert lot["purchase_value_usd"] == "50000" and len(lot["member_event_ids"]) == 1
+    assert result.to_payload()["excluded_reason_counts"][module.base.REPEATED_PURCHASE_EXCLUSION] == 1

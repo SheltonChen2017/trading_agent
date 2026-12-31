@@ -750,6 +750,7 @@ def finish_attempt(*, ledger_raw: bytes, expected_ledger_sha256: str, package: B
     result = _decode(result_raw)
     attempt = ledger["attempts"][-1]
     _require(attempt["attempt_id"] == result["attempt_id"] and attempt["package_sha256"] == package.sha256
+             and attempt["source_sha256"] == package.to_payload()["file_sha256s"]["main.py"]
              and all(ledger[key] == package.to_payload()[key] for key in ("candidate_id", "registered_look_id", "trust_scope")),
              "result does not finish the pending candidate")
     states = {"CompileError": "compile_failed", "RuntimeError": "runtime_failed", "Cancelled": "cancelled", "Refused": "refused"}

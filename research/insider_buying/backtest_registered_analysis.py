@@ -416,7 +416,8 @@ def _verify_registered_analysis_manifest(*, registration_raw: bytes, manifest_ra
         _fields(row, {"session", "open_utc", "close_utc"}, "calendar row")
         day, opening, closing = _date(row["session"]), _utc(row["open_utc"]), _utc(row["close_utc"])
         _need(opening.date() == closing.date() == day and opening < closing
-              and (not closes or closes[-1] < opening), "calendar ordering/instant mismatch")
+              and (not closes or closes[-1] < opening) and (not dates or dates[-1] < day.isoformat()),
+              "calendar ordering/instant mismatch")
         dates.append(day.isoformat()); opens.append(opening); closes.append(closing)
     _need(dates[-1] <= "2027-08-31" and _sha(canonical_bytes(sessions)) == registration["calendar_sha256"],
           "calendar cutoff/byte binding mismatch")
@@ -516,7 +517,8 @@ def build_negative_control_schedules(*, descriptors: tuple[dict, ...], sessions:
     forbidden: it would make the mean unchanged and invent a placebo study.
     PIT sector/size descriptors are source-bound by the application inventory;
     this metadata-only function cannot authenticate that upstream inventory.
-    Groups with only one member are retained as unavailable, not discarded.
+    Every schedule changes its own target key (date, or security). A group in
+    which no cyclic shift can do that is retained as unavailable, not discarded.
     """
     _digest(source_inventory_sha256)
     _need(type(sessions) is tuple and 21 <= len(sessions) <= MAX_SESSIONS,
@@ -546,14 +548,24 @@ def build_negative_control_schedules(*, descriptors: tuple[dict, ...], sessions:
         by_issuer[row["issuer_id"]].append(row)
         by_bucket[(row["industry"], row["size_bucket"])].append(row)
     rng, schedules, unavailable = random.Random(438_691), [], []
-    for recipe, groups in (("filing-date-within-issuer", by_issuer), ("security-within-industry-size", by_bucket)):
+    for recipe, groups, target_key in (("filing-date-within-issuer", by_issuer, "entry_session"),
+                                       ("security-within-industry-size", by_bucket, "security_id")):
         for key in sorted(groups):
-            group = sorted(groups[key], key=lambda row: (row["entry_session"], row["signal_id"]))
+            group = sorted(groups[key], key=lambda row: (row[target_key], row["entry_session"], row["signal_id"]))
             if len(group) < 2:
                 unavailable.append({"recipe": recipe, "group": str(key), "signal_ids": [row["signal_id"] for row in group],
                                     "reason": "fewer-than-two-source-events-no-nonidentity-shuffle"})
                 continue
-            shift = rng.randrange(1, len(group))
+            # Equal keys are contiguous, so a shift changes every row's key exactly
+            # when it is at least the largest run and leaves at least that many.
+            counts = defaultdict(int)
+            for row in group: counts[row[target_key]] += 1
+            longest = max(counts.values())
+            if 2 * longest > len(group):
+                unavailable.append({"recipe": recipe, "group": str(key), "signal_ids": [row["signal_id"] for row in group],
+                                    "reason": "no-cyclic-shift-changes-every-target"})
+                continue
+            shift = rng.randrange(longest, len(group) - longest + 1)
             target = group[shift:] + group[:shift]
             for source, alternate in zip(group, target):
                 shuffled_day = alternate["entry_session"] if recipe == "filing-date-within-issuer" else source["entry_session"]
@@ -1391,6 +1403,12 @@ def _derive_registered_date(*, day: str, rows: list, candidates: list, outcomes:
         pool = [_control_features(item, opening=opening) if dynamic else _instrument(item, opening=opening, sessions=dates, entry=entry)
                 for item in candidates]
         _need(sorted(item["security_id"] for item in pool) == inventories[day], "control inventory duplicate/mismatch")
+        # The panel supplies each control's issuer. A same-day event security with
+        # another issuer would escape the event exclusion and match itself.
+        event_issuers = {event["security_id"]: event["issuer_id"]
+                         for event, event_entry, _ in indexed.values() if event_entry == entry}
+        _need(all(event_issuers.get(item["security_id"], item["issuer_id"]) == item["issuer_id"] for item in pool),
+              "control issuer contradicts same-day event security")
         pool = [item for item in pool if entry not in context["incidence"][item["issuer_id"]]]
         outcome_map, selected_ids = {}, set()
         if dynamic:

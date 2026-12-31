@@ -25,6 +25,8 @@ SUPPORTED_BASE = Path("/opt/homebrew/Cellar/python@3.13/3.13.15/Frameworks/Pytho
 GIT_IMAGE = Path("/Library/Developer/CommandLineTools/usr/bin/git")
 GIT_LIBRARIES = Path("/Library/Developer/CommandLineTools/usr/lib")
 RECORD_SOURCE = ROOT / "docs/Strategy Description/INSIDER_BUYING_IMPLEMENTATION_RECORD.md"
+# Metadata bound only: Git status hashes the growing record, no code parses it.
+MAX_RECORD = 16 * 1024 * 1024
 ATTRIBUTE_SOURCE_PINS = {
     ".gitattributes": {"bytes": 598, "sha256": "30b497a6499409e0813720ea145a5211fa2d5d4536b9a208db7d02b905a6ce13"},
     "research/.gitattributes": {"bytes": 207, "sha256": "7bb2eae20b5655161dd0a87b0d79c473e523c06a977576d3c81e80bd351ceff8"}}
@@ -389,7 +391,7 @@ def policy(*, sources, data_leaves=(), admin=None, git=False, controller=False, 
         need(RECORD_SOURCE.resolve() == RECORD_SOURCE and stat.S_ISREG(record.st_mode)
              and record.st_uid == os.geteuid() and record.st_nlink == 1
              and not stat.S_IMODE(record.st_mode) & 0o022
-             and 0 < record.st_size <= 4 * 1024 * 1024, "source_refused")
+             and 0 < record.st_size <= MAX_RECORD, "source_refused")
         require_disjoint((*directories, GIT_LIBRARIES), (*protected_roots(), EXPECTED_COMMON))
         directories = (*directories, GIT_LIBRARIES)
     need(GIT_IMAGE.resolve() == GIT_IMAGE and GIT_IMAGE.is_file(), "runtime_refused")

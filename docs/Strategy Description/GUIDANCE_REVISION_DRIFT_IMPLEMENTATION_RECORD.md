@@ -3,14 +3,14 @@
 Status: **Independent Claude review of `6375401b..8c602fd1` recorded in section 79, 2026-12-30.
 All 19 commits are accepted as offline software after one P2 correction (GDR-CR79-001) and regression pins; no strategy rule changes.
 Codex counter-review of section 79 completed in section 80. The lane is not backtesting ready.
-Section 80.2 implements the bounded local pilot runner and begins the full Alpaca exit-window audit.
-The runner passes invented order, corporate-action, settlement and matched-SPY checks. The full audit and one end-of-round push remain pending.
+Sections 80.2 and 80.3 record the bounded local pilot runner and the completed Alpaca exit-window audit.
+The runner passes invented order, corporate-action, settlement and matched-SPY checks.
+All 280 symbol-sessions verify. In 54,240 paired minute callbacks, 484 have a quote gap and 581 fail the combined quote and USB minute checks.
 The December 31 subscription audit records access observations. No QC activity, purchase or actual-data backtest occurs in section 80.
 Owner-requested full Guidance Revision Drift lane audit and verified corrections in section 78, 2026-12-30 America/Los_Angeles / 2026-12-31 UTC.
 All 61 lane Python modules are inspected; six verified issues are corrected.
 Final frozen-source full lane validation passes 1,078 methods and 2,844 subtests, with zero failures/errors/skips.
-No QC/provider access, purchase, new data capture, actual-data simulation or backtest occurs; monitor stays PAUSED.
-Current subscription status is unverified following the owner-reported lapse. Backtesting remains blocked by the previously documented data and runner limits.**
+Section 78 used offline evidence. The later dated subscription observations and pilot coverage limitations are recorded in section 80.**
 
 Historical status through section 77: **Exploratory pilot data collected and local real-data execution adapter implemented in section 77, 2026-11-08.
 Retained 873,472 regular-session minute bars, 2,256 daily bars and 15,720,774 quotes from existing sources.
@@ -13265,3 +13265,105 @@ Six fail quote/clock checks and four lack the source minute. The receipt
 `1c419f40cabd821fd647e2e9fd7fb2b7caf9811bfebd0388c25c25855f3574a7`.
 These pure selectors never place an order or calculate a fill, NAV or result.
 Final all-window custody and the publication are still pending.
+
+### 80.3 Terminal Alpaca pilot coverage and publication handoff, 2026-12-31 UTC
+
+The sole collector completed at 14:39:31 UTC. All **280 of 280** symbol-sessions
+have terminal, verified receipts, with **zero failed sessions** and **zero
+unresolved request intents**. The frozen scope covers 140 paired stock/SPY
+sessions across five event cohorts. There are 23 core and five bounded
+carry sessions per event, including two early closes across the scope. Each
+leg uses the same regular-session grid. The 280 retained morning chains
+are incorporated at their original exact intervals.
+
+The ledger reconciles 63,760 requests to 63,755 retained HTTP 200 pages,
+four diagnostic HTTP 200s and the initial v1 schema refusal. The v2 terminal
+receipts bind 63,755 new and 1,755 prior morning pages across 16,552 contiguous
+leaves. They contain 566,214,910 returned quote rows. Local verification
+reproduced the scope, checked request and page-token continuity and clock
+grids, and rehashed the compressed and expanded bytes of every bound page.
+The resulting raw page-chain digest is
+`7e41112dc3ddd182efe4dbcae6ac6ca3fba627a51e1178ff3fecb3b2a26e876b`.
+Three consecutive SPY leaves covering 09:42 through 09:53 New York time
+on June 5, 2023 returned terminal null observations. Alternate clock
+precision also returned no observations in the tested intervals.
+The cause of the empty responses remains unverified.
+
+| Leg | Symbol-sessions | Usable completed-minute quote states | Conflicting equal-clock states | Stale states |
+|---|---:|---:|---:|---:|
+| CRM | 56 | 21,624 / 21,660 | 34 | 2 |
+| ADBE | 84 | 32,560 / 32,580 | 0 | 20 |
+| SPY | 140 | 53,808 / 54,240 | 418 | 14 |
+| Total | 280 | 107,992 / 108,480 | 452 | 36 |
+
+A usable minute quote is the latest exact state through the callback that
+passes clock, freshness, paired price, size, venue and source-condition
+checks. On every usable clock the selected quote also strictly follows the
+nominal preceding minute start. Four callbacks have refusals on both legs,
+so the 488 individual refusals affect **484 distinct paired callbacks**.
+The exact 09:30 observation is absent for all legs under the in-session-only
+request fence. That is zero usable opening pairs out of 140, outside the
+completed-minute denominator. Five actual closing callbacks have an
+equal-clock ambiguity on at least one leg.
+
+| Pilot event | Both quotes usable | Both quotes and both USB minute rows present |
+|---|---:|---:|
+| CRM May 31, 2023 | 10,598 / 10,740 | 10,598 / 10,740 |
+| CRM August 30, 2023 | 10,822 / 10,920 | 10,817 / 10,920 |
+| ADBE March 18, 2025 | 10,842 / 10,920 | 10,834 / 10,920 |
+| ADBE June 12, 2025 | 10,654 / 10,740 | 10,606 / 10,740 |
+| ADBE September 11, 2025 | 10,840 / 10,920 | 10,815 / 10,920 |
+| Total | 53,756 / 54,240 | 53,659 / 54,240 |
+
+| Paired callbacks | Both quotes usable | Both quotes and both USB minute rows present |
+|---|---:|---:|
+| Through 10:06 New York time | 4,993 / 5,040 | 4,993 / 5,040 |
+| After 10:06 | 48,763 / 49,200 | 48,666 / 49,200 |
+| At actual close | 135 / 140 | 135 / 140 |
+| Core sessions | 44,092 / 44,490 | 44,038 / 44,490 |
+| Bounded carry sessions | 9,664 / 9,750 | 9,621 / 9,750 |
+
+The separate timestamp join rehashed the normalized USB source bytes against
+their retained receipt. Missing preceding-minute rows total 93 for ADBE,
+nine for CRM and four for SPY. Each of the four SPY omissions coincides
+with a stock omission. This leaves 102 paired callbacks missing at least
+one USB minute, five of which also lack a usable paired quote. The union is
+**581 paired callbacks**. Of these, **534** occur after 10:06 and **129**
+fall in the carry tails. The denominators describe possible observation
+clocks. Actual order submission time, participation and dated tradability
+can further restrict execution.
+
+The structural input adapter matched all 391 opening and minute quote states
+for representative CRM, ADBE and SPY full sessions on the committed source.
+On June 5, 2023, SPY has 370 of 390 structurally eligible callbacks,
+16 quote or clock refusals and four source minute omissions. On March 21,
+2025, ADBE has 390 of 390 structurally eligible callbacks and a missing
+opening state. These checks exercise the input selectors. The runner's
+invented-input checks, source hash and separate accounts are recorded in
+section 80.2.
+
+A future local exploratory evaluation requires separate authorization and
+must retain missing data and refusals. Complete point-in-time guidance and
+security references, historical halt status, stock corporate-action and
+entitlement history, the authoritative settlement service inventory and
+native or actual matched-SPY parity remain open. The audit covers the five
+specified events. Broader universe coverage and cloud data rights remain
+unverified. The draft's strategy rules and protected dates remain in force.
+No purchase, actual-data signal, order, fill, NAV, return, backtest, broker
+action or new review occurred. The two QuantConnect recovery ledgers remain
+separate from these local receipts.
+
+| Retained private artifact | SHA-256 |
+|---|---|
+| `result-v2.json` | `25579b868c47df9fb54f8031a50bea1124de3ee72225e868670f938f468efa11` |
+| `verified-terminal-receipts-v1.log` | `fe8da7a1125095a1ac7ec76dca209b8963f1643297169f1b892aab6578652ffe` |
+| `request-ledger-v1.sqlite3` | `ce309c74e5212257250cff38e9f7a514a72e403fa89b4455d32361b9fc793808` |
+| `structural-binding-2023-06-05-SPY-9c9ad060acbb.json` | `9b82c915753a7fa1e43d453a55eb65cdd8611b3f1c652d37d2333d2c44b426da` |
+| `structural-binding-2025-03-21-ADBE-9c9ad060acbb.json` | `0fbc53f0ccfe32b16f8327d0ba5acd4b0b4d13370fde2f71074329606a896bf8` |
+
+Publication scope includes local commits `b83c05bbeba001531ee8692e37ed04df841e3adb`
+and `f57578b98a474a134a36c063818144a678460f5e` and this terminal record.
+The guarded end-of-round update goes to the matching lane with live base
+`ec4e8a134676bbcff7aa8b4b844deda096c9c240`. Raw provider responses,
+USB data and per-callback source records remain private and ignored. The
+monitor ends after the matching publication is verified.

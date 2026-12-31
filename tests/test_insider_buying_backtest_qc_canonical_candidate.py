@@ -220,6 +220,34 @@ def test_preopen_previous_close_and_clock_guards_precede_first_order(inputs, gen
     assert algorithm.orders == []
 
 
+@pytest.mark.parametrize("cash, accepted", [(18_500, False), (19_000, True)])
+def test_preopen_reserves_a_full_slot_for_each_entry_before_any_order(inputs, generated, cash, accepted):
+    algorithm = configured(generated, inputs[1])
+    manifest = algorithm._manifest
+    first = manifest.signals[0]
+    second = first._replace(signal_id="fixture-second", ticker="SECOND", qc_symbol_id="SECOND SID")
+    algorithm._symbols[second.ticker] = algorithm.add_equity(second.ticker, generated.Resolution.MINUTE).symbol
+    algorithm._by_decision[first.entry_session] = [first, second]
+    index = manifest.sessions.index(first.entry_session)
+    algorithm._next_session_index = algorithm._preopen_session_index = index
+    for row, price in ((first, 3_000), (second, 100)):
+        security = algorithm.securities[algorithm._symbols[row.ticker]]
+        security.last_data = types.SimpleNamespace(
+            end_time=manifest.closes[index - 1], close=price, is_fill_forward=False
+        )
+    algorithm.portfolio.cash = cash
+    at(algorithm, manifest.opens[index] - timedelta(minutes=2))
+
+    if accepted:
+        algorithm._before_market_open()
+        assert [order[1] for order in algorithm.orders] == [1, 42]
+    else:
+        with pytest.raises(generated.StockStudyRefusal, match="cash/gap/one-share underfill"):
+            algorithm._before_market_open()
+        assert algorithm.orders == []
+        assert algorithm._pending == {}
+
+
 def test_preopen_holding_drift_refuses_even_without_that_days_exit(inputs, generated):
     algorithm = configured(generated, inputs[1]); m = algorithm._manifest; row = m.signals[0]; n = m.sessions.index(row.entry_session)+1
     algorithm._next_session_index = algorithm._preopen_session_index = n

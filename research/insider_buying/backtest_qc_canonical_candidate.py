@@ -9,7 +9,7 @@ MOO proposals occur exactly two minutes before the bound regular open. Any
 event or prerequisite reference arriving later refuses the WHOLE plan: no row
 is dropped, backdated, or forwarded. Every source event belongs to one stable
 child batch; all children share one preregistered parent study and permanent
-look. Each child preserves 100,000 starting cash/20 slots/4,500 slot budget and
+look. Each child preserves 100,000 starting cash/18 slots/4,500 slot budget and
 10,000 reserve. These independent diagnostic accounts are never pooled into
 an inferred capital portfolio. At most three attempts per child are planned;
 this module neither launches nor grants a new look.
@@ -270,7 +270,8 @@ _CALLBACKS = '''    @_exact_arithmetic
             quantity=int(SLOT_BUDGET//unit)
             if cash-CASH_RESERVE-batch_reserved<SLOT_BUDGET or quantity<=0:
                 raise StockStudyRefusal("REFUSED: canonical cash/gap/one-share underfill")
-            batch_reserved+=unit*quantity
+            # A later fill may consume the full slot regardless of the sizing quote.
+            batch_reserved+=SLOT_BUDGET
             planned_entries.append((row,symbol,quantity))
         self._preopen_session_index+=1
         for row,symbol,quantity in planned_exits:

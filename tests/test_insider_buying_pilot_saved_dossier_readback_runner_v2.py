@@ -447,9 +447,10 @@ def _rename_original(manifest, original, old, new):
     manifest["versions"][new] = manifest["versions"].pop(old)
 
 
-@pytest.mark.parametrize("name,accepted", (("research/insider_buying/invented_strategy.py", True),
-                                           ("research/insider_buying_pilot_invented_validator.py", False)))
-def test_only_strategy_source_may_differ_from_the_original_run(monkeypatch, name, accepted):
+@pytest.mark.parametrize("name", ("research/insider_buying/invented_strategy.py",
+                                 "research/insider_buying_pilot_2021_2025.py",
+                                 "research/insider_buying_pilot_invented_validator.py"))
+def test_source_verifier_refuses_current_drift_even_with_authentic_historical_git(monkeypatch, name):
     manifest, original, _events, calls, _positions = _source_verification_setup(monkeypatch)
     _rename_original(manifest, original, "research/invented_old_a.py", name)
     monkeypatch.setattr(m.receipt, "ORIGINAL_INVENTORY", original["source_inventory_sha256"])
@@ -457,25 +458,18 @@ def test_only_strategy_source_may_differ_from_the_original_run(monkeypatch, name
     manifest["identity"]["source_sha256"][name] = m.sha(fixed)
     manifest["identity"]["source_inventory_sha256"] = m.sha(m.raw(manifest["identity"]["source_sha256"]))
     history = m.git
+
     def git(arguments, admin):
         head, path = arguments[1].split(":", 1)
-        if path != name: return history(arguments, admin)
+        if path != name:
+            return history(arguments, admin)
         calls.append((head, path))
         return b"old-a" if head == original["head"] else fixed
+
     monkeypatch.setattr(m, "git", git)
-    if not accepted:
-        with pytest.raises(m.ReadbackError, match="^original_source_refused$"):
-            m.verify_sources(manifest, original)
-        return
-    result = m.verify_sources(manifest, original)
-    assert result["strategy_sources_changed_since_original"] == 1
-    assert m.validate_source_result(result, manifest, original) == result
-    assert (original["head"], name) in calls and (manifest["identity"]["head"], name) in calls
-    original["source_sha256"][name] = m.sha(b"forged history")
-    original["source_inventory_sha256"] = m.sha(m.raw(original["source_sha256"]))
-    monkeypatch.setattr(m.receipt, "ORIGINAL_INVENTORY", original["source_inventory_sha256"])
     with pytest.raises(m.ReadbackError, match="^original_source_refused$"):
         m.verify_sources(manifest, original)
+    assert calls == []
 
 
 @pytest.mark.parametrize("constant,wrong", (("ORIGINAL_HEAD", "e" * 40), ("ORIGINAL_INVENTORY", "0" * 64),

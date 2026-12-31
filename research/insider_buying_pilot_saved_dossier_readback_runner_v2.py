@@ -373,15 +373,16 @@ def verify_sources(manifest, original):
     bound, admin, tree = manifest["identity"], manifest["admin"], manifest["tree"]
     isolation.check_admin(admin); git_position(bound["head"], admin, clean=True)
     need(ignore_pins(tree, head=bound["head"], admin=admin) == manifest["ignore_pins"], "ignore_changed")
-    changed = []
     if original is not None:
         original = receipt.source_identity(original)
         need(original["head"] == receipt.ORIGINAL_HEAD
              and original["source_inventory_sha256"] == receipt.ORIGINAL_INVENTORY
              and len(original["source_sha256"]) == receipt.ORIGINAL_SOURCE_COUNT,
              "original_source_refused")
-        try: changed = receipt.changed_strategy_sources(original, bound)
-        except receipt.SavedReadbackError: raise ReadbackError("original_source_refused") from None
+        try:
+            receipt.require_original_sources(original, bound)
+        except receipt.SavedReadbackError:
+            raise ReadbackError("original_source_refused") from None
         for name, digest in original["source_sha256"].items():
             need(sha(git(("show", original["head"] + ":" + name), admin)) == digest, "original_source_refused")
     for name, digest in bound["source_sha256"].items():
@@ -395,7 +396,7 @@ def verify_sources(manifest, original):
             "reader_source_images_verified": len(bound["source_sha256"]),
             "original_inventory": original["source_inventory_sha256"] if original is not None else None,
             "original_source_images_verified": len(original["source_sha256"]) if original is not None else 0,
-            "strategy_sources_changed_since_original": len(changed),
+            "strategy_sources_changed_since_original": 0,
             "admin_sha256": sha(raw(admin)), "runtime_sha256": sha(raw(manifest["runtime_pins"])),
             "ignore_sha256": sha(raw(manifest["ignore_pins"]))}
 
@@ -508,14 +509,15 @@ def install_parent(profile):
 
 
 def validate_source_result(value, manifest, original):
+    if original is not None:
+        receipt.require_original_sources(original, manifest["identity"])
     expected = {"schema": SCHEMA + "/verified-sources", "completed": True,
         "reader_head": manifest["identity"]["head"],
         "reader_inventory": manifest["identity"]["source_inventory_sha256"],
         "reader_source_images_verified": len(manifest["identity"]["source_sha256"]),
         "original_inventory": original["source_inventory_sha256"] if original is not None else None,
         "original_source_images_verified": len(original["source_sha256"]) if original is not None else 0,
-        "strategy_sources_changed_since_original": len(receipt.changed_strategy_sources(original, manifest["identity"]))
-            if original is not None else 0,
+        "strategy_sources_changed_since_original": 0,
         "admin_sha256": sha(raw(manifest["admin"])), "runtime_sha256": sha(raw(manifest["runtime_pins"])),
         "ignore_sha256": sha(raw(manifest["ignore_pins"]))}
     need(raw(value) == raw(expected), "source_result_refused")

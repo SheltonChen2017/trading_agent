@@ -29,12 +29,6 @@ OUTPUT_NAMES = tuple(prior.OUTPUT_NAMES)
 _SHA = re.compile(r"[0-9a-f]{64}\Z")
 _HEAD = re.compile(r"[0-9a-f]{40}\Z")
 _SOURCE = re.compile(r"(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+\.py\Z")
-# The reader imports the strategy package but validates nothing with it. Those
-# originals are authenticated by their Git blobs at ORIGINAL_HEAD, so ordinary
-# strategy fixes stay possible. Every other original, which includes all code
-# that reads, fences or validates the saved leaves, must still be byte-equal.
-STRATEGY_PACKAGE = "research/insider_buying/"
-STRATEGY_PLAN = "research/insider_buying_pilot_2021_2025.py"
 _COUNT_KEYS = frozenset({"controls", "originals_reparsed", "issuer_ciks",
     "reporting_owner_occurrences", "distinct_reporting_owners", "security_title_occurrences",
     "observed_security_titles", "quarantined_security_titles", "unplaced_security_titles",
@@ -121,18 +115,16 @@ def source_identity(value):
     return _copy(value)
 
 
-def changed_strategy_sources(original, reader):
-    """Names changed since the original run; refuse any outside the package."""
+def require_original_sources(original, reader):
+    """Every source bound by the original operation must still match."""
     current = reader["source_sha256"]
-    changed = sorted(name for name, digest in original["source_sha256"].items() if current.get(name) != digest)
-    need(all(name in current and (name.startswith(STRATEGY_PACKAGE) or name == STRATEGY_PLAN) for name in changed),
+    need(all(current.get(name) == digest for name, digest in original["source_sha256"].items()),
          "saved_source_overlap_refused")
-    return changed
 
 
 def _identities(original, reader, *, fixture):
     original, reader = source_identity(original), source_identity(reader)
-    changed_strategy_sources(original, reader)
+    require_original_sources(original, reader)
     if not fixture:
         need(original["head"] == ORIGINAL_HEAD
              and original["source_inventory_sha256"] == ORIGINAL_INVENTORY

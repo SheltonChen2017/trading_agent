@@ -138,5 +138,37 @@ class ExploratoryPreparationTests(unittest.TestCase):
         self.assertEqual(prepare(dataset), result)
 
 
+class ReviewPinTests(unittest.TestCase):
+    """Section-79 pins for boundaries the original methods left untested."""
+
+    def test_control_events_need_their_own_handling_even_without_other_defects(self):
+        control = profile("fixture-d2", "2025-02-02", "fixture-d1", kind="correction", supersedes="fixture-d1")
+        row = prepare(build((profile(), control)))["roster"][1]
+        self.assertEqual(row["preparation_role"], "excluded")
+        self.assertIn("control_event_requires_separate_lifecycle_handling", row["exclusion_reasons"])
+
+    def test_candidate_identity_date_order_and_edges(self):
+        with self.assertRaisesRegex(InputError, "pinned base candidate"):
+            prepare_exploratory_backtest(None, b"", expected_dataset_sha256="", producing_source_sha256="",
+                quote_coverage_sha256="", quote_condition_overlay_sha256="", preparation_id="", owner_direction_reference="",
+                study_start="", study_end="")
+        with self.assertRaisesRegex(InputError, "identifier"):
+            prepare(preparation_id="bad id")
+        with self.assertRaisesRegex(InputError, "ordered unprotected"):
+            prepare(study_start="2025-12-31", study_end="2025-01-01")
+        self.assertEqual(prepare(study_start="2013-01-01", study_end="2026-08-31")["proposed_study"]["start"], "2013-01-01")
+
+    def test_draft_report_asserts_nothing_runnable_verified_or_frozen(self):
+        result = prepare()
+        self.assertEqual({name: value for name, value in result.items() if type(value) is bool},
+            {"runnable": False, "backtest_ready": False, "point_in_time_data": False, "qc_access_allowed": False,
+             "order_based": True, "assumptions_applied": False})
+        self.assertEqual({name: value for name, value in result["proposed_study"].items() if type(value) is bool},
+            {"frozen": False, "minimum_usable_history_verified": False, "partition_and_look_allocation_frozen": False})
+        self.assertEqual({name: value for name, value in result["market_inputs"].items() if type(value) is bool},
+            {"references_are_not_a_price_tape": True, "continuous_market_data_bound": False,
+             "original_conditions_recovered": False, "execution_qualified": False})
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -352,41 +352,31 @@ class ExploratoryExecutionTests(unittest.TestCase):
                 'observed_at': at(DAYS[2], 10), 'known_at': at(DAYS[3], 10)}))
         self.assertEqual(adapter.snapshot(), before)
 
-    def test_fill_and_external_cash_reference_namespace_cannot_alias_in_either_order(self):
+    def test_fill_and_external_cash_references_stay_distinct_without_blocking_fills(self):
         for side in ('buy', 'sell'):
-            with self.subTest(direction='external_before_fill', side=side):
-                adapter = book(positions={SEC: 10} if side == 'sell' else None)
-                identity = 'BUY1' if side == 'buy' else 'SELL1'
-                fields = dict(receivable_id=identity + '_F10', security_id=SEC, kind='dividend',
-                    quantity=10, cash_per_share=D('0.5'), entitlement_date=DAYS[0], payment_on=None,
-                    known_at=at(DAYS[0], 9), observed_at=at(), source_sha256=SOURCE)
-                adapter.register_cash_entitlement(**fields)
-                submit(adapter, identity=identity, side=side, quantity=10,
-                       limit='11' if side == 'buy' else None)
-                before = adapter.snapshot()
-                with self.assertRaisesRegex(ExploratoryExecutionError, 'identity_already_used'):
-                    adapter.process(identity, market(), callback_at=at(minute=1))
-                self.assertEqual(adapter.snapshot(), before)
-                # A failed transition must not leave callback/minute replay
-                # markers or consume invisible participation capacity.
-                with self.assertRaisesRegex(ExploratoryExecutionError, 'identity_already_used'):
-                    adapter.process(identity, market(), callback_at=at(minute=1))
-                self.assertEqual(adapter.snapshot(), before)
-                adapter.request_cancel(identity, at())
-                adapter.acknowledge_cancel(identity, at())
-                submit(adapter, identity='ALTERNATE', side=side, quantity=10,
-                       limit='11' if side == 'buy' else None)
-                self.assertEqual(adapter.process('ALTERNATE', market(), callback_at=at(minute=1)).quantity, 10)
-            with self.subTest(direction='fill_before_external', side=side):
-                adapter = book(positions={SEC: 10} if side == 'sell' else None)
-                submit(adapter, identity=identity, side=side, quantity=10,
-                       limit='11' if side == 'buy' else None)
-                fill = adapter.process(identity, market(), callback_at=at(minute=1))
-                before = adapter.snapshot()
-                with self.assertRaisesRegex(ExploratoryExecutionError, 'identity_already_used'):
-                    adapter.register_cash_entitlement(**(fields | {'receivable_id': fill.fill_id,
-                        'observed_at': at(minute=1)}))
-                self.assertEqual(adapter.snapshot(), before)
+            identity = 'BUY1' if side == 'buy' else 'SELL1'
+            fields = dict(receivable_id=identity + '_F10', security_id=SEC, kind='dividend',
+                quantity=10, cash_per_share=D('0.5'), entitlement_date=DAYS[0], payment_on=None,
+                known_at=at(DAYS[0], 9), source_sha256=SOURCE)
+            for first in ('external', 'fill'):
+                with self.subTest(side=side, first=first):
+                    adapter = book(positions={SEC: 10} if side == 'sell' else None)
+                    if first == 'external':
+                        adapter.register_cash_entitlement(**fields, observed_at=at())
+                    submit(adapter, identity=identity, side=side, quantity=10,
+                           limit='11' if side == 'buy' else None)
+                    # GDR-CR79-001: the matching dividend ID refused this fill
+                    # at every callback, leaving a sell permanently unfilled.
+                    fill = adapter.process(identity, market(), callback_at=at(minute=1))
+                    self.assertEqual((fill.quantity, fill.fill_id), (10, identity + '_F10'))
+                    if first == 'fill':
+                        adapter.register_cash_entitlement(**fields, observed_at=at(minute=1))
+                    state = adapter.snapshot()
+                    receipts = {row['kind']: row['receipt_id'] for row in state['receivables']}
+                    self.assertEqual(receipts['dividend'], 'action/' + identity + '_F10')
+                    self.assertEqual(receipts.get('sale'), 'fill/' + identity + '_F10' if side == 'sell' else None)
+                    self.assertEqual(state['cash_movements'][0]['reference'], 'fill/' + identity + '_F10')
+                    self.assertEqual(state['positions'][SEC], 10 if side == 'buy' else 0)
 
     def test_market_open_settlement_holiday_uses_contract_service_dates_not_NYSE_dates(self):
         days = (date(2025, 11, 10), date(2025, 11, 11), date(2025, 11, 12))
@@ -504,6 +494,206 @@ class ExploratoryExecutionTests(unittest.TestCase):
         matched.register_strategy_buy(later_source)
         with self.assertRaisesRegex(ExploratoryExecutionError, 'must_follow_source_fill'):
             matched.record_spy_buy(later_source.fill_id, replace(spy, fill_id='SAME_CLOCK_SPY'))
+
+
+class ReviewPinTests(unittest.TestCase):
+    """Section-79 pins for boundaries the original methods left untested."""
+
+    def refused(self, reason, call, adapter=None):
+        before = adapter.snapshot() if adapter else None
+        with self.assertRaisesRegex(InputError, reason):
+            call()
+        if adapter:
+            self.assertEqual(adapter.snapshot(), before)
+
+    def test_execution_clocks_are_aware_UTC_in_session_and_never_rewind(self):
+        adapter = book()
+        for value in (at().replace(tzinfo=None), at().astimezone(NY), '2024-05-24T14:00:00Z'):
+            self.refused('aware_UTC', lambda: adapter.advance_to(value), adapter)
+        for value in (at(DAYS[0], 9, 29, 59), at(DAYS[0], 16, 0, 1), at(date(2024, 5, 27))):
+            self.refused('regular_session', lambda: adapter.advance_to(value), adapter)
+        adapter.advance_to(at(DAYS[0], 16))
+        self.refused('cannot_rewind', lambda: adapter.advance_to(at(DAYS[0], 15, 59, 59)), adapter)
+        self.refused('cannot_rewind', lambda: submit(adapter), adapter)
+        self.refused('regular_session', lambda: book(day=date(2024, 5, 27)))
+
+    def test_liquidity_reference_fields_are_each_checked(self):
+        good = liquidity()
+        for reason, changes in (('identifier', {'security_id': 'bad id'}),
+                ('liquidity_session', {'session_date': at()}), ('liquidity_session', {'session_date': date(2026, 9, 1)}),
+                ('aware_UTC', {'known_at': at().replace(tzinfo=None)}), ('decimal|numeric|positive', {'adv20_dollars': D('0')}),
+                ('exact_Decimal', {'adv20_dollars': 5}), ('SHA256', {'source_sha256': 'bad'})):
+            with self.subTest(changes=changes), self.assertRaises(InputError):
+                replace(good, **changes)
+        self.assertEqual(replace(good, session_date=date(2026, 8, 31)).session_date, date(2026, 8, 31))
+
+    def test_modeled_fill_fields_must_reconcile(self):
+        adapter = book()
+        submit(adapter, quantity=10)
+        good = adapter.process('ORDER1', market(), callback_at=at(minute=1))
+        bad_clock = 'observation_or_settlement_clock'
+        for reason, changes in (('identifier', {'fill_id': 'bad id'}), ('sleeve_and_side', {'sleeve': 'other'}),
+                ('sleeve_and_side', {'side': 'short'}), ('whole_share', {'quantity': 0}), ('whole_share', {'quantity': True}),
+                ('whole_share', {'quantity': 10.0}), ('exact_Decimal', {'price': 10.0}), ('', {'price': D('-1'), 'notional': D('-10')}),
+                ('', {'price': D('0'), 'notional': D('0')}), ('exact_Decimal', {'notional': 100.05}), ('', {'fee': D('-1')}),
+                ('notional_does_not', {'notional': D('100')}), ('aware_UTC', {'at': at(minute=1).replace(tzinfo=None)}),
+                (bad_clock, {'settlement_on': date(2024, 5, 23)}), (bad_clock, {'settlement_on': '2024-05-29'}),
+                (bad_clock, {'quote_timestamp_ns': True}), (bad_clock, {'quote_timestamp_ns': good.minute_start_ns - 1}),
+                (bad_clock, {'quote_timestamp_ns': good.minute_end_ns + 1}), (bad_clock, {'minute_end_ns': good.minute_end_ns + 1}),
+                ('SHA256', {'minute_source_sha256': 'bad'}), ('assumption_flag', {'unknown_quote_condition_assumed': 1}),
+                ('SHA256', {'condition_assumption_sha256': 'bad'}),
+                ('assumption_anchor', {'unknown_quote_condition_assumed': True})):
+            with self.subTest(changes=changes):
+                self.refused(reason, lambda: replace(good, **changes))
+        for changes in ({'quote_timestamp_ns': good.minute_start_ns}, {'quote_timestamp_ns': good.minute_end_ns},
+                        {'settlement_on': DAYS[0]}, {'quantity': 10**12, 'notional': good.price * 10**12}):
+            self.assertEqual(replace(good, **changes).fill_id, good.fill_id)
+        self.assertEqual({name: value for name, value in good.projection().items() if type(value) is bool},
+            {'unknown_quote_condition_assumed': False, 'modeled_execution': True, 'source_execution_qualified': False,
+             'point_in_time_data': False, 'native_execution_verified': False, 'broker_execution': False})
+
+    def test_adapter_construction_refuses_each_wrong_input(self):
+        good = dict(calendar=calendar(), contract=default_contract(DAYS, calendar_source_sha256=SOURCE),
+                    settled_cash=D('10'), at=at())
+        for reason, changes in (('calendar_and_execution_contract', {'calendar': None}),
+                ('calendar_and_execution_contract', {'contract': None}), ('sleeve_and_cost_mode', {'sleeve': 'other'}),
+                ('sleeve_and_cost_mode', {'sleeve': None}), ('sleeve_and_cost_mode', {'mode': 'free'}),
+                ('sleeve_and_cost_mode', {'mode': None}), ('position_inventory', {'positions': [SEC]}),
+                ('identifier', {'positions': {'bad id': 1}}), ('whole_share', {'positions': {SEC: -1}}),
+                ('whole_share', {'positions': {SEC: 1.0}}), ('regular_session', {'at': at(DAYS[0], 8)}),
+                ('', {'settled_cash': D('-1')})):
+            with self.subTest(changes=list(changes)):
+                self.refused(reason, lambda: LocalExecutionAdapter(**{**good, **changes}))
+        state = LocalExecutionAdapter(**good, positions={SEC: 0}).snapshot()
+        self.assertEqual((state['positions'], state['retained_position_count']), ({SEC: 0}, 0))
+
+    def test_cash_entitlement_fields_and_date_edges(self):
+        adapter = book(cash='0')
+        good = dict(receivable_id='DIV', security_id=SEC, kind='dividend', quantity=10, cash_per_share=D('0.5'),
+            entitlement_date=DAYS[0], payment_on=DAYS[0], known_at=at(), observed_at=at(), source_sha256=SOURCE)
+        mismatch = 'date_or_known_clock'
+        for reason, changes in (('identifier', {'receivable_id': 'bad id'}), ('identifier', {'security_id': 'bad id'}),
+                ('SHA256', {'source_sha256': 'bad'}), ('whole_share', {'quantity': 0}), ('', {'cash_per_share': D('0')}),
+                ('entitlement_kind', {'kind': 'coupon'}), ('entitlement_kind', {'kind': 1}),
+                ('aware_UTC', {'known_at': at().replace(tzinfo=None)}), ('aware_UTC', {'observed_at': at().astimezone(NY)}),
+                (mismatch, {'entitlement_date': DAYS[1], 'payment_on': DAYS[1]}), (mismatch, {'entitlement_date': at()}),
+                (mismatch, {'known_at': at(second=1)}), (mismatch, {'payment_on': date(2024, 5, 23)}),
+                (mismatch, {'payment_on': '2024-05-24'})):
+            with self.subTest(changes=changes):
+                self.refused(reason, lambda: adapter.register_cash_entitlement(**{**good, **changes}), adapter)
+        # Known at the observation and already payable: credited exactly once.
+        adapter.register_cash_entitlement(**good)
+        adapter.advance_to(at(second=1))
+        state = adapter.snapshot()
+        self.assertEqual((state['settled_cash'], state['at']), ('5', stamp(at(second=1))))
+        self.assertEqual(state['cash_movements'], [{'kind': 'modeled_settlement', 'reference': 'action/DIV',
+                                                   'at': stamp(at()), 'amount': '5'}])
+        self.refused('cannot_rewind', lambda: adapter.register_cash_entitlement(**{**good, 'receivable_id': 'LATE'}), adapter)
+
+    def test_order_fields_identity_and_liquidity_are_each_checked(self):
+        adapter = book(positions={SEC: 10, 'OTHER': 5})
+        good = dict(order_id='ORDER1', security_id=SEC, symbol='INVENTED', side='buy', quantity=1,
+                    submitted_at=at(), liquidity=liquidity(), limit=D('11'))
+        for reason, changes in (('identifier', {'order_id': 'bad id'}), ('order_identity', {'order_id': 'A' * 97}),
+                ('order_side', {'side': 'short'}), ('order_side', {'side': None}), ('whole_share', {'quantity': 0}),
+                ('exact_liquidity', {'liquidity': None}), ('known_clock', {'liquidity': liquidity(security='OTHER')}),
+                ('known_clock', {'liquidity': liquidity(DAYS[1], known=at(DAYS[0], 9))}), ('', {'limit': D('0')}),
+                ('', {'side': 'sell', 'limit': D('-1')}), ('buy_limit', {'limit': None})):
+            with self.subTest(changes=list(changes)):
+                self.refused(reason, lambda: adapter.submit(**{**good, **changes}), adapter)
+        adapter.submit(**{**good, 'order_id': 'A' * 96, 'liquidity': liquidity(known=at())})
+        self.refused('order_identity_replay', lambda: adapter.submit(**{**good, 'order_id': 'A' * 96, 'quantity': 2,
+            'liquidity': liquidity(known=at())}), adapter)
+        spy = book(sleeve='benchmark')
+        self.refused('identify_SPY', lambda: spy.submit(**good), spy)
+        # A working sell reserves only its own security.
+        shares = book(positions={SEC: 10, 'OTHER': 5})
+        submit(shares, identity='S1', side='sell', quantity=10, limit=None)
+        self.assertEqual(submit(shares, identity='S2', side='sell', quantity=5, limit=None, security='OTHER').quantity, 5)
+
+    def test_cancel_transitions_refuse_unknown_changed_and_finished_orders(self):
+        adapter = book()
+        submit(adapter, quantity=10)
+        self.refused('unknown_cancel_order', lambda: adapter.request_cancel('NONE', at()), adapter)
+        self.refused('ack_without_request', lambda: adapter.acknowledge_cancel('ORDER1', at()), adapter)
+        self.refused('aware_UTC', lambda: adapter.request_cancel('ORDER1', None), adapter)
+        adapter.request_cancel('ORDER1', at(second=1))
+        self.assertEqual(adapter.snapshot()['at'], stamp(at(second=1)))
+        self.refused('cancel_request_replay', lambda: adapter.request_cancel('ORDER1', at(second=2)), adapter)
+        self.refused('aware_UTC', lambda: adapter.acknowledge_cancel('ORDER1', None), adapter)
+        adapter.acknowledge_cancel('ORDER1', at(second=3))
+        self.assertEqual(adapter.snapshot()['at'], stamp(at(second=3)))
+        self.refused('cancel_ack_replay', lambda: adapter.acknowledge_cancel('ORDER1', at(second=4)), adapter)
+        filled = book()
+        submit(filled, quantity=10)
+        filled.process('ORDER1', market(), callback_at=at(minute=1))
+        self.refused('requires_active_order', lambda: filled.request_cancel('ORDER1', at(minute=1)), filled)
+
+    def test_processing_refuses_wrong_market_order_session_and_changed_minute(self):
+        adapter = book()
+        submit(adapter, quantity=10)
+        self.refused('exact_exploratory_market', lambda: adapter.process('ORDER1', None, callback_at=at(minute=1)), adapter)
+        self.refused('unknown_execution_order', lambda: adapter.process('NONE', market(), callback_at=at(minute=1)), adapter)
+        self.refused('aware_UTC', lambda: adapter.process('ORDER1', market(), callback_at=None), adapter)
+        self.refused('identity_mismatch', lambda: adapter.process('ORDER1', market(symbol='OTHER'), callback_at=at(minute=1)), adapter)
+        self.refused('calendar_or_sleeve', lambda: adapter.process('ORDER1', market(day=DAYS[1]), callback_at=at(minute=1)), adapter)
+        self.refused('explicit_session_reconciliation', lambda: adapter.process('ORDER1', market(day=DAYS[1]),
+            callback_at=at(DAYS[1], minute=1)), adapter)
+        submit(adapter, identity='ORDER2', quantity=10)
+        adapter.process('ORDER1', market(), callback_at=at(minute=1))
+        self.refused('minute_replay', lambda: adapter.process('ORDER2', market(volume=20000), callback_at=at(minute=1)), adapter)
+
+    def test_limits_admit_equality_and_record_each_capacity_or_price_refusal(self):
+        for side, limit, filled in (('buy', '10.005', True), ('buy', '10.0049', False),
+                                    ('sell', '9.995', True), ('sell', '9.9951', False)):
+            with self.subTest(side=side, limit=limit):
+                adapter = book(positions={SEC: 10} if side == 'sell' else None)
+                submit(adapter, side=side, quantity=10, limit=limit)
+                self.assertEqual(adapter.process('ORDER1', market(), callback_at=at(minute=1)) is not None, filled)
+                self.assertEqual(adapter.snapshot()['refusals'], [] if filled else
+                    [{'order_id': 'ORDER1', 'at': stamp(at(minute=1)), 'reason': 'adverse_price_outside_limit'}])
+        thin = book()
+        submit(thin, quantity=10)
+        self.assertIsNone(thin.process('ORDER1', market(volume=99), callback_at=at(minute=1)))
+        self.assertEqual(thin.snapshot()['refusals'], [{'order_id': 'ORDER1', 'at': stamp(at(minute=1)),
+            'reason': 'whole_share_participation_capacity_exhausted'}])
+
+    def test_cash_movements_and_closed_gates_are_exact(self):
+        adapter = book(positions={SEC: 10})
+        submit(adapter, identity='B', quantity=10)
+        submit(adapter, identity='S', side='sell', quantity=10, limit=None)
+        for identity in ('B', 'S'):
+            adapter.process(identity, market(), callback_at=at(minute=1))
+        adapter.advance_to(at(DAYS[2], 9, 30))
+        state = adapter.snapshot()
+        self.assertEqual([(row['kind'], row['reference'], row['amount']) for row in state['cash_movements']],
+            [('buy_fill', 'fill/B_F10', '-101.05'), ('sell_fill', 'fill/S_F10', '0'), ('modeled_settlement', 'fill/S_F10', '98.95')])
+        self.assertEqual({name for name, value in state.items() if value is not False and type(value) is bool}, set())
+        self.assertEqual(sum(type(value) is bool for value in state.values()), 14)
+        self.assertEqual((state['unresolved_receivables'], state['retained_position_count']), (0, 1))
+
+    def test_matched_ledger_accepts_only_the_right_fills_and_an_exact_budget(self):
+        strategy = book(positions={SEC: 10})
+        submit(strategy, quantity=100)
+        submit(strategy, identity='SELL', side='sell', quantity=10, limit=None)
+        source = strategy.process('ORDER1', market(volume=20000), callback_at=at(minute=1))
+        sale = strategy.process('SELL', market(volume=20000), callback_at=at(minute=1))
+        benchmark = book(sleeve='benchmark')
+        submit(benchmark, identity='SPYBUY', security='SPY-SEC', symbol='SPY', quantity=100, limit='6', when=at(minute=1))
+        spy = benchmark.process('SPYBUY', market(security='SPY-SEC', symbol='SPY', role='benchmark', price='5'), callback_at=at(minute=2))
+        ledger = MatchedSpyBudgetLedger()
+        for wrong in (None, sale, spy, replace(source, sleeve='benchmark')):
+            self.refused('strategy_buy_fill_required', lambda: ledger.register_strategy_buy(wrong), ledger)
+        ledger.register_strategy_buy(source)
+        self.refused('unknown_matched_source', lambda: ledger.record_spy_buy('NONE', spy), ledger)
+        for wrong in (None, source, replace(spy, side='sell'), replace(spy, symbol='QQQ'), replace(spy, sleeve='strategy')):
+            self.refused('SPY_buy_fill_required', lambda: ledger.record_spy_buy(source.fill_id, wrong), ledger)
+        exact = replace(spy, fee=source.notional + source.fee - spy.notional)
+        ledger.record_spy_buy(source.fill_id, exact)
+        entry = ledger.snapshot()['entries'][0]
+        self.assertEqual((entry['residual_cash_budget'], entry['spy_fill_ids'], entry['spy_quantity']), ('0', [spy.fill_id], 100))
+        self.assertEqual({name for name, value in ledger.snapshot().items() if type(value) is bool and value}, set())
+        self.assertEqual(sum(type(value) is bool for value in ledger.snapshot().values()), 7)
 
 
 if __name__ == '__main__':

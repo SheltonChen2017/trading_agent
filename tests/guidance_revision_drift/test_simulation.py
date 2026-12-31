@@ -633,6 +633,8 @@ class SimulationTests(unittest.TestCase):
         self.assertEqual(len(fills), 1)
         self.assertEqual(self.sim.positions, ())
         self.assertEqual(self.sim.snapshot()["receivables"][0]["amount"], "0")
+        shortfall = [row for row in self.sim.snapshot()["cash_movements"] if row["kind"] == "exit_fee_shortfall"]
+        self.assertEqual([row["reference"] for row in shortfall], [self.sim.snapshot()["receivables"][0]["id"]])
 
     def test_missing_session_closes_are_visible_and_block_completion(self):
         self.sim.close_session(self.sessions[2].day, {})

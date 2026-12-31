@@ -95,6 +95,27 @@ class MultiSessionTests(unittest.TestCase):
         self.assertEqual(result["unresolved"]["INVENTED-SEC"], "invalidation_exit_outside_replay_window")
         self.assertFalse(result["complete_software_replay"])
 
+    def test_partly_filled_final_exit_stays_scheduled_not_marked_outside_the_window(self):
+        data = inputs(count=2)
+        withdraw(data, at(data["first_session"], 17))
+        edit_batches(data, lambda batch, raw: [minute.update(v=1000) for minute in raw["minutes"]]
+                     if batch.role == "stock" and batch.session_date == data["last_session"] else None)
+        result = run_replay(**data)
+        sold = sum(row["quantity"] for row in result["strategy"]["fills"] if row["side"] == "sell")
+        self.assertTrue(0 < sold < 495)
+        self.assertEqual(result["unresolved"], {})
+        self.assertEqual(result["scheduled_exits"]["INVENTED-SEC"]["guidance_invalidation"]["quantity"], 495 - sold)
+        self.assertFalse(result["complete_software_replay"])
+
+    def test_final_session_invalidation_blocks_a_racing_entry_but_keeps_the_holding(self):
+        data = inputs(count=1, volume=10000)
+        withdraw(data, at(data["last_session"], 10, 2))
+        result = run_replay(**data)
+        self.assertEqual([(row["side"], row["quantity"]) for row in result["strategy"]["fills"]], [("buy", 100)])
+        self.assertEqual(result["unresolved"], {"INVENTED-SEC": "invalidation_exit_outside_replay_window"})
+        self.assertIn("unresolved_exit_window_blocks_new_exposure", reasons(result["refusals"]))
+        self.assertEqual(result["strategy"]["orders"][0]["status"], "cancelled")
+
     def test_action_and_sale_receipts_remain_distinct_when_source_ids_match(self):
         data = inputs(count=3)
         day0 = data["first_session"]

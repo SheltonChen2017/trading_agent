@@ -232,7 +232,7 @@ class LocalExecutionAdapter:
                 self._state['cash'] = add(self._state['cash'], item['amount'])
                 item['released'] = True
                 self._state['cash_movements'].append({'kind': 'modeled_settlement',
-                    'reference': item['fill_id'], 'at': at, 'amount': item['amount']})
+                    'reference': item['receipt_id'], 'at': at, 'amount': item['amount']})
         return session
 
     def _reserved(self, except_order=None):
@@ -271,7 +271,9 @@ class LocalExecutionAdapter:
                 or known_at > observed_at or payment_on is not None
                 and (type(payment_on) is not date or payment_on < entitlement_date)):
             _fail('cash_entitlement_date_or_known_clock_mismatch')
-        item = {'fill_id': receivable_id, 'security_id': security_id, 'kind': kind,
+        # Slash is outside caller identifiers, so an entitlement can never take
+        # the cash identity of a later fill and block a valid risk exit.
+        item = {'receipt_id': 'action/' + receivable_id, 'security_id': security_id, 'kind': kind,
                 'quantity': quantity, 'cash_per_share': cash_per_share,
                 'amount': mul(Decimal(quantity), cash_per_share),
                 'entitlement_date': entitlement_date, 'settlement_on': payment_on,
@@ -282,9 +284,6 @@ class LocalExecutionAdapter:
             if previous != {key: value for key, value in item.items() if key != 'released'}:
                 _fail('conflicting_cash_entitlement_replay')
             return
-        if (any(row['fill_id'] == receivable_id for row in self._state['receivables'])
-                or any(fill.fill_id == receivable_id for fill in self._state['fills'])):
-            _fail('cash_receivable_identity_already_used')
         self._advance(observed_at)
         self._state['external_receivables'][receivable_id] = {
             key: value for key, value in item.items() if key != 'released'}
@@ -451,10 +450,7 @@ class LocalExecutionAdapter:
             minute.end_timestamp_ns, minute.source_sha256, quote.source_page_sha256,
             market_sha, quote.unknown_condition_assumed,
             quote.unknown_condition_assumption_sha256, settlement)
-        if (fill.fill_id in self._state['external_receivables']
-                or any(row['fill_id'] == fill.fill_id for row in self._state['receivables'])
-                or any(previous.fill_id == fill.fill_id for previous in self._state['fills'])):
-            _fail('fill_cash_reference_identity_already_used')
+        receipt = 'fill/' + fill.fill_id
         if order.side == 'buy':
             self._state['cash'] = sub(self._state['cash'], add(notional, fee))
             self._state['positions'][order.security_id] = self._state['positions'].get(order.security_id, 0) + quantity
@@ -465,7 +461,7 @@ class LocalExecutionAdapter:
                 _fail('sell_fee_shortfall_exceeds_available_settled_cash')
             self._state['cash'] = sub(self._state['cash'], shortfall)
             self._state['positions'][order.security_id] -= quantity
-            self._state['receivables'].append({'fill_id': fill.fill_id,
+            self._state['receivables'].append({'receipt_id': receipt,
                 'security_id': order.security_id, 'kind': 'sale',
                 'amount': max(ZERO, sub(notional, fee)), 'settlement_on': settlement, 'released': False})
             delta = sub(ZERO, shortfall)
@@ -476,7 +472,7 @@ class LocalExecutionAdapter:
         if self._state['cash'] < self._reserved():
             _fail('execution_broke_settled_cash_reservations')
         self._state['cash_movements'].append({'kind': order.side + '_fill',
-            'reference': fill.fill_id, 'at': callback_at, 'amount': delta})
+            'reference': receipt, 'at': callback_at, 'amount': delta})
         self._state['daily_used'][day_key] = add(self._state['daily_used'].get(day_key, ZERO), notional)
         self._state['minute_used'][key] = self._state['minute_used'].get(key, 0) + quantity
         self._state['fills'].append(fill)

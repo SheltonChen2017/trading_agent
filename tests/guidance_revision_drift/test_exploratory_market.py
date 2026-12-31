@@ -5,6 +5,7 @@ from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, localcontext
 import json
 import unittest
+from unittest.mock import patch
 
 from research.guidance_revision_drift.exploratory_market import (
     AlpacaQuoteBatch, ExploratoryMarketBatch, attach_first_rate_minutes,
@@ -290,6 +291,174 @@ class ExploratoryMarketTests(unittest.TestCase):
                         {'unknown_condition_assumption_sha256': ASSUMPTION}):
             with self.subTest(changes=changes), self.assertRaises(InputError):
                 replace(original, **changes)
+
+
+class ReviewPinTests(unittest.TestCase):
+    """Section-79 pins for boundaries the original methods left untested."""
+
+    GATES = {'point_in_time_data', 'source_execution_qualified', 'source_completeness_verified',
+             'historical_availability_verified', 'reference_mapping_verified', 'calendar_verified',
+             'source_rights_verified', 'native_execution_verified', 'execution_authority', 'backtest_ready'}
+
+    def test_every_projection_keeps_all_ten_gates_false(self):
+        value = batch([quote(), quote('2025-04-04T14:00:59Z')])
+        market = attach_first_rate_minutes(value, minute_rows())
+        execution = market.subsequent_minute(submitted_at=AT, callback_at=AT + timedelta(minutes=1))
+        for projected in (value.quotes[0].projection(), value.projection(), market.projection(), execution.projection()):
+            self.assertEqual({name: projected[name] for name in self.GATES}, dict.fromkeys(self.GATES, False))
+        empty = batch([]).projection()
+        self.assertEqual((empty['first_returned_quote_ns'], empty['last_returned_quote_ns']), (None, None))
+
+    def test_scope_identity_role_dates_and_byte_containers_refuse(self):
+        good = dict(security_id='INVENTED-SECURITY', symbol='SYN', role='stock', session=session(),
+                    capture_start_ns=instant_ns(session().open_utc), capture_end_ns=instant_ns(session().close_utc))
+        for reason, changes in (('identifier', {'security_id': 'bad id'}), ('identifier', {'symbol': 'bad id'}),
+                ('stock or benchmark role', {'role': None}), ('stock or benchmark role', {'role': 'other'}),
+                ('CalendarSession', {'session': None}), ('capture bounds', {'capture_end_ns': Decimal(1)})):
+            with self.subTest(changes=list(changes)), self.assertRaisesRegex(InputError, reason):
+                decode_alpaca_quote_pages((raw_page(),), **{**good, **changes})
+        for pages in ([raw_page()], (), (b'',), ('text',)):
+            with self.subTest(pages=repr(pages)[:20]), self.assertRaisesRegex(InputError, 'page inventory'):
+                decode_alpaca_quote_pages(pages, **good)
+        for day, utc_open, accepted in ((date(2012, 12, 31), 14, False), (date(2013, 1, 2), 14, True), (date(2026, 8, 31), 13, True)):
+            opening = datetime(day.year, day.month, day.day, utc_open, 30, tzinfo=timezone.utc)
+            supplied = CalendarSession(day, opening, opening + timedelta(hours=6, minutes=30))
+            with self.subTest(day=day):
+                if accepted:
+                    self.assertEqual(batch([], supplied_session=supplied).quotes, ())
+                else:
+                    with self.assertRaisesRegex(InputError, 'unprotected'):
+                        batch([], supplied_session=supplied)
+        for day, unit in ((date(2025, 10, 31), 'round_lots'), (date(2025, 11, 3), 'shares')):
+            opening = datetime(day.year, day.month, day.day, 13 if day.month == 10 else 14, 30, tzinfo=timezone.utc)
+            supplied = CalendarSession(day, opening, opening + timedelta(hours=6, minutes=30))
+            stamp = opening.isoformat().replace('+00:00', 'Z')
+            self.assertEqual(batch([quote(stamp)], supplied_session=supplied).quotes[0].raw_size_unit, unit)
+        moved = session()
+        object.__setattr__(moved, 'close_utc', AT + timedelta(hours=7))
+        with self.assertRaises(InputError):
+            batch(supplied_session=moved)
+
+    def test_page_count_and_byte_and_row_budgets_are_exact(self):
+        from research.guidance_revision_drift import exploratory_market as module
+        first, last = raw_page([quote('2025-04-04T13:59:58Z')], token='NEXT'), raw_page([quote(), quote()])
+        for name, exact in (('MAX_PAGES', 2), ('MAX_PAGE_BYTES', max(len(first), len(last))),
+                            ('MAX_TOTAL_BYTES', len(first) + len(last)), ('MAX_QUOTES', 3)):
+            with self.subTest(limit=name):
+                with patch.object(module, name, exact):
+                    self.assertEqual(len(batch(pages=[first, last]).quotes), 3)
+                with patch.object(module, name, exact - 1), self.assertRaises(InputError):
+                    batch(pages=[first, last])
+        stamp = '2025-04-04T13:59:59Z'
+        self.assertEqual(len(batch([quote(stamp)] * 10_000).quotes), 10_000)
+        with self.assertRaisesRegex(InputError, 'quote list'):
+            batch([quote(stamp)] * 10_001)
+        with self.assertRaisesRegex(InputError, 'quote list'):
+            batch(pages=[raw_page({})])
+
+    def test_row_fields_and_pagination_tokens_are_exact(self):
+        missing = quote()
+        del missing['z']
+        for row in (missing, quote(extra=1), [], 'row'):
+            with self.subTest(row=str(row)[:20]), self.assertRaisesRegex(InputError, 'quote properties'):
+                batch([row])
+        for changes in ({'c': 'R'}, {'c': ['RR']}, {'c': ['']}, {'c': ['\x1f']}, {'c': ['\x7f']}, {'z': 1}, {'z': 'O'},
+                        {'bx': 1}, {'ax': 'q'}, {'ax': 'PP'}, {'bs': 10**12 + 1}, {'t': 'bad'}):
+            with self.subTest(changes=changes), self.assertRaises(InputError):
+                batch([quote(**changes)])
+        self.assertEqual(batch([quote(c=[' ', '~'], bs=10**12)]).quotes[0].conditions, (' ', '~'))
+        last = raw_page([quote()])
+        for token, accepted in (('!', True), ('~', True), ('A' * 4096, True), ('A' * 4097, False), ('A B', False), ('A\x7f', False)):
+            with self.subTest(token=token[:4]):
+                if accepted:
+                    self.assertEqual(len(batch(pages=[raw_page([], token=token), last]).quotes), 1)
+                else:
+                    with self.assertRaisesRegex(InputError, 'pagination token'):
+                        batch(pages=[raw_page([], token=token), last])
+        with self.assertRaisesRegex(InputError, 'pagination token'):
+            batch(pages=[raw_page([], token='A'), raw_page([], token='A'), last])
+        self.assertEqual(len(batch(pages=[raw_page([quote()], currency='USD')]).quotes), 1)
+        with self.assertRaisesRegex(InputError, 'symbol or currency'):
+            batch(pages=[raw_page([quote()], currency='EUR')])
+
+    def test_public_quote_fields_and_literal_flags_are_checked(self):
+        original = batch().quotes[0]
+        early, late = (instant_ns(datetime(*day, tzinfo=timezone.utc)) for day in ((2013, 1, 1), (2026, 9, 1)))
+        for changes in ({'security_id': 'bad id'}, {'symbol': 'bad id'}, {'timestamp_ns': early - 1}, {'timestamp_ns': late},
+                        {'ask': 10}, {'ask_size_raw': -1}, {'raw_size_unit': None}, {'conditions': ('R',) * 3}, {'conditions': (1,)},
+                        {'conditions': ('RR',)}, {'conditions': ('\x7f',)}, {'tape': 'O'}, {'tape': 1}, {'bid_exchange': 'q'},
+                        {'ask_exchange': 1}, {'conditions': ('?',), 'unknown_condition_assumption_sha256': 'bad'}):
+            with self.subTest(changes=changes), self.assertRaises(InputError):
+                replace(original, **changes)
+        for stamp in (early, late - 1):
+            self.assertEqual(replace(original, timestamp_ns=stamp).timestamp_ns, stamp)
+        self.assertFalse(original.unknown_condition_assumed)
+        unassumed = batch([quote(c=['?'])]).quotes[0]
+        self.assertFalse(unassumed.unknown_condition_assumed)
+        self.assertIsNone(unassumed.unknown_condition_assumption_sha256)
+        self.assertIsNone(batch([quote()], allow=True, anchor=ASSUMPTION).quotes[0].unknown_condition_assumption_sha256)
+        object.__setattr__(original, 'tape', 'O')
+        with self.assertRaises(InputError):
+            original.projection()
+
+    def test_selection_refuses_unusable_sides_choices_and_session_edges(self):
+        for changes in ({'bp': 0, 'ap': 0}, {'bp': 0}, {'as': 0}, {'ax': ' '}, {'bx': ' '}, {'bp': 10.02}):
+            with self.subTest(changes=changes), self.assertRaisesRegex(InputError, 'nonpositive crossed or absent'):
+                batch([quote(**changes)]).quote_at(AT)
+        self.assertEqual(batch([quote(ap=10)]).quote_at(AT).ask, Decimal(10))
+        value = batch()
+        with self.assertRaisesRegex(InputError, 'entry-spread choice'):
+            value.quote_at(AT, entry_spread=1)
+        opening, closing = session().open_utc, session().close_utc
+        for at in (opening - timedelta(microseconds=1), closing + timedelta(microseconds=1)):
+            with self.subTest(at=at), self.assertRaisesRegex(InputError, 'outside supplied session'):
+                value.quote_at(at)
+        for stamp, at in (('2025-04-04T13:30:00Z', opening), ('2025-04-04T20:00:00Z', closing)):
+            self.assertEqual(batch([quote(stamp)]).quote_at(at).timestamp_ns, instant_ns(at))
+        for after in (AT, opening - timedelta(microseconds=1)):
+            with self.subTest(after=after), self.assertRaisesRegex(InputError, 'in-session submission'):
+                value.quote_at(AT, after=after)
+        self.assertEqual(value.quote_at(AT, after=opening).bid, Decimal(10))
+        # The proposed 0.5% spread limit admits exact equality only.
+        self.assertEqual(batch([quote(bp=399, ap=401)]).decision_quote(AT).ask, Decimal(401))
+        with self.assertRaisesRegex(InputError, 'spread'):
+            batch([quote(bp=399, ap=401.01)]).decision_quote(AT)
+
+    def test_execution_minute_binds_decision_quote_and_fresh_execution_quote(self):
+        rows = [quote(), quote('2025-04-04T14:00:00.000000001Z'), quote('2025-04-04T14:00:59Z')]
+        market = attach_first_rate_minutes(batch(rows), minute_rows())
+        call = dict(submitted_at=AT, callback_at=AT + timedelta(minutes=1))
+        for wrong in (1, replace(market.quotes[0], bid=Decimal('9')), market.quotes[1]):
+            with self.subTest(wrong=str(wrong)[:20]), self.assertRaisesRegex(InputError, 'decision quote not in'):
+                market.subsequent_minute(**call, decision_quote=wrong)
+        at_submission = attach_first_rate_minutes(batch([quote('2025-04-04T14:00:00Z'), rows[2]]), minute_rows())
+        self.assertEqual(at_submission.subsequent_minute(**call, decision_quote=at_submission.quotes[0]).minute.volume, 10000)
+        for callback in (AT, AT - timedelta(minutes=1)):
+            with self.subTest(callback=callback), self.assertRaisesRegex(InputError, 'must follow submission'):
+                market.subsequent_minute(submitted_at=AT, callback_at=callback)
+        # A quote exactly at the minute start is the oldest one that can fill it.
+        later = minute_rows(stamp='2025-04-04 10:01:00')
+        edge = attach_first_rate_minutes(batch([quote('2025-04-04T14:01:00Z')]), later)
+        self.assertEqual(edge.subsequent_minute(submitted_at=AT + timedelta(seconds=30),
+                                                 callback_at=AT + timedelta(minutes=2)).quote.bid, Decimal(10))
+
+    def test_market_batch_rechecks_its_members_after_tampering(self):
+        for wrong in (None, raw_page()):
+            with self.assertRaisesRegex(InputError, 'paired-quote batch'):
+                ExploratoryMarketBatch(wrong, minute_rows())
+        with self.assertRaisesRegex(InputError, 'minute inventory'):
+            ExploratoryMarketBatch(batch(), list(minute_rows()))
+        for name, changed in (('minute_rows', ()), ('quote_batch', None)):
+            market = attach_first_rate_minutes(batch(), minute_rows())
+            object.__setattr__(market, name, changed)
+            for read in (lambda: market.sha256, lambda: market.minutes):
+                with self.subTest(name=name), self.assertRaises((InputError, AttributeError)):
+                    read()
+        tampered = batch()
+        object.__setattr__(tampered, 'raw_pages', ())
+        for read in (lambda: tampered.sha256, lambda: attach_first_rate_minutes(tampered, minute_rows())):
+            with self.assertRaises(InputError):
+                read()
 
 
 if __name__ == '__main__':

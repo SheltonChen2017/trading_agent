@@ -6,6 +6,7 @@ from decimal import Decimal, localcontext
 import hashlib
 import json
 import unittest
+from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
 from research.guidance_revision_drift.historical_market import instant_ns
@@ -614,6 +615,179 @@ class ManagedNativeTickJsonTests(unittest.TestCase):
         self.assertNotEqual(before["managed_json_sha256"], managed_projection(b" " + raw)["managed_json_sha256"])
         before["tick"]["bid_price"] = "999"
         self.assertEqual(managed_projection(raw)["tick"]["bid_price"], "10")
+
+
+class ReviewPinTests(unittest.TestCase):
+    """Section-79 pins for boundaries the original methods left untested."""
+
+    def refused(self, reason, body, call=None):
+        with self.assertRaisesRegex(InputError, reason):
+            value = native_batch(body)
+            if call:
+                call(value)
+
+    def test_native_gates_are_all_false_on_every_projection(self):
+        names = {"coverage_verified", "nbbo_verified", "point_in_time_data", "native_execution_evidence",
+                 "execution_authority", "historical_availability_verified", "calendar_verified",
+                 "reference_mapping_verified", "source_rights_verified", "backtest_ready"}
+        value = native_batch()
+        for projected in (value.projection(), value.decision_quote(DECISION).projection(), managed_projection(),
+                          value.subsequent_minute(submitted_at=DECISION, callback_at=CALLBACK).projection()):
+            self.assertEqual({name: projected[name] for name in names}, dict.fromkeys(names, False))
+
+    def test_envelope_session_and_inventory_bounds_refuse(self):
+        for reason, changes in (("schema required", {"schema": "gdr.other.v1"}), ("role required", {"role": "other"}),
+                ("role required", {"role": 1}), ("session bounds", {"session_date": "2025-04-03"}),
+                ("session bounds", {"session_open_utc": "2025-04-04T13:31:00Z"}),
+                ("session bounds", {"session_close_utc": "2025-04-04T19:00:00Z"}),
+                ("session bounds", {"session_close_utc": "2025-04-05T20:00:00Z"}),
+                ("session bounds", {"session_date": "2025-04-05", "session_open_utc": "2025-04-05T13:30:00Z",
+                                    "session_close_utc": "2025-04-05T20:00:00Z"}),
+                ("tick projection", {"ticks": []}), ("tick projection", {"ticks": {}}),
+                ("minute projection", {"minutes": []}), ("minute projection", {"minutes": {}})):
+            with self.subTest(changes=changes):
+                self.refused(reason, dict(native_body(), **changes))
+        with patch.object(qc_native_quotes, "MAX_TICKS", 4):
+            self.assertEqual(native_batch().projection()["tick_count"], 4)
+        with patch.object(qc_native_quotes, "MAX_TICKS", 3):
+            self.refused("tick projection", native_body())
+        minute = native_body()["minutes"][0]
+        self.assertEqual(native_batch(dict(native_body(), minutes=[minute] * 390)).projection()["minute_count"], 1)
+        self.refused("minute projection", dict(native_body(), minutes=[minute] * 391))
+
+    def test_session_edges_ticks_and_trade_minutes_are_inclusive_and_aligned(self):
+        opening, closing = datetime(2025, 4, 4, 13, 30, tzinfo=timezone.utc), datetime(2025, 4, 4, 20, tzinfo=timezone.utc)
+        body = native_body()
+        body["ticks"] = native_pair(opening) + native_pair(closing)
+        first, last = dict(body["minutes"][0]), dict(body["minutes"][0])
+        first.update(time_ny="2025-04-04T09:30:00.000-04:00", end_time_ny="2025-04-04T09:31:00.000-04:00")
+        last.update(time_ny="2025-04-04T15:59:00.000-04:00", end_time_ny="2025-04-04T16:00:00.000-04:00")
+        body["minutes"] = [first, last]
+        value = native_batch(body)
+        self.assertEqual((value.quote_at(opening).as_of_ns, value.quote_at(closing).as_of_ns), (instant_ns(opening), instant_ns(closing)))
+        for at in (opening - timedelta(microseconds=1), closing + timedelta(microseconds=1)):
+            with self.subTest(at=at), self.assertRaisesRegex(InputError, "outside supplied"):
+                value.quote_at(at)
+        for start, end in (("09:29:00.000", "09:30:00.000"), ("16:00:00.000", "16:01:00.000"), ("10:00:00.500", "10:01:00.500")):
+            changed = native_body()
+            changed["minutes"][0].update(time_ny=f"2025-04-04T{start}-04:00", end_time_ny=f"2025-04-04T{end}-04:00")
+            with self.subTest(start=start):
+                self.refused("trade minute required", changed)
+        for prices, accepted in ((dict(open="9", high="11", low="9", close="11"), True), (dict(open="8", high="11", low="9", close="10"), False),
+                                 (dict(open="10", high="11", low="9", close="8"), False), (dict(open="12", high="11", low="9", close="10"), False),
+                                 (dict(open="10", high="11", low="9", close="12"), False), (dict(open="10", high="10", low="10", close="10"), True)):
+            changed = native_body()
+            changed["minutes"][0].update(prices)
+            with self.subTest(prices=prices):
+                if accepted:
+                    self.assertEqual(native_batch(changed).projection()["minute_count"], 1)
+                else:
+                    self.refused("OHLC", changed)
+
+    def test_one_sided_rows_and_sizes_and_flags_are_strict(self):
+        for changes in ({"ask_price": "10.01"}, {"ask_size": 1}, {"bid_price": "0", "ask_price": "10.01"},
+                        {"bid_size": 0, "ask_size": 1}):
+            body = native_body()
+            body["ticks"][0].update(changes)
+            with self.subTest(changes=changes):
+                self.refused("one-sided", body)
+        for changes in ({"bid_size": 10**12 + 1}, {"bid_size": "x"}, {"sale_condition": 1}):
+            body = native_body()
+            body["ticks"][0].update(changes)
+            with self.subTest(changes=changes), self.assertRaises(InputError):
+                native_batch(body)
+        body = native_body()
+        body["ticks"][0]["bid_size"] = 10**12
+        self.assertEqual(native_batch(body).decision_quote(DECISION).bid_size, 10**12)
+        for name, side, changes in (("size without price", "bid", {"bid_price": "0"}), ("price without size", "bid", {"bid_size": 0}),
+                                    ("ask size without price", "ask", {"ask_price": "0"}), ("ask price without size", "ask", {"ask_size": 0}),
+                                    ("negative", "bid", {"bid_price": "-1"})):
+            body = native_body()
+            body["ticks"] = native_pair(DECISION - timedelta(seconds=1)) + [native_tick(DECISION, side, "10", **changes)]
+            with self.subTest(name=name):
+                self.refused("nonpositive or has zero size", body, lambda value: value.quote_at(DECISION))
+
+    def test_any_stale_crossed_or_unseen_venue_blocks_the_observed_book(self):
+        fresh = native_pair(DECISION, bid="9.99", ask="10.01")
+        stale = native_pair(DECISION - timedelta(seconds=61), bid="9.90", ask="10.10", exchange="P")
+        self.refused("side is stale", dict(native_body(), ticks=stale + fresh), lambda value: value.quote_at(DECISION))
+        crossed = native_pair(DECISION, bid="10.02", ask="10.01", exchange="P")
+        self.refused("venue is crossed", dict(native_body(), ticks=fresh + crossed), lambda value: value.quote_at(DECISION))
+        self.refused("no native quote", dict(native_body(), ticks=native_pair(CALLBACK)), lambda value: value.quote_at(DECISION))
+        locked = dict(native_body(), ticks=native_pair(DECISION, bid="10", ask="10") + native_pair(DECISION, bid="9", ask="11", exchange="P"))
+        self.assertEqual(native_batch(locked).quote_at(DECISION).ask, Decimal("10"))
+        across = dict(native_body(), ticks=native_pair(DECISION, bid="9", ask="10") + native_pair(DECISION, bid="10", ask="11", exchange="P"))
+        self.assertEqual(native_batch(across).quote_at(DECISION).bid, Decimal("10"))
+        with self.assertRaisesRegex(InputError, "entry spread option"):
+            native_batch().quote_at(DECISION, entry_spread=1)
+
+    def test_public_snapshot_clocks_sizes_and_order_are_bounded(self):
+        quote = native_batch().decision_quote(DECISION)
+        for changes in ({"bid": Decimal("11")}, {"as_of_ns": quote.as_of_ns + 1}, {"observed_time_ns": quote.observed_time_ns + 1},
+                        {"bid_updated_ns": quote.bid_updated_ns - 60_000_000_000}, {"ask_size": 10**12 + 1},
+                        {"bid_updated_ns": -100}, {"as_of_ns": 253402300800000000000}):
+            with self.subTest(changes=changes), self.assertRaises(InputError):
+                replace(quote, **changes)
+        for changes in ({"bid": quote.ask}, {"bid_size": 1}, {"ask_size": 10**12}, {"bid_updated_ns": quote.as_of_ns - 60_000_000_000},
+                        dict.fromkeys(("as_of_ns", "observed_time_ns", "bid_updated_ns", "ask_updated_ns"), 0)):
+            self.assertEqual(replace(quote, **changes).symbol, "INVENTED")
+        tampered = native_batch()
+        object.__setattr__(tampered, "raw_bytes", b"{}")
+        with self.assertRaises(InputError):
+            tampered.sha256
+
+    def test_execution_requires_order_exact_decision_and_minute_fresh_sides(self):
+        value = native_batch()
+        for callback in (DECISION, DECISION - timedelta(minutes=1)):
+            with self.subTest(callback=callback), self.assertRaisesRegex(InputError, "must follow submission"):
+                value.subsequent_minute(submitted_at=DECISION, callback_at=callback)
+        with self.assertRaisesRegex(InputError, "exact native decision quote"):
+            value.subsequent_minute(submitted_at=DECISION, callback_at=CALLBACK, decision_quote=object())
+        tampered = value.decision_quote(DECISION)
+        object.__setattr__(tampered, "bid", 9.99)
+        with self.assertRaisesRegex(InputError, "exact native Decimal price"):
+            value.subsequent_minute(submitted_at=DECISION, callback_at=CALLBACK, decision_quote=tampered)
+        with self.assertRaisesRegex(InputError, "does not belong"):
+            value.subsequent_minute(submitted_at=DECISION, callback_at=CALLBACK, decision_quote=value.quote_at(DECISION + timedelta(seconds=1)))
+        body = native_body()
+        body["minutes"][0].update(time_ny="2025-04-04T10:01:00.000-04:00", end_time_ny="2025-04-04T10:02:00.000-04:00")
+        second = CALLBACK + timedelta(minutes=1)
+        body["ticks"] = native_pair(CALLBACK)
+        call = dict(submitted_at=DECISION + timedelta(seconds=30), callback_at=second)
+        self.assertEqual(native_batch(body).subsequent_minute(**call).minute.volume, 10000)
+        with self.assertRaisesRegex(InputError, "outside supplied regular session"):
+            value.subsequent_minute(submitted_at=datetime(2025, 4, 4, 13, 29, tzinfo=timezone.utc), callback_at=CALLBACK)
+        with self.assertRaisesRegex(InputError, "offset"):
+            native_batch(dict(native_body(), ticks=[dict(native_tick(DECISION), time_ny="2025-04-04T10:59:59.000-03:00")]))
+
+    def test_managed_identity_name_zone_and_dst_contracts_refuse(self):
+        for context in ({"expected_symbol": "bad id"}, {"expected_native_sid": None}, {"expected_native_sid": "A" * 129},
+                        {"expected_native_sid": "INVENTED SID0001 "}, {"expected_native_sid": "bad/sid"}, {"declared_time_zone": None}):
+            with self.subTest(context=context), self.assertRaises(InputError):
+                managed_projection(**context)
+        longest = "A" * 128
+        body = managed_tick_body()
+        body["Symbol"]["id"] = longest
+        self.assertEqual(managed_projection(managed_raw(body), expected_native_sid=longest)["native_sid"], longest)
+        for sid in ("A" * 129, "INVENTED SID0001 ", "bad/sid"):
+            body["Symbol"]["id"] = sid
+            with self.subTest(matching_sid=sid[:8]), self.assertRaisesRegex(InputError, "exact native SID"):
+                managed_projection(managed_raw(body), expected_native_sid=sid)
+        for name, accepted in (("", False), ("N", True), ("A" * 128, True), ("A" * 129, False), ("\x1f", False), (" ~", True), ("\x7f", False)):
+            raw = managed_raw(managed_tick_body(Exchange=name))
+            with self.subTest(name=name[:3]):
+                if accepted:
+                    self.assertEqual(managed_projection(raw)["tick"]["exchange"], "Q")
+                else:
+                    with self.assertRaisesRegex(InputError, "display name"):
+                        managed_projection(raw)
+        for stamp in ("2025-03-09T02:30:00.0000000", "2025-11-02T01:30:00.0000000"):
+            with self.subTest(stamp=stamp), self.assertRaisesRegex(InputError, "ambiguous or nonexistent"):
+                managed_projection(managed_raw(managed_tick_body(Time=stamp, EndTime=stamp)))
+        for changes in ({"BidPrice": 0, "BidSize": 1, "AskPrice": 1}, {"BidPrice": 1, "BidSize": 0, "AskPrice": 0, "AskSize": 1},
+                        {"BidPrice": 0, "BidSize": 1, "AskPrice": 0, "AskSize": 1}, {"BidPrice": 1, "BidSize": 0, "AskPrice": 1}):
+            with self.subTest(changes=changes), self.assertRaisesRegex(InputError, "one-sided"):
+                managed_projection(managed_raw(managed_tick_body(**changes)))
 
 
 if __name__ == "__main__":

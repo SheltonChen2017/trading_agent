@@ -311,6 +311,14 @@ class AccountAuditTests(unittest.TestCase):
                     for item in report["permanent_blockers"]))
                 self.assertEqual(report["terminal_flat_and_settled"], index != len(self.rows) - 1)
 
+    def test_observed_missing_valuation_is_a_blocker_without_a_named_reason(self):
+        value = module._decode(self.rows[40], module.MAX_ACCOUNT_ROW_BYTES)
+        value["strategy"].update(holdings=[{"issuer": "SYN-ISSUER-A", "quantity": 1}],
+            marks={"SYN-ISSUER-A": None}, nav=None, terminal_complete=False)
+        report = self.audit(self.rows[:40] + (encoded(value),) + self.rows[41:])
+        self.assertEqual(report["permanent_blockers"], [{"session": self.days[40].isoformat(),
+            "sleeve": "strategy", "reasons": [], "missing_nav": True}])
+
     def test_missing_or_open_observed_terminal_cannot_inherit_expected_flatness(self):
         report = self.audit(self.rows[:-1])
         self.assertFalse(report["terminal_flat_and_settled"])

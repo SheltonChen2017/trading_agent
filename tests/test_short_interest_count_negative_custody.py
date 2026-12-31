@@ -1159,3 +1159,17 @@ def test_source_negative_original_independentFD_survives_base_mountFD_close(sour
     h.close_base();h.failed[0]=True;before=len(h.calls)
     assert n.source_production_prepared_preservation_binding(lease,h.session,h.prep,h.volume) is original
     assert len(h.calls)==before and os.fstat(original[7][0]).st_ino==h.mount.lstat().st_ino
+
+
+def test_poisoned_source_view_still_holds_and_reports_the_failed_observation(source_negative, monkeypatch):
+    h = source_negative; n = h.module; view, op = h.link(h.prepare())
+    observation = object.__new__(n.transport.UnqualifiedHttpObservation)
+    monkeypatch.setitem(n.transport._DRAINED, observation, (observation, op[0], *(None,) * 14))
+    h.mount.chmod(0o755)
+    with pytest.raises(n.NegativePreservationRefusal): n.production_negative_retention_binding(view)
+    report = n.preserve_failed_observation(view, observation)
+    assert report["status"] == "blocked_private_bytes_and_FDs_must_remain_alive" and report["requires_process_hold"] is True
+    assert report["retained_opaque_observations"] == 1 and n._HOLDS[view] == (observation,)
+    h.mount.chmod(0o700)
+    with pytest.raises(n.NegativePreservationRefusal): n.production_negative_retention_binding(view)
+    assert n.preservation_binding(view)["status"] == "blocked_private_bytes_and_FDs_must_remain_alive"

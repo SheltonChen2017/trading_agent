@@ -364,6 +364,23 @@ def load(alias,raw,path,importer=None):
  exec(compile(raw,str(path),'exec'),m.__dict__);return m
 driver='scripts/qualify_short_interest_usb_rows.py'
 original=(real/driver).read_bytes();q=load('_rows_original_driver',original,real/driver)
+if mode=='timeout':
+ import signal
+ bodies={name:(real/name).read_bytes() for name in q.CODE_FILES};graph=q._Graph(bodies);head='a'*40
+ class Short(q._Clock):
+  def check(self):return .5
+ audit=q._install_audit(graph,(clock:=Short(1800)),head,head,sha(original))
+ q._git_command=lambda arguments,unused:['/bin/sleep','20']
+ q._SPAWN[0]=None;began=time.monotonic()
+ try:q._git(clock,head,'rev-parse','HEAD')
+ except q.UsbRowsRefusal as error:code=error.args[0]
+ elapsed=time.monotonic()-began;state=dict(audit)
+ # The exemption is exact: neither a direct kill nor another process passes.
+ blocked=0
+ for call in (lambda:os.kill(os.getpid(),0),lambda:os.kill(1,9)):
+  try:call()
+  except q.UsbRowsRefusal:blocked+=1
+ print(json.dumps({'code':code,'bounded':elapsed<10,'unknown':q._TERMINATION_UNKNOWN[0],'audit':state,'blocked':blocked,'source_requests':0}));raise SystemExit(0)
 if mode=='Git':
  bodies={name:(real/name).read_bytes() for name in q.CODE_FILES};graph=q._Graph(bodies)
  clock=q._Clock(1800);head=sys.argv[4]
@@ -467,3 +484,33 @@ def test_genuine_isolated_RAM_graph_original_reader_model_and_permanent_audit(tm
     if mode == 'rows':
         assert observed['genuine_fabricated_graph_and_Read'] is True and observed['rows'] == 10000
     else: assert observed['original_RO_Popen_Git_pipe'] is True
+
+
+@pytest.mark.skipif(not hasattr(__import__('os'), 'getuid'), reason='POSIX audit hook and process signals')
+def test_git_timeout_is_enforced_while_the_permanent_audit_hook_is_installed(tmp_path):
+    result = subprocess.run([sys.executable, '-I', '-S', '-B', '-c', _COMPOSITION_CHILD,
+        str(ROOT), str(tmp_path / 'unused'), 'timeout', 'a' * 40], cwd=ROOT,
+        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False,
+        timeout=45, env={'PATH': '/usr/bin:/bin', 'PYTHONDONTWRITEBYTECODE': '1'})
+    assert result.returncode == 0, result.stderr.decode()
+    assert json.loads(result.stdout) == {'code': 'Git', 'bounded': True, 'unknown': True,
+        'audit': {'failed': False, 'denials': 0}, 'blocked': 2, 'source_requests': 0}
+
+
+@pytest.mark.parametrize('drift', ['bytes', 'stamp'])
+def test_code_window_refuses_drift_from_the_bootstrap_observation(world, drift):
+    h = world; q = h.q; bodies, initial = dict(h.bodies), dict(h.initial); name = q.CODE_FILES[-1]
+    graph = q._Graph(h.bodies); q._code_window(graph, q._Clock(300), bodies, initial)
+    if drift == 'bytes': bodies[name] += b'#'
+    else: initial[name] = (99,) * 10
+    with pytest.raises(q.UsbRowsRefusal, match='code'): q._code_window(graph, q._Clock(300), bodies, initial)
+    assert all(item.close_count == 1 for item in h.readers)
+
+
+@pytest.mark.parametrize('field', ['size', 'sha'])
+def test_source_that_differs_from_its_registered_pin_is_never_a_positive(world, monkeypatch, field):
+    h = world; q = h.q; role, name, size, sha = q.INPUTS[0]
+    changed = (role, name, size + 1, sha) if field == 'size' else (role, name, size, '0' * 64)
+    monkeypatch.setattr(q, 'INPUTS', (changed, *q.INPUTS[1:]))
+    with pytest.raises(q.UsbRowsRefusal, match='input'): h.run()
+    assert not q._ISSUED

@@ -183,7 +183,18 @@ def failure_summary(error):
         (reader, "ClosedCountChunkRefusal"), (accounting, "DurableCountBudgetRefusal"),
         (negative, "NegativePreservationRefusal"), (transport_union, "CountTransportUnionRefusal"),
         (checkpoints, "CountCheckpointRefusal"), (source_scope, "CountSourceAuthorityRefusal")):
-        if type(error) is getattr(module, name, None): return module.failure_summary(error)
+        if type(error) is getattr(module, name, None):
+            detail = module.failure_summary(error)
+            if module is source_scope and detail["contract_code"] is None:
+                return source_scope.production_failure_summary(error)
+            return detail
+    for module, name in ((native_main, "NativeMainReceiptRefusal"), (native_main.p, "SupervisionRefusal")):
+        if type(error) is getattr(module, name, None):
+            args = BaseException.args.__get__(error, BaseException)
+            code = (next((item for item in module._CODES if args[0] == "REFUSED: " + item), None)
+                if type(args) is tuple and len(args) == 1 and type(args[0]) is str else None)
+            return {"category": "local_contract_refusal" if code else "unknown_local_error",
+                "contract_code": code, "errno_name": None}
     return transport.failure_summary(error)
 
 
@@ -1733,6 +1744,9 @@ source_production_preparing_registered = _install_source_production_preparing_en
 PRODUCTION_SOURCE_RUN_PROTOCOL_SHA256="b534e3b08367db92b266fee7fecf4a154f31885f99c1018619eb5d7dcf9fd409"
 _SOURCE_CODES=frozenset("durable_source_factory durable_source_pending durable_source_changed durable_source_spent durable_source_not_live durable_source_not_closed durable_source_budget_changed durable_source_terminal_changed".split())
 _CODES=_CODES|_SOURCE_CODES
+# The hold report publishes only catalogued codes. Without the codes added since
+# its first definition, the primary cause of a newer-profile hold is dropped.
+_HOLD_CONTRACT_CODES=_HOLD_CONTRACT_CODES|_CODES|source_scope._PRODUCTION_CODES|native_main._CODES|native_main.p._CODES
 
 
 def production_source_failure_summary(error):
@@ -2771,11 +2785,13 @@ def _run_worker_stage(operation, slots, worker):
     """Join EVERY accepted task; a failure never starts a new batch/stage."""
     require(type(slots) is tuple and 1 <= len(slots) <= _batch_width()
         and (worker is _receive_worker or worker is _response_worker), "durable_capture_worker_slot_changed")
-    futures, results, errors, executor = [], [], [], None
+    futures, results, errors, executor, finished = [], [], [], None, []
     try:
         executor = ThreadPoolExecutor(max_workers=len(slots), thread_name_prefix="si-count")
         for slot in slots:
-            try: futures.append(executor.submit(worker, slot))
+            try:
+                future = executor.submit(worker, slot); futures.append(future)
+                future.add_done_callback(finished.append)  # Completion order, not slot order.
             except BaseException as error:
                 transport._latch(operation); errors.append(error); break
         for future in futures:
@@ -2792,7 +2808,11 @@ def _run_worker_stage(operation, slots, worker):
         if errors:
             _WORKER_RETAINED[operation] = executor, tuple(futures), tuple(results), tuple(errors)
             if any(not future.done() for future in futures): _BLOCKED_OPERATIONS.add(operation)
-    if errors: raise errors[0]
+    if errors:
+        # The first failure latches the operation, so later workers fail because
+        # of it. Raise the original cause, not the lowest-numbered consequence.
+        failed = [future.exception() for future in finished if not future.cancelled() and future.exception() is not None]
+        raise failed[0] if any(errors[0] is error for error in failed) else errors[0]
     require(len(results) == len(slots), "durable_capture_worker_stage_failed")
     return tuple(results)
 
@@ -2856,8 +2876,13 @@ def _checked_negative_report(operation, lease):
     if source_profile:
         require(registered_lease[1] is transport.production_operation_original_binding(operation),
             "durable_capture_preservation_changed")
-        negative.production_negative_retention_binding(lease)
+    # Read the report first. It stays truthful about retained private bodies
+    # after the lease is blocked; the live binding below refuses there, and that
+    # refusal would replace the real counts with zeros.
     report = negative.preservation_binding(lease)
+    if source_profile and (type(report) is not dict
+            or report.get("status") != "blocked_private_bytes_and_FDs_must_remain_alive"):
+        negative.production_negative_retention_binding(lease)
     count_names = ("retained_opaque_observations", "originally_closed_negative_attempts",
         "verified_durable_negative_attempts", "pending_already_started_attempts")
     require(type(report) is dict and report.get("schema") == "si-negative-preservation-observation-v1"
@@ -3117,7 +3142,7 @@ def _hold_diagnostics(operation):
             "maximum_reported": 16, "negative_registry_authenticated": False}
         prepared = _PRESERVATION_LEASES.get(operation)
         require(type(prepared) is tuple and len(prepared) == 4
-            and type(prepared[0]) is negative.OriginalPreservationLease,
+            and type(prepared[0]) in (negative.OriginalPreservationLease, negative.ProductionNegativeSourceView),
             "durable_capture_preservation_changed")
         lease = prepared[0]; anchor = negative._original_anchor(lease)
         require(lease._anchor is lease._identity is anchor and anchor[1] is operation

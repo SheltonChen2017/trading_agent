@@ -741,6 +741,18 @@ def load_batched_for_current_runtime(root,*,runtime_head,actual_remote):
  _fixture_closed.value=True
 """.replace('FIXTURE_DATES',repr(dates))
 bodies['scripts/read_short_interest_native_identity_continuation.py']+=native_fixture.encode()
+# This fixture owns only its synthetic source files. Anchor the reader at that
+# tree so unrelated activity in shared ancestors such as /private/tmp cannot
+# change a pinned directory stamp. Full stamps and descriptor checks remain.
+reader_name='scripts/inspect_short_interest_usb_archive.py';reader_raw=bodies[reader_name].decode()
+for original,fabricated,count in (
+    ('os.open("/", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)','os.open('+repr(str(tmp))+', os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)',1),
+    ('self.path.parts[1:-1]','self.path.relative_to(Path('+repr(str(tmp))+')).parts[:-1]',1),
+    ('os.stat("/", follow_symlinks=False)','os.stat('+repr(str(tmp))+', follow_symlinks=False)',2),
+    ('current = Path("/")','current = Path('+repr(str(tmp))+')',1)):
+ assert reader_raw.count(original)==count
+ reader_raw=reader_raw.replace(original,fabricated)
+bodies[reader_name]=reader_raw.encode()
 primitive=ModuleType('_fixture_primitive');exec(compile(bodies[d.PRIMITIVE],str(root/d.PRIMITIVE),'exec'),primitive.__dict__)
 runtime=d._Runtime(MappingProxyType(bodies),primitive);owned=runtime.usb._OwnedReads();d.USB=tmp
 try:
@@ -764,3 +776,95 @@ finally:
     result = subprocess.run([sys.executable, '-I', '-B', '-c', code], stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=30)
     assert result.returncode == 0, result.stderr.decode()
     assert result.stdout == b'genuine_fabricated_read_canonical_factories_and_binder_closed\n' and result.stderr == b''
+
+
+@pytest.mark.parametrize('fault,code',[('source_pin','source'),('dates','source'),('index','source'),
+    ('row_count','conservation'),('candidate_count','conservation'),('inventory','conservation')])
+def test_composition_refuses_each_original_disagreement(fault,code):
+    events=[];runtime=fixture_runtime(events)
+    if fault=='source_pin':runtime.usb.INPUTS=(('full','fabricated',10,'0'*64),)
+    elif fault in ('dates','index'):
+        original=runtime.native.load_batched_for_current_runtime
+        @contextmanager
+        def changed(root,**kw):
+            with original(root,**kw) as (replayed,dates):
+                parent=dict(replayed.payload()['parent_source'])
+                if fault=='dates':parent['dates']=['changed',*parent['dates'][1:]]
+                else:parent['original_native_index']={'native':'changed'}
+                replayed.payload=lambda:{'parent_source':parent};yield replayed,dates
+        runtime.native.load_batched_for_current_runtime=changed
+    else:
+        bind=runtime.candidate.bind_first_rate_native_candidates
+        def altered(*args,**kwargs):
+            value=bind(*args,**kwargs);summary=value.private_summary
+            patch={'row_count':{'source_rows_emitted':3},'inventory':{'source_row_inventory_sha256':'9'*64}}.get(fault,{})
+            value.private_summary=lambda:{**summary(),**patch}
+            if fault=='candidate_count':value.iter_private_candidates=lambda:(x for x in (b'ONLY_ONE',))
+            return value
+        runtime.candidate.bind_first_rate_native_candidates=altered
+    with pytest.raises(d.CandidateObservationRefusal,match='^'+code+'$'):
+        d._compose(runtime,HEAD,REMOTE,Clock(),{'stage':'source'},SimpleNamespace(add=lambda x:x))
+
+
+@pytest.mark.parametrize('role',['worker','coordinator'])
+def test_expired_deadline_still_publishes_the_refusal(monkeypatch,role):
+    class Expired:
+        def check(self):raise d.CandidateObservationRefusal('deadline')
+    def expired(*args):d._PUBLICATION_CLOCK[0]=Expired();raise d.CandidateObservationRefusal('deadline')
+    monkeypatch.setattr(d,'worker' if role=='worker' else 'coordinate',expired)
+    if role=='coordinator':monkeypatch.setattr(d,'_WORKER_NEGATIVE',[(d.canonical(negative()),'e'*64)])
+    output=io.BytesIO();monkeypatch.setattr(d.sys,'stdout',SimpleNamespace(buffer=output))
+    assert d.main([*(['--worker'] if role=='worker' else []),HEAD,REMOTE])==2
+    value=json.loads(output.getvalue())
+    assert value['status']=='incomplete' and value['diagnostic']['code']=='deadline'
+    if role=='coordinator':assert value['validated_worker_failure']['original_packet_sha256']=='e'*64
+
+
+def test_expired_deadline_never_publishes_a_positive(monkeypatch):
+    class Expired:
+        def check(self):raise d.CandidateObservationRefusal('deadline')
+    def late(*args):d._PUBLICATION_CLOCK[0]=Expired();return packet()
+    monkeypatch.setattr(d,'worker',late);output=io.BytesIO();monkeypatch.setattr(d.sys,'stdout',SimpleNamespace(buffer=output))
+    assert d.main(['--worker',HEAD,REMOTE])==2 and output.getvalue()==b''
+
+
+def test_git_timeout_is_classified_and_marks_closure_unknown(monkeypatch):
+    def slow(command,**kwargs):raise subprocess.TimeoutExpired(command,kwargs['timeout'])
+    monkeypatch.setattr(d.subprocess,'run',slow)
+    with pytest.raises(d.CandidateObservationRefusal,match='^Git$'):d._git(['rev-parse','HEAD'],HEAD,Clock())
+    assert d._UNKNOWN==[True]
+
+
+def test_cleanup_failure_never_replaces_the_original_refusal(monkeypatch):
+    runtime,events=worker_harness(monkeypatch,late_runtime=True)
+    process=SimpleNamespace(returncode=2,stdout=SimpleNamespace(closed=True),stderr=SimpleNamespace(closed=True),poll=lambda:2)
+    monkeypatch.setattr(d.subprocess,'Popen',lambda *args,**kwargs:process)
+    monkeypatch.setattr(d,'_collect',lambda *args:(b'',b'FABRICATED_STDERR'))
+    output=io.BytesIO();monkeypatch.setattr(d.sys,'stdout',SimpleNamespace(buffer=output))
+    assert d.main([HEAD,REMOTE])==2
+    value=json.loads(output.getvalue())
+    assert value['diagnostic']['code']=='stderr' and value['cleanup_failed'] is True
+
+
+def test_native_root_prefix_rejects_parent_traversal():
+    code=r"""
+import sys
+from types import SimpleNamespace
+from scripts import qualify_short_interest_usb_native_candidates as d
+from tests.test_short_interest_usb_native_candidates import catalogues,Clock
+hooks=[];d.sys=SimpleNamespace(**{**vars(sys),'addaudithook':hooks.append})
+runtime=catalogues();runtime.usb=SimpleNamespace(INPUTS=())
+def denied(kind,*unused):runtime.counters[kind]+=1;raise d.CandidateObservationRefusal('denied')
+runtime.denied=denied
+counters=d._install_denials(runtime,'a'*40,Clock());root=str(d.ROOT/d.NATIVE_ROOTS[0])
+hooks[0]('open',(root+'/child.json','r',0))
+for path in (root+'/../../../.git/config',root+'/./child.json'):
+ try:hooks[0]('open',(path,'r',0))
+ except Exception as error:assert error.args==('denied',),error
+ else:raise AssertionError(path)
+print(counters['unrelated_read'])
+"""
+    result=subprocess.run([sys.executable,'-B','-c',code],cwd=d.ROOT,capture_output=True,timeout=60,
+        env={**os.environ,'PYTHONPATH':str(d.ROOT)})
+    assert result.returncode==0,result.stderr.decode()[-900:]
+    assert result.stdout==b'2\n'

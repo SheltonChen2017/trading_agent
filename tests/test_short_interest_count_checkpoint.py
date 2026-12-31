@@ -609,3 +609,22 @@ def test_exact_prospective_worker_margin_preserves_owned_bound_and_changes_no_OS
     monkeypatch.setattr(checkpoint.resource, "setrlimit", lambda *args: pytest.fail("OS limits must remain unchanged"))
     assert checkpoint.preflight_checkpoint_resources(h.op, h.volume) is None
     assert checkpoint.MAXIMUM_OWNED_FDS == 668 and not (h.mount / "checkpoint").exists() and not h.kernel.calls
+
+
+@pytest.mark.parametrize("stage", ["profile", "issue"])
+def test_root_registration_never_keeps_closed_descriptors(production_source_h, monkeypatch, stage):
+    import sys
+    h = production_source_h; reached = []; real = checkpoint._source_profile
+    def profile(operation):
+        if stage == "profile" and sys._getframe(1).f_code is checkpoint._root.__code__:
+            reached.append(stage); raise RuntimeError("fictional late failure")
+        return real(operation)
+    def issue(*unused): reached.append(stage); raise RuntimeError("fictional late failure")
+    monkeypatch.setattr(checkpoint, "_source_profile", profile)
+    if stage == "issue": monkeypatch.setattr(checkpoint, "_issue_original_source_root", issue)
+    with pytest.raises(BaseException): h.publish()
+    assert reached
+    # A registered record owns live descriptors; an unregistered one left none.
+    for record in checkpoint._ROOTS.values():
+        for fd in record[3:5]: assert stat.S_ISDIR(os.fstat(fd).st_mode)
+    assert len(checkpoint._ROOTS) == (1 if stage == "issue" else 0)

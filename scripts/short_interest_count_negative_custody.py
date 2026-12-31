@@ -1257,12 +1257,16 @@ def _install_source_negative_entries():
         if type(value) is SourceProductionPreparedPreservationLease:_SOURCE_PREPARED_CORRUPT.add(value);failed.add(value)
         elif type(value) is ProductionNegativeSourceView:_CORRUPT.add(value);failed.add(value)
     def wrap(function):
+        # The stored anchor stays readable after a refusal: a hold must keep the
+        # failed observation, and its report must say so. It grants nothing;
+        # _check_lease still refuses every corrupt view.
+        readable=function.__name__=="_source_negative_anchor"
         def guarded(*args,**kwargs):
             value=args[0] if args else None
             try:
                 if check.__code__ is not check_code:raise error_type("REFUSED: negative_original_code_changed")
                 check()
-                reject(value not in failed if type(value) in (SourceProductionPreparedPreservationLease,ProductionNegativeSourceView)
+                reject(readable or value not in failed if type(value) in (SourceProductionPreparedPreservationLease,ProductionNegativeSourceView)
                     else True,"negative_lease_changed")
                 return function(*args,**kwargs)
             except BaseException:poison(value);raise

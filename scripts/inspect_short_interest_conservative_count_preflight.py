@@ -485,6 +485,7 @@ def _install_denials(heads, current_head, *, profile=None):
         if event.startswith('socket.') and event not in ('socket.gethostname',): denied('network', 'network')
         if event == 'open':
             path, mode, flags = args
+            if type(path) is bytes: path = os.fsdecode(path)  # A bytes path is the same read.
             if type(path) is str and '/Library/Keychains/' in path: denied('credentials', 'credential_path')
             # The registered Main mount is beneath PROOF_ROOT, never a USB root.
             if type(path) is str and path.startswith('/Volumes/'): denied('unrelated_read', 'unrelated_read')

@@ -174,10 +174,14 @@ def _git_allowed(arguments, head):
 
 def _git(args, head, clock):
     require(_git_allowed(args, head), 'Git'); clock.check()
-    result = subprocess.run(['/usr/bin/git', '-c', 'credential.helper=', '-c', 'core.fsmonitor=false',
-        '-c', 'core.hooksPath=/dev/null', *args], cwd=ROOT, env=_environment(),
-        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-        timeout=max(.001, min(20, clock.check())), check=False)
+    try:
+        result = subprocess.run(['/usr/bin/git', '-c', 'credential.helper=', '-c', 'core.fsmonitor=false',
+            '-c', 'core.hooksPath=/dev/null', *args], cwd=ROOT, env=_environment(),
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            timeout=max(.001, min(20, clock.check())), check=False)
+    except subprocess.TimeoutExpired:
+        _UNKNOWN[0] = True  # Git's own transport children may outlive it.
+        raise CandidateObservationRefusal('Git') from None
     require(result.returncode == 0 and result.stderr == b'' and len(result.stdout) <= MAX_CODE, 'Git')
     clock.check(); return result.stdout
 
@@ -602,6 +606,8 @@ def _install_denials(runtime, head, clock, remote=None):
             path = os.fsdecode(path)
             if '/Library/Keychains/' in path: denied('credentials', 'credential_path', 'credentials', ('root',))
             if path in {str(ROOT / name) for name in CODE_FILES} | {RUNTIME, os.devnull}: return
+            if os.path.isabs(path) and os.path.normpath(path) != path:
+                denied('unrelated_read', 'read_unregistered', 'other_read', ('root',))
             if any(path == str(ROOT / prefix) or path.startswith(str(ROOT / prefix) + '/') for prefix in NATIVE_ROOTS): return
             if path in {str(USB / row[1]) for row in runtime.usb.INPUTS}: return
             # The original USB reader alone may open ancestor directories.
@@ -914,7 +920,7 @@ def coordinate(head, remote):
         require(_UNKNOWN[0] is False, 'cleanup')
         return packet
     finally:
-        failure = None
+        primary = sys.exc_info()[1]; failure = None
         try:
             if process is not None and process.poll() is None: _stop_owned(process)
         except BaseException as error: failure = error
@@ -924,7 +930,9 @@ def coordinate(head, remote):
                 try: runtime.close()
                 except BaseException as error:
                     if failure is None: failure = error
-        if failure is not None: raise failure
+        if failure is not None:
+            _UNKNOWN[0] = True
+            if primary is None: raise failure  # Cleanup never replaces the original refusal.
 
 
 def main(argv=None):
@@ -935,7 +943,7 @@ def main(argv=None):
     except BaseException as error:
         result = {'schema': SCHEMA, 'status': 'incomplete', 'head': args.head, 'remote': args.remote,
             'protocol_sha256': PROTOCOL_SHA256, 'diagnostic': _failure(error, {'stage': 'coordinator'}),
-            'seam_attempts': {}, 'first_denial': None, 'cleanup_failed': False, 'authority': authority()}
+            'seam_attempts': {}, 'first_denial': None, 'cleanup_failed': _UNKNOWN[0] is not False, 'authority': authority()}
     original = _WORKER_NEGATIVE[0]
     if type(original) is tuple and len(original) == 2 and result['status'] == 'incomplete':
         # Only _packet-validated, actually terminated child negatives enter
@@ -944,7 +952,9 @@ def main(argv=None):
         result['validated_worker_failure'] = {'original_packet_sha256': original[1],
             'diagnostic': prior['diagnostic'], 'cleanup_failed': prior['cleanup_failed'],
             'seam_attempts': prior['seam_attempts'], 'first_denial': prior['first_denial']}
-    clock = _PUBLICATION_CLOCK[0]
+    # Only a positive needs the deadline. An expired clock is latched, so gating
+    # the refusal on it too would discard the reason for that refusal.
+    clock = _PUBLICATION_CLOCK[0] if result['status'] == 'closed_offline_candidates_only' else None
     try:
         if clock is not None: clock.check()
         raw = canonical(result) + b'\n'

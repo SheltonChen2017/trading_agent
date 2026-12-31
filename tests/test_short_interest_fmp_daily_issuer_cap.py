@@ -70,3 +70,17 @@ def test_budget_exhaustion_refuses_not_truncates(monkeypatch):
     monkeypatch.setattr(module,"MAXIMUM_INDEX_BYTES",1)
     with pytest.raises(context.FmpContextError,match="bounded_compact"):
         build()
+
+def test_identical_composite_and_class_FIGI_is_never_an_index_relation():
+    frozen=plan(); native=index()
+    def days():
+        for ordinal,at in enumerate(frozen.sessions(),1):
+            # Day 1 is a genuine relation; day 2 repeats the composite as class.
+            rows=[row()] if ordinal==1 else [row(share_class_figi="BBG000000001")] if ordinal==2 else []
+            raw=canonical_json({"status":"OK","results":rows}).encode()
+            page=daily.CapturedDailyActiveReferencePage(at,1,daily.first_url(frozen,ordinal),raw,BEGIN,END,200,"application/json")
+            yield daily.qualify_daily_active_reference(frozen,ordinal,(page,),native,started_at=BEGIN,retrieved_at=END)
+    compiled=module.build_daily_issuer_index(frozen,days())
+    assert compiled.header()["cell_count"]==1
+    assert compiled.selected()==(("0000000001",1,"SYN","BBG000000002","sharadar:permaticker:1",1,0),)
+    assert compiled.header()["source_days"][1]["all_source_rows"]==1

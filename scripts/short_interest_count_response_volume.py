@@ -1688,11 +1688,13 @@ class ProductionSourceVolumeView:
         def check(record):
             from scripts import short_interest_count_durable_budget as budget
             original=budget.active_ticket_binding(ticket);op=record[7];state=record[8]
-            require(original[1] is op[1] and original[2] is op[2] and original[3]==1,"count_volume_ticket_changed")
+            require(type(original) is tuple and len(original)==14 and original[0] is ticket
+                and original[1] is op[1] and original[2] is op[2] and original[3]==1,"count_volume_ticket_changed")
             self.check()
             host=_native_statfs(state["directories"][0][1])
-            require(_mount_identity(host)==state["host_native"] and type(host["bsize"]) is int and host["bsize"]>0
-                and type(host["bavail"]) is int and host["bavail"]*host["bsize"]>=VIRTUAL_BYTES+1024**3,
+            require(_mount_identity(host)==state["host_native"],"count_volume_host_native_identity_changed")
+            require(type(host["bsize"]) is int and host["bsize"]>0
+                and type(host["bavail"]) is int and host["bavail"]>=0 and host["bavail"]*host["bsize"]>=VIRTUAL_BYTES+1024**3,
                 "count_volume_host_capacity_refused")
             mounted=_native_statfs(state["mount_fd"]);_native_contract(state,mounted)
             require(type(mounted["bsize"]) is int and mounted["bsize"]>0 and type(mounted["bavail"]) is int

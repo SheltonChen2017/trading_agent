@@ -116,6 +116,10 @@ def build_daily_issuer_index(plan, reports):
             # qualifier; refusals stay in its authenticated source report.
             if record[-1] or record[5] is None:
                 continue
+            # An identical composite and share-class FIGI is a retained source
+            # observation, never a separate class relation for this index.
+            if record[3] == record[4]:
+                continue
             page, row, ticker, cls, native, cik = record[0], record[1], record[2], record[4], record[5], record[12]
             context._require(cik == context._cik(cik) and record[9] is True and record[11] == "usd", "typed_daily_source_assertion_changed")
             company_offsets = offsets.setdefault(cik, bytearray())

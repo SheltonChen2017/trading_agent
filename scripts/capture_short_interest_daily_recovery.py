@@ -267,7 +267,10 @@ def _child_directory_identity(stamps):
     require(directory.resolve() == directory and parent.resolve() == parent
         and tuple(custody._OwnedOutput._stamp(path.lstat()) for path in (directory, parent)) == stamps,
         "original_child_directory_or_parent_changed")
-    return hash_payload(stamps)
+    # The live comparison above includes st_dev, which is valid only while this
+    # host keeps the volume mounted: a reboot can renumber it for an unchanged
+    # directory. The durable receipt must bind only the reboot-stable fields.
+    return hash_payload([stamp[1:] for stamp in stamps])
 
 
 def run_registered(*, head, remote, code_manifest, manifest_raw, expected_scope_sha256, expected_protocol_sha256):

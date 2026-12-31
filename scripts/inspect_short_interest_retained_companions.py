@@ -50,6 +50,7 @@ MODEL_POLICY_SHA256='df87e09d684f36335488d0f67060342ec6e67ce3b7300daba7f620f8588
 _USED=[False]
 _OWNED=[None]
 _UNKNOWN=[False]
+_GIT_UNKNOWN=[False]  # Process-wide: a timed-out Git may leave transport children.
 _NEGATIVE=[None]
 _PUBLICATION_CLOCK=[None]
 _CODES=frozenset('arguments registration root lane Git code imports runtime clock deadline denied scope source conservation witness packet exit stderr EOF timeout cleanup spent stdin FD'.split())
@@ -280,9 +281,12 @@ def git_allowed(arguments, head, spec=None):
 
 def git(arguments, head, clock, spec=None):
     require(git_allowed(arguments,head,spec),'Git');clock.check()
-    result=subprocess.run(['/usr/bin/git','-c','credential.helper=','-c','core.fsmonitor=false',
-        '-c','core.hooksPath=/dev/null',*arguments],cwd=ROOT,env=environment(),
-        stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=False,timeout=max(.001,min(20,clock.check())))
+    try:
+        result=subprocess.run(['/usr/bin/git','-c','credential.helper=','-c','core.fsmonitor=false',
+            '-c','core.hooksPath=/dev/null',*arguments],cwd=ROOT,env=environment(),
+            stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=False,timeout=max(.001,min(20,clock.check())))
+    except subprocess.TimeoutExpired:
+        _GIT_UNKNOWN[0]=True;raise RetainedCompanionInspectionRefusal('Git') from None
     require(type(result.returncode) is int and result.returncode==0 and result.stderr==b''
         and type(result.stdout) is bytes and len(result.stdout)<=MAX_CODE,'Git')
     clock.check();return result.stdout
@@ -375,7 +379,7 @@ class Runtime:
             self.shapes.extend((module,self.usb._shape(module)) for module in (primitive,helper))
             own=sys.modules.get(__name__)
             require(type(own) is ModuleType and own.__dict__ is globals(),'imports')
-            self.shapes.append((own,self.usb._shape(own,('_OWNED','_UNKNOWN','_NEGATIVE'))))
+            self.shapes.append((own,self.usb._shape(own,('_OWNED','_UNKNOWN','_NEGATIVE','_GIT_UNKNOWN'))))
             self.names=dict(self.loader.names);self.meta=tuple(sys.meta_path)
             self.methods=tuple((name,getattr(type(self.loader),name),getattr(type(self.loader),name).__code__)
                 for name in ('__init__','find_spec','create_module','exec_module'))
@@ -1502,7 +1506,7 @@ def _observe_native(root,head,remote,operation):
         bodies,stamps,primitive,helper=bootstrap(head,remote,clock,spec)
         state['stage']='imports';runtime=Runtime(bodies,primitive,helper,head,remote,clock,invocation=operation)
         descriptors=descriptor_preflight(spec);code=Lease(runtime,('code',),code=True,expected=(bodies,stamps))
-        held,interpreter=helper._runtime_read(runtime,clock);runtime.interpreter=interpreter
+        held,interpreter=_runtime_read(helper,runtime,clock);runtime.interpreter=interpreter
         stdin=StdinBinding(invocation=operation);runtime.stdin=stdin;install_denials(runtime,stdin)
         state['generator']=_native_components(runtime,state)
         ledger=runtime.model.bind_native_identity_obligations(state['generator'])
@@ -1546,7 +1550,7 @@ def _observe_native(root,head,remote,operation):
         cleanup_failed=cleanup_failed or runtime is not None and getattr(runtime,'native_cleanup_failed',False)
     require(primary is not None,'cleanup')
     return {'schema':spec.schema,'status':'incomplete','head':head,'remote':remote,'protocol_sha256':NATIVE_PROTOCOL_SHA256,
-        'diagnostic':primary,'cleanup_failed':bool(cleanup_failed),'authority':authority(),
+        'diagnostic':primary,'cleanup_failed':bool(cleanup_failed or _GIT_UNKNOWN[0]),'authority':authority(),
         'seam_attempts':dict.fromkeys(_SEAMS,0) if runtime is None else runtime.counters,
         'first_denial':None if runtime is None else runtime.first_denial}
 
@@ -1562,7 +1566,7 @@ def observe_registered(root,*,runtime_head,actual_remote):
         state['stage']='imports';runtime=Runtime(bodies,primitive,helper,runtime_head,actual_remote,clock)
         descriptors=descriptor_preflight()
         code=Lease(runtime,('code',),code=True,expected=(bodies,stamps))
-        held,interpreter=helper._runtime_read(runtime,clock);runtime.interpreter=interpreter
+        held,interpreter=_runtime_read(helper,runtime,clock);runtime.interpreter=interpreter
         stdin=StdinBinding();runtime.stdin=stdin;install_denials(runtime,stdin)
         state['generator']=_components(runtime,state,witnesses)
         ledger=runtime.model.bind_retained_companion_ledger(state['generator'])
@@ -1612,7 +1616,7 @@ def observe_registered(root,*,runtime_head,actual_remote):
             try:runtime.close()
             except BaseException:cleanup_failed=True
     require(original_failure is not None,'cleanup')
-    cleanup_failed=cleanup_failed or state.get('cleanup_failed',False)
+    cleanup_failed=cleanup_failed or state.get('cleanup_failed',False) or _GIT_UNKNOWN[0]
     return {'schema':SCHEMA,'status':'incomplete','head':runtime_head,'remote':actual_remote,
         'protocol_sha256':PROTOCOL_SHA256,'diagnostic':original_failure,'cleanup_failed':cleanup_failed,
         'seam_attempts':dict.fromkeys(_SEAMS,0) if runtime is None else runtime.counters,
@@ -1638,6 +1642,14 @@ def failure(error,state,runtime=None):
         stdin_comparison=runtime.stdin.diagnostic()
     return {'stage':state['stage'] if state.get('stage') in _STAGES else 'bootstrap','family':family,'code':code,
         'errno':number if type(number) is int and number in _ERRNOS else None,'stdin_comparison':stdin_comparison,'source_authority':False}
+
+
+def _runtime_read(helper,runtime,clock):
+    """Report the borrowed helper's interpreter refusal under this driver's codes."""
+    try:return helper._runtime_read(runtime,clock)
+    except helper.CandidateObservationRefusal as error:
+        code=error.args[0] if len(error.args)==1 and type(error.args[0]) is str else None
+        raise RetainedCompanionInspectionRefusal(code if code in _CODES else 'runtime') from None
 
 
 def _collect(process,clock,invocation=None):
@@ -1741,7 +1753,7 @@ def coordinate(head,remote):
         bodies,stamps,primitive,helper=bootstrap(head,remote,clock)
         runtime=Runtime(bodies,primitive,helper,head,remote,clock);descriptor_preflight()
         code=Lease(runtime,('code',),code=True,expected=(bodies,stamps))
-        held,interpreter=helper._runtime_read(runtime,clock);interpreter.audit()
+        held,interpreter=_runtime_read(helper,runtime,clock);interpreter.audit()
         process=subprocess.Popen([PYTHON,'-I','-B',str(ROOT/DRIVER),'--worker',head,remote],cwd=ROOT,env=environment(),
             stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True,close_fds=True)
         _OWNED[0]=(process,sys._getframe());interpreter.audit()
@@ -1771,6 +1783,8 @@ def coordinate(head,remote):
             try:operation()
             except BaseException as error:
                 if cleanup_error is None:cleanup_error=error
+        # A primary refusal wins, but its packet must still say cleanup failed.
+        if cleanup_error is not None or code is not None and code.cleanup_failed:_UNKNOWN[0]=True
         if cleanup_error is not None and primary is None:raise cleanup_error
 
 
@@ -1800,7 +1814,7 @@ def _coordinate_native(head,remote,operation):
         bodies,stamps,primitive,helper=bootstrap(head,remote,clock,spec)
         runtime=Runtime(bodies,primitive,helper,head,remote,clock,invocation=operation);descriptor_preflight(spec)
         code=Lease(runtime,('code',),code=True,expected=(bodies,stamps))
-        held,interpreter=helper._runtime_read(runtime,clock);interpreter.audit()
+        held,interpreter=_runtime_read(helper,runtime,clock);interpreter.audit()
         process=subprocess.Popen([PYTHON,'-I','-B',str(ROOT/DRIVER),'--profile',NATIVE_PROFILE,'--worker',head,remote],
             cwd=ROOT,env=environment(),stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,
             start_new_session=True,close_fds=True)
@@ -1829,6 +1843,7 @@ def _coordinate_native(head,remote,operation):
             try:action()
             except BaseException as error:
                 if cleanup_error is None:cleanup_error=error
+        if cleanup_error is not None or code is not None and code.cleanup_failed:operation.unknown=True
         if cleanup_error is not None and primary is None:raise cleanup_error
 
 
@@ -1841,17 +1856,22 @@ def _main_native(args):
         packet=_observe_native(ROOT,args.head,args.remote,operation) if args.worker else _coordinate_native(args.head,args.remote,operation)
     except BaseException as error:
         packet={'schema':NATIVE_SCHEMA,'status':'incomplete','head':args.head,'remote':args.remote,'protocol_sha256':NATIVE_PROTOCOL_SHA256,
-            'diagnostic':failure(error,{'stage':'coordinator'}),'cleanup_failed':operation.unknown is not False,
+            'diagnostic':failure(error,{'stage':'coordinator'}),'cleanup_failed':operation.unknown is not False or _GIT_UNKNOWN[0] is not False,
             'seam_attempts':dict.fromkeys(_SEAMS,0),'first_denial':None,'authority':authority()}
         original=_invocation_state(operation).get('negative')
         if original is not None:
             original_raw,sha=original;value=json.loads(original_raw)
             packet['validated_worker_failure']={'diagnostic':value['diagnostic'],'cleanup_failed':value['cleanup_failed'],
                 'seam_attempts':value['seam_attempts'],'first_denial':value['first_denial'],'original_packet_sha256':sha}
+    closed=packet['status']=='closed_offline_native_identity_obligations_only'
+    def live():
+        # Only a positive needs the deadline and the live invocation. Both latch,
+        # so gating a refusal on them would discard the reason for that refusal.
+        if closed:
+            clock=operation.publication_clock;require(type(clock) is Clock,'clock');clock.check();operation.check()
     try:
-        clock=operation.publication_clock;require(type(clock) is Clock,'clock');clock.check();operation.check()
-        raw=canonical(packet)+b'\n';require(len(raw)<=MAX_PACKET,'packet');clock.check()
-        sys.stdout.buffer.write(raw);sys.stdout.buffer.flush();clock.check();operation.check()
+        live();raw=canonical(packet)+b'\n';require(len(raw)<=MAX_PACKET,'packet');live()
+        sys.stdout.buffer.write(raw);sys.stdout.buffer.flush();live()
     except BaseException:return 2
     return 0 if packet['status']=='closed_offline_native_identity_obligations_only' else 2
 
@@ -1865,17 +1885,18 @@ def main(argv=None):
         packet=observe_registered(ROOT,runtime_head=args.head,actual_remote=args.remote) if args.worker else coordinate(args.head,args.remote)
     except BaseException as error:
         packet={'schema':SCHEMA,'status':'incomplete','head':args.head,'remote':args.remote,'protocol_sha256':PROTOCOL_SHA256,
-            'diagnostic':failure(error,{'stage':'coordinator'}),'cleanup_failed':_UNKNOWN[0] is not False,
+            'diagnostic':failure(error,{'stage':'coordinator'}),'cleanup_failed':_UNKNOWN[0] is not False or _GIT_UNKNOWN[0] is not False,
             'seam_attempts':dict.fromkeys(_SEAMS,0),'first_denial':None,'authority':authority()}
         if _NEGATIVE[0] is not None:
             original_raw,sha=_NEGATIVE[0];original=json.loads(original_raw);packet['validated_worker_failure']={'diagnostic':original['diagnostic'],
                 'cleanup_failed':original['cleanup_failed'],'seam_attempts':original['seam_attempts'],
                 'first_denial':original['first_denial'],'original_packet_sha256':sha}
-    clock=_PUBLICATION_CLOCK[0]
+    closed=packet['status']=='closed_offline_retained_observations_only';clock=_PUBLICATION_CLOCK[0]
+    def live():
+        if closed:require(type(clock) is Clock,'clock');clock.check()
     try:
-        require(type(clock) is Clock,'clock');clock.check()
-        raw=canonical(packet)+b'\n';require(len(raw)<=MAX_PACKET,'packet')
-        clock.check();sys.stdout.buffer.write(raw);sys.stdout.buffer.flush();clock.check()
+        live();raw=canonical(packet)+b'\n';require(len(raw)<=MAX_PACKET,'packet')
+        live();sys.stdout.buffer.write(raw);sys.stdout.buffer.flush();live()
     except BaseException:return 2
     return 0 if packet['status']=='closed_offline_retained_observations_only' else 2
 CODE_FILES=('data/__init__.py', 'data/exchange_calendar.py', 'data/financial_primitives.py', 'data/hashing.py', 'ml/__init__.py', 'ml/immutable_io.py', 'research/__init__.py', 'research/short_interest_etf/__init__.py', 'research/short_interest_etf/availability.py', 'research/short_interest_etf/contracts.py', 'research/short_interest_etf/finra_source_qualification.py', 'research/short_interest_etf/massive_action_supplement.py', 'research/short_interest_etf/massive_class_denominator.py', 'research/short_interest_etf/native_dated_class_reference.py', 'research/short_interest_etf/native_dated_identity.py', 'research/short_interest_etf/native_grouped_market_source.py', 'research/short_interest_etf/native_listed_venue_namespace.py', 'research/short_interest_etf/native_market_input_protocol.py', 'research/short_interest_etf/native_monthly_market_qualification.py', 'research/short_interest_etf/native_parallel_count_contract.py', 'research/short_interest_etf/native_population_class_matrix.py', 'research/short_interest_etf/native_reported_anchor_cache.py', 'research/short_interest_etf/native_reported_anchor_plan.py', 'research/short_interest_etf/preregistration.py', 'research/short_interest_etf/retained_companion_ledger.py', 'research/short_interest_etf/sharadar_actual_input_binding.py', 'research/short_interest_etf/sharadar_companion_qualification.py', 'research/short_interest_etf/sharadar_master_segments.py', 'research/short_interest_etf/sharadar_native_master_index.py', 'research/short_interest_etf/sharadar_native_observations.py', 'research/short_interest_etf/sharadar_securities_master.py', 'research/short_interest_etf/sharadar_terminal_consideration.py', 'research/short_interest_etf/terminal_disclosure_evidence.py', 'research/short_interest_etf/terminal_original_evidence.py', 'scripts/build_short_interest_native_master_offline.py', 'scripts/capture_short_interest_native_anchor_cache.py', 'scripts/capture_short_interest_native_grouped_market.py', 'scripts/capture_short_interest_native_identity.py', 'scripts/capture_short_interest_native_parallel_counts.py', 'scripts/capture_short_interest_native_population.py', 'scripts/capture_short_interest_native_reported_count_round.py', 'scripts/capture_short_interest_securities_master.py', 'scripts/continue_short_interest_native_identity.py', 'scripts/finalize_short_interest_master_offline.py', 'scripts/inspect_short_interest_conservative_count_preflight.py', 'scripts/inspect_short_interest_retained_companions.py', 'scripts/inspect_short_interest_usb_archive.py', 'scripts/load_short_interest_native_class_matrix.py', 'scripts/load_short_interest_native_identity_continuation.py', 'scripts/preflight_short_interest_native_reported_anchors.py', 'scripts/qualify_finra_short_interest.py', 'scripts/qualify_sharadar_companion.py', 'scripts/qualify_short_interest_action_supplement.py', 'scripts/qualify_short_interest_class_denominator.py', 'scripts/qualify_short_interest_native_monthly_market.py', 'scripts/qualify_short_interest_terminal_actions_offline.py', 'scripts/qualify_short_interest_terminal_disclosure.py', 'scripts/qualify_short_interest_terminal_original_offline.py', 'scripts/qualify_short_interest_usb_native_candidates.py', 'scripts/qualify_short_interest_usb_rows.py', 'scripts/read_short_interest_native_identity_continuation.py', 'scripts/short_interest_keychain.py', 'scripts/short_interest_lane_batch_guard.py', 'scripts/short_interest_monthly_market_snapshot.py', 'scripts/short_interest_reported_anchor_cache.py', 'scripts/stream_short_interest_native_identity_continuation.py', 'scripts/verify_short_interest_native_identity_continuation.py', 'scripts/verify_short_interest_terminal_originals.py')

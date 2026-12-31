@@ -246,6 +246,7 @@ def test_original_Main_primary_survives_late_code_or_denial_projection(monkeypat
     assert value['status'] == 'diagnostic_refused' and value['failure']['contract_code'] == 'main_original'
     assert value['projection']['field_names']['receipt'] == ['ctime_ns']
     assert value['postcheck_failed'] is True and value['first_denied_rule'] == denial
+    assert type(value['postcheck_failure']) is dict  # The later failure keeps its own fixed diagnostic.
 
 
 def test_different_Git_RAM_body_refuses_before_canonical_execution_or_Main(monkeypatch):

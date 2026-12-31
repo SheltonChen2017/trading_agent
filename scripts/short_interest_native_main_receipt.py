@@ -1202,14 +1202,52 @@ def _count_spawn(argv,clock,owner,role):
     environment=p.worker._environment()
     process=subprocess.Popen(argv,cwd=ROOT,env=environment,stdin=subprocess.PIPE,stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,shell=False,close_fds=True)
-    require(type(process) is _COUNT_POPEN_TYPE and type(process.pid) is int and process.pid>0
-        and all(file is not None for file in (process.stdin,process.stdout,process.stderr)),"main_factory")
-    return _CountOwnedChild(process,argv,environment,clock,owner,role,sys._getframe())
+    try:
+        require(type(process) is _COUNT_POPEN_TYPE and type(process.pid) is int and process.pid>0
+            and all(file is not None for file in (process.stdin,process.stdout,process.stderr)),"main_factory")
+        return _CountOwnedChild(process,argv,environment,clock,owner,role,sys._getframe())
+    except BaseException:
+        # The child is already running: hold it as unknown, never orphan it.
+        _count_unknown_hold(owner,process,sys.exc_info()[1])
+        raise
+
+
+_COUNT_NEGATIVES,_COUNT_SETTLE_POLLS={},40
+
+
+def production_child_known_negative(child):
+    """True only for a reaped nonzero exit with both output pipes at EOF.
+
+    That outcome is known, so its owner reports the refusal and exits. A live
+    child, a missing EOF, or a claimed zero exit stays unknown and is held.
+    """
+    try:
+        if child in _COUNT_WAITS:return False
+        if child in _COUNT_NEGATIVES:return True
+        process=child.origin[1];files={process.stdout.fileno():process.stdout,process.stderr.fileno():process.stderr}
+        total=0
+        for unused in range(_COUNT_SETTLE_POLLS):
+            for fd in tuple(files):
+                while True:
+                    try:block=os.read(fd,_COUNT_LINE_BYTES)
+                    except BlockingIOError:break
+                    if not block:del files[fd];break
+                    total+=len(block)
+                    if total>2*_COUNT_PIPE_BYTES:return False
+            if not files:
+                status=process.poll()
+                if status is not None:
+                    if type(status) is not int or status==0:return False
+                    _COUNT_NEGATIVES[child]=status;return True
+            time.sleep(.25)
+    except BaseException:pass
+    return False
 
 
 def _count_unknown_hold(owner,*originals):
     # Unknown process outcome never closes its only owned channels/contexts.
     state=(owner,originals,sys._getframe());_COUNT_HELD.append(state)
+    p._hold_notice("production-parent")
     while True:time.sleep(1)
 
 
@@ -1747,10 +1785,10 @@ def coordinate_count_production_stage_a(head,remote):
         value._anchor=record;_COUNT_CLOSED[id(value)]=record;return value
     except BaseException as error:
         failure=error
-        if child is not None and child not in _COUNT_WAITS:_count_unknown_hold(invocation,child,audit,code,error)
+        if child is not None and child not in _COUNT_WAITS and not production_child_known_negative(child):_count_unknown_hold(invocation,child,audit,code,error)
         raise
     finally:
-        if failure is not None and (child is None or child in _COUNT_WAITS):
+        if failure is not None and (child is None or child in _COUNT_WAITS or child in _COUNT_NEGATIVES):
             if audit is not None:
                 try:audit.close()
                 except BaseException:pass
@@ -2191,9 +2229,14 @@ def _source_spawn(argv,clock,owner,role):
     environment=p.worker._environment()
     process=subprocess.Popen(argv,cwd=ROOT,env=environment,stdin=subprocess.PIPE,stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,shell=False,close_fds=True)
-    require(type(process) is _COUNT_POPEN_TYPE and type(process.pid) is int and process.pid>0
-        and all(file is not None for file in (process.stdin,process.stdout,process.stderr)),"main_factory")
-    return _CountOwnedChild(process,argv,environment,clock,owner,role,sys._getframe())
+    try:
+        require(type(process) is _COUNT_POPEN_TYPE and type(process.pid) is int and process.pid>0
+            and all(file is not None for file in (process.stdin,process.stdout,process.stderr)),"main_factory")
+        return _CountOwnedChild(process,argv,environment,clock,owner,role,sys._getframe())
+    except BaseException:
+        # The child is already running: hold it as unknown, never orphan it.
+        _count_unknown_hold(owner,process,sys.exc_info()[1])
+        raise
 
 
 def launch_count_production_source_worker_first_chunk(scope):
@@ -2446,10 +2489,10 @@ def coordinate_count_production_source_first_chunk(head,remote):
         value._anchor=record;_SOURCE_MAIN_CLOSED[id(value)]=record;return value
     except BaseException as error:
         failure=error
-        if child is not None and child not in _COUNT_WAITS:_count_unknown_hold(invocation,child,audit,code,error)
+        if child is not None and child not in _COUNT_WAITS and not production_child_known_negative(child):_count_unknown_hold(invocation,child,audit,code,error)
         raise
     finally:
-        if failure is not None and (child is None or child in _COUNT_WAITS):
+        if failure is not None and (child is None or child in _COUNT_WAITS or child in _COUNT_NEGATIVES):
             if audit is not None:
                 try:audit.close()
                 except BaseException:pass
@@ -2518,7 +2561,8 @@ def _install_source_main_entries():
     native_owners=(("os",os),("select",select),("fcntl",fcntl),("sys",sys))
     native_pins=tuple((owner,name,getattr(owner,name)) for owner,names2 in (
         (os,("open","close","read","write","fstat","stat","lstat","getuid","getgid","getpid","getppid","listdir","set_blocking")),
-        (select,("select",)),(fcntl,("fcntl",)),(sys,("_getframe",))) for name in names2)
+        (select,("select",)),(fcntl,("fcntl",)),(sys,("_getframe",))) for name in names2
+        if owner is not None and hasattr(owner,name))  # Importable on non-POSIX hosts; every POSIX primitive exists here.
     check=checker_code=None
     def fail(args):
         if not args:return

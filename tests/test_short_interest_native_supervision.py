@@ -3223,7 +3223,7 @@ def test_current_main_negative_child_kernel_and_final_close_never_issue_positive
 _COUNT_STAGE_A_BIRTHS=0
 
 
-def count_stage_a_fixture(monkeypatch, *, reverse_latch=False, reverse_component=False, actual_tty=False, source=False):
+def count_stage_a_fixture(monkeypatch, *, reverse_latch=False, reverse_component=False, actual_tty=False, source=False, real_payload=False):
     """Named RAM code/config/kernel/pipe seams; no actual GUI or source."""
     import importlib.util
     global _COUNT_STAGE_A_BIRTHS
@@ -3251,7 +3251,8 @@ def count_stage_a_fixture(monkeypatch, *, reverse_latch=False, reverse_component
         def named(self):self.audit()
     class TTY:
         def __init__(self,*args,**kwargs):self.pending=bytearray()
-        def read(self):h.events.append('read_'+h.queue[0]['event']);return h.queue.pop(0)
+        def read(self,ended=None):h.events.append('read_'+h.queue[0]['event']);return h.queue.pop(0)
+        def quiet(self):h.events.append('quiet')
         def send(self,packet):h.sent.append(packet);h.events.append('send_'+packet['event'])
     def kernel(*args,**kwargs):
         if h.kernel_fail:raise p.SupervisionRefusal('REFUSED: supervision_kernel')
@@ -3267,7 +3268,7 @@ def count_stage_a_fixture(monkeypatch, *, reverse_latch=False, reverse_component
     class Transaction(Config):
         def __init__(self,*args,**kwargs):pass
     def closed_hold(*items):h.hold.append(items);raise RuntimeError('NAMED_TEST_ONLY_UNKNOWN_HOLD')
-    h.root_role,h.ack_cap,h.drain_cap=object(),object(),object()
+    h.root_role,h.ack_cap,h.drain_cap=object(),object(),object();h.known_negative=False;h.payloads=[]
     h.begin_cap=h.drain_cap
     facts={'head':HEAD,'remote':REMOTE,'operation':'c'*32,'main_pid':os.getpid()+10,'root_pid':os.getpid(),
         'original_begin':100.,'original_deadline':3700.}
@@ -3312,7 +3313,8 @@ def count_stage_a_fixture(monkeypatch, *, reverse_latch=False, reverse_component
         production_root_context_binding=lambda role:(h.code,h.clock),
         production_main_ack_binding=lambda cap:raw_packet('main_open_ack') if cap is h.ack_cap else b'{}\n',
         production_main_drain_binding=lambda cap:raw_packet('main_drain') if cap is h.drain_cap else b'{}\n',
-        _count_validate_opening=lambda *args:None,launch_count_production_source_worker=spawn)
+        _count_validate_opening=lambda *args:None,launch_count_production_source_worker=spawn,
+        production_child_known_negative=lambda child:h.known_negative)
     if source:
         from scripts import short_interest_native_main_receipt as original_main
         monkeypatch.setattr(original_main,'p',p)
@@ -3327,7 +3329,12 @@ def count_stage_a_fixture(monkeypatch, *, reverse_latch=False, reverse_component
         '_LoadTransaction':Transaction,'prepare_bootstrap':lambda *a,**kw:{'spec_sha256':'1'*64},
         '_read_config':lambda *a,**kw:(Config(),Config()),'_count_main_module':lambda:main,
         '_read_count_production_config':lambda *a,**kw:(Config(),Config(),facts),'_count_hold_unknown':closed_hold,
-        '_guard':lambda *args:None}
+        '_guard':lambda *args:None,'_SETTLE_POLLS':2}
+    def payload(head,remote,observer,*,profile):
+        # The real preparation normalizes the observer into a new mapping.
+        h.payloads.append(p._payload(head,remote,h.code.manifest,p.startup._observer_config(observer),profile=profile))
+        return {'spec_sha256':'1'*64}
+    if real_payload:hooks['prepare_bootstrap']=payload
     if source:
         for old,new in (('_CountProductionTTY','_SourceProductionTTY'),('_count_main_module','_source_main_module'),
                 ('_read_count_production_config','_read_source_production_config'),('_count_hold_unknown','_source_hold_unknown')):
@@ -3372,7 +3379,7 @@ def test_count_production_root_failure_cannot_restore_or_emit_closure(monkeypatc
         try:call()
         except p.SupervisionRefusal:return True
         return False
-    with pytest.raises((p.SupervisionRefusal,RuntimeError)):
+    with pytest.raises((p.SupervisionRefusal,RuntimeError)) as caught:
         with p.open_count_production_root(HEAD,REMOTE,h.root_role) as opening:
             if failure in ('kernel','getter_restore'):
                 h.kernel_fail=True;observed.append(refuses(opening.opening_packet));phases.append(opening._anchor[9][0])
@@ -3380,9 +3387,14 @@ def test_count_production_root_failure_cannot_restore_or_emit_closure(monkeypatc
             elif failure=='late_clock':h.tick=3701.;observed.append(refuses(lambda:opening.accept_main_ack(h.ack_cap)))
             else:
                 opening.accept_main_ack(h.ack_cap);opening.drain(h.drain_cap);h.terminal=True;h.late_config=True
+                phases.append(opening._anchor[9][0]);h.events.clear()
     # Outside the expected-error context: its unknown-hold cannot mask these.
     if failure in ('kernel','getter_restore'):assert observed==[True,True] and phases==['FAILED']
     elif failure=='late_clock':assert observed==[True]
+    else:
+        # The drained exit reached the final config audit; no earlier refusal.
+        assert phases==['DRAINED'] and caught.value.args==('REFUSED: supervision_original',)
+        assert h.events[:3]==['read_producer_source_blocked_closed','code_audit','config_audit'] and not h.hold
     assert p._COUNT_ROOT_CLOSED=={}
 
 
@@ -3625,8 +3637,8 @@ def test_count_source_root_original_ACK_then_SourceBegin_then_kernel_closure(mon
 
 @pytest.mark.parametrize('failure',['kernel_restore','late_begin','late_config','producer_replacement'])
 def test_count_source_root_original_failure_is_permanent_and_never_closes(monkeypatch,failure):
-    h=count_stage_a_fixture(monkeypatch,source=True);p=h.p;refused=[]
-    with pytest.raises((p.SupervisionRefusal,RuntimeError)):
+    h=count_stage_a_fixture(monkeypatch,source=True);p=h.p;refused=[];phases=[]
+    with pytest.raises((p.SupervisionRefusal,RuntimeError)) as caught:
         with p.open_count_production_source_root(HEAD,REMOTE,h.root_role) as opening:
             if failure=='kernel_restore':
                 for broken in (True,False):
@@ -3642,9 +3654,18 @@ def test_count_source_root_original_failure_is_permanent_and_never_closes(monkey
                     else:refused.append(False)
             else:
                 opening.accept_main_ack(h.ack_cap)
-                if failure=='late_begin':h.tick=3701.
+                phases.append(opening._anchor[9][0]);h.events.clear()
+                if failure=='late_begin':h.tick=3701.;h.terminal=True
                 opening.begin_source(h.begin_cap);h.terminal=True;h.late_config=True
+                phases.append(opening._anchor[9][0]);h.events.clear()
     if failure in ('kernel_restore','producer_replacement'):assert refused==[True,True]
+    elif failure=='late_begin':
+        # The expired original clock refuses before SourceBegin is written.
+        assert phases==['ACKED'] and caught.value.args==('REFUSED: native_proof_deadline',)
+        assert [item['event'] for item in h.sent]==['main_open_ack'] and not h.hold
+    else:
+        assert phases==['ACKED','BEGUN'] and caught.value.args==('REFUSED: supervision_original',)
+        assert h.events[:3]==['read_producer_source_first_chunk_closed','code_audit','config_audit'] and not h.hold
     assert not p._SOURCE_ROOT_CLOSED
 
 
@@ -3687,3 +3708,161 @@ def test_count_source_genuine_generated_GUI_bootstrap_help_is_source_free():
     result=subprocess.run([*argv,'--help'],cwd=proof.ROOT,env=value['EnvironmentVariables'],stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=False,timeout=10)
     assert result.returncode==0 and b'run-count-production-source-first-chunk' in result.stdout and result.stderr==b''
+
+
+@pytest.mark.parametrize('profile',proof._PROFILES if hasattr(proof,'_PROFILES') else (proof.LEGACY_V4,proof.LOCAL_NATIVE_V1,
+    proof.LOCAL_MAIN_V1,proof.LOCAL_MAIN_CURRENT_V2,proof.COUNT_PRODUCTION_STAGE_A,proof.COUNT_PRODUCTION_SOURCE_FIRST_CHUNK))
+def test_every_committed_roster_file_fits_the_code_reader(profile):
+    root=Path(proof.__file__).resolve().parents[1];names=tuple(proof._code_files(profile))
+    assert 'scripts/prove_short_interest_native_supervision.py' in names
+    assert max((root/name).stat().st_size for name in names)<=proof.MAXIMUM_CODE_BYTES
+
+
+def test_code_blob_reads_exceed_the_control_cap_which_other_git_output_keeps(monkeypatch):
+    monkeypatch.setattr(proof.worker,'_physical',lambda:None);size=[300_000]
+    def run(argv,**kwargs):
+        assert argv[0]=='git' and kwargs['timeout']==30 and kwargs['env']==proof.worker._environment()
+        return subprocess.CompletedProcess(argv,0,b'x'*size[0],None)
+    monkeypatch.setattr(proof.subprocess,'run',run)
+    assert len(proof._git(['show',HEAD+':file']))==300_000
+    with pytest.raises(Exception,match='REFUSED'):proof._git(['rev-parse','HEAD'])
+    size[0]=proof.MAXIMUM_CODE_BYTES+1
+    with pytest.raises(proof.SupervisionRefusal,match='supervision_code'):proof._git(['show',HEAD+':file'])
+
+
+@pytest.mark.parametrize('source',[False,True])
+def test_production_payload_accepts_the_normalized_observer_and_fits_its_own_limit(monkeypatch,source):
+    h=count_stage_a_fixture(monkeypatch,source=source,real_payload=True);p=h.p
+    opened=p.open_count_production_source_root if source else p.open_count_production_root
+    with opened(HEAD,REMOTE,h.root_role) as opening:
+        opening.accept_main_ack(h.ack_cap)
+        (opening.begin_source if source else opening.drain)(h.begin_cap if source else h.drain_cap);h.terminal=True
+    raw=canonical_json(h.payloads[0]).encode()
+    profile=p.COUNT_PRODUCTION_SOURCE_FIRST_CHUNK if source else p.COUNT_PRODUCTION_STAGE_A
+    assert len(h.payloads)==1 and h.payloads[0]['production']['operation']=='c'*32
+    assert p.MAX_CONFIG<len(raw)<=p._config_limit(profile)==p.MAX_PRODUCTION_CONFIG
+    assert all(p._config_limit(old)==p.MAX_CONFIG==4096 for old in
+        (p.LEGACY_V4,p.LOCAL_NATIVE_V1,p.LOCAL_MAIN_V1,p.LOCAL_MAIN_CURRENT_V2))
+
+
+def test_production_payload_still_refuses_a_different_observer(monkeypatch):
+    h=count_stage_a_fixture(monkeypatch);p=h.p
+    with p.open_count_production_root(HEAD,REMOTE,h.root_role) as opening:
+        observer=dict(opening._anchor[6],nonce='f'*32)
+        with pytest.raises(p.SupervisionRefusal):p._count_current_root_facts(HEAD,REMOTE,observer)
+        opening.accept_main_ack(h.ack_cap);opening.drain(h.drain_cap);h.terminal=True
+
+
+def test_production_code_audit_is_bracketed_by_two_lane_guards(tmp_path,monkeypatch):
+    paths=proof._count_production_code_paths();calls=[];monkeypatch.setattr(proof,'ROOT',tmp_path)
+    monkeypatch.setattr(proof,'_guard',lambda *a:calls.append(a))
+    for name in paths:
+        path=tmp_path/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(b'# committed toy\n')
+    monkeypatch.setattr(proof,'_git',lambda args:(tmp_path/args[1].split(':',1)[1]).read_bytes())
+    code=proof._Code7(HEAD,REMOTE,proof._CountProductionClock())
+    try:calls.clear();code.audit();assert calls==[(HEAD,REMOTE)]*2
+    finally:code.close()
+
+
+def _advance(h,stop):
+    while not stop.wait(.02):h.tick+=1
+
+
+def _peer(h,script):
+    """One bounded owned PTY peer; it creates no GUI job or source process."""
+    import threading
+    h.thread_errors=[]
+    def start(observer):
+        def run():
+            try:
+                h.peer=os.open(observer['slave_path'],os.O_RDWR|os.O_NOFOLLOW|os.O_NOCTTY)
+                def send(event):os.write(h.peer,(canonical_json(h.packet(event))+'\n').encode())
+                def receive():
+                    raw=bytearray()
+                    while not raw.endswith(b'\n'):raw.extend(os.read(h.peer,1))
+                script(send,receive)
+            except BaseException as error:h.thread_errors.append(error)
+        h.thread=threading.Thread(target=run,daemon=True);h.thread.start()
+    h.on_bootstrap=start
+
+
+def test_root_reports_a_producer_that_exits_without_a_packet(monkeypatch):
+    import threading
+    h=count_stage_a_fixture(monkeypatch,actual_tty=True);p=h.p;stop=threading.Event()
+    def exits(send,receive):
+        while not h.started:stop.wait(.01)
+        h.terminal=True
+    _peer(h,exits)
+    ticker=threading.Thread(target=_advance,args=(h,stop),daemon=True);ticker.start()
+    try:
+        with pytest.raises(p.SupervisionRefusal,match='supervision_negative'):
+            with p.open_count_production_root(HEAD,REMOTE,h.root_role):pytest.fail('no opening exists')
+    finally:stop.set();ticker.join(3);h.thread.join(3);os.close(h.peer)
+    assert not h.hold and not p._COUNT_ROOT_CLOSED
+
+
+def test_bytes_written_after_the_final_packet_veto_the_closure(monkeypatch):
+    h=count_stage_a_fixture(monkeypatch,actual_tty=True);p=h.p
+    def whole(send,receive):
+        send('production_opening');receive();send('production_acknowledged');receive()
+        h.terminal=True;send('producer_source_blocked_closed')
+    _peer(h,whole)
+    class Events(list):
+        def append(self,value):
+            super().append(value)
+            if value=='config_audit' and h.terminal and 'late' not in self:super().append('late');os.write(h.peer,b'late\n')
+    h.events=Events(h.events)
+    with pytest.raises(p.SupervisionRefusal,match='supervision_original'):
+        with p.open_count_production_root(HEAD,REMOTE,h.root_role) as opening:
+            opening.accept_main_ack(h.ack_cap);opening.drain(h.drain_cap)
+    h.thread.join(3);os.close(h.peer)
+    assert 'late' in h.events and not h.thread_errors and not p._COUNT_ROOT_CLOSED
+
+
+def test_unread_PTY_write_ends_at_the_original_deadline(monkeypatch):
+    h=count_stage_a_fixture(monkeypatch,actual_tty=True);p=h.p;import threading;stop=threading.Event();seen=[]
+    def unread(send,receive):
+        # Without canonical mode a full input queue pushes back on the writer.
+        settings=proof.startup.termios.tcgetattr(h.peer);settings[3]&=~proof.startup.termios.ICANON
+        proof.startup.termios.tcsetattr(h.peer,proof.startup.termios.TCSANOW,settings);send('production_opening')
+    _peer(h,unread)
+    def late():
+        while not stop.wait(.02):h.tick+=60
+    with pytest.raises((p.SupervisionRefusal,RuntimeError)):
+        with p.open_count_production_root(HEAD,REMOTE,h.root_role) as opening:
+            threading.Thread(target=late,daemon=True).start()
+            try:opening._anchor[7].send({'fill':'x'*60000})
+            except BaseException as error:seen.append(error)
+            finally:stop.set()
+    h.thread.join(3);os.close(h.peer)
+    assert len(seen)==1 and type(seen[0]) is p.SupervisionRefusal and 'deadline' in str(seen[0])
+
+
+def test_exit_that_races_the_refusal_is_a_negative_not_an_unknown_hold(monkeypatch):
+    h=count_stage_a_fixture(monkeypatch);p=h.p;h.queue=[{**h.packet('forged')}]
+    query=p._query_service.__code__  # The fixture's kernel stays the only observer.
+    class Queue(list):
+        def pop(self,index):h.terminal=True;return super().pop(index)
+    h.queue=Queue(h.queue)
+    with pytest.raises(p.SupervisionRefusal,match='supervision_original'):
+        with p.open_count_production_root(HEAD,REMOTE,h.root_role):pytest.fail('forged opening accepted')
+    assert query is p._query_service.__code__ and not h.hold and not p._COUNT_ROOT_CLOSED
+
+
+@pytest.mark.parametrize('known',[True,False])
+def test_producer_holds_only_a_child_whose_exit_is_unknown(monkeypatch,known):
+    h=count_stage_a_fixture(monkeypatch);p=h.p;h.known_negative=known
+    h.loaded=h.started=True;monkeypatch.setattr(p.os,'getpid',lambda:777)
+    monkeypatch.setattr(p.startup,'_tty_check',lambda *args:None);h.child_queue=[h.packet('process_refused')]
+    observer={'nonce':'c'*32,'terminal':[1,2,3,4,5,6],'slave_path':'/dev/ttys999'}
+    with pytest.raises(p.SupervisionRefusal if known else RuntimeError):p.run_count_production_stage_a(HEAD,REMOTE,'1'*64,observer)
+    assert len(h.hold)==(0 if known else 1)
+
+
+def test_hold_emits_one_bounded_fixed_line(capfd):
+    try:raise proof.SupervisionRefusal('REFUSED: supervision_kernel')
+    except proof.SupervisionRefusal:proof._hold_notice('count-production-stage-a')
+    raw=capfd.readouterr().err
+    assert raw.count('\n')==1 and len(raw)<=2048
+    value=json.loads(raw)
+    assert value['event']=='unknown_held' and value['failure']['contract_code']=='supervision_kernel'

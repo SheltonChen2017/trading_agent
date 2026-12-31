@@ -355,7 +355,9 @@ def qualify_daily_active_reference(plan, day_ordinal, pages, index, *, started_a
             collision = tuple(tuple(sorted(set(filter(None, (normal(value) for value in original.values(name))))))
                 for name, normal in (("ticker", _collision), ("composite_figi", identity._collision_figi), ("share_class_figi", identity._collision_figi)))
             peers.append(collision)
-            if ticker is None or composite is None or cls is None or composite == cls:
+            # As in native_dated_identity: equality is refused by consumers, so
+            # retained v1 day reports keep replaying byte for byte.
+            if ticker is None or composite is None or cls is None:
                 reasons.append("missing_or_malformed_dated_identity_fields")
             if (single("locale"), single("market"), single("type")) != ("us", "stocks", "CS"):
                 reasons.append("outside_dated_US_market_common_stock")

@@ -243,10 +243,13 @@ def _root(operation, volume, op, origin):
         path = origin[2] / ROOT_NAME; pin = _dir(os.fstat(fd))
         require(_dir(path.lstat()) == pin and pin[0] == origin[4][0] and not os.listdir(fd),
             "checkpoint_directory_changed")
+        source_profile = _source_profile(operation)
         record = op, volume, origin, mount_fd, fd, path, pin, _code_pins()
-        _ROOTS[operation] = record
-        if _source_profile(operation) is not None: _issue_original_source_root(operation, record)
-        fds.clear(); return record
+        # Registration transfers ownership of both descriptors. A later failure
+        # must not leave a registered record that points at closed numbers.
+        _ROOTS[operation] = record; fds.clear()
+        if source_profile is not None: _issue_original_source_root(operation, record)
+        return record
     finally: _close_all(fds)
 
 

@@ -347,7 +347,10 @@ def qualify_dated_identity(pages, index, *, query_date, started_at, retrieved_at
                     reasons.append("unknown_source_row_fields")
                 ticker, composite, class_figi = _text(raw.get("ticker")), _figi(raw.get("composite_figi")), _figi(raw.get("share_class_figi"))
                 peers.append((_collision(raw.get("ticker")), _collision_figi(raw.get("composite_figi")), _collision_figi(raw.get("share_class_figi"))))
-                if ticker is None or composite is None or class_figi is None or composite == class_figi:
+                # Equal composite/class tokens stay a retained v1 observation:
+                # saved reports are replayed byte for byte under this policy.
+                # Consumers refuse the relation (see distinct-FIGI checks there).
+                if ticker is None or composite is None or class_figi is None:
                     reasons.append("missing_or_malformed_dated_identity_fields")
                 if (raw.get("locale"), raw.get("market"), raw.get("type")) != ("us", "stocks", "CS"):
                     reasons.append("outside_dated_US_listing_common_stock")

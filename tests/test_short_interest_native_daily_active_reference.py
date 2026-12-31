@@ -86,7 +86,6 @@ def test_partial_reordered_protected_or_duplicate_calendar_cannot_freeze(session
     ({"last_updated_utc": "2022-01-03"}, "malformed_optional_identity_clock"),
     ({"shares_outstanding": 100}, "unknown_source_row_fields"),
     ({"composite_figi": None}, "missing_or_malformed_dated_identity_fields"),
-    ({"share_class_figi": "BBG000000001"}, "missing_or_malformed_dated_identity_fields"),
     ({"share_class_figi": "1"}, "missing_or_malformed_dated_identity_fields")])
 def test_missing_malformed_or_outside_source_fields_retained_not_transferred(changes, reason):
     record = qualify((captured(body([row(**changes)])),)).to_payload()["rows"][0]
@@ -220,3 +219,12 @@ def test_third_same_class_different_native_peer_is_fenced_before_or_after_global
     result = qualify((captured(body(rows)),), index(extra)).to_payload()["rows"]
     assert all(record[5] is None for record in result)
     assert "dated_class_native_missing_or_conflicting" in result[2][-1]
+
+
+def test_equal_composite_and_class_token_keeps_the_v1_day_report_replayable():
+    # rebuild_day compares retained day reports byte for byte under this
+    # unchanged policy hash; the refusal belongs to the consuming index.
+    value = qualify((captured(body([row(share_class_figi="BBG000000001")])),)).to_payload()
+    record = dict(zip(source.ROW_FIELDS, value["rows"][0], strict=True))
+    assert record["refusal_reasons"] == [] and record["provider_security_id"] == "sharadar:permaticker:1"
+    assert record["composite_figi"] == record["share_class_figi"] == "BBG000000001"

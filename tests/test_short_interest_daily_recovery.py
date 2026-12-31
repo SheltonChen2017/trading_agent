@@ -441,6 +441,30 @@ def test_registered_child_receipt_is_returned_only_after_all_contexts_and_last_r
     assert json.loads((directory / "round.post-publication-audit.json").read_bytes())["complete_recovery_scope"] is True
 
 
+@_POSIX_CAPTURE_ONLY
+def test_durable_child_directory_identity_survives_device_renumbering_only(monkeypatch, tmp_path):
+    directory = tmp_path.resolve() / "child"; directory.mkdir(mode=0o700); directory.parent.chmod(0o700)
+    monkeypatch.setattr(driver, "DIRECTORY", directory)
+    original_stamp = custody._OwnedOutput._stamp
+    def stamps(): return tuple(custody._OwnedOutput._stamp(path.lstat()) for path in (directory, directory.parent))
+    before, original = driver._child_directory_identity(stamps()), stamps()
+
+    # A reboot renumbers the volume; the same directory must still replay.
+    def renumbered(info):
+        device, *rest = original_stamp(info)
+        return (device + 1, *rest)
+    monkeypatch.setattr(custody._OwnedOutput, "_stamp", staticmethod(renumbered))
+    assert driver._child_directory_identity(stamps()) == before
+    # A device change inside one live operation still refuses.
+    with pytest.raises(m.DailyRecoveryRefusal, match="original_child_directory_or_parent_changed"):
+        driver._child_directory_identity(original)
+    monkeypatch.setattr(custody._OwnedOutput, "_stamp", staticmethod(original_stamp))
+
+    # A replacement directory is a different identity, even with equal names.
+    directory.rename(directory.with_name("retired")); directory.mkdir(mode=0o700)
+    assert driver._child_directory_identity(stamps()) != before
+
+
 @pytest.mark.parametrize("reason", ["remote", "producer_error"])
 @_DESIGNATED_ROOT_ONLY
 def test_preclosure_drift_or_producer_error_cannot_complete_cached_qualified_days(monkeypatch, tmp_path, reason):

@@ -144,7 +144,7 @@ sys.exit(0 if result['status']=='closed_observation' else 2)
 
 @pytest.fixture(autouse=True)
 def isolated(monkeypatch):
-    for name,value in (('_USED',[False]),('_OWNED',[None]),('_UNKNOWN',[False]),('_NEGATIVE',[None]),('_PUBLICATION_CLOCK',[None])):
+    for name,value in (('_USED',[False]),('_OWNED',[None]),('_UNKNOWN',[False]),('_NEGATIVE',[None]),('_PUBLICATION_CLOCK',[None]),('_GIT_UNKNOWN',[False])):
         monkeypatch.setattr(d,name,value)
     birth,state,event=d._lease_issuer()
     monkeypatch.setattr(d,'_lease_birth',birth);monkeypatch.setattr(d,'_lease_state',state);monkeypatch.setattr(d,'_lease_event',event)
@@ -1690,3 +1690,52 @@ def test_ram_domain_order_reversal_reproduces_closed_scope_runtime_refusal(tmp_p
     assert value['diagnostic']['family']=='driver' and value['diagnostic']['code']=='source'
     assert value['first_denial'] is None and value['seam_attempts']==dict.fromkeys(d._SEAMS,0)
     assert value['original_anchor_unchanged'] is True
+
+
+@pytest.mark.parametrize('native',[False,True])
+@pytest.mark.parametrize('role',['worker','coordinator'])
+def test_expired_deadline_publishes_a_refusal_and_never_a_positive(monkeypatch,native,role):
+    n=fresh_native_driver(monkeypatch) if native else d
+    entry=('_observe_native' if role=='worker' else '_coordinate_native') if native else ('observe_registered' if role=='worker' else 'coordinate')
+    clock=n.Clock(1);clock.failed=True
+    for late in (None,native_positive(n) if native else positive()):
+        def expired(*args,**kwargs):
+            if native:
+                operation=args[-1];operation.publication_clock=clock
+            else:n._PUBLICATION_CLOCK[0]=clock
+            if late is not None:return late
+            raise n.RetainedCompanionInspectionRefusal('deadline')
+        monkeypatch.setattr(n,entry,expired);output=io.BytesIO();monkeypatch.setattr(n.sys,'stdout',SimpleNamespace(buffer=output))
+        assert n.main([*(['--profile',n.NATIVE_PROFILE] if native else []),*(['--worker'] if role=='worker' else []),HEAD,REMOTE])==2
+        if late is not None:assert output.getvalue()==b''
+        else:
+            value=json.loads(output.getvalue());assert value['status']=='incomplete' and value['diagnostic']['code']=='deadline'
+
+
+@pytest.mark.parametrize('native',[False,True])
+def test_secondary_cleanup_failure_is_reported_beside_the_primary(monkeypatch,native):
+    n=fresh_native_driver(monkeypatch) if native else d
+    controller_fixture(monkeypatch,driver=n,profile=n.NATIVE_SPEC if native else None,
+        value=native_positive(n) if native else positive(),stderr=b'FABRICATED_STDERR')
+    def abort(self,**kwargs):self.cleanup_failed=True
+    monkeypatch.setattr(n.Lease,'abort',abort)
+    output=io.BytesIO();monkeypatch.setattr(n.sys,'stdout',SimpleNamespace(buffer=output))
+    assert n.main([*(['--profile',n.NATIVE_PROFILE] if native else []),HEAD,REMOTE])==2
+    value=json.loads(output.getvalue())
+    assert value['diagnostic']['code']=='EOF' and value['cleanup_failed'] is True
+
+
+def test_git_timeout_is_classified_and_reported_as_unfinished_cleanup(monkeypatch):
+    def slow(command,**kwargs):raise subprocess.TimeoutExpired(command,kwargs['timeout'])
+    monkeypatch.setattr(d.subprocess,'run',slow)
+    with pytest.raises(d.RetainedCompanionInspectionRefusal,match='^Git$'):d.git(['rev-parse','HEAD'],HEAD,Clock())
+    assert d._GIT_UNKNOWN==[True] and d._UNKNOWN==[False]
+
+
+@pytest.mark.parametrize('raised,code',[('runtime','runtime'),('PRIVATE_TEXT','runtime')])
+def test_borrowed_interpreter_refusal_keeps_a_fixed_driver_code(raised,code):
+    class Foreign(ValueError):pass
+    def refuse(*args):raise Foreign(raised)
+    helper=SimpleNamespace(CandidateObservationRefusal=Foreign,_runtime_read=refuse)
+    with pytest.raises(d.RetainedCompanionInspectionRefusal,match='^'+code+'$') as caught:d._runtime_read(helper,None,Clock())
+    assert d.failure(caught.value,{'stage':'imports'})['family']=='driver'

@@ -78,7 +78,6 @@ def test_duplicate_nonfinite_counts_and_malformed_JSON_refuse(bad):
     ({"active": False}, "active_panel_assertion_conflict"),
     ({"composite_figi": None}, "missing_or_malformed_dated_identity_fields"),
     ({"share_class_figi": "1"}, "missing_or_malformed_dated_identity_fields"),
-    ({"share_class_figi": COMPOSITE}, "missing_or_malformed_dated_identity_fields"),
     ({"new_shares": 100}, "unknown_source_row_fields"),
     ({"last_updated_utc": "2023-01-13"}, "malformed_optional_identity_clock")])
 def test_outside_and_malformed_rows_are_retained_not_admitted(changes, reason):
@@ -202,3 +201,12 @@ def test_capture_revalidation_cannot_reset_original_anchor_after_byte_replacemen
     with pytest.raises(identity.NativeDatedIdentityError, match="capture_page_changed"):
         captured.__post_init__()
     assert captured._anchor is original_anchor
+
+
+def test_equal_composite_and_class_token_keeps_the_v1_report_replayable():
+    # Retained date reports are rebuilt and compared byte for byte under this
+    # unchanged policy hash, so the producer must keep the original outcome.
+    record = dict(zip(identity.ROW_FIELDS, qualify((page(True, [row(share_class_figi=COMPOSITE)]), page(False))).to_payload()["rows"][0]))
+    assert record["refusal_reasons"] == []
+    assert record["provider_security_id"] == "sharadar:permaticker:1"
+    assert record["composite_figi"] == record["share_class_figi"] == COMPOSITE

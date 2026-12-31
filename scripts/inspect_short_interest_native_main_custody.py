@@ -283,7 +283,7 @@ def inspect_registered(head, remote):
             primary = error
             result['failure'] = _fixed(error, main, helper)
             result['projection'] = _projection()
-        else: post_failed = True
+        else: post_failed = True; result['postcheck_failure'] = _fixed(error, main, helper)
     finally:
         for item in reversed(holds):
             try: item.close(); item.after_close()

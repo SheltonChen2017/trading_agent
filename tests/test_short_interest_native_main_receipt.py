@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import stat
 import subprocess
+import sys
 from types import SimpleNamespace
 
 import pytest
@@ -1108,7 +1109,7 @@ def count_main(tmp_path, monkeypatch, request):
     class UnknownHeld(BaseException): pass
     def hold(*args):
         state.events.append("unknown_held");fresh._COUNT_HELD.append(args);raise UnknownHeld()
-    fresh._count_unknown_hold=hold
+    fresh._count_unknown_hold=hold;fresh._COUNT_SETTLE_POLLS=2
     def member_on_other_device(info):
         fields = {name: getattr(info, name) for name in ("st_mode", "st_ino", "st_uid", "st_gid")}
         return SimpleNamespace(**fields, st_dev=info.st_dev + 1)
@@ -1392,7 +1393,9 @@ def test_count_production_terminal_vetoes_preserve_unknown_owner(count_main,faul
     with pytest.raises((q.NativeMainReceiptRefusal,h.UnknownHeld)):
         q.coordinate_count_production_stage_a(HEAD,REMOTE)
     assert not q._COUNT_CLOSED
-    if fault!="late_code":assert "unknown_held" in h.state.events
+    # A reaped nonzero exit with both EOFs is known, so its owner may report it.
+    if fault=="wait_nonzero":assert "unknown_held" not in h.state.events and len(q._COUNT_NEGATIVES)==1
+    elif fault!="late_code":assert "unknown_held" in h.state.events
 
 
 def test_count_production_direct_child_live_failure_cannot_reset(count_main):
@@ -1738,3 +1741,52 @@ def test_source_worker_outer_failure_keeps_original_frame_and_requires_hold(coun
     assert len(captured)==1
     assert captured[0][1] is primary if stage!='role_exit' else type(captured[0][1]) is q.NativeMainReceiptRefusal
     assert not q._SOURCE_MAIN_CLOSED
+
+
+@pytest.mark.parametrize("source",[False,True])
+def test_running_child_is_held_when_its_wrapper_cannot_be_built(monkeypatch,source):
+    held=[]
+    class Held(BaseException):pass
+    def hold(owner,*rest):held.append((owner,rest));raise Held()
+    process=SimpleNamespace(pid=4321,stdin=object(),stdout=object(),stderr=object())
+    monkeypatch.setattr(m,"_count_unknown_hold",hold)
+    monkeypatch.setattr(m,"_COUNT_POPEN_TYPE",SimpleNamespace)
+    monkeypatch.setattr(m.subprocess,"Popen",lambda *a,**k:process)
+    def refuse(*args):raise OSError("fictional setup failure")
+    monkeypatch.setattr(m,"_CountOwnedChild",refuse)
+    name="_source_spawn" if source else "_count_spawn"
+    launcher="launch_count_production_source_worker"+("_first_chunk" if source else "")
+    clock=object();row=(None,)*7+(clock,)+(None,)*4;scope=object()
+    monkeypatch.setattr(m.p,"production_source_producer_binding" if source else "production_producer_binding",lambda value:row)
+    monkeypatch.setattr(m,"_source_worker_command" if source else "_count_worker_command",lambda value:["fixed"])
+    space=m.__dict__;monkeypatch.setitem(space,"_fictional_launch",None)
+    exec("def _fictional_launch(scope,clock):\n return "+name+"(['fixed'],clock,scope,'source_worker')\n",space)
+    registry=m._COUNT_SOURCE_BODY_CODES if source else m._COUNT_BODY_CODES
+    monkeypatch.setitem(registry,launcher,space["_fictional_launch"].__code__)
+    with pytest.raises(Held):space["_fictional_launch"](scope,clock)
+    assert held[0][0] is scope and held[0][1][0] is process and type(held[0][1][1]) is OSError
+
+
+@pytest.mark.parametrize("status,eof,expected",[(2,True,True),(0,True,False),(True,True,False),(None,True,False),(2,False,False)])
+def test_only_a_reaped_nonzero_exit_with_both_EOF_is_a_known_negative(monkeypatch,status,eof,expected):
+    monkeypatch.setattr(m,"_COUNT_SETTLE_POLLS",2);monkeypatch.setattr(m.time,"sleep",lambda value:None)
+    pairs=[os.pipe(),os.pipe()]
+    for read,write in pairs:
+        os.set_blocking(read,False);os.write(write,b"fixed refusal\n")
+        if eof:os.close(write)
+    files=[os.fdopen(read,"rb",buffering=0) for read,unused in pairs]
+    class Child:pass
+    child=Child();child.origin=(child,SimpleNamespace(stdout=files[0],stderr=files[1],poll=lambda:status))
+    try:assert m.production_child_known_negative(child) is expected
+    finally:
+        m._COUNT_NEGATIVES.pop(child,None)
+        for file in files:file.close()
+        if not eof:
+            for unused,write in pairs:os.close(write)
+
+
+def test_main_receipt_imports_without_fcntl():
+    root=Path(__file__).resolve().parents[1]
+    code="import sys;sys.path.insert(0,%r);sys.modules['fcntl']=None\nimport scripts.short_interest_native_main_receipt\n"%str(root)
+    result=subprocess.run([sys.executable,"-B","-c",code],cwd=root,stdin=subprocess.DEVNULL,capture_output=True,timeout=60)
+    assert result.returncode==0,result.stderr.decode()[-600:]

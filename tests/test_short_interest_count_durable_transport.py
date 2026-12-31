@@ -914,7 +914,7 @@ def test_preparing_operation_latches_original_session_on_source_checker_replacem
 
 
 @pytest.mark.parametrize('api',['original_binding','active_binding','bind_volume','dispatch','authorize_START'])
-def test_production_preparing_op_never_satisfies_old_dispatch_or_default_prepare(monkeypatch,api):
+def test_production_preparing_op_never_satisfies_old_dispatch(monkeypatch,api):
     from test_short_interest_durable_count_capture import make_preparing_context
     h=make_preparing_context(monkeypatch,production=True);q=h.outer;t=h.transport
     with pytest.raises(q.DurableCountCaptureRefusal):
@@ -926,8 +926,7 @@ def test_production_preparing_op_never_satisfies_old_dispatch_or_default_prepare
                 elif api=='active_binding':t.active_operation_binding(op)
                 elif api=='bind_volume':t.CountCaptureOperation.bind_volume(op,None)
                 elif api=='dispatch':t.CountCaptureOperation.dispatch(op,None,None,None)
-                elif api=='authorize_START':t.CountCaptureOperation.authorize_start_batch(op,())
-                else:t.preparing_operation_binding(op)
+                else:t.CountCaptureOperation.authorize_start_batch(op,())
             with pytest.raises(t.CountTransportRefusal):t.production_preparing_operation_binding(op)
             assert op._anchor is original
     assert not h.forbidden and q._LEASES=={} and t._OPERATIONS=={}
@@ -1000,3 +999,24 @@ def test_source_live_transport_serializes_original_permission_clock_and_window(m
     with ThreadPoolExecutor(max_workers=1) as pool:
         assert pool.submit(transport.active_operation_binding, operation).result() is anchor
     assert calls == ["permission", "lease", "window"]
+
+
+@pytest.mark.parametrize('api',['original_binding','active_binding','default_preparing','production_preparing',
+    'bind_volume','dispatch','authorize_START'])
+def test_source_preparing_op_is_refused_by_every_older_operation_api(monkeypatch,api):
+    from test_short_interest_durable_count_capture import make_preparing_context
+    h=make_preparing_context(monkeypatch,source=True);q=h.outer;t=h.transport;refused=[]
+    try:
+        with h.context() as session:
+            op=t.bind_source_production_preparing_operation(session);original=op._anchor
+            assert t.source_production_preparing_operation_binding(op) is original
+            calls={'original_binding':lambda:t.operation_binding(op),'active_binding':lambda:t.active_operation_binding(op),
+                'default_preparing':lambda:t.preparing_operation_binding(op),
+                'production_preparing':lambda:t.production_preparing_operation_binding(op),
+                'bind_volume':lambda:t.CountCaptureOperation.bind_volume(op,None),
+                'dispatch':lambda:t.CountCaptureOperation.dispatch(op,None,None,None),
+                'authorize_START':lambda:t.CountCaptureOperation.authorize_start_batch(op,())}
+            with pytest.raises(t.CountTransportRefusal):calls[api]()
+            refused.append(True);assert op._anchor is original
+    except q.DurableCountCaptureRefusal:pass  # Some old APIs also poison the original session.
+    assert refused==[True] and not h.forbidden and q._LEASES=={} and t._OPERATIONS=={}

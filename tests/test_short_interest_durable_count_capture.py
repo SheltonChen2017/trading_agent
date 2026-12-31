@@ -3322,3 +3322,118 @@ def test_source_settlement_metadata_refusal_latches_original_runtime(monkeypatch
     operator_failed = False
     with pytest.raises(outer.DurableCountCaptureRefusal):
         outer.production_local_settlement_metadata(cap)
+
+
+@pytest.mark.parametrize("blocked", [True, False])
+def test_source_negative_report_keeps_the_real_counts_of_a_blocked_lease(monkeypatch, blocked):
+    class View: pass
+    class Lease: pass
+    operation, lease, original, calls = object(), View(), object(), []
+    report = {"schema": "si-negative-preservation-observation-v1", "requires_process_hold": True,
+        "status": "blocked_private_bytes_and_FDs_must_remain_alive" if blocked else "negative_quarantine_only",
+        "original_mount_FD_retained": True, "final_negative_manifest_issued": False, "budget_changes_performed": False,
+        "retained_opaque_observations": 2, "originally_closed_negative_attempts": 0,
+        "verified_durable_negative_attempts": 0, "pending_already_started_attempts": 2, "authority": {"fixed": False}}
+    def live(value):
+        calls.append(value)
+        if blocked: raise RuntimeError("the live binding refuses a corrupt lease")
+    monkeypatch.setattr(outer, "negative", SimpleNamespace(ProductionNegativeSourceView=View, OriginalPreservationLease=Lease,
+        production_negative_retention_binding=live, preservation_binding=lambda value: report))
+    monkeypatch.setattr(outer.transport, "production_operation_is_original_source", lambda value: True)
+    monkeypatch.setattr(outer.transport, "production_operation_original_binding", lambda value: original)
+    monkeypatch.setitem(outer._PRESERVATION_LEASES, operation, (lease, original, object(), object()))
+    monkeypatch.setitem(outer._PRESERVATION_PROFILES, operation, (("fixed", False),))
+    for name in ("_NEGATIVE_STATUS", "_NEGATIVE_ORIGINS"): monkeypatch.setattr(outer, name, {})
+    monkeypatch.setattr(outer, "_BLOCKED_OPERATIONS", set())
+    summary = outer._checked_negative_report(operation, lease)
+    assert summary["retained_opaque_observations"] == summary["pending_already_started_attempts"] == 2
+    assert summary["requires_process_hold"] is True and calls == ([] if blocked else [lease])
+
+
+def test_hold_diagnostics_authenticate_a_source_view_registry(fabricated_outer_run, monkeypatch):
+    h = fabricated_outer_run; _fabricated_blocked_hold(h, monkeypatch)
+    from scripts import short_interest_count_negative_custody as real_negative
+    monkeypatch.setattr(outer, "negative", real_negative)
+    view = object.__new__(real_negative.ProductionNegativeSourceView); op = transport._OPERATIONS[h.op][0]
+    anchor = (view, h.op, op, h.volume, None, None, None, None, None, None, outer._thread.RLock())
+    view._anchor = view._identity = anchor
+    fixed = {"category": "local_contract_refusal", "contract_code": "negative_owned_directory_changed", "errno_name": None}
+    state = (), (), (fixed,)
+    monkeypatch.setattr(real_negative, "_original_anchor", lambda value: anchor)
+    monkeypatch.setattr(real_negative, "_STATES", {view: state}); monkeypatch.setattr(real_negative, "_STATE_PINS", {view: state})
+    outer._PRESERVATION_LEASES[h.op] = view, op, h.volume, object()
+    detail = outer._hold_diagnostics(h.op)["preservation_failures"]
+    assert detail["negative_registry_authenticated"] is True and fixed in detail["fixed_diagnostics"]
+
+
+def _named_refusals():
+    main = outer.native_main
+    return [(outer.DurableCountCaptureRefusal, "durable_source_not_live"),
+        (outer.source_scope.CountSourceAuthorityRefusal, "count_source_production_actual_pending"),
+        (main.NativeMainReceiptRefusal, "main_deadline"), (main.p.SupervisionRefusal, "supervision_kernel")]
+
+
+def test_hold_catalogue_covers_every_code_this_module_can_report():
+    assert outer._CODES <= outer._HOLD_CONTRACT_CODES
+    for kind, code in _named_refusals():
+        detail = outer._fixed_hold_diagnostic(outer.failure_summary(kind("REFUSED: " + code)))
+        assert detail == {"category": "local_contract_refusal", "errno_name": None, "contract_code": code}
+        unknown = outer._fixed_hold_diagnostic(outer.failure_summary(kind("PRIVATE_TEXT")))
+        assert unknown["contract_code"] is None and "PRIVATE_TEXT" not in canonical_json(unknown)
+
+
+@pytest.mark.parametrize("index", range(4))
+def test_hold_report_names_a_newer_profile_primary_cause(fabricated_outer_run, monkeypatch, index):
+    kind, code = _named_refusals()[index]; h = fabricated_outer_run; _fabricated_blocked_hold(h, monkeypatch)
+    held = outer._PRESERVATION_HOLD[h.op]
+    outer._PRESERVATION_HOLD[h.op] = (*held[:4], kind("REFUSED: " + code), held[5])
+    outer._remember_preservation_failure(h.op, kind("REFUSED: " + code))
+    detail = outer._hold_diagnostics(h.op)
+    assert detail["original_failure"]["fixed_diagnostic"]["contract_code"] == code
+    assert code in [item["contract_code"] for item in detail["preservation_failures"]["fixed_diagnostics"]]
+
+
+def test_stage_raises_the_first_failure_not_its_lowest_slot_consequence(operation, monkeypatch):
+    h = operation; entered, first = threading.Barrier(2), threading.Event()
+    def worker(slot):
+        entered.wait(timeout=5)
+        if slot == 1:
+            transport._latch(h.op); raise OSError(28, "original cause")
+        while not first.is_set(): first.wait(.01)
+        raise RuntimeError("consequence of the latch")
+    monkeypatch.setattr(outer, "_receive_worker", worker)
+    class Pool(ThreadPoolExecutor):
+        def submit(self, function, slot):
+            future = super().submit(function, slot)
+            if slot == 1: future.add_done_callback(lambda unused: threading.Timer(.05, first.set).start())
+            return future
+    monkeypatch.setattr(outer, "ThreadPoolExecutor", Pool)
+    with pytest.raises(OSError, match="original cause"): outer._run_worker_stage(h.op, (0, 1), worker)
+    assert len(outer._WORKER_RETAINED[h.op][3]) == 2
+
+
+def test_source_worker_preparation_refuses_at_the_actual_gate_before_any_work(monkeypatch):
+    touched = []
+    for owner, name in ((outer.native_main, "production_first_chunk_worker_role_binding"),
+            (outer, "load_registered_closed_archive"), (outer, "production_source_registered")):
+        monkeypatch.setattr(owner, name, lambda *args, **kwargs: touched.append(True))
+    for start in (lambda: outer.prepare_production_source_worker(object()).__enter__(),
+            lambda: next(outer.prepare_production_source_worker.__wrapped__(object()))):
+        with pytest.raises(outer.source_scope.CountSourceAuthorityRefusal) as caught: start()
+        assert outer.failure_summary(caught.value)["contract_code"] == "count_source_production_actual_pending"
+    assert touched == []
+
+
+def test_source_permission_is_consumed_once(monkeypatch):
+    # Named toy issuance only: the registry cell stands in for the gated issuer.
+    unused_issue, unused_binding, original, consume = outer._source_permission_factory()
+    issued = dict(zip(original.__code__.co_freevars, original.__closure__))["issued"].cell_contents
+    permission = object.__new__(outer.ProductionCountSourcePermission); anchor = (permission,)
+    permission._anchor = anchor; issued[permission] = (anchor, None, None, None, object())
+    monkeypatch.setitem(outer.__dict__, "_toy_context", None)
+    exec("def _toy_context(consume, permission):\n return consume(permission)\n", outer.__dict__)
+    toy = outer._toy_context
+    with pytest.raises(outer.DurableCountCaptureRefusal): toy(consume, permission)
+    monkeypatch.setattr(outer, "_SOURCE_OPERATION_CONTEXT_CODE", toy.__code__)
+    assert toy(consume, permission) is issued[permission]
+    with pytest.raises(outer.DurableCountCaptureRefusal, match="durable_source_spent"): toy(consume, permission)

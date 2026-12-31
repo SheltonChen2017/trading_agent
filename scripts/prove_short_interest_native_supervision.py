@@ -54,6 +54,9 @@ CURRENT_MAIN_POLICY_SHA256 = "99d308ab9b9b3d6c8c3f6b76a9a2d42fd6c7ac86eb9b1d4beb
 CODE_FILES = (*old.CODE_FILES, startup.DRIVER, DRIVER)
 MAXIMUM_SECONDS, COMMAND_SECONDS, VIRTUAL_BYTES = 300, 120, 8 * 1024 ** 3
 MAXIMUM_NATIVE_BYTES, MAXIMUM_CONTROL_BYTES, MAX_CONFIG, MAX_WIRE = 4194304, 4096, 4096, 1024
+# A production specification carries its 92-file manifest. MAX_CONFIG stays the
+# registered bound of the older profiles and is part of their policy hashes.
+MAXIMUM_CODE_BYTES, MAX_PRODUCTION_CONFIG = 1024 ** 2, 65536
 RAW_ROLES = ("native.before.plist", "native.create.plist", "native.attach.plist", "native.initial.plist", "native.terminal.plist")
 PRIVATE_ROLES = ("child.failure.buffers.private.json", "child.remaining.pipe.private.bin", "child.partial.stdout.private.bin", "child.negative.closed.json", "child.returned.stdout.private.json")
 NEGATIVE_SECONDS, MAXIMUM_PRIVATE_BYTES, MAXIMUM_TRACE_FRAMES = 5, 65536, 128
@@ -540,7 +543,20 @@ class _Clock:
 
 
 def _guard(head, remote): return worker._guard(head, remote)
-def _git(arguments): return worker._git(arguments)
+def _git(arguments):
+    """Control output keeps the supervisor's cap; committed code has its own.
+
+    This file is in every profile's code roster, so a cap below its own size
+    refuses every profile, including the already closed ones.
+    """
+    if arguments[:1] != ["show"]: return worker._git(arguments)
+    worker._physical()
+    result = subprocess.run(["git", *arguments], cwd=ROOT, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL, env=worker._environment(), check=False, timeout=30)
+    worker._physical()
+    require(result.returncode == 0 and type(result.stdout) is bytes and len(result.stdout) <= MAXIMUM_CODE_BYTES,
+        "supervision_code")
+    return result.stdout
 def _platform(): return native._platform()
 def _native_statfs(fd): return native._native_statfs(fd)
 def _device_node(device, mount_dev): return native._node_pin(device, mount_dev)
@@ -1108,7 +1124,7 @@ class _Code7:
                 path = ROOT / name; require(path.resolve() == path, "native_proof_path")
                 fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK); self.fds.append(fd)
                 info = os.fstat(fd)
-                require(stat.S_ISREG(info.st_mode) and 0 <= info.st_size <= 1024 ** 2, "native_proof_code")
+                require(stat.S_ISREG(info.st_mode) and 0 <= info.st_size <= MAXIMUM_CODE_BYTES, "native_proof_code")
                 self.rows[name] = fd, _stamp(info), b""
             self.manifest = self.audit(initial=True)
         except BaseException:
@@ -1116,16 +1132,21 @@ class _Code7:
             except BaseException: pass
             raise
     def audit(self, initial=False):
-        result = {}
+        result = {}; bracketed = _is_production_profile(_profile_of(self))
+        # Each guard is six Git processes, one of them a network ls-remote. The
+        # production roster has 92 files, so it is guarded around the whole pass.
+        if bracketed: _guard(self.head, self.remote)
         for ordinal, (name, (fd, stamp, original)) in enumerate(self.rows.items(), 1):
             _code_component(_profile_of(self), ordinal)
-            _guard(self.head, self.remote); self.clock.check()
+            if not bracketed: _guard(self.head, self.remote)
+            self.clock.check()
             require((ROOT / name).resolve() == ROOT / name, "native_proof_path")
             _same(_stamp(os.fstat(fd)), stamp); _same(_stamp((ROOT / name).lstat()), stamp)
-            os.lseek(fd, 0, os.SEEK_SET); raw = os.read(fd, 1024 ** 2 + 1)
+            os.lseek(fd, 0, os.SEEK_SET); raw = os.read(fd, MAXIMUM_CODE_BYTES + 1)
             require(raw == _git(["show", self.head + ":" + name]), "native_proof_code")
             if not initial: require(raw == original, "native_proof_code")
             _same(_stamp(os.fstat(fd)), stamp); self.rows[name] = fd, stamp, raw; result[name] = hash_bytes(raw)
+        if bracketed: _guard(self.head, self.remote)
         self.clock.check(); return result
     def named(self):
         for ordinal, (name, (unused, stamp, unused_raw)) in enumerate(self.rows.items(), 1):
@@ -1141,6 +1162,14 @@ def _protected(info, maximum=MAX_CONFIG):
     return _stamp(info)
 
 
+def _is_production_profile(value):
+    return _profile(value) in (COUNT_PRODUCTION_STAGE_A, COUNT_PRODUCTION_SOURCE_FIRST_CHUNK)
+
+
+def _config_limit(value):
+    return MAX_PRODUCTION_CONFIG if _is_production_profile(value) else MAX_CONFIG
+
+
 class _Inputs:
     """Exact two-role configuration reauthentication, never an evidence seal.
 
@@ -1152,7 +1181,7 @@ class _Inputs:
     def __init__(self, directory):
         profile = _profile_of(directory); _bind_profile(self, profile)
         require(type(directory) is _Directory and directory.path == _bootstrap_path(profile), "startup_config")
-        directory.check(); self.directory, self.rows = directory, {}
+        directory.check(); self.directory, self.rows = directory, {}; self.limit = _config_limit(profile)
     def _membership(self, named=False):
         _same_profile(_profile_of(self), self.directory)
         self.directory.named() if named else self.directory.check()
@@ -1165,26 +1194,26 @@ class _Inputs:
             pin, expected, digest = existing
             require(hash_bytes(expected) == digest, "startup_config")
         else:
-            require(expected is None or type(expected) is bytes and 0 < len(expected) <= MAX_CONFIG, "startup_config")
+            require(expected is None or type(expected) is bytes and 0 < len(expected) <= self.limit, "startup_config")
             require(original_pin is None or type(original_pin) is tuple and len(original_pin) == 7
                 and all(type(v) is int for v in original_pin), "startup_config")
             pin = original_pin
         path = self.directory.path / name
         info = path.lstat() if named else os.stat(name, dir_fd=self.directory.fd, follow_symlinks=False)
-        before = _protected(info)
+        before = _protected(info, self.limit)
         require(pin is None or before[:7] == pin, "startup_config")
         pin = before[:7] if pin is None else pin
         fd = os.open(path if named else name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK,
             **({} if named else {"dir_fd": self.directory.fd})); primary = None
         try:
-            require(_protected(os.fstat(fd))[:7] == pin, "startup_config")
+            require(_protected(os.fstat(fd), self.limit)[:7] == pin, "startup_config")
             _same(_stamp(os.fstat(fd)), before); _same(_stamp(path.lstat()), before)
-            raw = os.read(fd, MAX_CONFIG + 1)
+            raw = os.read(fd, self.limit + 1)
             require(len(raw) == pin[6] and (expected is None or raw == expected), "startup_config")
             _same(_stamp(os.fstat(fd)), before); _same(_stamp(path.lstat()), before)
         except BaseException as error: primary = error; raise
         finally: _close(fd, primary)
-        require(_protected(path.lstat())[:7] == pin, "startup_config")
+        require(_protected(path.lstat(), self.limit)[:7] == pin, "startup_config")
         _same(_stamp(path.lstat()), before)  # This reader's close remains inside its full9 barrier.
         self.directory.named() if named else self.directory.check()
         if existing is None: self.rows[name] = pin, raw, hash_bytes(raw)
@@ -1198,19 +1227,20 @@ class _Inputs:
 
 
 def _config_write(directory, name, raw):
-    require(name in ("launch.spec.json", "job.plist") and type(raw) is bytes and 0 < len(raw) <= MAX_CONFIG, "startup_config")
+    limit = _config_limit(_profile_of(directory))
+    require(name in ("launch.spec.json", "job.plist") and type(raw) is bytes and 0 < len(raw) <= limit, "startup_config")
     directory.check(); fd = os.open(name, os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=directory.fd); primary = None
     try:
         os.fchmod(fd, 0o600); before = _stamp(os.fstat(fd))
         require(before[4:7] == (0o600, 1, 0), "startup_config"); _same(_stamp(os.stat(name, dir_fd=directory.fd, follow_symlinks=False)), before)
         _write(fd, raw); os.fsync(fd); os.fsync(directory.fd); os.fsync(directory.parent)
-        stamp = _protected(os.fstat(fd)); _same(_stamp(os.stat(name, dir_fd=directory.fd, follow_symlinks=False)), stamp)
+        stamp = _protected(os.fstat(fd), limit); _same(_stamp(os.stat(name, dir_fd=directory.fd, follow_symlinks=False)), stamp)
         os.lseek(fd, 0, os.SEEK_SET); require(os.read(fd, len(raw) + 1) == raw, "startup_config"); _same(_stamp(os.fstat(fd)), stamp)
         pin = stamp[:7]
     except BaseException as error: primary = error; raise
     finally: _close(fd, primary)
     # Configuration timestamps across separate operations confer no evidence cap.
-    require(_protected(os.stat(name, dir_fd=directory.fd, follow_symlinks=False))[:7] == pin, "startup_config")
+    require(_protected(os.stat(name, dir_fd=directory.fd, follow_symlinks=False), limit)[:7] == pin, "startup_config")
     return pin
 
 
@@ -1786,10 +1816,13 @@ def prepare_bootstrap(head, remote, observer, *, profile=LEGACY_V4):
     code = directory = inputs = None; error = None; hosts = ()
     try:
         _phase("current_code"); _guard(head, remote); code = _Code7(head, remote, clock)
-        if profile is not LEGACY_V4: hosts = _prepare_local_container(clock)
-        _phase("bootstrap"); directory = _directory_for("bootstrap", create=True, profile=profile)
+        # Everything that can refuse on content does so before the one-shot
+        # absent-only directories exist.
         raw = canonical_json(_payload(head, remote, code.manifest, observer, profile=profile)).encode(); digest = hash_bytes(raw)
         job = plistlib.dumps(build_launchd_plist(head, remote, digest, observer, profile=profile), sort_keys=True)
+        require(max(len(raw), len(job)) <= _config_limit(profile), "startup_config")
+        if profile is not LEGACY_V4: hosts = _prepare_local_container(clock)
+        _phase("bootstrap"); directory = _directory_for("bootstrap", create=True, profile=profile)
         pins = {"launch.spec.json": _config_write(directory, "launch.spec.json", raw), "job.plist": _config_write(directory, "job.plist", job)}
         inputs = _Inputs(directory)
         inputs.read("launch.spec.json", expected=raw, original_pin=pins["launch.spec.json"])
@@ -2475,7 +2508,7 @@ class _LoadTransaction:
             self.nodes = [(path, fd, _stamp(os.fstat(fd))) for path, fd, unused in self.directory.nodes]
             for name, pin, raw, digest_value in _PREPARED[key]:
                 require(hash_bytes(raw) == digest_value, "supervision_original")
-                before = _protected(os.stat(name, dir_fd=self.directory.fd, follow_symlinks=False)); require(before[:7] == pin, "supervision_original")
+                before = _protected(os.stat(name, dir_fd=self.directory.fd, follow_symlinks=False), _config_limit(profile)); require(before[:7] == pin, "supervision_original")
                 fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=self.directory.fd); self.fds.append(fd)
                 self.rows.append((name, fd, before, raw))
             self.audit()
@@ -3194,7 +3227,8 @@ class _CountProductionTTY:
     @property
     def pending(self):return bytes(_count_tty_record(self)[1])
     def check(self):_count_tty_record(self)
-    def read(self):
+    def read(self,ended=None):
+        """`ended` reports an already terminal writer; its last bytes still win."""
         try:
             while True:
                 row,pending,raw,sent,total=_count_tty_record(self);index=pending.find(b"\n")
@@ -3202,11 +3236,24 @@ class _CountProductionTTY:
                     line=bytes(pending[:index+1]);del pending[:index+1];return _count_packet(line)
                 require(len(pending)<COUNT_PRODUCTION_LINE_BYTES,"supervision_original")
                 ready,unused,unused2=select.select([row[1]],[],[],min(.25,row[4].check()))
-                if not ready:continue
+                if not ready:
+                    if ended is not None and ended() and not select.select([row[1]],[],[],0)[0]:
+                        raise SupervisionRefusal("REFUSED: supervision_negative")
+                    continue
                 try:block=os.read(row[1],COUNT_PRODUCTION_LINE_BYTES)
                 except BlockingIOError:continue
                 require(bool(block),"supervision_unknown");raw.extend(block);pending.extend(block);total[0]+=len(block)
                 require(total[0]<=COUNT_PRODUCTION_PIPE_BYTES,"supervision_unknown")
+        except BaseException:_count_tty_fail(self);raise
+    def quiet(self):
+        """After the writer is terminal, any unread byte vetoes closure."""
+        try:
+            row,pending,raw,sent,total=_count_tty_record(self)
+            if select.select([row[1]],[],[],0)[0]:
+                try:block=os.read(row[1],COUNT_PRODUCTION_LINE_BYTES)
+                except BlockingIOError:block=b""
+                raw.extend(block);pending.extend(block);total[0]+=len(block)
+            require(not pending,"supervision_original")
         except BaseException:_count_tty_fail(self);raise
     def send(self,packet):
         try:
@@ -3214,7 +3261,12 @@ class _CountProductionTTY:
             require(len(raw)<=COUNT_PRODUCTION_LINE_BYTES and total[0]+len(raw)<=COUNT_PRODUCTION_PIPE_BYTES,"supervision_original")
             sent.append(raw);total[0]+=len(raw);offset=0
             while offset<len(raw):
-                _count_tty_record(self);count=os.write(row[2],raw[offset:]);require(type(count) is int and count>0,"supervision_original");offset+=count
+                _count_tty_record(self)
+                # An unread PTY must not block this process past its deadline.
+                if not select.select([],[row[2]],[],min(.25,row[4].check()))[1]:continue
+                try:count=os.write(row[2],raw[offset:offset+256])
+                except BlockingIOError:continue
+                require(type(count) is int and count>0,"supervision_original");offset+=count
         except BaseException:_count_tty_fail(self);raise
 
 
@@ -3235,14 +3287,37 @@ def _count_root_record(value):
 
 
 def _count_current_root_facts(head,remote,observer):
-    rows=[row for row in _COUNT_ROOTS.values() if row[1]==head and row[2]==remote and row[6] is observer]
+    rows=[row for row in _COUNT_ROOTS.values() if row[1]==head and row[2]==remote
+        and canonical_json(row[6])==canonical_json(observer)]
     require(len(rows)==1,"supervision_factory");row=rows[0]
     require(row[9][0]=="PREPARING" and _count_main_module().production_root_role_binding(row[3])==row[4],"supervision_original")
     return json.loads(row[4])
 
 
+def _hold_notice(role):
+    """One bounded line before an indefinite hold, so it is never silent."""
+    try:
+        raw=(canonical_json({"event":"unknown_held","role":role,"failure":failure_summary(sys.exc_info()[1])})+"\n").encode()
+        if len(raw)<=2048 and select.select([],[2],[],1)[1]:os.write(2,raw)
+    except BaseException:pass  # The hold itself must not depend on its notice.
+
+
+_SETTLE_POLLS=20
+
+
+def _settled_kernel(head,remote,kernel,*,profile):
+    """A few bounded looks for an exit that raced the refusal; never a kill."""
+    try:
+        for unused in range(_SETTLE_POLLS):
+            observed=_query_service(head,remote,profile=profile)
+            if observed is not None and _terminal(observed):return observed
+            time.sleep(.25)
+    except BaseException:pass  # Still unknown: the caller holds.
+    return kernel
+
+
 def _count_hold_unknown(*originals):
-    _HELD.append(("count-production-stage-a",originals,sys._getframe()))
+    _HELD.append(("count-production-stage-a",originals,sys._getframe()));_hold_notice("count-production-stage-a")
     while True:time.sleep(1)
 
 
@@ -3312,7 +3387,15 @@ def _count_root_factory():
             result=_launch_service("start",profile=COUNT_PRODUCTION_STAGE_A)
             require(result.returncode==0 and re.fullmatch(rb"[1-9][0-9]{0,9}\n?",result.stdout),"supervision_kernel")
             producer[0]=int(result.stdout);started=True
-            received=channel.read();_count_common(received,facts)
+            polled=clock.check()
+            def producer_ended():
+                nonlocal kernel,polled
+                remaining=clock.check()
+                if polled-remaining<2:return False
+                polled=remaining;kernel=_query_service(head,remote,profile=COUNT_PRODUCTION_STAGE_A)
+                require(kernel is not None and kernel["pid"] in (None,producer[0]),"supervision_kernel")
+                return _terminal(kernel)
+            received=channel.read(producer_ended);_count_common(received,facts)
             require(received.get("event")=="production_opening" and received.get("producer_pid")==producer[0],"supervision_original")
             main._count_validate_opening(received,head,remote,facts["operation"],os.getpid())
             kernel=_query_service(head,remote,profile=COUNT_PRODUCTION_STAGE_A)
@@ -3321,7 +3404,7 @@ def _count_root_factory():
             try:yield opening
             finally:validate()
             _count_actor_record(opening,row);require(phase[0]=="DRAINED","supervision_original")
-            final=channel.read();_count_common(final,facts)
+            final=channel.read(producer_ended);_count_common(final,facts)
             require(final.get("event")=="producer_source_blocked_closed" and final.get("opening_sha256")==received["opening_sha256"],"supervision_original")
             while True:
                 clock.check();kernel=_query_service(head,remote,profile=COUNT_PRODUCTION_STAGE_A)
@@ -3330,13 +3413,15 @@ def _count_root_factory():
                 time.sleep(min(.25,clock.check()))
             require(kernel["exit"]==0,"supervision_negative");code.audit();config.audit();clock.check()
             config.close();config.audit(named=True);config=None;directory.close();directory.named();directory=None
-            startup._tty_check(slave,observer);require(not channel.pending,"supervision_original")
+            startup._tty_check(slave,observer);channel.quiet()
             os.close(master);master=None;os.close(slave);slave=None;code.audit();code.named();clock.check()
             _count_actor_transition(opening,"CLOSED")
             closed={**final,"event":"root_source_blocked_closed","GUI_kernel_exit":0,"authority":count_production_authority()}
             _COUNT_ROOT_CLOSED[id(opening)]=(row,canonical_json(closed).encode(),kernel,sys._getframe(),object())
         except BaseException:
             if row is not None:_count_actor_fail(opening)
+            if started and (kernel is None or not _terminal(kernel)):
+                kernel=_settled_kernel(head,remote,kernel,profile=COUNT_PRODUCTION_STAGE_A)
             if loaded and (kernel is None or not _terminal(kernel)):_count_hold_unknown(root_role,row,transaction,directory,config,channel,kernel)
             raise
         finally:
@@ -3436,7 +3521,7 @@ def _count_producer_factory():
                 channel.send(closed);child.close();_count_actor_transition(scope,"CLOSED");return 0
         except BaseException:
             if scope is not None:_count_actor_fail(scope)
-            if child is not None and wait is None:_count_hold_unknown(scope,child,code,config,directory,channel)
+            if child is not None and wait is None and not main.production_child_known_negative(child):_count_hold_unknown(scope,child,code,config,directory,channel)
             raise
         finally:
             for item in (config,directory,code):
@@ -3707,7 +3792,8 @@ class _SourceProductionTTY:
     @property
     def pending(self):return bytes(_source_tty_record(self)[1])
     def check(self):_source_tty_record(self)
-    def read(self):
+    def read(self,ended=None):
+        """`ended` reports an already terminal writer; its last bytes still win."""
         try:
             while True:
                 row,pending,raw,sent,total=_source_tty_record(self);index=pending.find(b"\n")
@@ -3715,11 +3801,24 @@ class _SourceProductionTTY:
                     line=bytes(pending[:index+1]);del pending[:index+1];return _source_packet(line)
                 require(len(pending)<COUNT_PRODUCTION_LINE_BYTES,"supervision_original")
                 ready,unused,unused2=select.select([row[1]],[],[],min(.25,row[4].check()))
-                if not ready:continue
+                if not ready:
+                    if ended is not None and ended() and not select.select([row[1]],[],[],0)[0]:
+                        raise SupervisionRefusal("REFUSED: supervision_negative")
+                    continue
                 try:block=os.read(row[1],COUNT_PRODUCTION_LINE_BYTES)
                 except BlockingIOError:continue
                 require(bool(block),"supervision_unknown");raw.extend(block);pending.extend(block);total[0]+=len(block)
                 require(total[0]<=COUNT_PRODUCTION_PIPE_BYTES,"supervision_unknown")
+        except BaseException:_source_tty_fail(self);raise
+    def quiet(self):
+        """After the writer is terminal, any unread byte vetoes closure."""
+        try:
+            row,pending,raw,sent,total=_source_tty_record(self)
+            if select.select([row[1]],[],[],0)[0]:
+                try:block=os.read(row[1],COUNT_PRODUCTION_LINE_BYTES)
+                except BlockingIOError:block=b""
+                raw.extend(block);pending.extend(block);total[0]+=len(block)
+            require(not pending,"supervision_original")
         except BaseException:_source_tty_fail(self);raise
     def send(self,packet):
         try:
@@ -3727,7 +3826,12 @@ class _SourceProductionTTY:
             require(len(raw)<=COUNT_PRODUCTION_LINE_BYTES and total[0]+len(raw)<=COUNT_PRODUCTION_PIPE_BYTES,"supervision_original")
             sent.append(raw);total[0]+=len(raw);offset=0
             while offset<len(raw):
-                _source_tty_record(self);count=os.write(row[2],raw[offset:]);require(type(count) is int and count>0,"supervision_original");offset+=count
+                _source_tty_record(self)
+                # An unread PTY must not block this process past its deadline.
+                if not select.select([],[row[2]],[],min(.25,row[4].check()))[1]:continue
+                try:count=os.write(row[2],raw[offset:offset+256])
+                except BlockingIOError:continue
+                require(type(count) is int and count>0,"supervision_original");offset+=count
         except BaseException:_source_tty_fail(self);raise
 
 
@@ -3748,14 +3852,15 @@ def _source_root_record(value):
 
 
 def _source_current_root_facts(head,remote,observer):
-    rows=[row for row in _SOURCE_ROOTS.values() if row[1]==head and row[2]==remote and row[6] is observer]
+    rows=[row for row in _SOURCE_ROOTS.values() if row[1]==head and row[2]==remote
+        and canonical_json(row[6])==canonical_json(observer)]
     require(len(rows)==1,"supervision_factory");row=rows[0]
     require(row[9][0]=="PREPARING" and _source_main_module().production_source_root_role_binding(row[3])==row[4],"supervision_original")
     return json.loads(row[4])
 
 
 def _source_hold_unknown(*originals):
-    _HELD.append(("count-production-source-first-chunk",originals,sys._getframe()))
+    _HELD.append(("count-production-source-first-chunk",originals,sys._getframe()));_hold_notice("count-production-source-first-chunk")
     while True:time.sleep(1)
 
 
@@ -3825,7 +3930,15 @@ def _source_root_factory():
             result=_launch_service("start",profile=COUNT_PRODUCTION_SOURCE_FIRST_CHUNK)
             require(result.returncode==0 and re.fullmatch(rb"[1-9][0-9]{0,9}\n?",result.stdout),"supervision_kernel")
             producer[0]=int(result.stdout);started=True
-            received=channel.read();_source_common(received,facts)
+            polled=clock.check()
+            def producer_ended():
+                nonlocal kernel,polled
+                remaining=clock.check()
+                if polled-remaining<2:return False
+                polled=remaining;kernel=_query_service(head,remote,profile=COUNT_PRODUCTION_SOURCE_FIRST_CHUNK)
+                require(kernel is not None and kernel["pid"] in (None,producer[0]),"supervision_kernel")
+                return _terminal(kernel)
+            received=channel.read(producer_ended);_source_common(received,facts)
             require(received.get("event")=="production_opening" and received.get("producer_pid")==producer[0],"supervision_original")
             main.validate_production_source_opening(received,head,remote,facts["operation"],os.getpid())
             kernel=_query_service(head,remote,profile=COUNT_PRODUCTION_SOURCE_FIRST_CHUNK)
@@ -3834,7 +3947,7 @@ def _source_root_factory():
             try:yield opening
             finally:validate()
             _source_actor_record(opening,row);require(phase[0]=="BEGUN","supervision_original")
-            final=channel.read();_source_common(final,facts)
+            final=channel.read(producer_ended);_source_common(final,facts)
             require(final.get("event")=="producer_source_first_chunk_closed" and final.get("opening_sha256")==received["opening_sha256"],"supervision_original")
             while True:
                 clock.check();kernel=_query_service(head,remote,profile=COUNT_PRODUCTION_SOURCE_FIRST_CHUNK)
@@ -3843,13 +3956,15 @@ def _source_root_factory():
                 time.sleep(min(.25,clock.check()))
             require(kernel["exit"]==0,"supervision_negative");code.audit();config.audit();clock.check()
             config.close();config.audit(named=True);config=None;directory.close();directory.named();directory=None
-            startup._tty_check(slave,observer);require(not channel.pending,"supervision_original")
+            startup._tty_check(slave,observer);channel.quiet()
             os.close(master);master=None;os.close(slave);slave=None;code.audit();code.named();clock.check()
             _source_actor_transition(opening,"CLOSED")
             closed={**final,"event":"root_source_first_chunk_closed","GUI_kernel_exit":0,"authority":count_production_source_authority()}
             _SOURCE_ROOT_CLOSED[id(opening)]=(row,canonical_json(closed).encode(),kernel,sys._getframe(),object())
         except BaseException:
             if row is not None:_source_actor_fail(opening)
+            if started and (kernel is None or not _terminal(kernel)):
+                kernel=_settled_kernel(head,remote,kernel,profile=COUNT_PRODUCTION_SOURCE_FIRST_CHUNK)
             if loaded and (kernel is None or not _terminal(kernel)):_source_hold_unknown(root_role,row,transaction,directory,config,channel,kernel)
             raise
         finally:
@@ -3950,7 +4065,7 @@ def _source_producer_factory():
                 channel.send(closed);child.close();_source_actor_transition(scope,"CLOSED");return 0
         except BaseException:
             if scope is not None:_source_actor_fail(scope)
-            if child is not None and wait is None:_source_hold_unknown(scope,child,code,config,directory,channel)
+            if child is not None and wait is None and not main.production_child_known_negative(child):_source_hold_unknown(scope,child,code,config,directory,channel)
             raise
         finally:
             for item in (config,directory,code):

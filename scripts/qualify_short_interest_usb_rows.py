@@ -328,6 +328,7 @@ def _install_audit(graph, clock, head, remote, driver_sha):
     state = {'failed': False, 'denials': 0}
     read_code = graph.reader._Read.__init__.__code__
     popen_code = subprocess.Popen.__init__.__code__
+    send_code = subprocess.Popen.send_signal.__code__
     allowed = {str(ROOT / name) for name in CODE_FILES} | {str(USB / row[1]) for row in INPUTS} | {PYTHON}
     def deny():
         state['failed'] = True; state['denials'] += 1
@@ -360,6 +361,14 @@ def _install_audit(graph, clock, head, remote, driver_sha):
                         and expected[0] == [PYTHON, '-I', '-S', '-B', str(ROOT / DRIVER), '--worker', head, remote, driver_sha])
             if not valid: deny()
         if event in ('os.kill', 'os.killpg'):
+            # subprocess.run enforces its timeout by killing its own child. If
+            # that kill is refused it waits without limit, so the Git and
+            # whole-operation deadlines stop holding.
+            ticket, sender = _SPAWN[0], sys._getframe(1)
+            if (event == 'os.kill' and type(ticket) is tuple and ticket[4] == 'git' and sender.f_code is send_code):
+                timed = sender.f_locals.get('self')
+                if (type(timed) is subprocess.Popen and timed.args is ticket[0] and timed.returncode is None
+                        and args == (timed.pid, 9)): return
             owned = _OWNED_CHILD[0]
             valid = type(owned) is tuple and len(owned) == 2
             if valid:

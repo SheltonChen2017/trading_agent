@@ -396,9 +396,11 @@ def test_audit_denies_mutations_sources_credentials_and_enforces_safe_legacy_Git
     assert first_rule() is None
     for event, args in [('open', ('/tmp/owned-diagnostic', 'w', 1)), ('os.utime', ('/tmp/owned-diagnostic', None, None, -1)),
             ('socket.connect', (None, None)), ('open', ('/Users/test/Library/Keychains/login.keychain-db', 'r', 0)),
-            ('open', ('/Volumes/SANDISK/archive.zip', 'r', 0))]:
+            ('open', ('/Volumes/SANDISK/archive.zip', 'r', 0)), ('open', (b'/Volumes/SANDISK/archive.zip', 'r', 0)),
+            ('open', (b'/Users/test/Library/Keychains/login.keychain-db', 'r', 0))]:
         with pytest.raises(d.PreflightRefusal, match='denied'): hooks[0](event, args)
-    assert counters['persistent_mutation'] == 2 and counters['network'] == counters['credentials'] == counters['unrelated_read'] == 1
+    assert counters['persistent_mutation'] == 2 and counters['network'] == 1
+    assert counters['credentials'] == counters['unrelated_read'] == 2
     assert first_rule() == 'write_open'  # Later independent refusals cannot overwrite the first rule.
     with pytest.raises(d.PreflightRefusal): d.subprocess.Popen(['/usr/bin/hdiutil', 'attach', 'x'], cwd=d.ROOT)
 

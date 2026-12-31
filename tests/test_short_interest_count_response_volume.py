@@ -861,7 +861,7 @@ def test_source_view_wrong_preservation_owner_permanently_latches(source_volume)
             assert fcntl.fcntl(original[3],fcntl.F_GETFL)&os.O_ACCMODE==os.O_RDONLY
 
 
-def test_source_volume_unissued_root_and_caller_state_callback_permanently_refuse(source_volume):
+def test_source_volume_caller_state_callback_permanently_refuses(source_volume):
     h=source_volume;reached=[]
     with pytest.raises(volume.CountResponseVolumeRefusal):
         with h.prepare_source() as cap:
@@ -892,3 +892,25 @@ def test_source_volume_lazy_require_rebind_refuses_before_any_physical_work(sour
         with pytest.raises(volume.CountResponseVolumeRefusal):context.__enter__()
     finally:volume.require=original
     assert len(h.calls)==before and not h.image.exists()
+
+
+@pytest.mark.parametrize("fault,code",[("host_fsid","count_volume_host_native_identity_changed"),
+    ("host_free","count_volume_host_capacity_refused"),("mount_free","count_volume_mount_capacity_refused"),
+    ("ticket","count_volume_ticket_changed"),(None,None)])
+def test_source_view_capacity_names_the_actual_cause(source_volume,monkeypatch,fault,code):
+    h=source_volume;ticket=object();reached=[]
+    def run():
+        with h.prepare_source() as cap:
+            view,permission,op=h.link_source(cap)
+            row=(object() if fault=="ticket" else ticket,op[1],op[2],1,*(None,)*10)
+            monkeypatch.setattr(transport.accounting,"active_ticket_binding",lambda value:row)
+            if fault=="host_fsid":h.host_change=lambda value:{**value,"fsid":(0,0)}
+            if fault=="host_free":h.host_change=lambda value:{**value,"bavail":0}
+            if fault=="mount_free":h.native_change=lambda value:{**value,"bavail":0}
+            try:view.check_capacity_before_dispatch(ticket)
+            except volume.CountResponseVolumeRefusal as error:reached.append(str(error));raise
+            reached.append(None)
+    if fault is None:run();assert reached==[None]
+    else:
+        with pytest.raises(volume.CountResponseVolumeRefusal):run()
+        assert reached==["REFUSED: "+code]

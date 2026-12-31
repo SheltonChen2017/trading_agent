@@ -158,6 +158,26 @@ class PersistenceTests(unittest.TestCase):
         with self.assertRaises(JournalError):
             self.store.read_checkpoint(checkpoint)
 
+    def test_reanchored_checkpoint_must_match_its_committed_state(self):
+        first = self.append()
+        checkpoint = self.store.checkpoint(expected_head=first.sha256, state_sha256="a" * 64)
+        body = self.store.read_checkpoint(checkpoint)
+        body["state_sha256"] = "b" * 64
+        raw = canonical_object(body)
+        forged = hash_bytes(raw)
+        (self.root / f"checkpoint-{forged}.json").write_bytes(raw)
+        with self.assertRaisesRegex(JournalError, "checkpoint state"):
+            self.store.read_checkpoint(forged)
+        # A valid older checkpoint remains usable after a committed tail.
+        self.append(head=first.sha256, identity="SYN-C2")
+        self.assertEqual(self.store.read_checkpoint(checkpoint)["state_sha256"], "a" * 64)
+
+    def test_genesis_checkpoint_stays_readable_after_a_committed_tail(self):
+        checkpoint = self.store.checkpoint(expected_head=self.head, state_sha256="c" * 64)
+        self.assertEqual(self.store.read_checkpoint(checkpoint)["sequence"], 0)
+        self.append()
+        self.assertEqual(self.store.read_checkpoint(checkpoint)["state_sha256"], "c" * 64)
+
     def test_nonregular_unknown_and_excessive_input_refuses(self):
         for args in ({"float": 1.0}, {"oversize": "x" * 65536}):
             with self.assertRaises(JournalError):

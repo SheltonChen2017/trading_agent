@@ -7,6 +7,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import unittest
@@ -79,8 +80,16 @@ import research.guidance_revision_drift.readiness
 import research.guidance_revision_drift.coverage_preflight
 import research.guidance_revision_drift.input_contracts
 import research.guidance_revision_drift.guidance_inputs
+import research.guidance_revision_drift.guidance_dataset
 import research.guidance_revision_drift.historical_market
+import research.guidance_revision_drift.firstrate
 import research.guidance_revision_drift.input_preparation
+import research.guidance_revision_drift.guidance_decoder
+import research.guidance_revision_drift.research_reference
+import research.guidance_revision_drift.order_planning
+import research.guidance_revision_drift.pre_qc
+import research.guidance_revision_drift.execution_contract
+import research.guidance_revision_drift.multi_session
 import research.guidance_revision_drift.__main__
 import research.guidance_revision_drift.archive
 import research.guidance_revision_drift.artifacts
@@ -90,6 +99,8 @@ import research.guidance_revision_drift.controls
 import research.guidance_revision_drift.events
 import research.guidance_revision_drift.fixtures
 import research.guidance_revision_drift.qc_adapter
+import research.guidance_revision_drift.qc_native_quotes
+import research.guidance_revision_drift.qc_quote_parity
 import research.guidance_revision_drift.reporting
 import research.guidance_revision_drift.scenario
 import research.guidance_revision_drift.simulation
@@ -185,14 +196,78 @@ print(json.dumps(sorted(name for name in sys.modules if name.split('.')[0] in bl
         # Review-state phrase: rotate it in the same commit as each new review
         # or counter-review section so the status block cannot go stale.
         header = record.split("## 1.", 1)[0]
-        self.assertIn("Codex counter-review of section 49 pending", header)
+        latest = max(int(number) for number in re.findall(r"^## (\d+)\.", record, re.MULTILINE))
+        self.assertIn(f"Current scope/evidence are sections 17 through {latest}.", header)
+        numbers = [int(number) for number in re.findall(r"^## (\d+)\.", record, re.MULTILINE)]
+        self.assertEqual(numbers, sorted(set(numbers)))
+        self.assertIn("Independent Claude review of `6375401b..8c602fd1` recorded in section 79", header)
+        self.assertIn("Codex counter-review of section 79 completed in section 80", header)
+        self.assertNotIn("Codex counter-review of section 79 pending", header)
+        self.assertIn("Codex counter-review of section 65 completed in section 66", header)
+        self.assertIn("record commit `6375401b` is accepted after documentation clarification", header)
+        self.assertIn("Independent Claude review of `fc07b099..01b856be` recorded in section 65", header)
+        self.assertIn("two P2 fixes (GDR-CR65-001 and -002) and regression pins; no strategy rule or engine change", header)
+        self.assertNotIn("Codex counter-review of section 65 pending", header)
+        self.assertIn("Guidance corpus/compiler and quote-rights audit recorded in section 64", header)
+        self.assertIn("Structural exploratory pairs do not certify complete history or execution readiness", header)
+        self.assertIn("Original guidance and SPY source reconciliation recorded in section 63", header)
+        self.assertIn("exact six-decimal issuer gross-rate evidence in a separate private overlay", header)
+        self.assertIn("The acquisition-affected pair remains unaccepted", header)
+        self.assertIn("Vendor files and production input acceptance remain unchanged", header)
+        self.assertIn("Authenticated EODHD historical field checks recorded in section 62", header)
+        self.assertIn("output-custody wording is qualified in 66.3", header)
+        self.assertIn("two SPY raw-cash conflicts are reconciled at the source-fact level in section 63", header)
+        self.assertIn("The lane is not backtesting ready", header)
+        self.assertIn("Provider-field follow-up recorded in section 61", header)
+        self.assertIn("The prior token-free SPY authentication blocker is resolved only", header)
+        self.assertIn("Public-demo AAPL payment dates and four exact raw-cash USB matches", header)
+        self.assertIn("Owner-directed publication of sections 61/62 is recorded in 62.5; monitor stays PAUSED", header)
+        self.assertIn("Section 60 was already published once as `3e144031`", header)
+        self.assertIn("FirstRate raw adapter and conservative USB reconciliation recorded in section 60", header)
+        self.assertIn("No QC navigation, query or launch; no purchases or strategy evaluation", header)
+        self.assertIn("USB coverage and quality audit recorded in section 59", header)
+        self.assertIn("The owner reports these FirstRate files were purchased under their licence", header)
+        self.assertIn("Date-gated quality checks found daily data conflicts and action-field gaps", header)
+        self.assertIn("No QC access, purchase, strategy evaluation or source-data repair occurred", header)
+        self.assertIn("USB FirstRate structural audit recorded in section 58", header)
+        self.assertIn("historical NBBO and issuer-guidance coverage are still not established", header)
+        self.assertNotIn("No market-value/outcome rows, QC access, backtest or archive ingestion occurred", header)
+        self.assertIn("Coverage/licensing follow-up recorded in section 57", header)
+        self.assertIn("original receipt/version proof is required for PIT/confirmation claims", header)
+        self.assertIn("The section-55/56 round was published once as `7d633144`", header)
+        self.assertIn("Owner-authorized section-60 final matching-lane non-force push is finished; monitor stays PAUSED", header)
+        self.assertIn("Claude follow-up corrections recorded in section 54", header)
+        self.assertIn("Codex counter-review of sections 53 and 54 completed in section 55", header)
+        self.assertNotIn("Codex counter-review of sections 53 and 54 pending", header)
+        self.assertIn("The published `fc07b099` review is consumed once", header)
+        self.assertIn("The invented SPY budget reconciliation is corrected in section 56 without", header)
+        self.assertIn("changing strategy rules, orders, fills or cash", header)
+        self.assertIn("released price-protection reserves are accounted for separately", header)
+        self.assertIn("The section-55/56 source was independently reviewed in section 65", header)
+        self.assertNotIn("The new section-55/56 source awaits independent Claude review", header)
+        self.assertNotIn("Codex counter-review of section 53 pending", header)
+        self.assertIn("The SYN native closure changes in `simulation.py` only (section 54);", header)
+        self.assertIn("the retained `c589b3dd` custody and its recovery authorization are unchanged", header)
+        self.assertIn("Section 53 was published as `37bce7f2`", header)
+        self.assertIn("Independent Claude review of sections 50 through 52 recorded in", header)
+        self.assertIn("Sections 51 and 52 are accepted in section 53 as offline software after correction", header)
+        self.assertIn("Sections 50 through 52 were published together as `2d739339`", header)
+        self.assertNotIn("Claude review of section 51 is deferred at the owner's direction", header)
+        self.assertNotIn("This counter-review remains local-only; no push is requested", header)
+        self.assertIn("Settlement and multi-session engineering recorded in section 52", header)
+        self.assertIn("One unintended passive QC screenshot", header)
+        self.assertIn("Offline input-to-intent engineering recorded in section 51", header)
+        self.assertIn("This is not the final step before QC", header)
+        self.assertIn("Codex counter-review of section 49 completed in section 50", header)
+        self.assertIn("Claude's `23d06504` test hardening is accepted", header)
+        self.assertIn("Claude's `d6036b7d` review is accepted", header)
+        self.assertIn("The published `d6036b7d` review is consumed once", header)
         self.assertIn("The section-48 input-layer epoch is accepted in section 49", header)
         self.assertIn("Codex counter-review of section 47 skipped at the owner's direction", header)
         self.assertIn("Claude's `c6834173` is accepted after documentation correction", header)
         self.assertIn("The published `c6834173` review is consumed once", header)
         self.assertIn("Claude's `863a0dcd` is accepted after documentation correction", header)
         self.assertIn("Monitor remains PAUSED", header)
-        self.assertNotIn("This counter-review is local-only; no push is authorized", header)
         self.assertIn("0 KB / 3 MB at 2026-10-21", header)
         self.assertIn("The section-46 coverage-source epoch is accepted in section 47", header)
         self.assertIn("Initial Safari attachment incidentally displayed its existing QC tab", header)
@@ -205,6 +280,23 @@ print(json.dumps(sorted(name for name in sys.modules if name.split('.')[0] in bl
         self.assertGreater(record.index("\n## 47."), record.index("\n## 46."))
         self.assertGreater(record.index("\n## 48."), record.index("\n## 47."))
         self.assertGreater(record.index("\n## 49."), record.index("\n## 48."))
+        self.assertGreater(record.index("\n## 50."), record.index("\n## 49."))
+        self.assertGreater(record.index("\n## 51."), record.index("\n## 50."))
+        self.assertGreater(record.index("\n## 52."), record.index("\n## 51."))
+        self.assertGreater(record.index("\n## 53."), record.index("\n## 52."))
+        self.assertGreater(record.index("\n## 54."), record.index("\n## 53."))
+        self.assertGreater(record.index("\n## 55."), record.index("\n## 54."))
+        self.assertGreater(record.index("\n## 56."), record.index("\n## 55."))
+        self.assertGreater(record.index("\n## 57."), record.index("\n## 56."))
+        self.assertGreater(record.index("\n## 58."), record.index("\n## 57."))
+        self.assertGreater(record.index("\n## 59."), record.index("\n## 58."))
+        self.assertGreater(record.index("\n## 60."), record.index("\n## 59."))
+        self.assertGreater(record.index("\n## 61."), record.index("\n## 60."))
+        self.assertGreater(record.index("\n## 62."), record.index("\n## 61."))
+        self.assertGreater(record.index("\n## 63."), record.index("\n## 62."))
+        self.assertGreater(record.index("\n## 64."), record.index("\n## 63."))
+        self.assertGreater(record.index("\n## 65."), record.index("\n## 64."))
+        self.assertGreater(record.index("\n## 66."), record.index("\n## 65."))
         self.assertIn("research/__init__.py`, remains unobserved", header)
         self.assertIn("paused pending platform preflight", header)
         self.assertIn("GDR-RP33 is accepted in section 34", header)

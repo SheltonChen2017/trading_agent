@@ -383,10 +383,18 @@ def audit_paired_accounts(observed: tuple[bytes, ...], expected: tuple[bytes, ..
                     if canonical_json(actual[sleeve].get(field)) != canonical_json(row[sleeve].get(field)):
                         mismatches.append({"session": day, "field": sleeve + "." + field})
         for sleeve in ("strategy", "comparator"):
-            if row[sleeve]["permanent_blockers"] or row[sleeve]["nav"] is None:
-                blockers.append({"session": day, "sleeve": sleeve,
-                                 "reasons": row[sleeve]["permanent_blockers"], "missing_nav": row[sleeve]["nav"] is None})
-    terminal = all(wanted[-1][sleeve]["terminal_complete"] is True for sleeve in ("strategy", "comparator"))
+            # Neither side may hide a transient blocker in the other. Keep
+            # distinct findings once, even when both projections agree.
+            for account in (row[sleeve],) if actual is None else (row[sleeve], actual[sleeve]):
+                if account["permanent_blockers"] or account["nav"] is None:
+                    finding = {"session": day, "sleeve": sleeve,
+                        "reasons": account["permanent_blockers"], "missing_nav": account["nav"] is None}
+                    if finding not in blockers:
+                        blockers.append(finding)
+    observed_terminal = by_day.get(wanted[-1]["session"])
+    terminal = observed_terminal is not None and all(
+        account[sleeve]["terminal_complete"] is True
+        for account in (wanted[-1], observed_terminal) for sleeve in ("strategy", "comparator"))
     complete = not mismatches and not blockers and terminal
     body = {"schema": "gdr.synthetic.paired-account-audit.v1", "calendar_rows": len(dates),
         "observed_rows": len(observed), "expected_rows_sha256": expected_sha256,

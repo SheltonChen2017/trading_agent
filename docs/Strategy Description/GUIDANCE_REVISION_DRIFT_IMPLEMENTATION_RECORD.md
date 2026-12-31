@@ -1,20 +1,195 @@
 # Guidance Revision Drift - lane implementation record
 
-Status: **Independent Claude review of `a5cd640c..ddaa5e54` (section 48,
-the GDR-RP48 offline input layer) recorded in section 49, 2026-10-25;
-Codex counter-review of section 49 pending.
+Status: **Independent Claude review of `6375401b..8c602fd1` recorded in section 79, 2026-12-30.
+All 19 commits are accepted as offline software after one P2 correction (GDR-CR79-001) and regression pins; no strategy rule changes.
+Codex counter-review of section 79 completed in section 80. The lane is not backtesting ready.
+Section 81 assembles the retained five-event input package and completes the local structural preflight.
+All 15 entry and 15 scheduled exit checkpoints pass the market-input checks.
+Historical reference, guidance history, halt, action and settlement evidence still block an executable package.
+Section 82 verifies the scheduled settlement dates for all 140 pilot sessions, all five SPY distributions and dated identity/sector evidence before all 15 entry cutoffs.
+Strict guidance, reference, historical halt, action and broker cash observation gaps still prevent launch.
+Sections 80.2 and 80.3 record the bounded local pilot runner and the completed Alpaca exit-window audit.
+The runner passes invented order, corporate-action, settlement and matched-SPY checks.
+All 280 symbol-sessions verify. In 54,240 paired minute callbacks, 484 have a quote gap and 581 fail the combined quote and USB minute checks.
+The December 31 subscription audit records access observations. No QC activity, purchase or actual-data backtest occurs in section 80.
+Owner-requested full Guidance Revision Drift lane audit and verified corrections in section 78, 2026-12-30 America/Los_Angeles / 2026-12-31 UTC.
+All 61 lane Python modules are inspected; six verified issues are corrected.
+Final frozen-source full lane validation passes 1,078 methods and 2,844 subtests, with zero failures/errors/skips.
+Section 78 used offline evidence. The later dated subscription observations and pilot coverage limitations are recorded in section 80.**
+
+Historical status through section 77: **Exploratory pilot data collected and local real-data execution adapter implemented in section 77, 2026-11-08.
+Retained 873,472 regular-session minute bars, 2,256 daily bars and 15,720,774 quotes from existing sources.
+Quotes cover 280 complete 09:59--10:06 execution windows, not full sessions; source gaps remain explicit.
+The adapter handles supplied orders/cash only; complete strategy dispatch, valuation/actions and matched-SPY exit parity remain unfinished.
+No actual orders, backtest results, QC access or purchases occur. Monitor remains PAUSED.
+Exploratory backtest preparation implemented in section 76, 2026-11-08; no backtest is launched.
+A separate draft pilot records proposed history/quote assumptions while preserving original source facts, refusals and permissions.
+All 17 profiles remain represented: three baseline placeholders, five pair placeholders and nine exclusions; these are not qualifying signals.
+At the section-76 handoff, continuous market data and a real-data execution adapter were absent; that preparation package was not runnable.
+No QC access, purchases or outcome calculations occur. Monitor remains PAUSED.
+Existing-source gap-closure audit documented in section 75, 2026-11-07; the lane is not backtesting ready.
+Nine additional reconstruction bindings are verified locally: six CUSIP references and three CRM forecast-EPS definitions; all six profiles remain refused.
+Six existing-account EODHD conference-news requests succeed with 73 scoped rows; no new predecessor link is verified.
+The owner confirms only FirstRate USB bars/actions are owned; that inventory does not supply historical quotes.
+Alpaca's twenty unknown-condition windows remain unresolved; all 96 windows stay represented and unqualified.
+No QC, purchase or backtest occurs. One final matching-lane publication is authorized for this bounded audit.
+Its base is `91bcdad4`; monitor stays PAUSED and no automatic review/recovery loop is armed.
+Guidance bindings and predecessor/Alpaca condition dispositions recorded in section 74, 2026-11-07.
+Forty null bindings across six CRM/HUBS records are resolved with source context and exact unit normalization; all six remain refused.
+Six intervening issuer-listed webcasts leave four immediate-predecessor links unverified; unavailable content is not treated as absent guidance.
+Alpaca's supported-schema limit and unknown-state handling are documented; original conditions for 20 windows are not recovered.
+All 96 quote windows remain represented and unqualified; no study dates or strategy rules change.
+No authenticated provider request, QC access, purchase or backtest occurs; licensing checks remain omitted and monitor stays PAUSED.
+Section 73 was published once as `a85bce63`; this follow-up does not repeat it. The lane remains not backtesting ready.
+Expanded Alpaca coverage and numeric guidance build recorded in section 73, 2026-11-07.
+All 96 fixed four-symbol/2020--2025 windows return quotes with complete pagination: 1,747,147 rows in 238 data-only requests.
+Twenty sampled windows carry undefined `?` conditions; six usable quote-history years are not certified.
+Six CRM/HUBS profiles add 12 ranges / 24 bounds to the 17-profile local guidance corpus; all six remain refused as strategy inputs.
+Licensing checks are omitted at the owner's direction, without changing verified-rights flags. No QC, purchase, backtest or monitor rearm occurs.
+Section 72 was published once as `0e588d99`; this round does not repeat it. The lane remains not backtesting ready.
+Existing-account Alpaca historical SIP and Equibles Free suitability qualification recorded in section 72, 2026-11-07.
+Eight data-only Alpaca requests succeed; both fixed AAPL/SPY windows paginate completely, totaling 45,880 quote rows.
+Actual Alpaca Basic plan identity, broader coverage, dated size conversion, delivery semantics and cloud rights remain unverified.
+The owner has no Equibles account; its unbounded guidance response mixes later actuals, so no guidance API sample is requested.
+No purchase is recommended; the lane is not backtesting ready. No QC, backtest, order, account creation or monitor rearm occurs.
+Section 71 was published once as `674983e4`; this qualification round does not repeat it.
+Managed native JSON precision and bounded guidance-timeline follow-up recorded in section 71, 2026-11-07.
+The owner explicitly skips review for this round; implementation remains independently unreviewed.
+The invented serializer witness passes; two in-cloud history requests observe exact decimal fields and native 100ns clocks on 91,762 AAPL/SPY quote ticks.
+The research node is released; no raw market rows, prices, sizes or clocks leave QC.
+Six scheduled guidance releases, four supplied links and two intervening filing dispositions are retained; complete issuer history remains unverified.
+NBBO/withdrawal semantics, processing rights, full guidance coverage and real-runner/settlement/SPY parity still block backtesting.
+No backtest, order, purchase or Mia recovery occurs; monitor remains PAUSED.
+Section 70 was published once as `b98fc45d`; this follow-up does not repeat that publication.
+Earlier native quote qualification and owned EODHD guidance samples recorded in section 70, 2026-11-07.
+Compatibility fixes `5f5cbb70` preserve 100ns input precision and inspected native exchange codes; strategy rules are unchanged.
+Three no-orders research diagnostics made six history requests; the research node is released.
+The native Python getters return floats and clr_datetime clocks; lossless decimal/100ns projection and NBBO semantics remain unqualified.
+Five EODHD historical-news requests return 157 validated rows and five release-body candidates; complete guidance history remains unverified.
+No backtest, order or purchase occurs in section 70; its one matching-lane publication is finished and monitor stays PAUSED.
+Section 69 was published once as `5b980352`; this qualification round does not repeat that publication.
+Earlier offline QC-native quote adapter and structural parity checks recorded in section 69, 2026-11-07.
+Implementation `bda3a4c0` is an unreviewed engineering candidate; no strategy rule or native runner changes.
+Sixty-five focused code checks pass; native source qualification and usable guidance history still block backtesting.
+No authenticated QC access, research execution, upload, compile, backtest, purchase or order occurs in section 69.
+Section 68 was published once as `aa06cf6e`; section 69's subsequent implementation publication is also finished.
+Monitor stays PAUSED; original and separate recovery attempt ledgers are unchanged.
+Historical no-orders QC coverage and public guidance-sample audit recorded in section 68, 2026-11-07.
+Both research executions completed; zero backtests, orders, purchases or performance calculations.
+Explicit unfilled quote history returns 1,508 session and 10:00-boundary dates per sampled symbol in 2020--2025, matching the QC-calendar expected count.
+All 96 predeclared symbol/tick windows returned quotes; this is not full-universe or executable-NBBO acceptance.
+Two public Massive guidance examples are reaffirmations, not verified changed-revision chains.
+Native quote source qualification and usable guidance/correction/predecessor history remain open; the lane is not backtesting ready.
+The section-67/68 combined matching-lane publication is finished; it is not repeated in section 69.
+Monitor remains PAUSED; synthetic recovery is not resumed.
+Read-only native QC quote and Massive guidance suitability audit recorded in section 67, 2026-11-07.
+The section-67 authenticated QC catalog lists free cloud US Equities access; section 68 measures the bounded history sample.
+The Data Explorer link redirects to the dataset page; no history request or compute job is substituted.
+Massive now displays Stocks Basic; Corporate Guidance is an unowned $99/month expansion.
+Neither product fit nor advertised history closes coverage, source semantics, integration or research gates.
+No purchase, project creation, upload, research deployment, compile, backtest or monitor rearm occurs.
+Section 67 was documented locally without a push; section 68 carries the later publication direction.
+Codex counter-review of section 65 completed in section 66, 2026-11-04.
+Claude code commit `1870b9c9` is accepted; record commit `6375401b` is accepted after documentation clarification.
+Both new Claude commits are consumed once; no further implementation milestone starts in this round.
+Independent Claude review of `fc07b099..01b856be` recorded in section 65, 2026-11-04.
+Sections 55 and 56 and the FirstRate and guidance modules are accepted as offline software after correction:
+two P2 fixes (GDR-CR65-001 and -002) and regression pins; no strategy rule or engine change.
+The two P2 corrections are verified with focused regressions, a names-only action census and byte-exact corpus reconstruction.
+Guidance corpus/compiler and quote-rights audit recorded in section 64, 2026-11-04.
+Structural exploratory pairs do not certify complete history or execution readiness.
+Authenticated Massive follow-up in 64.7 confirms Stocks Starter, cancellation pending November 6, 2026;
+no Advanced or Corporate Guidance product is displayed. The sign-in obstacle is resolved, not quote coverage.
+The Adobe FY2024/FY2025 source audit preserves missing ranges, incompatible definitions and intervening reaffirmations.
+The dataset remains current-vintage, PIT-false and disconnected from strategy arithmetic and execution.
+Massive's November 3 public terms expressly permit personal research/storage and conditional on-behalf processing;
+actual historical stock/SPY NBBO entitlement and usable common history remain unestablished.
+No QC, purchase, API-key read/use, strategy evaluation or monitor rearm occurs in section 64.
+Original guidance and SPY source reconciliation recorded in section 63, 2026-11-04.
+Both SPY conflicts are resolved to exact six-decimal issuer gross-rate evidence in a separate private overlay.
+Vendor files and production input acceptance remain unchanged; no cash posting or historical receipt is inferred.
+JNJ January/April original ranges are verified, including all four predecessor-column bounds.
+The acquisition-affected pair remains unaccepted without verified comparable figures and canonical field binding.
+No strategy arithmetic, QC access, purchase or empirical evaluation occurs. One final lane push is authorized.
+Authenticated EODHD historical field checks recorded in section 62, 2026-11-03.
+Owner-authorized EODHD key use succeeded through an in-memory Bearer header; output-custody wording is qualified in 66.3.
+AAPL and SPY each return 24 dividend records for 2020--2025 with all payment-date fields populated.
+Section 62's two SPY raw-cash conflicts are reconciled at the source-fact level in section 63.
+JNJ news access is verified for 198 sampled 2025 articles; comparable guidance pairs remain unverified.
+January 2020 returns empty; April 2020 fails the symbol gate and is not accepted or financially analyzed.
+Historical stock/SPY NBBO remains unestablished. The lane is not backtesting ready.
+Owner-directed publication of sections 61/62 is recorded in 62.5; monitor stays PAUSED.
+Section 60 was already published once as `3e144031`.
+Provider-field follow-up recorded in section 61, 2026-11-03.
+The prior token-free SPY authentication blocker is resolved only for the scoped EODHD checks in section 62.
+Public-demo AAPL payment dates and four exact raw-cash USB matches are format/sample evidence only.
+Owned news/press-release routes may support exploratory guidance reconstruction; full history is unverified.
+No new purchase is recommended.
+FirstRate raw adapter and conservative USB reconciliation recorded in section 60,
+2026-11-03. The adapter and final virtual source reconciliation are complete as offline software.
+No QC navigation, query or launch; no purchases or strategy evaluation.
+Existing Massive/EODHD/FMP/Sharadar plan metadata refreshed. Guidance and historical NBBO remain unestablished.
+Full-universe stock/SPY action-history coverage remains unverified; section 62 samples two symbols over six years.
+Virtual reconciliation accepts 23,585,624 structural keys and quarantines 58,586 keys.
+USB coverage and quality audit recorded in section 59, 2026-11-03.
+The owner reports these FirstRate files were purchased under their licence.
+Date-gated quality checks found daily data conflicts and action-field gaps;
+the sampled minute bars pass scalar/OHLCV checks, not whole-dataset acceptance.
+Section 59: No QC access, purchase, strategy evaluation or source-data repair occurred.
+USB FirstRate structural audit recorded in section 58, 2026-11-03.
+Long-history raw stock/SPY OHLCV and action files are present as candidate inputs;
+historical NBBO and issuer-guidance coverage are still not established.
+Coverage/licensing follow-up recorded in section 57, 2026-10-28.
+Known subscriptions still do not establish usable guidance and stock/SPY NBBO.
+Current-vintage exploratory reconstruction is permitted by the plan in principle;
+original receipt/version proof is required for PIT/confirmation claims.
+Owner-authorized section-60 final matching-lane non-force push is finished; monitor stays PAUSED.
+The section-55/56 round was published once as `7d633144`.
+Codex counter-review of sections 53 and 54 completed in section 55,
+2026-10-28; all four Claude commits are accepted after the recorded corrections.
+The published `fc07b099` review is consumed once.
+The invented SPY budget reconciliation is corrected in section 56 without
+changing strategy rules, orders, fills or cash. Whole-share rounding and
+released price-protection reserves are accounted for separately.
+The section-55/56 source was independently reviewed in section 65.
+Claude follow-up corrections recorded in section 54, 2026-10-28:
+GDR-CR53-007 and GDR-CR53-008 are corrected, with one new P2 (GDR-CR54-002).
+The SYN native closure changes in `simulation.py` only (section 54);
+the retained `c589b3dd` custody and its recovery authorization are unchanged.
+Section 53 was published as `37bce7f2`.
+Independent Claude review of sections 50 through 52 recorded in
+section 53, 2026-10-28.
+Settlement and multi-session engineering recorded in section 52.
+Offline input-to-intent engineering recorded in section 51.
+Sections 51 and 52 are accepted in section 53 as offline software after correction:
+one P2 comparison-parity fix in `multi_session` and regression pins.
+The dated settlement contract and multi-session order rehearsal are offline
+software only. Real data, dated service-calendar authenticity, historical fees,
+real-data SPY comparison parity and native execution remain unverified or blocked.
+This is not the final step before QC. One unintended passive QC screenshot
+occurred after shared Safari changed tabs; all provider UI work then stopped
+(52.2). No deliberate QC navigation, query or launch occurs in either round.
+Section 52 did not inspect provider rows or perform a purchase/evaluation;
+section 60 separately records the later bounded action-schema export.
+Codex counter-review of section 49 completed in section 50.
+Claude's `23d06504` test hardening is accepted.
+Claude's `d6036b7d` review is accepted after documentation clarification.
+The published `d6036b7d` review is consumed once.
 The section-48 input-layer epoch is accepted in section 49
 after `23d06504` pinned thirty input-layer guards; no production source changed
-in this review. The owner directed this round's one push, which publishes
-Codex's local `ddaa5e54` together with this review.
+in that review or the section-50 counter-review. The section-49 round was published as
+`d6036b7d`, including `ddaa5e54` and `23d06504`; it is not a pending push.
+Sections 50 through 52 were published together as `2d739339`; the owner's
+"when done, push" covered that one section-52 round, not backtest readiness or QC.
 Codex counter-review of section 47 skipped at the owner's direction (48.1);
 that waiver is not counter-review acceptance.
 Claude's `c6834173` is accepted after documentation correction (section 44).
 The published `c6834173` review is consumed once.
 Claude's `863a0dcd` is accepted after documentation correction (section 42).
 The section-46 coverage-source epoch is accepted in section 47.
-Accepted RP33 remains at exact producing `c589b3dd`; its runtime, draft and
-fixture files are unchanged, and no recovery carrier is regenerated.
+Accepted RP33 remains at exact producing `c589b3dd`; only that retained custody's
+runtime, draft and fixture bytes are unchanged. The current worktree runtime
+changed in section 54; no recovery carrier is regenerated or rebound.
 Monitor remains PAUSED.
 GDR-RP33 is accepted in section 34
 as offline software only: it retains every record digest in a 489-line paired
@@ -37,15 +212,17 @@ and policy level, without a QC clearance. Native loading of the recovery
 carrier is unverified. Only `data/__init__.py` was observed as one LF at
 runtime;
 `research/__init__.py`, remains unobserved. The input layer parses supplied
-local files only; existing subscriptions still show no versioned
-issuer-guidance source, no historical stock or SPY NBBO and no six-usable-year
-common history, and no purchase is recommended yet (45, 46, 48.4).
+local files only. The older October 28 account observations are historical; section 60 refreshes
+Massive/EODHD/FMP and the displayed Sharadar direct subscription.
+A licensed/versioned issuer-guidance source,
+historical stock and SPY NBBO, six usable common years and processing rights
+remain unverified; no purchase is recommended yet (45, 46, 48.4, 50.4, 52).
 No successful native integration or empirical backtest readiness is
 established. The original economic, empirical, account and trading gates remain
 closed; the scoped EODHD direction (40.3) and the account-metadata checks
 (46.2) are not verified entitlement, PIT evidence, processing or QC-upload
 rights, or real-data evaluation authority.**
-Current scope/evidence are sections 17 through 49. Sections 2 through 6 preserve
+Current scope/evidence are sections 17 through 82. Sections 2 through 6 preserve
 the initial GDR-0A snapshot and its then-current restrictions; section 7
 supersedes only its stop-for-review and no-push sequencing for this batch, and
 section 12 records the owner's 2026-10-07 application of the standing lane
@@ -6650,3 +6827,6817 @@ Acceptance here is a software review only. It establishes neither native
 execution nor empirical readiness.
 `docs/ACTION_PLAN_2026-08-20.md` and `docs/SESSION_HANDOFF.md` were not edited
 and stay frozen for both agents.
+
+## 50. Codex counter-review of section 49, 2026-10-26
+
+### 50.1 Synced snapshot, ownership and commit dispositions
+
+The owner requested: "sync the lane, and counter review claude's changes".
+The designated worktree was clean and already matched the live matching
+remote at `d6036b7dc4de0164fb3cdf6c79a73bef35fdf948`. A narrow, non-force
+fetch of only `refs/heads/codex/strategy-guidance-revision-drift` confirmed that
+exact remote object; no pull, merge, reset, stash, branch switch or alternate
+worktree was necessary. All repository commands, checks, edits and local
+commits use `/Users/sheltonchen/.codex/worktrees/guidance-revision-drift/trading_agent`,
+branch `codex/strategy-guidance-revision-drift`, origin
+`https://github.com/SheltonChen2017/trading_agent.git`.
+
+Base is the preceding Codex checkpoint
+`ddaa5e542490cf5a0090fb6c58f41fb9d959a9ab`. Complete ordered review range:
+`ddaa5e542490cf5a0090fb6c58f41fb9d959a9ab..d6036b7dc4de0164fb3cdf6c79a73bef35fdf948`.
+Both commit messages and complete diffs, production contracts, new tests,
+review dispositions, mutation explanations and cumulative tree were examined.
+Two read-only advisory agents assisted; they are not an independent Claude
+review of this Codex closure. No implementation or QC work ran concurrently.
+
+| Claude commit | Disposition | Reason and evidence |
+|---|---|---|
+| `23d06504b3148556b1287c833351a3631988ac2c` | Accepted; no defect found | Nine behavioral test methods pin the thirty missing isolated failure directions without weakening existing guards. No production code changed. All nine methods pass and all thirty corresponding guard-removal mutants are caught. |
+| `d6036b7dc4de0164fb3cdf6c79a73bef35fdf948` | Accepted after documentation clarification | Section 49's software acceptance, test-only corrections, source identities and remaining gates are sound. Clarify hypothetical mutant consequences versus actual production behavior, and refresh the now-completed publication/current counter-review state (50.2). |
+
+Assessment: **9/10 for the test-hardening/review round**. No P0/P1/P2 issue or
+new production defect was established. This accepts the offline input-layer
+software review, not data provenance, economics, native execution or empirical
+readiness. The published `d6036b7d` review is consumed exactly once. Earlier
+`c6834173`, `863a0dcd`, `2baf5a48` and older reviews remain consumed history;
+the section-47 counter-review remains explicitly waived, not retroactively
+performed or accepted. The section-49 publication already includes
+`ddaa5e54`, `23d06504` and `d6036b7d`; none is still local-only.
+
+### 50.2 Findings, corrections and limitations
+
+P0 0, P1 0, P2 0; two P3 documentary findings, clarified/corrected here.
+Section 49's four corrected P3 test-sensitivity findings remain historical
+review results, not four new production defects or additional findings here.
+
+| ID | Priority/status | Evidence, adjudication, correction and verification |
+|---|---|---|
+| GDR-CCR50-001 | P3 / clarified | Section 49.4's GDR-CR49-004 wording can read as if original production permitted traversal or reported quarantined/refused guidance as prepared. That interpretation is false: at `ddaa5e54`, `_name` already rejects non-basename paths and `prepared = not refused and ...` already blocks those guidance observations. They are the consequences of IP01/IP22 **mutants removing existing guards**, not defects observed in the actual source. Preserve section 49 verbatim and retain this explicit clarification. `23d06504` changes tests only; current tests and the reconstructed mutants verify the distinction. |
+| GDR-CCR50-002 | P3 / corrected | The active header still described the section-49 push as publishing local `ddaa5e54`. It has completed at live matching `d6036b7d`. Refresh the header to completed publication, both accepted Claude commits, the consumed review, current local-only/no-push counter-review and dated account evidence; rotate/pin the corresponding active-document guards. Section 49.6's pre-push wording remains historical. The stronger guard fails on the old header before correction, then passes after it. |
+
+The thirty new pins are behavioral: deliberately remove an existing guard,
+then its own invalid-input case becomes accepted or its status/exit assertion
+fails. The reproduced campaign yields thirty caught mutants and thirty-five
+intended assertion failures from multi-case pins, with zero unexpected
+exceptions. This is not a new production regression, a real input, or a native
+launch attempt. Every mutant is restored in memory; files are not rewritten.
+
+The other seventeen mutation dispositions in 49.5 were assessed against the
+neighboring guards and explicit call paths. Their redundancy explanations do
+not remove the production guards or waive future regression coverage. The
+complete historical 118-mutant campaign is Claude-reported; this counter-review
+reproduces the thirty targeted behaviors, not all 118 trials. Its accounting
+does reconcile: 71 previously caught + 30 newly pinned + 17 other = 118.
+The nine added methods turn 65 input methods into 74. The reported 187 baseline
+method count also reconciles to the files at `ddaa5e54`: 65 input + 21 bundle +
+6 release + 6 preparation CLI + 13 coverage + 7 boundary + 69 shared active-doc.
+That arithmetic is not a rerun or independent certification of its timings.
+
+Section 49's focused-only validation is retained as the reported owner-scoped
+review selection, not a standing waiver of Claude's future full-lane review
+obligation. Codex does not run a complete lane/repository suite without an
+explicit owner request. "Frozen draft" in 49.2 refers to pinned proposed bytes,
+not an owner-approved economic/research freeze. The guidance-receipt/date
+distinction is sound: the plan separates raw input collection from protected
+outcomes; this local parser still verifies neither collection authority nor
+rights and dispatches no outcome evaluation.
+
+### 50.3 Focused verification and unchanged source epoch
+
+Baseline: 82 focused methods passed in 0.474 s on bundled Python 3.12.14,
+zero failures/errors/skips. Selection is the four input files (74 methods),
+the seven lane boundary/import/document checks and one actual deterministic
+bundle reconstruction/verification method. Sanitized environment, `-B`,
+network denial in parent and fresh import child, repository-file-write denial
+in parent; named-file tests use only invented temporary files. Advisory test QA
+separately ran the nine new methods: 9 passed in 0.013 s, then reconstructed
+the thirty mutants above and restored a green baseline. No full lane/repository
+suite, provider/account access, browser, data API/download, credentials, QC
+page/documentation/quota/Mia/build/run, broker/operator database, installation
+or purchase is accessed by this counter-review.
+
+All 98 lane source/test files compile in memory without native execution or
+bytecode. All 53 production/draft/neutral source-manifest members are byte-exact
+to `ddaa5e54`; the review changed tests/docs only. Reproduced full source SHA256:
+`330fc9d523208f59591b9925f15630fdc52034a8987992b7828e6fbad382210e`.
+The full review bundle reconstructs and verifies in memory: SHA256
+`5053affd46adf6d4fccc6029d46ae9d4ef195192c0dfa661f339f6463791b332`,
+761,926 bytes, 55 archive members. The explicit fifteen-module native closure
+is unchanged; no recovery project/carrier is regenerated, saved or rebound.
+
+Only the active header, this appendix and the lane's active-document test pins
+change. Sections 1–49 remain byte-exact below the header. Root Session Handoff,
+Action Plan, Feature Milestone Record, process/shared docs, original plan/PDF,
+draft and fixtures remain frozen. Final exact-tree focused, compilation,
+history/frozen-path, diff/status and matching-remote checks are repeated before
+local commit. Final focused rerun: all 82 methods passed in 0.431 s, zero
+failures/errors/skips, identical full source before/after. The strengthened
+active-document guard first failed on the old header (one expected assertion
+failure in 0.001 s) and passed after correction (0.008 s). Seven isolated
+read-only document mutants each produce exactly one assertion failure, no
+unexpected errors: pending review, unaccepted test commit, unaccepted review
+commit, unconsumed review, automatic publication, rearmed monitor and a
+misclassified section-47 waiver. Actual files remain unchanged by those
+probes. Final local ref is retained in thread/private memory rather than
+self-referential commit text here.
+
+### 50.4 Authority, unresolved data work and next action
+
+The October 25 owner instruction to proceed with Massive Corporate Guidance
+and Stocks Advanced coverage/licensing checks using existing access remains a
+separate, unfinished scope. Its interrupted start performed repository checks,
+not an authenticated account or license verification. Prior public-document
+advice is not current account entitlement or a vendor answer. This sync/
+counter-review neither completes that audit nor contacts a provider. No purchase
+or current six-year/common-coverage/retention/cloud-rights finding is invented.
+The next data step remains the specifically authorized bounded coverage/rights
+assessment, not automatically acquiring rows, changing subscriptions or
+evaluating outcomes. The latest no-QC instruction remains controlling.
+
+Original `GDR-base372-approved-20261008` stays immutable CLOSED FAILED3/3,
+zero manual attempts, project 37647834 untouched. Separate
+`GDR-Mia-base372-recovery-authorized-20261011` stays zero unsuccessful attempts,
+zero pending intents, no journal/project/launch, maximum three. Accepted
+producing `c589b3dddab3f1dd136d10ae7ce1851d64818906` and its retained full
+source `061ff30fe4053ebfabfa27c38d2e3ccd37d950c2fe3eae4375a933463125ee9f`,
+recovery project `c6b9443aa64f005c48e21f493bfea14918ecf6a730ac4f995bd3a70ee4c269a9`,
+prepared runtime `5d1dc6560ad2778fd6a8c514c16641b6e78cf82d514a0088f0a344c31783437d`,
+invented fixture `8f35d56a335d3f7d9dad016e1e2236de7fcd2635e5c463c30081f97b7b944458`
+and semantic draft `b52aedd6ca6dea4a14bc46ddb6c09a6d36bbf994fc21edb9ddb916194f03ad3c`
+remain distinct from the newer offline input-layer epoch. No review/name/hash/
+project or new source epoch resets attempts, outcomes, economics or authority.
+
+No GDR-0..6 milestone, authentic PIT data, native completion or empirical
+readiness is established. No automatic next engineering milestone, provider
+acquisition, scheduling or recovery is started. Monitor remains PAUSED; this
+counter-review changes no automation configuration. The latest request is
+sync/counter-review, not publication: retain the new closure locally, no push,
+PR/main merge or cross-lane mutation. Recheck exact mandatory root/branch/
+HEAD/status and the live matching remote before committing; do not publish
+the already-completed section-49 round again or rearm a review watch.
+
+## 51. Offline raw-guidance-to-provisional-intent engineering; review deferred
+
+### 51.1 Scope, custody and owner direction
+
+Owner instruction, 2026-10-26: "continue building to the last step before qc.
+skip claude review for now". This authorizes continued offline engineering and
+temporarily defers the next independent Claude review. It does not accept this
+source or establish data rights, an economic/research freeze, empirical outcome
+authority or QC access. The earlier no-QC instruction remains controlling.
+The implementation reaches a supplied-input-to-provisional-intent seam, not
+the requested final pre-QC state; the concrete missing adapter/contracts below
+are recorded rather than invented. Review debt is explicit, not a reason to
+stop otherwise authorized offline work.
+
+All repository work stays in the mandatory absolute worktree
+`/Users/sheltonchen/.codex/worktrees/guidance-revision-drift/trading_agent`,
+branch `codex/strategy-guidance-revision-drift`, origin
+`https://github.com/SheltonChen2017/trading_agent.git`. Start is clean local
+`6b19e3428f72d590196a9d8dbdf16ca5cd3a1f55`, one local section-50 closure ahead
+of live matching remote `d6036b7dc4de0164fb3cdf6c79a73bef35fdf948`; the same
+remote was rechecked during this work. Section 50's per-commit acceptance and
+consumed `23d06504` / `d6036b7d` review dispositions stand. Section 47's waiver
+is still not counter-review acceptance. No old review is consumed again, and
+no Claude review runs concurrently. Subagent work here is author QA only.
+
+No provider/account/browser/UI/API, credentials/keychain, QC page/docs/quota/
+Mia/upload/build/run/log/source, broker/operator database, actual data capture,
+installation, purchase or subscription change occurs. Monitor remains PAUSED;
+no automation configuration changes. No new branch/worktree, switch, reset,
+stash, force push, PR or main/cross-lane mutation occurs. The user has not
+requested publication of this new build; retain it locally without a push.
+
+### 51.2 New supplied-input contracts and behavior
+
+Four explicitly inventoried modules and four focused test files are added:
+
+- `guidance_decoder.py`: `decode_guidance(raw, semantic_context_bytes,
+  expected_context_sha256=...)` checks the retained sidecar anchor before
+  parsing, binds the raw payload hash and normalized document, and decodes one
+  frozen Massive/Benzinga-shaped disclosure using exact JSON numeric lexemes.
+  New `gdr.guidance-semantic-context.v1` names time zone, units, point/range kind,
+  normalized document and separate receipt/validation clocks. It does not infer
+  provider first availability from `last_updated`, previous-value fields or a
+  sidecar. Known GAAP/adjusted/FFO methods remain visible even when incompatible
+  with the proposed baseline; unknown schemas/methods and raw/context mismatches
+  refuse. Finite zero/negative guidance remains a disclosure; the comparison
+  layer owns floor/comparability refusals. The frozen raw schema cannot verify
+  corrections, withdrawals, versions or provider-availability claims, so those
+  mappings refuse instead of inventing semantics. Existing normalized ledger
+  support for auditable corrections/withdrawals is unchanged.
+- `research_reference.py`: immutable `CalendarInput` and `ReferenceBook` use
+  `gdr.research-calendar.v1` and `gdr.research-reference.v1`. They consume explicit
+  dated sessions, stable security/issuer IDs, symbol/exchange/type/primary/sector/
+  listing status and dated raw close/volume rows. No exchange holiday calendar
+  is inferred. Eligibility slices availability before the previous session's
+  18:00 New York cutoff, checks the immediately previous close, exactly twenty
+  completed sessions for ADV20 and sixty supplied calendar sessions since
+  listing for stocks; supplied schedules do not prove exchange coverage.
+  Missing/ambiguous visible inputs refuse. A future reference version is not
+  eligible; an older still-valid visible reference can remain in its as-of
+  slice. Multiple visible overlapping references refuse. SPY requires its
+  explicit dated ETF identity and twenty prior bars, without applying stock
+  price/listing/ADV minimum thresholds. That supplied-history check is not
+  proof of later benchmark execution capacity or real calendar authenticity.
+- `order_planning.py`: immutable `gdr.offline-account-snapshot.v1` accepts dated
+  marked holdings, settled cash, unsettled receivables, pending buy notional/fee
+  reservations, attempted event hashes and explicit bool/null entry-control
+  assertions. Any active or unknown program-stop, exit/trim, unresolved-action
+  or valuation control blocks new intents. These assertions do not authenticate
+  an account or implement complete historical NAV/drawdown/action reconciliation.
+  `plan_session` prepares one supplied session's proposed 10:00 New York buy
+  intents only. It respects the cutoff cohort, decision-time risk invalidations,
+  D+3..E+2 eligibility, prior eligible/attempted opportunity refusals, permanent
+  identity, stock/SPY quote checks, exact rational revision ranking, one issuer,
+  settled cash, pending reservations, position/notional/ADV/gross/sector limits,
+  whole shares, proposed 10:05 remainder cancellation and session-index time exit.
+  Notional caps and fee-inclusive cash affordability are distinct. SPY is never
+  co-submitted now: its instruction is conditional on each actual stock fill at
+  the next equivalent execution opportunity. No fill, cancel, action, settlement,
+  performance or order dispatch is performed. Extreme quantities explicitly
+  refuse; receivables never silently become spendable cash.
+- `pre_qc.py`: `build_handoff()` reconstructs only a fixed invented recipe from
+  provider-shaped raw guidance through dated references to base/stress intents;
+  it builds/verifies the complete review-source ZIP in memory. It does not
+  instantiate a native algorithm or run a backtest. The recipe reuses existing
+  literal invented dates solely as a test calendar, not as verified NYSE history
+  or a rebind of the accepted 372-frame recovery candidate. New canonical
+  `gdr.pre-qc-handoff.v1` retains source/plan/input hashes, all eleven unresolved
+  draft decisions and explicit missing work. `verify_handoff` checks its retained
+  hash before exact current-source reconstruction; a self-rehashed approval flag
+  cannot certify itself. All readiness/authority/native-adapter flags stay false.
+
+The local CLI is `python -B -m research.guidance_revision_drift.pre_qc`.
+`--verify-file PATH --sha256 HASH` verifies named local canonical bytes.
+Optional `--output-dir EXISTING_DIRECTORY` uses the existing no-overwrite,
+content-addressed publication helper for the review-source ZIP only; it never
+creates a missing directory or writes a native carrier/project or market rows.
+Canonical handoff JSON goes to stdout without a trailing LF; a machine-specific
+publication location goes to stderr. Exit 0 means local preparation only, exit
+2 means refusal, and exit 3 reports ambiguous publication with
+`source_archive_may_exist=true`, not a false claim of artifact absence. No
+approval/launch route exists. Actual publication tests use invented temporary
+directories; no durable source archive or real input is published this turn.
+
+This code has no edge to provider SDKs, ML, broker or operator packages. The
+existing SYN-only simulation, comparator, market/action/timing contracts and
+fifteen-module native closure stay unchanged. No real symbol is renamed into
+a synthetic identifier, and no existing synthetic report becomes empirical.
+
+### 51.3 Author QA findings and resolved corrections
+
+| ID | Priority/status | Evidence and correction |
+|---|---|---|
+| GDR-AQA51-001 | P2 / corrected before commit | Initial sizing incorrectly put fees inside the notional/exposure budget, yielding 494 instead of 495 shares. Preserve notional caps separately and reserve fees from settled cash. Both base/stress invented plans now propose 495 shares at limit 10.10, reserved notional 4999.50 and fee 2.475, leaving 94998.025 declared cash. No fill or realized return is claimed. |
+| GDR-AQA51-002 | P2 / corrected before commit | A withdrawal visible after cutoff but before the decision initially left a stale positive intent. Retain the cutoff cohort and intersect its active observations with the decision-time ledger. Known invalidations refuse; later positive news cannot create the earlier cutoff cohort. |
+| GDR-AQA51-003 | P2 / corrected before commit | Ranking initially used theoretical D+3 even when receipt delayed first eligibility. Rank admitted events by their actual supplied-input eligible session, then exact rational revenue/EPS revision and security ID. In the constrained invented tie case, the larger revision receives 49 shares and the other event is visibly refused. |
+| GDR-AQA51-004 | P3 / corrected before commit | Adding the archive's machine path to canonical stdout broke retained-hash reconstruction. Send it to stderr, leave stdout exact/reconstructible and test actual temporary publication, identical retry and verify-file roundtrip. Ambiguous publication is separately reported rather than converted to definite absence. |
+| GDR-AQA51-005 | P2 / corrected before commit | The initial decoder rejected finite nonpositive amounts and recognized nonbaseline accounting methods too early. That can erase an immediate incompatible predecessor and permit fallback to an older comparable disclosure. Retain the exact known disclosure and let comparison refuse. A three-record chain regression verifies that removing the incompatible middle disclosure would create the forbidden apparent positive comparison. |
+
+Author QA also verifies exact bool/null risk controls and the whole-share bound.
+It establishes no independent acceptance. Twenty invalid entry-control type
+probes refuse; two targeted final additions pass, plus a pure ambiguous-publication
+probe with no archive built/written. The initial quantity-bound test failed
+because its own fee-limited cash fixture did not reach the guard; increasing
+only invented test cash exercises the intended refusal. No production behavior
+was changed to satisfy that mistaken test setup.
+
+### 51.4 Source identity and focused verification
+
+New full source SHA256:
+`937e337e5eb35aca7cc97fd3f90409106275d0bc7eeb3ea6998ae320ce7153db`,
+57 source/draft/neutral manifest members. Complete review bundle SHA256:
+`e9d79b4830d79d78d12334b8ead34c2734c79a046ee52e57b1179a54c62d59c5`,
+825,226 bytes, 59 archive members. Canonical invented handoff is 8,021 bytes,
+SHA256 `a39abb41b7b7a4b214f5e88a0c6c6b5cc68af3bb2cd17f208dc03e166802b4eb`;
+base plan `a314a98eea4f4a563f638b95e60bf33dcf2788ad5c69a58f149fe443feb4309d`,
+stress plan `2b6c67cca29364517b7095b195430ede7b5d047ca624af9db3d8dbd50add8079`.
+These are offline software/content identities, not review approval, backtest
+results, an authentic historical dataset or native binding evidence. The
+section-48/50 source `330fc9d5...` remains the prior distinct epoch.
+
+The four new test files contain 46 methods: all passed in 1.852 s on bundled
+Python 3.12.14. Tests use invented data only. Eight targeted in-memory root
+mutants each cause the intended assertion failure, zero unexpected errors:
+fee/notional mixing, missed decision-time invalidation, theoretical-date rank,
+ignored risk controls, spending receivables, immediate SPY order, false readiness
+and hash check after reconstruction. Every function is restored in `finally`;
+no source file is rewritten. Decoder author QA separately reports 55 related
+methods passed in 0.092 s and eleven caught targeted mutants across its two
+campaigns; reference author QA reports seven passed methods and three caught
+mutants. These are local QA, not deferred independent review.
+
+All 106 lane source/test files compile in memory, with no bytecode/native
+execution. The immutable draft file remains SHA256
+`1dd9b5969853924d7682b4b566734ea7e90f061340d6378912118fb93d132110`;
+its semantic SHA256 and eleven null decisions remain unchanged. Original plan
+and PDF are byte-exact to local base, retaining `26478c3b...` and `f8d7855b...`.
+The explicit review bundle inventory and fresh-process import checks include
+the four new modules. Final exact-tree selection: 128 methods passed in
+2.600 s, then three slower actual source-release/CLI bundle-roundtrip/ordinary
+project-metadata methods passed in 135.797 s. Total 131 distinct focused
+methods, zero failures/errors/skips. Both runs use a sanitized environment,
+`-B`, parent/fresh-child network denial and parent repository-file-write denial;
+source hashes are identical before/after. The metadata check is local software,
+not a cloud project, recovery carrier or native execution. No full lane/repository
+suite is run. Three additional read-only header mutants each cause one intended
+assertion failure, no unexpected error: missing section-51 state, false review
+acceptance and false final-pre-QC readiness. Final author documentation QA
+corrects "provider rows" to "actual provider rows" and "proved listing
+sessions" to "supplied calendar sessions since listing"; neither authentic
+provider data nor exchange-calendar coverage is established by invented inputs.
+
+Only these eight new files, the lane-owned bundle inventory, boundary tests and
+this lane record change. Sections 1–50 remain byte-exact below the refreshed
+header. Root Session Handoff, Action Plan, Feature Milestone Record, all shared/
+process docs, original plan/PDF, existing runtime modules, draft and accepted
+fixtures remain frozen. Final root/branch/HEAD/status/live-remote checks and
+staged diff checks precede the local commit. Its exact ref is retained in
+thread/private memory, not self-referential commit text here.
+
+### 51.5 Concrete remaining work; no final-pre-QC claim
+
+The supplied-input path is useful engineering but cannot complete the full
+pre-QC definition of done:
+
+1. Licensed/versioned guidance revision and withdrawal history, timestamp
+   semantics, historical stock/SPY NBBO, six usable common years, dated security/
+   sector/listing/corporate-action references and retention/processing/cloud
+   rights remain unverified. Prior dated subscription observations are not
+   current entitlements. The separately authorized Massive Corporate Guidance/
+   Stocks Advanced coverage/licensing assessment is still unfinished; this
+   offline build neither contacts a provider nor recommends a purchase.
+2. A pinned dated settlement/fee contract and the terminal-stock-payout-to-SPY
+   unwind rule remain unresolved. The current source explicitly blocks the
+   latter; inventing an immediate SPY unwind or copying an invented
+   `settlement_session` into historical data would change economic meaning.
+3. A full real-equity multi-session fill/cancel/exit/trim/action/settlement engine,
+   complete daily paired NAV and drawdown history, matched SPY per actual stock
+   partial fill and eventual native algorithm/binding adapter remain absent.
+   The existing synthetic engine cannot be relabeled to provide them. The new
+   account controls and one-session intent are not substitutes. These paths
+   need the concrete contracts in items 1–2 and focused validation before a
+   complete frozen-source pre-QC package can honestly be presented.
+4. Independent review of this new epoch is temporarily deferred, not satisfied
+   by author/subagent QA. Proposed economic parameters, family/look allocation,
+   dates and research scope are still not owner-frozen. Current permission to
+   build does not grant empirical evaluation or QC access.
+
+No GDR-0..6 milestone is marked complete. Next useful action is the existing
+bounded coverage/rights check using already owned access, together with a
+concrete settlement/terminal-SPY contract; then implement the missing full
+adapter against that exact contract. Do not manufacture historical availability
+or spend money to make the report appear ready. QC remains untouched until the
+owner changes that explicit restriction.
+
+Original `GDR-base372-approved-20261008` stays CLOSED FAILED3/3, zero manual
+attempts, exhausted project 37647834 untouched. Separate
+`GDR-Mia-base372-recovery-authorized-20261011` stays zero unsuccessful attempts,
+zero pending intents, no journal/project/launch, maximum three unsuccessful
+attempts. Accepted producing `c589b3dddab3f1dd136d10ae7ce1851d64818906`, old full
+source `061ff30fe4053ebfabfa27c38d2e3ccd37d950c2fe3eae4375a933463125ee9f`,
+recovery-project `c6b9443aa64f005c48e21f493bfea14918ecf6a730ac4f995bd3a70ee4c269a9`,
+prepared-runtime `5d1dc6560ad2778fd6a8c514c16641b6e78cf82d514a0088f0a344c31783437d`,
+fixture `8f35d56a335d3f7d9dad016e1e2236de7fcd2635e5c463c30081f97b7b944458` and
+semantic draft `b52aedd6ca6dea4a14bc46ddb6c09a6d36bbf994fc21edb9ddb916194f03ad3c`
+retain their previous custody. No carrier is regenerated/rebound, no new
+attempt/look is created, no publication is repushed and no monitor is rearmed.
+
+## 52. Coverage refresh, dated settlement and multi-session offline execution
+
+### 52.1 Owner scope, serialization and publication
+
+Owner direction: proceed with the remaining coverage checks, settlement and
+SPY rules and multi-session execution adapter, using existing subscriptions,
+deferring Claude review and accessing neither QC nor purchases. A follow-up
+first conditioned a single push on the last pre-QC step. The later instruction
+"when done, push" is applied to one completed bounded audit/build-round
+publication after focused verification and this handoff. It does not mean
+unverified data, rights or native execution become ready. The owner was told
+that these unresolved gates will remain explicit in the published record.
+There is no intermediate publication and no automatic next review watch.
+
+All repository work uses the mandatory worktree
+`/Users/sheltonchen/.codex/worktrees/guidance-revision-drift/trading_agent`,
+branch `codex/strategy-guidance-revision-drift`, origin
+`https://github.com/SheltonChen2017/trading_agent.git`. Clean start is
+`be0637e253b5955993e47d59a82734ae4cf27b85`, two known local commits ahead of
+live matching remote `d6036b7dc4de0164fb3cdf6c79a73bef35fdf948`. The local
+`6b19e342` section-50 closure and `be0637e2` section-51 implementation remain
+in the same linear history. No branch/worktree creation, switch, stash, reset,
+rebase, force push, PR/main merge or cross-lane mutation occurs. No Claude
+implementation/review runs concurrently in this worktree. Sections 1–51 remain
+byte-exact below the refreshed header. Only this lane record owns the handoff;
+all root/shared/process documents, original plan/PDF, draft and accepted
+synthetic runtime/carrier stay frozen.
+
+The section-49 Claude commits and their section-50 dispositions are consumed
+once; they are not a new review trigger. Sections 51–52 have explicit deferred
+independent review, not acceptance. Author/subagent QA below is not Claude
+review. No research family/look/date/economic freeze or empirical authority is
+inferred from permission to build. All eleven original null decisions remain.
+
+### 52.2 Existing-access observations and UI deviation
+
+Read-only authenticated subscription observations refreshed October 28:
+
+| Provider | Displayed scope | Evidence limit |
+|---|---|---|
+| Massive `/dashboard/subscriptions` | Stocks Starter, cancellation pending November 6, 2026; free Basic products for other asset classes | Corporate Guidance and Stocks Advanced are not displayed. Ratings/Insights seen October 24 are not in this refreshed inventory; no expiry/cancellation cause is inferred. No API/data entitlement or usable history is queried. |
+| EODHD `/cp/dashboard` | EOD All World and EOD Calendar cancelled, available until November 14, 2026 | Displayed access dates only, no exact expiry time or expanded product access. |
+| FMP dashboard subscription tab | Starter cancelled, active until November 13, 2026 | No hidden/higher-tier endpoint, transcript, quote archive or grandfathered grant is inferred. |
+| Sharadar | Bundle, five years, retained owner report dated October 24 | The current account was not verified; provider UI work stopped before that check completed. |
+
+Massive's Legal Agreements page says no agreements need filling out. This is
+not evidence of adequate non-display, retention or external-processing rights.
+No agreement was accepted, support/vendor message sent, key/password read or
+copied, billing/subscription/security setting changed, data endpoint queried,
+licensed row/sample downloaded or future-price/outcome join performed.
+Credential-containing provider UI fields were suppressed from emitted
+observations; only relevant plan names/dates were retained.
+
+Operational deviation: a fresh provider window was opened before attaching
+Safari to avoid inspecting its older QC tab. Later, while Sharadar's public
+page was selected in the last accessibility observation, shared Safari changed
+to an unrelated QC tab. An attempted element scroll was rejected as stale;
+the following screenshot passively displayed QC. Codex immediately stopped all
+Safari interaction and told the owner. There was no deliberate QC navigation,
+refresh, source/log/API query, quota read, Mia prompt, upload, compile or launch.
+The unrelated displayed content is not lane evidence and is not reproduced in
+this record or saved to a repository artifact. This round is therefore not
+described as having zero incidental QC observation. Public non-QC source
+research and offline engineering continued; no QC content was used.
+
+`coverage_preflight.latest_observed_manifest()` adds a separate strict dated
+metadata snapshot; the historical `observed_manifest()` and its CLI remain
+unchanged. Latest bytes: 1,234, SHA256
+`3019cd917d59891c428e96f12499e027e501f61a856481611b3fcb5ebb7aa590`.
+Historical October 24 bytes: 1,289, SHA256
+`b8a32bb90ed44c1aae5368e2ef19ffa30f16eb289e22adcc8f19d659f61bea38`.
+The latest snapshot updates only the envelope and three actually refreshed
+provider dates, retains Sharadar's older owner-report class and removes the
+no-longer-displayed analyst products from Massive's observed list. Existing
+`assess_coverage` still certifies no authenticity, rights, PIT or readiness.
+
+### 52.3 Targeted coverage and rights result
+
+Public primary documentation was checked October 28. These are documented
+capabilities and gaps, not an account grant or measured data completeness:
+
+- Massive Corporate Guidance is a separate product with advertised history
+  from September 12, 2011 and two-hour refresh. Its public schema still does
+  not establish immutable version/as-of history, original first delivery,
+  confirmation status, withdrawal semantics or announcement timezone. Prior
+  ranges and `last_updated` cannot prove the original immediate predecessor.
+  [Guidance](https://massive.com/docs/rest/partners/benzinga/corporate-guidance).
+- Benzinga separately documents confirmed/expected records and a removed
+  calendar route that includes guidance. It is not established that Massive
+  relays those fields/removals. Its `official` release tag is not a verified
+  confirmation flag. [Process](https://docs.benzinga.com/api-reference/guides/guidance-process-explained),
+  [removed records](https://docs.benzinga.com/api-reference/calendar-api/get-removed).
+- Massive Starter excludes historical NBBO. Advanced documents all quote
+  history from September 10, 2003, including stocks/ETFs such as SPY, but is
+  not displayed as owned. Starter's five rolling aggregate years cannot alone
+  establish the pinned proposed six-common-year floor. Bars are not quotes;
+  raw normalization, conditions, inactive identities and terminal consideration
+  still require source audit. [Quotes](https://massive.com/docs/rest/stocks/trades-quotes/quotes),
+  [history](https://massive.com/knowledge-base/article/how-much-historical-stock-data-does-massive-have),
+  [bars](https://massive.com/docs/rest/stocks/aggregates/custom-bars).
+- Owned alternatives remain useful for daily/reference context. Sharadar
+  Bundle documents daily/reference/action tables; EODHD All World bid/ask is
+  a current snapshot and its Calendar trends are analyst consensus; FMP Starter
+  does not establish the missing versioned issuer-guidance and historical-NBBO
+  pair. No actual common coverage is inferred or source histories stitched.
+  [Sharadar](https://sharadar.com/bundle),
+  [EODHD snapshot](https://eodhd.com/financial-apis/live-v2-for-us-stocks-extended-quotes-2025),
+  [FMP tiers](https://site.financialmodelingprep.com/datasets/market-data-historic).
+- Massive's public market-data terms require appropriate licensing for
+  non-display/investment-strategy use and impose retention/transmission limits.
+  Its individual terms distinguish subscription cancellation from agreement
+  termination and preserve paid access through the term. The actual agreement
+  must establish local research, raw/derived audit retention and private external
+  processing; neither blanket cloud permission/prohibition nor immediate
+  deletion on a displayed cancellation date is inferred. No legal clearance
+  is issued here. [Market Data Terms](https://massive.com/legal/market-data-terms-of-service),
+  [Individual Terms](https://massive.com/legal/individuals-terms-of-service).
+
+Before buying anything, obtain evidence of an owned guidance entitlement and
+the version/removal/confirmation/time semantics above; stock-plus-SPY historical
+NBBO entitlement and at least six usable common years; and the relevant
+non-display/retention/processing rights. These are specific unanswered coverage/
+contract questions, not an instruction to purchase Corporate Guidance or
+Advanced, open another account or acquire rows to probe unverified rights.
+
+### 52.4 Dated settlement, costs and proposed SPY terminal rule
+
+New `execution_contract.py` defines strict canonical
+`gdr.offline-execution-contract.v1`. It distinguishes factual regular-way
+settlement eras from proposed engineering costs and terminal timing. T+3 applies
+within the plan's 2013-start scope until September 5, 2017, T+2 from that date,
+and T+1 from May 28, 2024. Secondary-market SPY ETF shares use the corresponding
+regular-way cycle; creation/redemption and special settlements are outside the
+contract. [SEC 2017 guide](https://www.sec.gov/resources-small-businesses/small-business-compliance-guides/amendment-securities-transaction-settlement-cycle-small-entity-compliance-guide),
+[SEC T+1 final rule](https://www.sec.gov/files/rules/final/2023/34-96930.pdf).
+
+`default_contract(explicit_settlement_days, calendar_source_sha256=...)` never
+generates a bank calendar from weekdays or NYSE sessions. `settlement_on` uses
+the separately supplied service-date inventory; missing coverage refuses.
+May 24 and May 28, 2024 trades both settle May 29 under the documented cutover;
+market-open bank holidays can differ from settlement service days.
+[DTCC cutover](https://www.dtcc.com/Globals/PDFs/2024/April/25/20083-24),
+[DTC service calendar](https://www.dtcc.com/Globals/PDFs/2025/October/15/23036-25).
+Calendar hashes establish identity, not authenticity or completeness. A due
+payment on a nontrading service date is credited at the first observable
+market session on/after it. No protected later date is inspected to resolve a
+boundary receivable. The planner's legacy `settlement_session` receivable field
+now accepts a canonical payment date without demanding NYSE membership;
+it still never credits cash and flags already-due unreconciled amounts.
+
+Commission delegates to the existing pure cumulative fee function, preserving
+the proposed per-filled-order minimum and partial-fill delta. Base/stress
+impact remains 5/15 bps and minimum commission USD 1/2 with USD .005/share.
+Actual dated additional fees remain unverified. Nested fixed facts and false
+authority flags compare canonical bytes, rejecting bool/int aliases.
+
+The proposed terminal rule extinguishes a verified cash-entitled stock without
+fabricating a sale fill. Payout remains a receivable until its supplied pay date;
+no proceeds are injected into SPY. The corresponding SPY tranche requests an
+exit at the first supplied regular-session 10:00 strictly after the entitlement
+is known/effective; preopen knowledge can use that day's 10:00, exact 10:00 or
+later knowledge uses a later decision. Actual fills must still be subsequent.
+Late-known events and unmatched/cancelled/partial benchmark orders retain
+comparison blockers. This is a new proposed engineering policy, explicitly
+not owner-frozen economics, confirmation validity or a modification of the
+accepted SYN comparator's existing terminal blocker.
+
+SPY splits/dividends require explicit dated action inputs, including entitlement,
+amount and payment data; neither adjusted bars nor a quarterly scheduling formula
+supplies them. Fractional cash-in-lieu, noncash mergers, CVRs and ambiguous
+combined-action basis remain visible unsupported cases. [SPY prospectus](https://www.sec.gov/Archives/edgar/data/884394/000119312525013181/d875286d485bpos.htm),
+[FINRA ex-date rules](https://www.finra.org/sites/default/files/2024-02/Regulatory_Notice_24-04.pdf).
+
+### 52.5 Multi-session software and handoff contract
+
+New `multi_session.py` uses the neutral calendar/reference/guidance/market
+contracts with separate order/account/tranche state. `run_replay` and
+`MultiSessionReplay.step_session` accept explicitly invented rehearsals only;
+there is no provider loader, native SDK, broker call or empirical path. This
+does not relabel actual data or relax accepted SYN identifiers. Inputs are
+cloned and hash-bound; repeated session receipts are detached/idempotent,
+changed input binding or omitted/out-of-order sessions refuses, and failed
+sessions restore in-memory state. This is not durable crash-recovery storage.
+
+The engine covers entries/reservations, subsequent quote/completed-minute
+volume slicing, partial fills and cumulative fees, cancellation acknowledgement,
+guidance invalidation, twenty holding intervals, position/program stops, capacity
+trims, dated identity/sector, dividends/splits/terminal actions, settled cash and
+receivables, actual-fill-driven SPY tranches and complete paired daily NAV at
+18:00 New York. Missing valuations remain missing and pause new exposure while
+legitimate risk reduction continues. Unsupported actions and unresolved exits
+remain in the ledger; no last-close liquidation or future outcome is invented.
+The exact validated behavior and author corrections are recorded in 52.6.
+
+`pre_qc.multi_session_inputs()` extends only the fixed invented recipe for 23
+sessions, April 4 through May 7, 2025: entry, session-21 exit and settlement.
+Its separately hashed invented service dates are not actual bank-calendar proof.
+`build_handoff` now returns bounded `gdr.pre-qc-handoff.v2` with base/stress
+plans and full replay ledgers, exact hashes, latest coverage metadata and all
+remaining gates. The canonical verification-file ceiling is 1 MiB; oversized
+bytes refuse before expensive reconstruction. The CLI remains local-only,
+with source-ZIP publication/verify and ambiguous-publication reporting as in
+51.2; v1 handoffs belong to their retained old source epoch.
+
+Both 23-session books close to cash, but the fixed SPY-price-53 recipe exposes
+`comparator_budget_mismatch_beyond_rounding`: conservative limit sizing leaves
+more than a share-equivalent budget uninvested. This blocker is deliberately
+retained, not repaired by changing economics, source prices or reporting only a
+successful status. `complete_software_replay` describes completed accounting;
+`comparison_parity_blocked` remains true and all backtest/native/rights/authority
+flags remain false. A separate invented case tests admissible whole-share
+rounding. Neither case is a market return, an empirical look or native proof.
+
+### 52.6 Author correction ledger and final focused verification
+
+All findings below concern new, unpublished code in this round and were
+corrected before commit. No finding is erased by the subsequent green run.
+
+| ID | Priority/status | Confirmed issue and verified correction |
+|---|---|---|
+| GDR-AQA52-001 | P1 / corrected | An unresolved/terminal action could leave callback execution active; a cash terminal stock action also left its matched SPY buy open. Terminal/unreconciled securities now block fills, affected benchmark entry orders cancel and unmatched comparison evidence remains. No SPY buy follows its source entitlement. |
+| GDR-AQA52-002 | P1 / corrected | Permuting same-time split/dividend inputs retained the same input hash but changed cash. Global action iteration is deterministic; ambiguous same-security/same-instant action combinations refuse pending a declared share-basis ordering contract. Both permutations refuse rather than choosing favorable economics. |
+| GDR-AQA52-003 | P1 / corrected | Combining the earliest trim date with a later invalidation's larger quantity pulled liquidation before its cutoff. Per-reason requests now retain their own not-before dates; actual sales reduce remaining requested quantities. The regression sells 100 on the earlier trim date and the remaining 395 on the later invalidation date. |
+| GDR-AQA52-004 | P1 / corrected | Held sector/symbol stayed at entry metadata and a stale-symbol exit could fill after a dated change. As-of identity/sector refresh now governs holdings, capacity and execution batches. Wrong symbols/roles refuse. Risk-reducing exits do not inherit new-entry price/listing/liquidity-floor requirements. |
+| GDR-AQA52-005 | P1 / corrected | A same-day raw close published at 15:00 was accepted as the 16:00 close. Daily marks must originate no earlier than the supplied close and be known by 18:00. Future/missing marks remain missing and cannot become zero or a previous close. |
+| GDR-AQA52-006 | P2 / corrected | Split handling truncated fractional pending exit quantities. Every held/tranche/due quantity is checked before mutation; unsupported fractions remain unresolved without cash-in-lieu or silent integer truncation. |
+| GDR-AQA52-007 | P2 / corrected | Runtime SPY identity was not included in the bound lineage. Stable benchmark identity and all input bindings now recheck before every step, including cached retries. A changed runtime identity refuses. |
+| GDR-AQA52-008 | P2 / corrected | Late-known cash entitlement without intervening trades lacked a timing-parity blocker. Late knowledge remains permanent comparison evidence, with no backdated unwind or cash injection. Late actions with intervening trades require unresolved reconciliation. |
+| GDR-AQA52-009 | P2 / corrected | The planner demanded that receivable service dates belong to the trading calendar. Payment dates remain exact but independent; the execution contract checks supplied service coverage. An omitted trading date no longer aborts legitimate accounting or creates spendable cash. |
+| GDR-AQA52-010 | P2 / corrected | Pending benchmark sells could stop executing after their initial day. Overnight risk-reducing SPY orders retain identity, remaining quantity and cumulative fee while receiving the next session's execution clock/ADV. Pending/unmatched benchmark exposure at the study boundary explicitly blocks parity. |
+| GDR-AQA52-011 | P2 / corrected | Missing prior paired NAV did not always pause new entries, particularly after going flat or when only comparator NAV was absent. Either missing paired valuation blocks new exposure while legitimate liquidation continues. Program drawdown remains latched through the observation calendar. |
+| GDR-AQA52-012 | P2 / corrected | Lexical order IDs put order 10 before order 2; tiny-price comparator affordability used a potentially huge decrement loop. Creation sequence preserves shared-capacity order, and bounded binary search returns the same greatest affordable integer quantity. Twelve-order and call-count regressions pin both behaviors. |
+| GDR-AQA52-013 | P2 / corrected | The first actual multi-session integration failed when tuple-keyed daily usage reached canonical state hashing. Explicit unambiguous string keys now serialize; strict shared canonical JSON was not weakened. Complete session state receipts reconstruct. |
+| GDR-AQA52-014 | P2 / corrected | A withdrawal racing a partial entry scheduled only the shares held before the racing fill. Actual fills remain in the ledger, invalidation reruns after the buy fill and the full enlarged 200-share position exits at its permitted later session. Reservations release only on the simulated terminal acknowledgement. |
+| GDR-AQA52-015 | P2 / corrected | Fixed nested rule/false-flag dictionaries initially accepted bool/int aliases through Python equality. Canonical byte comparison rejects those aliases; commission reuses the existing pure cumulative function rather than duplicating it. Terminal preopen/10:00/10:01 timing has explicit regression coverage. |
+
+Read-only author probes reproduced eight of these concrete defects before
+correction and verified their current source fixes. The accepted SYN runtime's
+exit-scheduling helper has a similar static coalescing pattern; it is retained
+unchanged and is not claimed to have been independently re-reviewed or corrected
+here. Any analogous accepted-runtime issue needs its own scoped investigation
+before changing or reevaluating that old source. It creates no new attempt.
+
+Final root selection: 182 focused methods passed in 87.200 s, then three slower
+actual source-release/local CLI bundle-roundtrip/ordinary project-metadata
+methods passed in 193.384 s. Total 185 distinct focused methods, zero failures,
+errors or skips, bundled Python 3.12.14. Both commands use a sanitized
+environment, `-B`, parent/fresh-child network denial and parent repository-write
+denial; invented temporary directories support only named local file tests.
+Source identity is identical before/after. The project-metadata check is not
+QC access, a cloud project, a regenerated recovery carrier or native execution.
+No complete lane/repository suite is authorized or run.
+
+Author selections: contract 6 passed, with ten targeted in-memory mutants caught;
+coverage 17 passed, four new methods and four caught mutants; engine 29 passed
+in 15.845 s, then separate read-only author QA reproduced all 29 in 19.419 s.
+Root's combined contract/coverage/planner selection passed 40 in 0.905 s.
+Verifier-order/size and pure serialization probes also passed. Root's six
+additional targeted engine mutants each trigger the intended assertion failure,
+zero unexpected errors: future due-date admission, preclose NAV, benchmark
+identity mutation, lexical ordering, premature cash settlement and missing
+paired NAV. Every mutant is restored in memory in `finally`; no source file is
+rewritten by a mutation. This is author QA, not deferred independent acceptance.
+
+All 110 lane source/test Python files compile in memory. The fifteen-module
+native closure, immutable draft, original plan/PDF and sections 1–51 below the
+header are byte-exact to `be0637e2`. The initial bank-date regression's missing
+test import and one native-file comparison harness's module/path conversion
+were corrected; neither was a production failure or QC attempt. The final
+comparison/compilation and focused runs above are green.
+
+Current full source SHA256:
+`725001db4ca8250f6ba337b7be1fac6938022aa2383844ffbad579927dd81080`,
+59 production/draft/neutral manifest members. Complete review bundle SHA256:
+`9a2af5b961ab1bd318f252c628d5ea1339929cc3937a6d45037aa517f1cc4f57`,
+896,766 bytes, 61 archive members. Canonical v2 handoff: 83,641 bytes, SHA256
+`6187171be61de50d71aaa1d5aec55af5a658b32762e0175263f1b8d9c3f646f3`.
+Execution contract SHA256:
+`219706fd0a70ce4073e840848b7c8e0bb4e35fc9be054fff6352332f07fe42bb`.
+Base replay SHA256
+`b46bd84cf50219c6cb5e672d8fd565c9c94f8d37a67f1a035fdc1eba51167d3d`;
+stress replay SHA256
+`afbf433d21dc0fbbbc53ccccad41b123ebed59aca0d25da56fe58c4e6d20c73c`.
+The one-session plan hashes remain those in 51.4, while producing source and
+replay epoch are new. No hash implies source rights, PIT, native binding,
+economic freeze, performance or review approval.
+
+The complete package and handoff reconstruct/verify in memory. No durable source
+archive, native carrier, account configuration or provider dataset is published
+this round. Exactly thirteen lane-owned source/test/record files change.
+Final root/branch/HEAD/status/live matching-remote, exact staged content,
+credential-shape, history/frozen-path and diff checks precede commit. One
+guarded non-force push targets only the matching lane branch after the completed
+round is committed. Exact commit/publication result is retained in thread and
+private automation memory rather than a self-referential source hash here.
+
+### 52.7 Remaining gates and next authorized action
+
+This round completes bounded engineering/metadata work, not original GDR-0..6.
+No usable licensed guidance/NBBO corpus, six common years, dated settlement
+calendar authenticity, historical-fee audit, real-data/native adapter validation
+or empirical study is established. The terminal-SPY policy is proposed, review
+is deferred and the original economic/family/look/date decisions remain null.
+No data rights or backtest approval can be manufactured by a passing fixture.
+The next useful data action is evidence for the specific questions in 52.3,
+using existing access first; acquisition/evaluation waits for its actual scope
+and rights. Do not buy, renew, change account resources or access QC now.
+
+Original `GDR-base372-approved-20261008` remains CLOSED FAILED3/3, zero manual
+attempts, exhausted project 37647834 untouched by actions. Separate
+`GDR-Mia-base372-recovery-authorized-20261011` remains zero unsuccessful
+attempts, zero pending intents, no journal/project/launch, maximum three.
+Accepted producing `c589b3dddab3f1dd136d10ae7ce1851d64818906`, old full source
+`061ff30fe4053ebfabfa27c38d2e3ccd37d950c2fe3eae4375a933463125ee9f`, recovery
+project `c6b9443aa64f005c48e21f493bfea14918ecf6a730ac4f995bd3a70ee4c269a9`, prepared
+runtime `5d1dc6560ad2778fd6a8c514c16641b6e78cf82d514a0088f0a344c31783437d`, fixture
+`8f35d56a335d3f7d9dad016e1e2236de7fcd2635e5c463c30081f97b7b944458` and semantic
+draft `b52aedd6ca6dea4a14bc46ddb6c09a6d36bbf994fc21edb9ddb916194f03ad3c` retain
+their distinct custody. No carrier is regenerated/rebound or native attempt/look
+created. Monitor remains PAUSED; no automatic review/recovery rearm follows
+the one owner-requested end-of-round publication.
+
+## 53. Independent Claude review of `d6036b7d..2d739339`, 2026-10-28
+
+### 53.1 Scope and method
+
+Reviewed range: the three Codex commits after the section-49 push, all
+published together as `2d739339`:
+- `6b19e342`, the section-50 counter-review of section 49;
+- `be0637e2`, section 51: offline raw guidance to provisional intent
+  (`guidance_decoder`, `research_reference`, `order_planning`, `pre_qc`);
+- `2d739339`, section 52: dated settlement and multi-session execution
+  (`execution_contract`, `multi_session`, the dated coverage snapshot, the
+  `gdr.pre-qc-handoff.v2` handoff and the planner's receivable-date change).
+
+Sections 51 and 52 were built while the owner deferred Claude review (51.1,
+52.1); this section is that deferred review. The owner's instruction for this
+round was to watch for Codex's push, review every unreviewed commit and push
+once when done. At the start the worktree was clean and local, remote and the
+push all matched `2d739339`.
+
+Following the owner's standing preference, validation is focused rather than
+the full lane selection or the repository suite. Section 50 records that
+focused-only validation is not a standing waiver; the owner's preference
+stands until the owner changes it. This round covers:
+- the six new modules' tests, the coverage and input tests and the new pins;
+- the bundle, release and preparation-CLI consumers;
+- the lane gate and the shared active-document check;
+- 318 in-memory mutation trials over the six new modules, plus one revert check.
+
+Every run used the designated worktree, network-denied, with HEAD unchanged
+across it. No QC page, provider account, browser session or real data was
+contacted. Every exercised row is invented.
+
+### 53.2 Disposition of sections 50 through 52
+
+| Item | Claude disposition |
+|---|---|
+| 50 counter-review of section 49 | Accepted. GDR-CCR50-001 is right: the GDR-CR49-004 consequences describe what a guard-removing mutant would allow, not observed production behavior, and later findings are worded that way. GDR-CCR50-002 (stale publication header) is accepted. |
+| 51.1, 52.1 owner directions | Recorded by Codex as direct human messages; not reconfirmed (GDR-CCR42-002). Deferring review left debt, which this section settles; it did not accept anything. |
+| 51.2 `guidance_decoder` | Accepted after correction. Hash-first parsing, exact provider lexemes, one ambiguous-clock-safe publication instant and retained nonbaseline priors are sound. GDR-CR53-006 pins two refusals that only a later generic failure reached. |
+| 51.2 `research_reference` | Accepted after correction. Supplied sessions, as-of reference and bar slicing, ADV20 and the stock thresholds match the draft. GDR-CR53-004 pins sixteen guards no case isolated. |
+| 51.2 `order_planning` | Accepted after correction. The cutoff cohort, decision-time invalidation, D+3 to D+5 window, one-attempt rule, exact rational ranking and the notional-versus-fee split are sound, and its caps match the draft. GDR-CR53-001 pins twenty-three guards no case isolated. |
+| 51.2 `pre_qc` handoff | Accepted. The retained-hash check precedes reconstruction, and the CLI separates stdout from the publication path. |
+| 51.3 GDR-AQA51-001..005 | Accepted as author QA. |
+| 52.2 account observations and the QC display | Accepted as disclosed. This is the second incidental QC display (after 46.2), both from attaching to the shared Safari; no QC content is used. It is an environment and process matter, not lane code. The displayed Massive, EODHD and FMP access ends between November 6 and 14, 2026, so any existing-access evidence for 52.3 must be gathered before then. |
+| 52.3 coverage and rights | Accepted as documented capability and gap analysis, not entitlement. |
+| 52.4 `execution_contract` | Accepted after correction. The T+3, T+2 and T+1 eras (September 5, 2017 and May 28, 2024), the May 29, 2024 double settlement and settlement on supplied service dates are right; the costs reuse the accepted fee function. GDR-CR53-005 pins ten guards no case isolated. The terminal-SPY rule remains a proposal, not owner-frozen economics. |
+| 52.5 `multi_session` | Accepted after correction. GDR-CR53-002 is a P2 comparison-parity defect, fixed here. GDR-CR53-003 pins ninety-three engine guards no case isolated, and GDR-CR53-008 documents nine reachable edges. |
+| 52.6 GDR-AQA52-001..015 | Accepted as author QA. The open question about the accepted SYN runtime is answered by GDR-CR53-007. |
+| 52.6 identities | Reproduced at `2d739339`: full source `725001db...` (59 members), review bundle `9a2af5b9...` (896,766 bytes, 61 members), handoff `6187171b...` (83,641 bytes), contract `219706fd...`, both replays and both plans, and both coverage snapshots. The GDR-CR53-002 fix changes the source identity (53.5). |
+| 52.7 remaining gates | Accepted. Nothing here establishes data, rights, PIT, native execution or empirical readiness. |
+
+### 53.3 Commit disposition
+
+| Commit | Scope | Disposition | Notes |
+|---|---|---|---|
+| `6b19e342` | Section-50 counter-review | Accepted | Record and pin rotation only |
+| `be0637e2` | Section 51 | Accepted after correction | GDR-CR53-001, -004, -006 test pins |
+| `2d739339` | Section 52 | Accepted after correction | GDR-CR53-002 production fix; GDR-CR53-003, -005 test pins |
+
+### 53.4 Findings ledger
+
+| ID | Priority / status | Location | Finding, disposition and verification |
+|---|---|---|---|
+| GDR-CR53-001 | P3 / corrected | `order_planning.AccountSnapshot`, `_capacity`, `_affordable`, `plan_session`; `test_order_planning.py` | Twenty-three guards were never isolated (OP1, OP2, OP4-OP7, OP9, OP17, OP18, OP20, OP21, OP23, OP27, OP29, OP33, OP37, OP38, OP40, OP42, OP44, OP45, OP48 and OP49 survived). Without them, the planner would: size entries from an account asserted at another instant or with a mark older than 60 seconds; admit an entry before the third session after announcement; let a publication exactly at the cutoff join the cohort; let a later session enter when an earlier opportunity's evidence was missing; give one issuer two intents in one session; and pass a wide stock spread. It would also overshoot cash-limited sizing by the minimum or per-share fee, raising instead of sizing down, stop accumulating gross room across ranked intents, and invert the EPS tie-break. Added thirteen methods, from `test_account_assertion_rules_each_refuse_alone` to `test_one_issuer_receives_at_most_one_intent_per_session`. |
+| GDR-CR53-002 | P2 / corrected | `multi_session.MultiSessionReplay.snapshot`; `test_multi_session.py` | A verified cash terminal entitlement can schedule the SPY unwind after the last replay session. The comparator then keeps its tranche with no order, and nothing recorded it. At a clean SPY price, `comparison_parity_blocked` was `False` with zero blockers while 49 SPY shares stood against a flat strategy; only `complete_software_replay` was `False`. That contradicts 52.6 (GDR-AQA52-010): unmatched benchmark exposure at the study boundary blocks parity. Fix: at the boundary, any tranche still held after its source position is gone records `unmatched_comparator_exposure_at_replay_boundary`. `test_unmatched_spy_exposure_at_the_replay_boundary_blocks_parity` fails without the fix (FIX002 caught). The 23-session handoff replays end flat, so their blocker sets are unchanged. |
+| GDR-CR53-003 | P3 / corrected | `multi_session`; `test_multi_session.py` | Ninety-three of the 133 engine survivors were guards no case isolated; 53.5 lists them by area. Without them, for example: a reference published after the cutoff would govern a held exit; a split would trigger a false position stop and leave due exits unscaled; a SPY dividend would credit the strategy; the program drawdown would ignore the high-water NAV; a known cancellation would not stop a later fill; and slow SPY execution would let the comparator sell ahead of the strategy's executed exit fraction. Added 27 methods in `ReviewPinTests`. |
+| GDR-CR53-004 | P3 / corrected | `research_reference`; `test_research_reference.py` | Sixteen guards were never isolated (RR3, RR6, RR9-RR13, RR16, RR17, RR19, RR21, RR23, RR25, RR26, RR28 and RR29 survived). These cover the stock listing, exchange, primary-share, sector, 60-session, publication-before-close, positive-close, volume, ambiguity and $20M ADV rules; the 09:30 open and 13:00 or 16:00 close; and a listing after its validity. Without the first-session refusal, the cutoff of the first supplied session would wrap to the last supplied session, a future instant. Without the 20-session bound, eligibility at index 19 would crash; without the protected-date bound, an entry window could reach 2026-09-01. Added `test_stock_eligibility_rules_each_refuse_alone` and `test_calendar_shape_first_cutoff_and_protected_window_refuse`. |
+| GDR-CR53-005 | P3 / corrected | `execution_contract`; `test_execution_contract.py` | Ten guards were never isolated (EC5, EC7, EC8, EC10, EC11, EC14, EC16, EC18, EC19 and EC20 survived). Without them: a trade dated before the service-date inventory would settle on an earlier inventory date; a service date that is not a market session could be a trade date; duplicate service dates, mismatched coverage or a malformed source hash would pass. Further, a terminal unwind could be scheduled on 2026-09-01, an entitlement before 2013 or an aware non-UTC instant would be accepted, and an out-of-range fee quantity would fail with the wrong error. Added `test_settlement_trade_date_and_inventory_rules_each_refuse_alone` and `test_terminal_clock_and_fee_inputs_refuse_outside_their_scope`. |
+| GDR-CR53-006 | P3 / corrected | `guidance_decoder`; `test_guidance_decoder.py` | An unsupported announcement zone and a half-supplied `previous_*` range were refused only by a later, generic failure (GD14, GD17 survived). Added `test_unsupported_zone_and_half_previous_range_refuse_by_their_own_rule`. |
+| GDR-CR53-007 | P3 / documented | accepted SYN `simulation._schedule` | Answers 52.6. The accepted runtime keeps one due exit per issuer, with the earliest session and largest quantity, so the GDR-AQA52-003 premature liquidation exists there statically. It is reachable only through `schedule_invalidation`: every other `_schedule` call uses the next session. No accepted fixture, scenario, recovery-preparation step or release payload issues that command (checked across the package, its tests and the accepted release archive), so the accepted carrier cannot reach it. The runtime is frozen in the native closure and is not changed. If SYN invalidations are ever exercised, investigate again first. |
+| GDR-CR53-008 | P3 / documented | `multi_session` | Nine reachable engine edges stay unpinned, because each needs a multi-event or exact-boundary construction: MSE14, the entry account omitting an outstanding sale receivable (a conservative NAV); MSC9 and MSC11, gross-room trims, which need more than ten concurrent positions; MSY1, a terminal unwind while that tranche's SPY sell is still pending, where the mutant oversells and the tranche invariant then refuses the session; MSF5, a carried SPY sell across a dated SPY issuer change; MSF26, a sell fee above a sub-$1 exit notional; MSAA13, a cash terminal after an unresolved split (a conservative mutant); and MSC2 and MSP5, exact 85% drawdown and exact SPY-budget equality. None changes the accepted 23-session handoff. Codex may pin them in the next round. |
+
+Scripted count from this table: P0 0, P1 0, P2 1, P3 7; corrected 6, documented 2.
+
+### 53.5 Validation and mutation trials
+
+| Check | Scope | Result |
+|---|---|---|
+| Focused selection at `2d739339`: the six new test files, coverage and the four input files, bundle, release, preparation CLI, boundary and active-document | worktree, network-denied, HEAD and status unchanged | 283 passed, 449 subtests, no failures |
+| Section-52 identities | worktree, network-denied | All reproduced (53.2) |
+| 318 single-behaviour mutants over the six new modules | worktree, in memory, network-denied | 121 caught by Codex's tests; 197 survived |
+| The 197 survivors against the added pins, plus a revert of the GDR-CR53-002 fix | worktree, in memory | 144 caught, each by its intended pin; the revert fails the new regression test; 53 remain (below) |
+| Same focused selection after the corrections | worktree, network-denied, HEAD unchanged | 329 passed, 503 subtests, no failures; the 46 added methods are the difference |
+| Post-fix identities | worktree, network-denied | Full source `c4f6d7063494370f0f6d28ef3d8049f30b553ffddbbcc452d8005f97f0f89cc9` (59 members); review bundle `d5ab5b1f7ccab107c3bd01361423f63c1998c540ff8fa4b2efec16f126caa742` (897,236 bytes, 61 members); handoff `155cec3400a7fb5af594fe9ad262001f7186e586aea220e9d31ef81f16d14fc6` (83,641 bytes); base replay `a8e0c855c0178c2a264428329a74a4eb4687019ef54383c3bc47f318c5150ee5`, stress replay `7d8fac5e9ee733e50a127617d3084972a564323bf03bcc60842cd48d0a341102`. The contract `219706fd...` and both plans are unchanged. The replay and handoff hashes move only through the new producing-source hash; both blocker sets are unchanged. |
+| Full lane selection and repository suite | not run | Not run, per the owner's standing preference for focused review validation |
+| `git diff --check` | worktree | passed |
+| Closing check on this record commit | worktree, network-denied | lane gate plus shared active-document check: 76 passed |
+
+| Class | Count | Mutants |
+|---|---:|---|
+| Caught by Codex's tests | 121 | 48 engine, 20 planner, 13 reference, 12 contract, 28 decoder |
+| Survived, now caught by added pins | 144 | 93 engine (GDR-CR53-003), 23 planner (-001), 16 reference (-004), 10 contract (-005), 2 decoder (-006) |
+| Redundant by construction, unreachable or label-only, no test added | 44 | See below |
+| Reachable edges, documented | 9 | GDR-CR53-008 |
+
+The 93 newly pinned engine guards, by area:
+- **Binding:** action clocks, split cash-in-lieu, payment before the ex-date, late or zero-ratio splits, ex-open timing, service-date payment, session bounds, conflicting or out-of-window batches, a second SPY identity and the 512-session bound. Also the mode and session inventory after binding, detached repeated receipts and failed-session rollback.
+- **Invalidation:** the previous-session cutoff, the exact 18:00 boundary, pre-open knowledge, a known cancellation stopping later fills, racing shares exiting together and the outside-window label.
+- **Close:** position-cap and dated-sector trims, the inclusive 90% stop, the high-water drawdown, paired NAV values, missing comparator marks, one positive visible close, and incompleteness from unsettled cash or boundary orders.
+- **Orders:** due reduction after a fill, one enlargement of a pending exit, the exit-reason priority, per-session ADV participation, the buy limit and fee reservations.
+- **Comparator:** partial, timing and close-cancellation flags; sell-before-buy capacity; the SPY entry spread and fee-inclusive budget; own-tranche and fraction-following exits; carried-exit timing.
+- **Actions:** split scaling and open-order deferral, SPY dividends and terminals, late terminals after a fill or another action, actions between clock events, and due exits cleared by a cash terminal.
+- **Identity and controls:** as-of visibility (published after, at, or validated after the cutoff), uniqueness, listing, issuer and SPY symbol at exit, and the entry controls derived from engine state.
+
+The 44 unpinned survivors, by reason:
+- **Planner:** OP16, a budget equal to the minimum fee yields zero shares either way. OP28, a benchmark batch reusing the stock's id leaves no stock batch. OP30, the market batch already requires `SPY`. OP36, the ADV cap cannot bind: 0.1% of the $20M ADV floor is $20,000, above the $5,000 entry cap. OP43, the cutoff already refuses protected sessions. OP46, every admitted candidate's first sort key is the planning session.
+- **Reference, contract, decoder:** RR30 changes only a reason label. EC22: `from_dict` refuses the same hash with the same error type. GD4: an unknown kind fails both kind checks. GD13: a nonexistent clock yields two instants. GD27-GD29: the document already ties a point to equal bounds.
+- **Engine, unreachable or redundant (24):** MSAD3, events are sorted and later steps filter earlier instants. MSAA1, each action applies at one instant. MSE1, no replay fixture starts at the first supplied session, and the mutant would refuse at the cutoff. MSE7 equals the planner's earlier-eligible refusal. MSE9, the book starts flat and buys fill after 10:00. MSE15, every buy is cancelled at 10:05. MSF1, the market input refuses a same-callback minute. MSF14, sales are capped by the holding. MSF17, the next clock event reruns the invalidation (MSST10 is caught). MSF25, SPY sells are capped by the tranche less pending. MSM5, a bar validated by 18:00 is published by then. MSN4, terminal exits are skipped at submission. MSN6, the cutoff bound implies the 10:00 bound. MSO1, planner and SPY sizing already bound cash. MSP3 and MSP6, the 50% gross cap keeps comparator cash sufficient. MSSE1 and MSSE4, SPY buys are cancelled at the 18:00 close before any later exit. MSSN2 and MSSN6, every reachable unresolved state or active order keeps exposure. MSST5, the reservation checks keep the invariant. MSX4, entries and the close refresh identity and executions read the reference. MSX5, no buy is active at the next 10:00. MSX10, due entries leave with the position.
+- **Engine, blocked downstream or label-only (7):** MSAD2 credits cash before 09:30, but no order exists before 10:00 and NAV counts cash and receivables alike. MSE8, MSX2, MSP2 and MSP8: `_fill_orders` blocks terminal or unresolved securities, so the mutant only adds an unfillable order, and parity is already blocked. MSL1, zero ADV gives an unfillable exit instead of a refusal. MSY2, a zero-share SPY exit adds only a misleading refusal row.
+
+### 53.6 Commits and next action
+
+The status block names this section. In `test_boundaries.py`, the pins are
+rotated to "Codex counter-review of section 53 pending", the section-53
+acceptance and the `2d739339` publication. The stale section-51 deferral and
+section-50 local-only phrases are now guarded as absent, and a section-53
+ordering guard is added.
+
+| Commit | Scope |
+|---|---|
+| `422e3cc2` | GDR-CR53-002 fix and the GDR-CR53-001 and -003 to -006 pins |
+| This record commit | Section 53, status block, `test_boundaries.py` pin rotation |
+
+This round gets one push, guarded on the remote head still being `2d739339`;
+never force. It publishes both commits.
+
+Next, Codex counter-reviews section 53. QC stays untouched while the owner's
+instruction holds, and the Mia-led recovery stays paused. Real-data work
+still needs the concrete evidence in 52.3: a licensed, versioned guidance
+source with its removal, confirmation and time semantics; stock and SPY
+historical NBBO with six usable common years; and the processing rights. The
+displayed existing access ends between November 6 and 14, 2026.
+
+Acceptance here is a software review only. It establishes neither native
+execution nor empirical readiness. The proposed terminal-SPY rule and all
+eleven original decisions stay open.
+`docs/ACTION_PLAN_2026-08-20.md` and `docs/SESSION_HANDOFF.md` were not edited
+and stay frozen for both agents.
+
+## 54. Claude follow-up corrections of GDR-CR53-007 and GDR-CR53-008, 2026-10-28
+
+### 54.1 Scope and method
+
+After the section-53 push the owner instructed Claude to "proceed to fix all
+findings you identified". Section 53 left two findings documented rather than
+corrected: GDR-CR53-007 (the accepted SYN runtime's due-exit coalescing) and
+GDR-CR53-008 (nine reachable engine edges without a pin). This section
+corrects both. Pinning the edges exposed one new P2 defect, GDR-CR54-002,
+which is also corrected. At the start the remote, local branch and worktree
+all matched `37bce7f2`; Codex had pushed nothing new. Same branch and
+worktree; no other branch.
+
+Every run used the designated worktree, network-denied. No QC page, provider
+account, browser session or real data was contacted. Every exercised row is
+invented. `docs/ACTION_PLAN_2026-08-20.md` and `docs/SESSION_HANDOFF.md` were
+not edited.
+
+This round changes `simulation.py`, a native-closure module, for the first
+time since the retained `c589b3dd` custody. 54.2 states what that does and
+does not change.
+
+### 54.2 GDR-CR53-007: SYN due exits keep their own dates
+
+Section 53 understated the reachability. The native algorithm and every
+accepted fixture, scenario and release payload still never issue
+`schedule_invalidation`, but `recovery.RecoveryEngine` accepts it as an allowed
+public command, so an offline command journal reaches the premature
+liquidation. A trim due on session 1 and an invalidation effective on
+session 3 became one exit on session 1 for all 49 shares, in either order of
+arrival.
+
+Fix in `Simulation._schedule` and the new `_combine_due`: requests that the
+next possible 10:00 exit would reach anyway merge exactly as before (earliest
+session, largest quantity, highest-priority reason). A request dated after
+that horizon stays in the due record's `later` list, visible in
+`scheduled_exits`. It joins the due exit at the first `_schedule` or
+`execute_due_exits` whose horizon reaches it. A sale that exhausts the
+earlier request hands the record to the later rows. Splits scale them, and a
+full sale or cash terminal removes them with the record.
+
+Without a later-dated request the state, snapshots and orders are unchanged.
+At `37bce7f2` and after the fix, the fixture stream (`8f35d56a...`) and the
+base and stress `run_example` results are byte-identical. `run_fixture_report`
+differs only in code-derived identity fields (`code_sha256`, the epoch, input
+and chain hashes, and the two changed files' digests).
+
+Native identity: the offline native audit ZIP named in 33.4,
+`5d081569a901ec5ed3fa0a38b282050cb1dddc276482dee4dbd0e6a60aaa7230` (292,740
+bytes), reproduces at `37bce7f2`. After the fix it is
+`fa562a43d49f59e5e3305c3d99cb2d3537bf0045a494504c3f5e5711fd8ae3e6` (293,994
+bytes, 22 members); only `simulation.py` differs. The retained `c589b3dd`
+custody is untouched: recovery project `c6b9443a...`, prepared runtime
+`5d1dc656...`, audit ZIP `5d081569...` and fixture `8f35d56a...`. The
+`GDR-Mia-base372-recovery-authorized-20261011` authorization still names that
+custody. Its runtime contains the unreachable defect, which its carrier cannot
+reach. A native attempt from the current source would be a new candidate,
+needing independent review and owner direction first. No carrier, project or
+release was regenerated, saved or uploaded.
+
+### 54.3 GDR-CR54-002: cash terminal after an unresolved split
+
+Pinning MSAA13 showed that section 53 mislabelled it as a conservative mutant.
+After a fractional (1.5) split that the engine leaves unresolved, a $7 cash
+terminal paid 495 x 7 = 3,465, the same as with no split. It cleared the
+unresolved flag, and the replay reported `complete_software_replay` `True`
+with `comparison_parity_blocked` `False` and no blockers. The entitled share
+count after the split is unknown (742.5 shares before cash in lieu), so the
+payout and the clean result were both wrong. A split refused for open orders
+(`split_requires_reconciled_orders`) has the same shape.
+
+Fix in `MultiSessionReplay._apply_action`: a `terminal_cash` on a security
+whose unresolved state is either split reason takes the existing unresolved
+terminal path. The security is marked terminal and keeps its exposure as
+`unsupported_or_unresolved_terminal_economics`; no receivable is created; and
+the parity row `unsupported_terminal_comparison_schedule` is recorded. A
+resolved split is unaffected (a 2:1 split still pays 990 x 7). An exit made
+moot by the payout (`invalidation_exit_outside_replay_window`,
+`required_exit_outside_replay_window`) is still cleared; MSAA13 pins that.
+`test_cash_terminal_after_an_unresolved_split_stays_unresolved` fails without
+the fix, and both FIX54 mutants are caught.
+
+### 54.4 GDR-CR53-008: the nine engine edges are pinned
+
+New class `EdgePinTests` in `test_multi_session.py`, plus a `postpone` helper
+that publishes one cloned security's revision a day later so it enters on a
+later session:
+
+| Mutant | Pin | Construction |
+|---|---|---|
+| MSE14 | `test_entry_account_counts_an_outstanding_strategy_receivable` | A 9.9 mark leaves NAV 99,945.55 and a 494-share second entry; a $0.20 dividend receivable restores 495 |
+| MSC9, MSC11 | `test_gross_cap_trims_the_eleventh_position_in_sorted_order` | Ten dividends make room for an eleventh entry; at a close of 11 the 50% gross cap trims `INVENTED-SEC-9` by 183 |
+| MSY1 | `test_terminal_unwind_counts_a_pending_spy_sell_of_the_same_tranche` | Seven trim-matched SPY shares are pending at the unwind; sells are 13 + 79 = 92 |
+| MSF5 | `test_carried_spy_sell_stops_at_a_dated_spy_issuer_change` | The carried SPY sell does not fill under a new dated SPY issuer |
+| MSF26 | `test_exit_fee_above_a_sub_dollar_notional_is_paid_from_settled_cash` | 495 x 0.003998 = 1.97901 against a 2.475 fee; settled cash falls by 0.49599 |
+| MSAA13 | `test_cash_terminal_clears_a_moot_exit_outside_the_window` | The payout clears `invalidation_exit_outside_replay_window` |
+| MSC2 | `test_program_drawdown_includes_exactly_eighty_five_percent` | Four 500-share holdings at 9.89 and a close of 2.399945 give NAV exactly 85,000 |
+| MSP5 | `test_spy_entry_budget_admits_an_exactly_equal_cost` | 30 x 165.049958 + 1 equals the 509-share source cost 4,952.49874 |
+
+None of these changes the accepted 23-session replays; both blocker sets are
+unchanged.
+
+### 54.5 Findings ledger
+
+| ID | Priority / status | Location | Finding, disposition and verification |
+|---|---|---|---|
+| GDR-CR54-001 | P3 / corrected | `simulation.Simulation._schedule`, `_combine_due`, `execute_due_exits`, `process_minute`, `apply_split`; `test_simulation.py` | Closes GDR-CR53-007 and corrects its reachability statement (54.2). A later-dated invalidation and an earlier trim merged into one exit at the earliest session with the largest quantity, in either order of arrival, liquidating before the invalidation's own session. It is reachable offline through `RecoveryEngine`'s `schedule_invalidation` command; the accepted carrier still never issues it. Six methods added, from `test_later_invalidation_after_trim_waits_for_its_own_session` to `test_split_scales_a_later_dated_exit_and_refuses_fractional_shares`; four fail without the fix, including `test_close_before_the_invalidation_session_merges_it_into_the_due_exit`. The other two pin unchanged behavior and pass on the old code (`test_invalidation_for_the_next_session_still_combines_with_a_due_trim`, `test_past_due_trim_absorbs_a_next_session_stop_at_once`). All eleven SYN mutants are caught. Native closure change and retained custody: 54.2. |
+| GDR-CR54-002 | P2 / corrected | `multi_session.MultiSessionReplay._apply_action`; `test_multi_session.py` | A cash terminal after an unresolved split paid on the pre-split share count, cleared the unresolved state, and could report a complete, unblocked replay (54.3). It now takes the unresolved terminal path. `test_cash_terminal_after_an_unresolved_split_stays_unresolved` fails without the fix (FIX54MS and FIX54MSa caught). Section 53.5's description of MSAA13 as conservative is withdrawn. |
+| GDR-CR54-003 | P3 / corrected | `test_multi_session.py::EdgePinTests` | Closes GDR-CR53-008. All nine documented edges are pinned (54.4), each caught by its intended method. |
+
+Scripted count from this table: P0 0, P1 0, P2 1, P3 2; corrected 3, documented 0.
+
+### 54.6 Validation and mutation trials
+
+| Check | Scope | Result |
+|---|---|---|
+| Section-53 identities at `37bce7f2` | scratch export of HEAD, network-denied | All reproduced: source `c4f6d706...`, bundle `d5ab5b1f...`, handoff `155cec34...`, both replays, contract and plans; native audit ZIP `5d081569...` |
+| Regressions without the fixes | worktree, network-denied | SYN (new tests against the `37bce7f2` simulator in a scratch export): 4 failed, 54 passed. Engine (fix reverted in place): the GDR-CR54-002 regression fails and the other eight edge pins pass |
+| 22 in-memory mutants: the nine GDR-CR53-008 edges, two FIX54 reverts, eleven SYN branches | worktree, network-denied, HEAD and status unchanged | 21 caught at first; SYN8 (dropping earlier `later` rows on a new request) survived, was pinned by `test_close_before_the_invalidation_session_merges_it_into_the_due_exit`, and is now caught. 22 of 22 caught, each by its intended pin |
+| Simulator consumers (29 files that import the simulator or the native closure, including bundle, release, recovery, recovery-preparation, QC-project, native-bundle and boundary) | worktree, network-denied, HEAD unchanged | 421 passed, 695 subtests, no failures (771 s) |
+| Round-14 focused selection | worktree, network-denied, HEAD unchanged | 338 passed, 505 subtests, no failures; the nine `EdgePinTests` methods are the difference from 53.5 |
+| Accepted SYN runs | HEAD export against the corrected worktree | Fixture stream, base and stress examples byte-identical; fixture report differs only in code-derived identity fields |
+| Post-fix identities | worktree, network-denied | Full source `0f077b4aff666b4358f09ef624d39f82556957f68f42b7cfc092a0551202d370` (59 members); review bundle `d7b5310156b38306c6649252afd41b812287af4689688bfdc17b7b8cf3b60905` (898,841 bytes, 61 members); handoff `e422973618287411b72201c18e82ca97ec61d76d5398628cdda4981525b5408e` (83,641 bytes); base replay `dbbae722a0f281dbb588d716bee73dfa720e481bb8e60f582ef322de3846abeb`, stress replay `826d3fbb4a1121ec62499e4694f990dae9a1b91ba32ae0a2676cd0d5e1d639e9`; native audit ZIP `fa562a43d49f59e5e3305c3d99cb2d3537bf0045a494504c3f5e5711fd8ae3e6` (293,994 bytes, 22 members). Contract `219706fd...` and both plans unchanged; both blocker sets unchanged (only `comparator_budget_mismatch_beyond_rounding`) |
+| Full lane selection and repository suite | not run | Per the owner's standing preference; the simulator change is covered by its 29 consumer files instead |
+| `git diff --check` | worktree | passed |
+| Closing check on this record commit | worktree, network-denied | lane gate plus shared active-document check: 76 passed |
+
+### 54.7 Commits and next action
+
+The status block names this section. In `test_boundaries.py`, the pins are
+rotated to "Codex counter-review of sections 53 and 54 pending", the
+section-54 corrections and the `37bce7f2` publication. The stale "Codex
+counter-review of section 53 pending" phrase is guarded as absent, and a
+section-54 ordering guard is added.
+
+| Commit | Scope |
+|---|---|
+| `55ce7412` | GDR-CR54-001 and -002 fixes; GDR-CR54-001 to -003 pins |
+| This record commit | Section 54, status block, `test_boundaries.py` pin rotation |
+
+This round gets one push, guarded on the remote head still being `37bce7f2`;
+never force. It publishes both commits.
+
+Next, Codex counter-reviews sections 53 and 54 together. In particular,
+Codex should confirm or dispute the native-closure change in 54.2: the
+retained `c589b3dd` custody is unchanged, and any native attempt from the
+current source is a new candidate. QC stays untouched while the owner's
+instruction holds, and the Mia-led recovery stays paused. Real-data work
+still needs the evidence listed in 52.3, and the displayed existing access
+ends between November 6 and 14, 2026.
+
+Acceptance here is a software review only. It establishes neither native
+execution nor empirical readiness. The proposed terminal-SPY rule and all
+eleven original decisions stay open.
+`docs/ACTION_PLAN_2026-08-20.md` and `docs/SESSION_HANDOFF.md` were not edited
+and stay frozen for both agents.
+
+## 55. Codex counter-review of sections 53 and 54, 2026-10-28
+
+### 55.1 Exact snapshot, scope and commit dispositions
+
+Owner direction: "first, counter review claude's review. then, fix the SPY
+budget-parity blocker without changing the strategy rules. don't access QC
+or buy anything, and push once when done." The round starts at clean local,
+fetched and live matching remote
+`fc07b0999be44146dedea00cfe6e495cf3a72b4c`, on
+`codex/strategy-guidance-revision-drift` in
+`/Users/sheltonchen/.codex/worktrees/guidance-revision-drift/trading_agent`,
+origin `https://github.com/SheltonChen2017/trading_agent.git`.
+The exact review range is
+`2d739339798eb1c7a1255de13f8ebe4999ed847f..fc07b0999be44146dedea00cfe6e495cf3a72b4c`.
+Every commit's complete diff was assigned and inspected separately, then
+assessed against the cumulative tree. No branch/worktree change or concurrent
+Claude implementation was observed. The current instruction authorizes only
+these corrections and the bounded offline SPY repair; it does not authorize
+another implementation/evaluation round.
+
+| Exact Claude commit | Disposition | Evidence and correction |
+|---|---|---|
+| `422e3cc2a212df02a0d36e34733ec27032032959` | Accepted | The boundary exposure blocker is correct; regression additions isolate planner, reference, decoder, contract and engine guards. No new defect found in this commit. |
+| `37bce7f2df043891e73aec521d460eafb8801452` | Accepted after clarification | The section-53 identities reproduce. Its SYN reachability and MSAA13 descriptions are superseded explicitly by section 54. GDR-CCR55-002 clarifies review-scope wording without rewriting history. |
+| `55ce741233cdf7890ec8874e0595f3cc5e84e8ff` | Accepted after correction | Dated SYN due exits are sound. GDR-CR54-002's share-uncertainty guard is incomplete across repeated actions; GDR-CCR55-001 fixes the verified generalized defect. |
+| `fc07b0999be44146dedea00cfe6e495cf3a72b4c` | Accepted after clarification/correction | Native custody and reported identities are correct. The new repeated-action reproduction qualifies the sufficiency of the section-54 correction. GDR-CCR55-003 corrects the active header's retained-versus-current runtime ambiguity. |
+
+The four-commit review is consumed once. The earlier publications and reviews
+remain consumed; none is a new trigger. These dispositions accept the reviewed
+software after the stated corrections. The new corrections themselves remain
+due for independent Claude review on the final published snapshot.
+
+### 55.2 Verified findings and correction
+
+| ID | Priority/status | Location, evidence, reason and verification |
+|---|---|---|
+| GDR-CCR55-001 | P2 / corrected | `multi_session._apply_action`, `_invalidation`, `_close`; `CounterReviewActionTests`. The two-string split guard lost its protection when the first refused cash terminal renamed the unresolved state. A second differently identified payout then credited the pre-split 495 shares, removed the holding and uncertainty, and could report software completion. A dividend after an unresolved split also paid on guessed shares; a later integral split scaled them. This is incorrect accounting, even while an earlier parity blocker survives. Keep non-window action/share uncertainty persistent; refuse numerical actions until reconciliation. Only the two explicitly benign outside-window exit reasons can become moot after a known payout. Window bookkeeping now preserves pre-existing economics uncertainty. Strategy and SPY cases, repeated cash terminals, dividends, later splits, noncash/CVR/unknown terminals and late-known entitlements are pinned. Correction commit: `3530f5a3cf530219087a86bcb6bf5501c3848c12`. |
+| GDR-CCR55-002 | P3 / clarified | Section 53.1's claim of a continuing focused-only review preference contradicts 50.2's explicit no-standing-waiver statement. Retain both historical reports, but this counter-review does not establish a waiver of Claude's future full-lane obligation. Codex uses focused checks and does not run a complete lane/repository suite without a separate explicit owner request. |
+| GDR-CCR55-003 | P3 / corrected | The active header said RP33 runtime files were unchanged without clearly limiting the claim to retained producing `c589b3dd`. Current `simulation.py` changed in section 54. Qualify the retained bytes explicitly and keep current-source/native-attempt identity separate. The active-document pins rotate with this record. |
+
+Reproduction of GDR-CCR55-001 at the reviewed source used only invented data:
+a 1.5 split, first $7 cash terminal and second differently identified $7
+terminal. The second terminal credited 3,465 on an unknown share basis,
+changing strategy cash from 95,045.0500 to 98,510.0500. A later $1 dividend
+credited 495 instead. These are accounting reproducers, not observed returns
+or empirical outcomes. The corrected source creates neither guessed payout;
+it retains exposure and unresolved economics. Legitimate resolved actions and
+known terminal settlement of moot exit-window cases still work.
+
+Six new methods fail on the uncorrected reviewed source: 26 assertion/subtest
+failures, zero errors, 15.396 s. They pass after correction in 17.147 s;
+nine existing action controls pass in 4.502 s. Four finally-restored in-memory
+mutants are caught with zero errors: narrowing the persistent guard to two
+split reasons, bypassing split/dividend refusal, and each of the two window
+bookkeeping overwrites. The pre-correction counter-review selection passed
+84 methods in 40.023 s, zero failures/errors/skips. The exact active-document
+method passed in 0.009 s before its subsequent deliberate status rotation.
+These are Codex/read-only-agent checks, not independent Claude acceptance of
+the new fix. All invoked rows are invented; network and repository writes
+were denied during these probes, with bytecode disabled.
+
+### 55.3 Reproduced identity and retained native custody
+
+At exact `fc07b099`, in-memory reconstruction reproduced section 54.6:
+
+| Artifact | SHA-256 / shape |
+|---|---|
+| Full source | `0f077b4aff666b4358f09ef624d39f82556957f68f42b7cfc092a0551202d370`, 59 members |
+| Review ZIP | `d7b5310156b38306c6649252afd41b812287af4689688bfdc17b7b8cf3b60905`, 898,841 bytes |
+| Native audit ZIP | `fa562a43d49f59e5e3305c3d99cb2d3537bf0045a494504c3f5e5711fd8ae3e6`, 293,994 bytes |
+| Handoff | `e422973618287411b72201c18e82ca97ec61d76d5398628cdda4981525b5408e`, 83,641 bytes |
+| Base replay | `dbbae722a0f281dbb588d716bee73dfa720e481bb8e60f582ef322de3846abeb` |
+| Stress replay | `826d3fbb4a1121ec62499e4694f990dae9a1b91ba32ae0a2676cd0d5e1d639e9` |
+
+Contract `219706fd...`, both plans and both coverage snapshots also reproduce;
+both replay blocker sets contain only the budget-parity false alarm addressed
+next. All 20 explicitly inventoried native source paths were compared with
+producing `c589b3dd`: only `simulation.py` differs. The new section-55/56
+corrections are outside that native import closure; they do not rebind the
+retained accepted carrier. Current-source native execution would still be a
+new candidate as explained in 54.2. No carrier/project is saved or uploaded.
+
+## 56. SPY admission-budget reconciliation without rule changes, 2026-10-28
+
+### 56.1 Diagnosed cause and bounded correction
+
+After completing the counter-review and local correction above, implement
+only the requested budget-parity repair. GDR-RP56-001 (P2 / corrected) is a
+false alarm in `MultiSessionReplay._fill_orders`: `_spy_entry` maximizes whole
+shares against the decision limit plus worst-case fees, but completion judged
+its actual cash residual against the cheaper eventual execution price.
+Released price-protection reserves were therefore mistaken for underallocation.
+
+The original plan's sections 5 and 6 require limit-based sizing, fees reserved
+separately, no topping up after fills, matched allocated budgets and retained
+idle cash. Preserve those rules and the fixed SPY-53 inputs. Do not enlarge
+the 92-share comparator order to 93, change the fixture, alter impact/fees,
+relax the funding/timing/partial-fill guards or silently widen a tolerance.
+
+For a completely filled comparator entry, reconcile exact decimal amounts:
+
+```
+committed = filled_shares * submitted_limit + cumulative_commission
+whole_share_rounding_cash = source_budget - committed
+released_price_reserve = committed - actual_entry_spending
+actual_idle_cash = whole_share_rounding_cash + released_price_reserve
+next_share_limit_cost = submitted_limit + commission(q+1) - commission(q)
+```
+
+Valid limit-based allocation requires nonnegative rounding cash strictly below
+the next-share limit cost, and nonnegative released price reserve. Equality
+at the next-share boundary remains a mismatch. The two kinds of idle cash
+are recorded separately in the tranche reconciliation; released reserves are
+not relabelled whole-share rounding. Genuine funding, delayed/unmatched fills
+and partial execution remain visible blockers. No second order/top-up or cash
+injection is created.
+
+The unchanged fixed recipe reconciles as follows (invented dollars):
+
+| Mode | Source budget | SPY shares | Limit-rounding cash | Released price reserve | Actual idle cash |
+|---|---:|---:|---:|---:|---:|
+| Base | 4,954.9500 | 92 | 29.1900 | 46.3220 | 75.5120 |
+| Stress | 4,959.9000 | 92 | 33.1400 | 41.4460 | 74.5860 |
+
+The handoff retains `gdr.pre-qc-handoff.v2` and its invented recipe, but its
+status becomes `invented_replays_reconciled_external_gates_closed`. The old
+invented-budget blocker is removed from the current remaining-work list;
+real-data funding/timing/fill parity is still unverified. Original economic
+decisions, source-rights/PIT flags, native verification, independent review,
+empirical and QC/trading authority stay closed. Historical handoffs are not
+rewritten; exact source-hash reconstruction distinguishes each epoch.
+
+### 56.2 Final verification and publication handoff
+
+SPY correction commit:
+`69f2a4a24d5521c93bc7cdfc47f5064f461b5bd0`.
+The additive tranche `entry_budget_reconciliation` is `None` until the entry
+order fills completely. Its completed form retains order ID, original filled
+quantity and limit, cumulative commission, committed limit cost, admission
+rounding cash, released price reserve, actual cash residual, next-share limit
+cost and `within_rounding`. It is a proof of this invented admission, not
+proof of funding/timing/partial-fill parity or a later share basis. It remains
+unchanged across a subsequent SPY split. A cancelled/refused/unfilled entry
+never receives a completed proof.
+
+The former SPY-53 expectation of a blocker was obsolete because it mixed
+admission and execution prices. Replace it with stronger expected cash,
+quantity and separate-reserve assertions; preserve every real refusal guard.
+Ten new behavioral methods cover fixed base/stress execution, coherent
+one-share undersizing, exact next-share equality, negative limit headroom
+despite positive actual-price cash, commission-floor crossovers at
+199/200 and 399/400 shares, favorable price changes without top-up, cumulative
+partial-fill fees, funding/zero-share refusals, above-limit non-execution and
+the retained admission audit after a split. Six finally-restored in-memory
+mutants are caught with zero errors: the old actual-price basis, always
+accepting, accepting next-share equality, dropping nonnegative headroom,
+omitting incremental fees and erasing the released reserve. The ten new
+methods pass in 5.317 s; the earlier ten-method selection including two
+updated originals passed in 7.992 s.
+
+Final checks on the frozen production tree:
+
+| Check | Result and practical limit |
+|---|---|
+| Focused selection: simulator, multi-session engine, planner, reference, decoder, execution contract, handoff, coverage, boundary and actual deterministic bundle reconstruction | 237 distinct methods passed in 123.368 s; zero failures/errors/skips. Not a full lane or repository suite. Bundled Python 3.12.14, sanitized environment, bytecode disabled; parent network and repository-file-write audit denial. The boundary test separately checks fresh-process imports; no claim of process-wide OS network isolation. |
+| Source stability across final tests | Full source `aeefa0b3...` identical before and after. The final engine test file contains 82 methods; all are in the 237-method selection. |
+| Rule-preservation comparison against committed pre-SPY-fix `3530f5a3` | Both base/stress strategy and comparator sleeve objects are byte-exact after removing only the additive reconciliation field. Orders, fills, fees, settled cash, receivables, positions, daily NAV, cash movements, refusals, input hash and lineage are unchanged. The old false blocker is removed; no economic input is changed. |
+| In-memory compilation | All 110 lane production/test Python files compile; no bytecode/cache written. |
+| Final documentation guards | 2 checks passed in 0.154 s: lane active-record consistency and the unchanged shared malformed-SHA function isolated from its pytest-dependent module. Direct module import lacked pytest; no installation, skipped assertion or full-suite claim. Three finally-restored header/status mutants are each caught by one assertion, zero errors. |
+| History and scope | Sections 1 through 54 below the active header are byte-exact to `fc07b099`. Only lane-owned implementation/tests and this record change. Root Session Handoff, Action Plan, Feature Milestone Record, process/shared files and original plan/PDF/draft stay frozen. |
+| Identity reconstruction | Current review ZIP, native audit ZIP and handoff built in memory only; both replay blocker lists empty. No saved/uploaded project, provider data or native execution. |
+
+One equivalence-probe harness initially passed a scalar/list directly to the
+dict-only `canonical_bytes`; wrapping the comparison value in an object
+corrected the harness. This was not a production regression or native attempt.
+A draft record append matched an older repeated sentence; the history check
+caught it, and the record was reconstructed with the exact prior body before
+verification. Final history/ordering guards pass. No prior text was revised.
+
+Current reproducible identities (new source epoch, not a carrier rebind):
+
+| Artifact | SHA-256 / shape |
+|---|---|
+| Full source | `aeefa0b379e3049a85954084cee5f2a1dc5f14a0f9265460c7f8e8c243666096`, 59 members |
+| Review ZIP | `dd5d193ab522e4e0c5f0d81ea38d773f7fefa080bfb3b5469b208bc6fe05f63e`, 900,365 bytes, 61 members |
+| Handoff | `cd8bad6f2636d8617ede3af23f5d81111a4eb50e8ece3e0e63af8a8e8c89963e`, 84,069 bytes |
+| Base replay | `65be357abdbee2c7a7bf5073ded811e24096526a311abde6ac5310d8dd865766` |
+| Stress replay | `54078bde8837d35cbda815d4af9d9ecab7711adee47de63e8f314f13e9140e6a` |
+| Native audit ZIP, unchanged from section 54 | `fa562a43d49f59e5e3305c3d99cb2d3537bf0045a494504c3f5e5711fd8ae3e6`, 293,994 bytes |
+| Execution contract, unchanged | `219706fd0a70ce4073e840848b7c8e0bb4e35fc9be054fff6352332f07fe42bb` |
+| Base intent plan, unchanged | `a314a98eea4f4a563f638b95e60bf33dcf2788ad5c69a58f149fe443feb4309d` |
+| Stress intent plan, unchanged | `2b6c67cca29364517b7095b195430ede7b5d047ca624af9db3d8dbd50add8079` |
+| October-28 coverage metadata, unchanged/unverified | `3019cd917d59891c428e96f12499e027e501f61a856481611b3fcb5ebb7aa590` |
+
+### 56.3 Custody, publication guard and next action
+
+This completed round accumulates local
+`3530f5a3cf530219087a86bcb6bf5501c3848c12`,
+`69f2a4a24d5521c93bc7cdfc47f5064f461b5bd0` and this final record/pin commit.
+Before each commit and before the single successful non-force push, verify
+the designated absolute root, matching branch, HEAD/status and origin. Push
+only `HEAD:refs/heads/codex/strategy-guidance-revision-drift`, guarded on the
+live remote still being reviewed `fc07b0999be44146dedea00cfe6e495cf3a72b4c`;
+preserve and reconcile any unexpected change. No intermediate push occurred.
+Verify the live remote equals the final record commit after publication;
+retain the exact completed publication in the paused automation memory/thread.
+Do not republish the finished `2d739339` or older rounds as a separate event.
+
+The original `GDR-base372-approved-20261008` remains CLOSED FAILED 3/3,
+zero manual attempts; project 37647834 was not accessed or modified.
+Separate `GDR-Mia-base372-recovery-authorized-20261011` remains zero
+unsuccessful attempts, zero pending intents and no new journal/project/launch,
+with maximum three unsuccessful attempts. Producing
+`c589b3dddab3f1dd136d10ae7ce1851d64818906`, retained full source
+`061ff30fe4053ebfabfa27c38d2e3ccd37d950c2fe3eae4375a933463125ee9f`, recovery
+project `c6b9443aa64f005c48e21f493bfea14918ecf6a730ac4f995bd3a70ee4c269a9`,
+prepared runtime `5d1dc6560ad2778fd6a8c514c16641b6e78cf82d514a0088f0a344c31783437d`
+and invented fixture `8f35d56a335d3f7d9dad016e1e2236de7fcd2635e5c463c30081f97b7b944458`
+retain their separate custody. Current native source remains different because
+of section 54; no permission or retained approval transfers silently.
+
+The monitor remains PAUSED. This round uses no browser/provider/QC access,
+quota check, Mia prompt, cloud query, purchase, credential/keychain action,
+empirical evaluation, operator database or trading operation. Existing
+subscription observations remain dated/unverified, not refreshed here. The
+bounded code fix does not require a new subscription.
+
+Next action is independent Claude review of this exact published correction
+series, with both action-accounting and SPY-budget regressions. No next
+implementation/evaluation/monitor round starts automatically. Verified
+guidance history/version/withdrawal/time semantics and rights, historical
+stock/SPY NBBO and six usable common years, authentic dated reference/action/
+settlement data, historical fees and native validation remain unresolved.
+The proposed terminal-SPY rule and all eleven original null decisions remain
+unfrozen. Real-data comparison validation and original GDR-0..6 definitions
+are not completed by these invented accounting checks. QC access remains
+prohibited by current owner direction.
+
+## 57. Existing-subscription guidance, quote and licensing follow-up, 2026-10-28
+
+### 57.1 Scope, account evidence and limits
+
+Owner direction: proceed with remaining guidance-history and stock/SPY bid/ask
+coverage and licensing checks using existing subscriptions; no QC or purchase;
+report exactly what still blocks backtesting. Start clean local/live matching
+`7d63314472b4462e153dde82b0bf71c848a253fa`, mandatory worktree/branch/origin
+unchanged. That previous three-commit round's one successful publication is
+complete; this audit does not authorize another push or review/recovery loop.
+
+Use official public product/technical/legal pages and the dated existing
+account observations in 52.2. Bounded searches of connected provider
+correspondence found no guidance/NBBO entitlement or applicable licence
+confirmation. The connected mailbox's older Sharadar qualification reply
+said support could not locate the subscription under that contact address;
+this does not disprove the owner's later Bundle-5Y report or prove which
+purchase route/account applies. No unrelated lane correspondence or
+attachments was opened, and no vendor message was sent.
+
+A temporary isolated in-app provider tab reached unauthenticated Massive,
+EODHD and FMP login/signup screens. It was closed. Do not extract keychain
+credentials or transfer the authenticated Safari session. Shared Safari was
+not attached, inspected or operated, avoiding its earlier QC-tab ownership
+hazard. No QC page, public QC documentation, API, quota, Mia, source, log or
+outcome was accessed. No provider data endpoint, licensed records, sample
+download, future-price join, account/security/subscription change or purchase.
+Public documentation examples are documentation, not measured data coverage.
+
+Consequently the last authenticated inventory remains the October-28
+observations, not a fresh entitlement check: Massive Stocks Starter displayed
+through November 6; FMP Starter through November 13; EOD All World plus
+Calendar through November 14. Sharadar Bundle 5Y remains the owner's
+October-24 report. No exact expiry instant, active hidden add-on, renewal,
+agreement acceptance or grandfathered grant is inferred.
+
+### 57.2 Coverage result and reuse of existing products
+
+| Existing product | Useful documented coverage | Missing proof for this lane |
+|---|---|---|
+| Massive Stocks Starter | Five rolling aggregate years; its separate All Tickers reference endpoint advertises all reference history with dated/inactive queries. | Stock and SPY historical NBBO is excluded from Starter/Developer. Corporate Guidance is a separate partner product and was not displayed as owned. Dated reference queries still do not prove original publication availability. |
+| EODHD All World plus Calendar | Daily/reference/action context; current delayed bid/ask snapshot; earnings and analyst estimate trends. | No established historical NBBO archive. The US websocket feed explicitly identifies EDGX single-venue quotes, not consolidated NBBO. Calendar analyst estimates are not issuer guidance. Intraday bars/trades are not bid/ask history, and expanded tick/intraday products are not inferred owned. |
+| FMP Starter | Up to five years of documented pricing/fundamentals/reference context. | No documented Starter archive of issuer-guidance revisions or six-year stock/SPY NBBO. Financial Estimates are analyst forecasts; live/aftermarket bid/ask is not a historical regular-session quote archive. |
+| Sharadar Bundle 5Y | Filing fundamentals, EOD stock/fund prices, actions and active/inactive reference context. | No issuer-guidance revision or intraday bid/ask product established. Five-year ownership alone does not meet the draft's six-common-year planning floor. Do not buy additional fundamentals to address a different missing data type. |
+
+Primary sources: [Massive quotes](https://massive.com/docs/rest/stocks/trades-quotes/quotes),
+[All Tickers](https://massive.com/docs/rest/stocks/tickers/all-tickers),
+[EODHD websocket scope](https://eodhd.com/financial-apis/new-real-time-data-api-websockets),
+[Live v2 snapshot](https://eodhd.com/financial-apis/live-v2-for-us-stocks-extended-quotes-2025),
+[Calendar](https://eodhd.com/financial-apis/calendar-upcoming-earnings-ipos-and-splits),
+[FMP history/tier](https://site.financialmodelingprep.com/datasets/market-data-historic),
+[FMP estimates](https://site.financialmodelingprep.com/developer/docs/stable/financial-estimates),
+[Sharadar Bundle](https://sharadar.com/bundle), [Prices](https://sharadar.com/prices).
+
+Massive Corporate Guidance advertises history from September 12, 2011 and
+two-hour updates with current/prior ranges and fiscal/method fields. Its
+public schema does not establish immutable original/as-of versions, first
+delivery, announcement timezone or confirmation/withdrawal delivery. The
+scheduled-release `official` tag is not a confirmation flag. Direct Benzinga
+documents confirmed versus expected guidance and a separate removed-record
+route, but their propagation through Massive is unverified; removal is not
+automatically an economic withdrawal. The direct process guide and endpoint
+schema also differ on exposed confirmation fields.
+[Guidance](https://massive.com/docs/rest/partners/benzinga/corporate-guidance),
+[partner subscriptions](https://massive.com/docs/rest/partners/overview),
+[Benzinga process](https://docs.benzinga.com/api-reference/guides/guidance-process-explained),
+[endpoint](https://docs.benzinga.com/api-reference/calendar-api/get-guidance),
+[removals](https://docs.benzinga.com/api-reference/calendar-api/get-removed).
+
+Massive Advanced is a documented NBBO-capable candidate, not an owned grant or
+purchase recommendation. Advertised listed-stock/ETF history including SPY
+starts September 10, 2003; it does not prove usable common coverage for the
+actual universe. Its quote-size migration began November 3, 2025, from round
+lots to shares, with historical flat-file regeneration and changed ETags.
+Bind actual retrieved vintage, size units, SIP/participant clocks, conditions,
+mapping and synchronized minute volume before use; never blindly multiply all
+historical sizes by 100.
+[History](https://massive.com/knowledge-base/article/how-much-historical-stock-data-does-massive-have),
+[size migration](https://massive.com/blog/change-stocks-quotes-round-lots-to-shares).
+
+### 57.3 Applicable licensing evidence still needed
+
+These are public terms, not certification of the owner's account agreement:
+
+| Provider | Positive scope and restrictions | Remaining account-specific check |
+|---|---|---|
+| Massive | Its help expressly describes an individual's own research/scripts/private apps, including partner products. Market Data Terms retain display/non-display and third-party-content conditions. | Identify the applicable plan/partner/exchange agreement resolving those conditions, private external processing and raw/reconstructible retention. Business is not automatically required for personal research. Cancellation pending is not itself immediate agreement termination/deletion. |
+| EODHD | Public terms expressly permit private noncommercial storage/manipulation/analysis and prohibit account/data sharing and redistribution. | Establish post-term reuse/retention and any private external-processor rights for the selected inputs. Public personal-use support does not close those questions. |
+| Sharadar direct personal route | Terms recognize backtests/research outputs. After termination, raw/reconstructible data must be deleted within 30 days and source use stopped; non-reconstructible results/models/logs may be retained. | Verify direct Sharadar versus Nasdaq purchase route and operative contract; processor access is not established by direct terms. Do not substitute a future-dated/indexed Nasdaq policy for the account's applicable agreement. |
+| FMP | Personal research remains subject to account terms, copying/derivation/access restrictions and storage/security requirements. Subscription-end licence revocation and agreement-termination deletion clauses affect reproducibility. | Obtain applicable retention and private processing rights and the incorporated acceptable-data-use policy. Reviewed public policy links were unavailable; do not assume their missing content. |
+
+[Massive personal-use help](https://massive.com/knowledge-base/article/which-plan-do-i-need-to-show-massive-data-in-my-app),
+[Market Data Terms](https://massive.com/legal/market-data-terms-of-service),
+[Individuals Terms](https://massive.com/legal/individuals-terms-of-service),
+[EODHD terms](https://eodhd.com/financial-apis/terms-conditions),
+[Sharadar terms](https://sharadar.com/terms),
+[Nasdaq contract route](https://data.nasdaq.com/terms),
+[FMP terms](https://site.financialmodelingprep.com/terms-of-service).
+
+Do not infer a blanket LLM prohibition from this audit. Equally, official AI
+integration documentation does not grant universal raw-data disclosure,
+training or external-processing rights. No licensed records were supplied to
+an assistant or external processor in this audit.
+
+### 57.4 Exact remaining blockers and practical next step
+
+The original plan permits declared current-vintage and last-update-censored
+historical exploration with `point_in_time_data=false`. Immutable every-version
+and original first-delivery proof are PIT/confirmation prerequisites, not a
+universal bar to every exploratory backtest. Qualify older statements of the
+guidance-history gap accordingly. An exploratory study still needs actual
+usable current/predecessor coverage, disclosed availability/reconstruction
+assumptions, rights and a frozen authorized outcome scope. No such dataset
+audit or scope freeze is manufactured here.
+
+The unresolved blockers are:
+
+1. An account-entitled issuer-guidance source with usable comparable FY EPS
+   and revenue disclosures/predecessors; documented time, confirmation,
+   correction/withdrawal and reconstruction semantics. For PIT/confirmation,
+   additionally prove original versions/availability. A product name alone
+   proves neither evidence class.
+2. Historical consolidated stock and SPY NBBO plus synchronized minute
+   volume, with actual usable common dates, inactive identifiers, conditions,
+   units and normalization. The draft proposes at least six common years
+   ending no later than August 31, 2026; five rolling years do not alone meet
+   that floor. No protected dates or later outcomes are opened to extend it.
+3. Applicable account/partner/exchange permission for the intended personal
+   research, raw/reconstructible audit retention and specifically identified
+   private external processing, including after the paid term where needed.
+   Resolve contractual ambiguity before data acquisition/upload.
+4. Authentic dated identity/sector/action/terminal and settlement calendars,
+   historical fees and declared price normalization. Existing subscriptions
+   may cover parts, but completeness has not been measured.
+5. The real-data/native execution adapter and order/cash/NAV/comparator parity
+   validation, plus independent review of new section-55/56 fixes. The fixed
+   invented SPY-budget false alarm is closed, not a remaining purchase need.
+6. Explicit research/economic/date/look freeze and eventual separately scoped
+   evaluation authority. All eleven original null decisions remain; current
+   no-QC instruction prevents any native launch now.
+
+The next purchase-free evidence step is a provider/account response or the
+applicable contract identifying existing guidance/NBBO add-ons and answering
+the exact history, timestamp, removal and retention/processing questions
+above. No response was sent or agreement accepted. Only if existing access
+cannot meet these requirements should additional guidance/NBBO coverage be
+considered; Advanced and Corporate Guidance names alone are insufficient.
+
+No production code, candidate, fixture, source epoch or coverage metadata
+snapshot changes. Full source remains
+`aeefa0b379e3049a85954084cee5f2a1dc5f14a0f9265460c7f8e8c243666096`;
+section 56's hashes remain current. Sections 1 through 56 are preserved
+below the active header. Only this lane record and its active-status pins
+change. Root/project-wide documents remain frozen. The original closed 3/3
+cycle and separate recovery's zero attempts/intents are unchanged. Monitor
+stays PAUSED. This local audit/notes commit receives no new push under the
+completed previous round's authorization.
+
+Focused verification: the active-record consistency method passes (1 method,
+zero failures/errors/skips); the changed test file compiles in memory,
+`git diff --check` passes, production source SHA is unchanged and sections
+1 through 56 are byte-exact to `7d633144`. No full lane/repository suite or
+repeated engine evaluation is needed or claimed for this documentation audit.
+
+## 58. Connected USB FirstRate Data structural assessment, 2026-11-03
+
+### 58.1 Owner scope, physical inventory and integrity limit
+
+Owner: "i just connected a usb disk to the computer. examin whether the data
+would be of any use here". This authorizes a local read-only usefulness and
+structure inspection, not an empirical evaluation, unrestricted import,
+source/policy change, QC access, purchase or publication. Start at clean
+local `f95b84e5d26f20f429a1bd1f3d4d500f93f4b2ff`, one known local notes
+commit ahead of live matching remote
+`7d63314472b4462e153dde82b0bf71c848a253fa`; mandatory worktree, branch and
+origin unchanged. Preserve the unpushed section-57 notes.
+
+One external physical SANDISK disk is mounted at `/Volumes/SANDISK` with
+`firstrate/market`, `firstrate/fundamentals` and `firstrate/manifest.json`.
+The manifest contains 769 entries totalling 324,283,728,284 bytes (324.284
+decimal GB, 302.013 GiB); there are 770 regular files including the manifest,
+and no symlinks under `firstrate`. All 769 entries resolve to files on the
+disk with matching declared sizes. Every manifest `ok` value is true, which
+is retained downloader metadata, not a new checksum certification. The
+manifest's naive `fetched` strings span October 17, 2026, 17:05:02–20:13:39;
+no timezone, original data availability or subscriber identity is inferred.
+Source hostnames in the manifest are `firstratedata.com`.
+
+Stock and ETF directories contain 388 and 316 files, respectively. Other
+directories cover indices, futures, FX, crypto and fundamentals; those are
+inventoried only as context and do not add hypotheses to this lane. Only
+documentation, ticker metadata, bounded ZIP central directories and CSV
+headers are inspected. No data-value, earnings-result or price/action row is
+opened or emitted. No extraction, execution of disk files, unverified
+deserialization, provider API, backtest, outcome join or QC access occurs.
+No agent command writes to the USB. The two `API_Access` files are not opened;
+manifest download URLs are neither emitted nor visited. No credentials or
+private access links enter the repository.
+
+Manifest SHA256:
+`c681af584244d38e3f9dea2ff765cc2c991cb383107a3e542115a4338ee4cdf8`.
+The two small market README files also match their manifest MD5s. No full
+checksum/CRC pass is claimed for the 324 GB collection or compressed payloads.
+
+### 58.2 Materially useful inputs and remaining data gaps
+
+| Inspected local material | Structural evidence | Use and limit |
+|---|---|---|
+| Stock and ETF bars | Six columns: DateTime, Open, High, Low, Close, Volume. Unadjusted 1-minute/daily, split-only and split/dividend-adjusted variants are present. | Candidate raw execution-price, minute-volume and daily valuation inputs; not bid/ask/NBBO. Prefer raw bars plus separately verified action accounting; never double-count cash dividends with dividend-adjusted prices. |
+| SPY | Ticker metadata lists January 3, 2000–October 16, 2026. ZIP inventory contains `SPY_full_1min_UNADJUSTED.txt` (249,648,453 uncompressed bytes) and `SPY_divs.txt`. | Long comparator bar/volume history is physically present. Metadata/member existence does not prove all sessions, conditions or synchronization. It does not fill the historical quote gap. |
+| Stock/ETF coverage lists | Stock list: 16,306 rows, 16,136 distinct symbols; 169 duplicated symbols. Stock metadata endpoints January 3, 2000–October 16, 2026. ETF list: 5,100 symbols, February 26, 1999–October 16, 2026. | Far more than five years of nominal bar history, but not proof of six usable common years across guidance, quotes and the eligible universe. Ticker/name/first/last dates lack permanent identity, type, sector and exchange history. |
+| Splits and dividends | Stock/ETF action ZIPs and relevant member names present. | Candidate action inputs only; no action amounts, entitled shares, completeness or original availability were validated. Merger, spinoff and terminal settlement coverage remains absent/unverified. |
+| Earnings Calendar/Estimates/Surprises | 7,992 per-ticker CSV members; headers `date,eps_estimate,eps_reported,release_time`. README identifies analyst consensus and reported EPS; release-time classification is coarse. | Earnings context, not management FY revenue/EPS guidance, comparable predecessor ranges, withdrawal/correction history or receipt/version evidence. |
+| Annual/quarterly financials | 16,230/15,779 CSV members, identical 74-column schemas in two bounded ticker crosschecks. Includes filing/fiscal dates and actual revenue/EPS fields. | Descriptive filed fundamentals; neither management outlooks nor a new baseline filter. A filing-date column does not establish original availability/PIT. |
+| Valuation metrics | 5,945 CSV members, ten-column schema including forward ratios. | Context only. Forward valuation ratios are not issuer guidance disclosures. |
+
+No management-guidance product/category or corresponding guidance/version/
+withdrawal/receipt-named member was found in the four inspected full
+fundamental archives. This is a bounded inventory/schema result, not a claim
+to have read every file's contents. No stock/ETF format inspected supplies
+historical best bid/ask. Thus this disk can supply important existing bar,
+volume, SPY and action candidates without another bar-data purchase, but
+does not close either of the lane's two core signal/quote gaps.
+
+Bundled market documentation specifies US Eastern EST/EDT, period-start
+timestamps, share volume and omitted zero-trade minutes. A future adapter
+must represent completed bars correctly, handle daylight saving, missing
+minutes and regular sessions explicitly, and not fabricate prices or same-bar
+fills. Unadjusted trade-volume inputs should not be silently replaced by
+retroactively adjusted volume. The docs describe filtered, periodic ticker
+additions; "Complete" is a product label, not an unbiased universe guarantee.
+
+The provider's [FAQ](https://firstratedata.com/about/FAQ) separately confirms
+incomplete delisted coverage, histories stored under recent tickers, distinct
+daily/intraday construction, and split/dividend-only actions. Dated identity,
+inactive-security coverage and terminal economics still need audit. No
+current-ticker join is accepted as point-in-time mapping.
+
+### 58.3 Rights, evidence custody and next step
+
+FirstRate's current public [licence](https://firstratedata.com/about/license)
+supports perpetual downloaded-data use, research/model derivatives, and
+service-provider access/copying/hosting on the subscriber's behalf. Raw
+redistribution remains restricted and published research has an attribution
+provision. This is substantially more positive retention/private-processing
+evidence than section 57 established for some other providers. Bind these
+downloads to the actual subscriber/purchase and applicable terms; possession
+of a disk or an MD5 manifest alone is not that proof. Do not invent a separate
+vendor sign-off requirement when the applicable licence already permits the
+use. Nor does the licence grant this lane QC/run or trading authority.
+
+Small inspected metadata SHA256 anchors:
+
+| File, relative to `/Volumes/SANDISK/firstrate` | SHA256 |
+|---|---|
+| `market/Stocks_Complete_10_000+_Tickers/Read_Me_Documentation.txt` | `65488a86ad567ab432be31f86935445888cc41c1aaf8afb8f9d2dd49191fa5a1` |
+| `market/ETF-Complete_5000+_Tickers/Read_Me_Documentation.txt` | `eb09be54bf112b0395e255407056285e455f80f34e845f6f9ba2f1fb60653ef4` |
+| `market/Stocks_Complete_10_000+_Tickers/Ticker_Listing.txt` | `584718095d81d576af0f83d6f31d5cda565e59ea2c6677e5b164e0db39e93464` |
+| `market/ETF-Complete_5000+_Tickers/Ticker_Listing.txt` | `4532194e351a00a51b0e379b4df86f20bd92aa9a98f8110f81ff9d90c112f559` |
+| `fundamentals/Earnings_Calendar_Estimates_Surprises/Read_Me_Documentation.txt` | `7121cf97c68c94e35ac806f433810e13ef68fc8a16e13fd1008eddf1bf53c08b` |
+| `fundamentals/Company_Financials_Income_Statement_Balance_Sheet_Cash_Flow/Read_Me_Documentation.txt` | `402c3cbd54015bba8c0e0c607d7dcf0de1c503992c6b6af0265f1babaa28356b` |
+| `fundamentals/Valuation_Metrics_P_E_P_B_EV_EBITDA_etc./Read_Me_Documentation.txt` | `dc85b67cbde91573af69e390d133396bc2d48363bd69ac21c70e118a647923ac` |
+
+Recommended next bounded step: retain this collection in place, verify its
+purchase/terms provenance, then design a date-quarantined structural coverage
+and identity/normalization audit of the raw stock/SPY bars and action files.
+Keep data dated September 1, 2026 onward quarantined; its existence in
+metadata does not authorize inspecting protected outcomes. Do not run a study,
+load whole archives, change to a bar-based execution model or add fundamental
+filters under this inspection request. Guidance/predecessor/timing coverage,
+historical stock/SPY NBBO, dated reference/terminal/settlement evidence, native
+adapter validation, independent review and exact research/evaluation scope
+remain unresolved. The exploratory-versus-PIT distinction in 57.4 still holds.
+
+Only the lane record and active-status pins change; no production/source,
+draft/fixture, coverage snapshot or native carrier changes. Source SHA remains
+`aeefa0b379e3049a85954084cee5f2a1dc5f14a0f9265460c7f8e8c243666096`.
+Sections 1 through 57 remain byte-exact below the header. Root/shared documents
+stay frozen. Original closed 3/3 and separate recovery zero attempts/intents
+are unchanged; monitor stays PAUSED. Preserve local `f95b84e5`; no push is
+requested for this USB audit and none occurs.
+
+Focused verification passes: one active-record method, zero failures/errors/
+skips; changed boundary test compiles in memory; all pinned SHA shapes and
+`git diff --check` pass. The USB manifest SHA is unchanged after inspection,
+production source SHA is unchanged, and prior sections 1 through 57 are
+byte-exact. No full suite, bulk integrity pass or empirical/native run is
+claimed or needed for this metadata-only assessment.
+
+## 59. USB unadjusted bar and corporate-action quality audit, 2026-11-03
+
+### 59.1 Scope, owner provenance and date controls
+
+Owner direction: "Proceed with the coverage and quality audit of the USB's
+unadjusted stock/SPY bars and corporate-action files. Don't access QC or buy
+anything, and tell me exactly what still blocks backtesting." This extends
+58's metadata-only inspection to bounded local market/action scalar and
+coverage checks. It does not authorize a strategy evaluation, return/outcome
+join, parameter selection, provider acquisition, source-data repair, native
+launch or protected-outcome inspection. Start at clean local
+`918f405b91d675cac2c405051bb04866bcb77596`, retaining the two known local
+notes commits ahead of live matching
+`7d63314472b4462e153dde82b0bf71c848a253fa`. Mandatory worktree/branch/origin
+remain unchanged; no new push is requested.
+
+In response to the specific provenance question, the owner answered
+"Purchased under my licence". Retain this as owner-reported licensed purchase,
+not an independently inspected invoice. Together with the applicable public
+FirstRate licence described in 58.3, this resolves the copy-provenance
+question for this audit. Do not keep a blanket missing-licence blocker for
+these USB files, require an invented additional approval, or transfer these
+rights to guidance/NBBO from other vendors. Retain purchase/applicable-terms
+provenance with a later dataset freeze. Earlier immutable audit receipts keep
+their original conservative rights booleans; they are not rewritten into
+permissions. No new contract is signed or account changed.
+
+Numerical checks cover `2013-01-01 <= date < 2026-09-01`. Each row's date is
+gated before financial-value decoding. Ascending bar members stop at their
+first protected date; their later chronology and CRC are untested. Descending
+action files require scanning date prefixes to EOF while excluding protected
+financial lexemes. ZIP buffering/checksums can consume excluded raw bytes;
+no protected financial field is parsed, emitted or used in an analysis.
+Quality scripts compute scalar validity/coverage counts only, no returns,
+profitability, candidate selection, trades or research-look receipt.
+
+Scripts and aggregate/date-only receipts are retained locally under ignored
+`artifacts/guidance_revision_drift/usb-quality-audit-20261103/`. They are audit
+utilities, not additions to the accepted candidate/native source. No USB
+writes, extraction, executable disk-code/pickle loading, API-access file,
+credentials, private download links, provider calls, QC page/API/docs/quota/
+Mia, purchases or account/resource changes. No raw dataset is committed.
+
+### 59.2 Measured coverage and healthy sampled behaviour
+
+| Audit | Actual scope | Evidence limit |
+|---|---|---|
+| Stock raw daily census | 32 containers: 26 active and six delisted, 517,458,054 compressed bytes. 16,477 member occurrences / 16,180 filename symbols; 23,659,724 eligible row occurrences. 15,641 members contain eligible rows; 836 contain none. Observed eligible endpoints January 2, 2013–August 31, 2026. | Complete selected inventory and eligible prefixes, not every later row, permanent security identity or an official-session completeness certificate. Empty eligible history may legitimately predate/postdate the window. |
+| Detailed minute sample | SPY plus predeclared AAPL, AMZN, F, GE, JNJ, JPM, META, MSFT and XOM: 19,307,318 eligible minute rows. All ten show 3,436 observed dates, with matching paired raw daily dates. | The cohort was fixed before price checks, not selected from returns. It is not all stock/ETF minute archives or an eligibility-approved universe. |
+| Actions | All four stock/ETF split/dividend ZIPs: 11,900 data members plus two README members. 396,030 date-prefix rows; 293,067 valid eligible actions plus two invalid zero-ratio rows. 96,840 earlier and 6,121 protected rows excluded before numeric decoding. | Date/value validity and within-file keys, not complete permanent-ID, announcement, payment or terminal-action evidence. |
+
+The ten sampled minute files have no detected nonfinite/malformed numbers,
+nonpositive OHLC, invalid OHLC bounds, negative/zero/fractional volume,
+duplicate timestamps, ordering faults, malformed clocks, non-minute seconds
+or weekend rows. The 19,307,318 timestamps were independently rescanned
+without decoding any OHLCV by the timestamp supplement. All SPY and eight
+stock observed dates contain every 10:00–10:05 slot; AMZN lacks three slots:
+November 20, 2013 at 10:02; May 19, 2015 at 10:00; July 2, 2015 at 10:01.
+This says nothing about whether a signal/order opportunity existed then.
+Dependent completed-minute volume cannot be fabricated or forward-filled.
+
+The paired raw daily checks also cover all 3,436 SPY dates. Those checks
+find 20 fractional-volume rows in SPY, requiring volume-unit/source-contract
+reconciliation; no other scalar/OHLCV/date fault is detected in the ten paired
+daily files. This limited paired-file result does not supersede the full
+stock-daily conflict census below or establish daily/minute price agreement.
+
+There are 150 sample timestamps outside the diagnostic 04:00–20:00 range:
+three at 03:59, 141 at 20:00 and six later. SPY has 38 dates with fewer than
+390 observed minutes in the wall-clock 09:30–16:00 window; AMZN has 1,044.
+These are reconciliation observations, not 38/1,044 proven missing sessions
+or vendor errors. Early closes, halts, trade eligibility and source gaps need
+their own evidence; extended-hours bars can occupy the afternoon after an
+early close. No exact 210-minute shape safely identifies that calendar here.
+
+`requirements.txt` pins `pandas_market_calendars==5.4.0`, but neither that
+package nor `exchange_calendars` is available in the checked existing runtime
+locations. No package is installed. Do not substitute weekdays, federal
+holidays or the invented fixture calendar for a verified NYSE schedule.
+Eastern start-of-bar documentation and available ZoneInfo support a later
+declared conversion, not independent proof of the feed's timezone/availability.
+
+### 59.3 Confirmed quality findings and reconciliation ledger
+
+Counts below are input row/member occurrences; categories overlap. They are
+not independent issuer/date defects, research samples, or a reason to remove
+future losing securities. Resolve or quarantine affected observations under
+frozen pre-outcome rules, not by averaging prices, choosing an arbitrary ZIP
+copy, shifting dates or dropping inconvenient history.
+
+| Finding | Count / disposition |
+|---|---|
+| Within-member daily duplicate timestamps | 6,914 rows. Of 1,464 differing raw representations, 735 are numeric OHLCV conflicts and 729 formatting-only. Numeric conflicts need canonical source/version resolution. |
+| Cross-container daily duplicate timestamps | 434,575 occurrences, with 52,186 differing raw representations: **50,040 numeric conflicts**, 2,146 formatting-only. Do not equate a CRC or text difference with a numeric difference. |
+| Nonpositive daily OHLC | 1,207 rows, all involving zero prices; no negative prices found. Active archives account for 1,034, delisted for 173. Fail dependent positive-price eligibility/valuation; do not silently substitute old prices. |
+| Daily OHLC bounds | 721 violations, all in delisted archives. These require resolution or explicit refusal. |
+| Daily volume | 6,593 fractional raw volumes (6,305 active), 370 zero-volume rows. Fractional values need source/normalization reconciliation with the integer-volume contract; zero daily volume is diagnostic, not automatically invalid. The README's omitted-zero claim is about intraday data. |
+| Daily chronology / blank rows | Six order events; 44 date-prefix refusals were blank lines, not malformed calendar dates. No weekend, nonfinite, negative-volume, malformed-number, field-count or daily timestamp-format fault found. Post-protected-boundary chronology remains untested. |
+| Splits | Two nonpositive ratios in `CTM.txt`, dated January 31, 2013 and May 14, 2015. Quarantine affected split records rather than guess an adjustment. Eligibility/type mapping determines which studies can encounter them. |
+| Action dates / ordering | A HON split dated June 28, 2026 and MFICL dividend dated March 1, 2025 fall on weekends; effective-date/security-type reconciliation is needed, not automatic shifting. Seventeen ETF dividend files have mixed date order. Twenty-five zero cash amounts are flagged, not automatically invalid. |
+| Action key validity | No malformed/nonfinite/negative-cash or duplicate/conflicting date keys within individual action files after separating README metadata. This is not cross-ticker/permanent-ID reconciliation. |
+
+All within-member daily duplicate/order faults and all bounds violations occur
+in delisted archives. Filtering only to surviving clean names would conceal
+these risks. The broad daily audit includes instruments not yet demonstrated
+to satisfy baseline common-share eligibility; it does not require repairing
+every irrelevant warrant before a properly frozen study.
+
+Central metadata also finds 384 active/delisted base-symbol overlaps after
+stripping `-DELISTED`. Stock action filename joins leave 15 split and 224
+dividend names unmatched, and 160/83 ambiguous active/delisted bases.
+Punctuation variants, ETF members and minute-only symbols explain some cases;
+they are not automatically missing actions. Active minute-only symbols are
+ALCE, CRKN, DCOMG, IMPH, QH, VHUB and WHLM; MESA is daily-only. The ticker
+list lacks permanent issuer/security IDs, instrument eligibility, currency,
+dated exchange/sector/status and source publication/receipt clocks.
+
+SPY has 54 eligible dividend records, March 15, 2013–June 18, 2026: four per
+year through 2025 and two before the 2026 cutoff. There is no SPY split member;
+absence is consistent with the file convention, not independent proof of a
+complete split history. Two-column action files lack payment dates, currency,
+permanent IDs, action/version IDs and availability clocks. An ex-date cannot
+be treated as spendable dividend cash. Merger/spinoff/delisting consideration
+and residual settlement economics remain unavailable/unverified.
+
+### 59.4 Auditor controls, integrity and retained receipts
+
+Author QA caught and corrected an audit-counter defect before final reporting:
+daily v1's global-overlap counter included some repetitions within the first
+container. An invented ZIP control fails that version; archive-aware v2 passes
+and the full daily audit was rerun. V1 scripts/receipts are retained and
+superseded, not erased. Raw text conflicts were then compared as exact Decimal
+values to separate formatting-only differences. The semantic pass covers 749
+target member occurrences / 1,062,685 eligible rows. All 44 apparent invalid
+date rows were confirmed blank; two action README files were separated from
+data rather than labelled malformed events.
+
+One initial format probe emitted short prefixes containing a few price
+lexemes from two eligible, unprotected rows (September 24, 2014 and April 7,
+2025). This was disclosed and output was corrected; no protected financial
+value or return was emitted. Do not claim zero raw price-lexeme exposure for
+this round. Retained results contain aggregate diagnostics and dates only.
+
+Minute parser controls pass six invented methods plus its original control
+matrix (gates, duplicate semantics, finiteness, bounds, volume, clock/order).
+Action controls pass five retained invented gate/scalar checks. The timestamp
+supplement proves financial-payload changes do not change its output. Daily
+invented ZIP controls cover gates, numeric/OHLCV validity, duplicates/source
+overlap, order, ZIP-magic dispatch and CRC scope. These are author/subagent QA,
+not independent Claude acceptance or a full lane/repository suite.
+
+For integrity, 9,423 daily members reach EOF with ZIP CRC verification;
+7,054 stop before protected values and do not receive a full CRC claim.
+All ten sampled minute members are similarly prefix-only. All four small
+action archives match manifest size/MD5, compressed SHA and complete-member
+CRC; their excluded financial fields are never decoded. Source archive
+sizes/mtimes and the USB manifest SHA remain unchanged. There is no full
+324-GB checksum or all-minute-ticker quality certificate.
+
+All following receipts are ignored/local under
+`artifacts/guidance_revision_drift/usb-quality-audit-20261103/`:
+
+| Retained receipt or script | SHA256 |
+|---|---|
+| `daily/daily-report-v2.json` | `794e330c2a742fa654b0ef10ac6ac4e8b4ebdbcccd8683196cef6916ee0aa36d` |
+| `daily/audit_v2.py` | `465aeca966b5df1359858e47ca03e5e20e55fa55ad1b5e2b17c9d13f5c40c0d5` |
+| `daily/duplicate-diagnosis-v2.json` | `128140cc1819b27ede8432d6e9b03660f4696dd2c90e154834268cfb23840b73` |
+| `daily/control-report.json` | `8b80b439e33acf7fb6675408febfdf40b647b02e649f40cf3edd1c3b11b10784` |
+| `minute/minute-report.json` | `48d6838f04414ff1eab1376cac006c16b7811ad3be2c65a6694787cd19ecc9ff` |
+| `minute/audit.py` | `b903440323cf2019fe6cfc7e27400428d251493eb382324d291124aac4748bd5` |
+| `minute/test_controls.py` | `a73297331f04019db70acee63d252bde70b380a60c4c83dc78d7916156e9cf2e` |
+| `minute/timestamp-supplement.json` | `5e4d5bc476dcfbc0e081ea36839eb394c995b284fcb16131c96a3f4855f2fd0f` |
+| `minute/timestamp_supplement.py` | `d986699d92cf67bd1c3488eb5213c1fbad28445f381f8932f3e665fa082a2d60` |
+| `actions/action_audit_v2.json` | `9fa40d0bd431d1b31fd41a8e7ad49ff8e4d4be039d8d651b3899bb6710a44237` |
+| `actions/audit_actions_v2.py` | `387a982b2cd8d3ecd019a6908a8ddc34f0de8c9d26fb7b4154b2837bf88d4753` |
+| `actions/action_exception_details.json` | `c910016d607d75bc2d684a4d6169bb3cee60195169ea39071f962ef4129ab0aa` |
+
+The daily v2 audit took 84.660 s and semantic pass 6.284 s; minute numeric
+audit 75.194 s and independent timestamp pass 40.220 s. These timings are not
+independent sample sizes. No performance-bearing evaluation/look or native
+attempt is created. Local receipts remain machine-bound; the lane record
+contains the resumable findings and exact anchors without raw licensed data.
+
+### 59.5 Exact remaining backtesting blockers and handoff
+
+1. Resolve/quarantine conflicting daily histories, zero-price/bounds faults
+   and invalid splits with documented source/version precedence and a frozen
+   eligibility/refusal policy. Never silently select one copy or remove an
+   affected historical issuer based on later outcomes. Audit all minute files
+   actually selected by that dated universe; the nine-stock sample cannot
+   certify the entire minute collection.
+2. Supply management FY guidance/current-comparable predecessor content and
+   declared publication/correction/withdrawal/reconstruction semantics. The
+   USB earnings calendar remains analyst estimates/reported EPS, not guidance.
+   PIT/confirmation proof is stronger than the exploratory reconstruction
+   allowed in 57.4; do not turn it into an unconditional exploration veto.
+3. Supply historical consolidated stock/SPY NBBO with usable common dates and
+   actual quote conditions/sizes/clocks. Bars do not establish spreads, limit
+   executability or historical quotes. No bar-only strategy substitution.
+4. Bind dated permanent identities, eligible type/sector/exchange/status,
+   authentic sessions/early closes/halts, action payment/availability and
+   terminal/settlement/fee economics. Common usable history is more than the
+   presence of long files; missing minutes remain named refusals.
+5. Implement/validate an accurately labelled FirstRate raw-bar/action adapter
+   and its combination with a licensed quote source. Existing
+   `historical_market` requires a Massive-shaped source plus real NBBO and
+   receipt/reference metadata; do not relabel FirstRate, fabricate missing
+   fields or assert completeness. The current runner remains invented-only;
+   new exact source still needs its applicable independent review/native
+   validation and frozen research/economic/date/look scope. Current owner
+   direction continues to prohibit QC, so no native run occurs now.
+
+The owner's licensed-purchase report and published FirstRate terms improve
+the USB rights position; missing original invoice inspection is not used as
+an invented prohibition on this completed audit. Dataset/terms provenance
+should be retained at freeze, and rights for any additional guidance/quote
+source remain separate. No purchase is made or recommended merely to replace
+existing bar coverage. No cleansing/adapter milestone starts automatically.
+
+Only the lane record and active-status pins change in tracked Git. Ignored
+audit utilities/aggregate receipts are local; production full-source SHA stays
+`aeefa0b379e3049a85954084cee5f2a1dc5f14a0f9265460c7f8e8c243666096`.
+Sections 1 through 58 are preserved below the header. Root/shared documents,
+original plan/PDF/draft, accepted fixture/carrier, the original closed 3/3
+cycle and separate recovery zero attempts/intents remain unchanged. Monitor
+stays PAUSED. Preserve both existing local notes commits; this audit is
+local-only and no new push is requested or performed.
+
+Final focused verification: the one active-record method passes in 0.011 s
+with zero failures/errors/skips; the changed boundary test compiles in memory.
+All twelve section-59 receipt/script anchors match their retained bytes.
+Production source SHA is unchanged, sections 1 through 58 are byte-exact below
+the header, and `git diff --check` passes. Read-only author/subagent document
+QA found no material discrepancy; this is not independent Claude acceptance.
+No full lane/repository suite or empirical/native test was run.
+
+## 60. FirstRate adapter and conservative USB reconciliation, 2026-11-03
+
+### 60.1 Owner scope, branch custody and provider-session ownership
+
+Owner: "Proceed with reconciling the USB data and building the FirstRate
+adapter. Check my existing subscriptions for the missing guidance history,
+stock/SPY bid/ask and action fields. Don't access QC or buy anything."
+This authorizes this local source-normalization/reconciliation milestone and
+bounded existing-account coverage checks. It does not authorize a strategy
+backtest, outcomes/returns join, economic/family/look/date freeze, protected
+observations, QC, provider purchase or account/security change. Retain the
+FirstRate licensed-purchase owner report from 59.1 without demanding a new
+invoice or invented vendor approval for this local processing.
+
+Start clean local `e7a785c00d43e46bf25f66929e62b79dcb36c3da`, three known local
+notes commits ahead of unchanged live matching
+`7d63314472b4462e153dde82b0bf71c848a253fa`. Preserve sections 57/58/59 and
+all prior consumed reviews. Every repository action remains in the mandatory
+worktree/branch/origin in section 1. The initial request included no new push. The owner later explicitly directed:
+"Finish the USB reconciliation and FirstRate adapter, document exactly what
+still blocks backtesting, and push once when done. Don't access QC or buy
+anything." This authorizes exactly one final matching-lane non-force push,
+including the three accumulated local notes commits. The section-55/56 round's
+prior publication remains completed and is not a separate new push. Monitor
+remains PAUSED; no automation is created, resumed or rearmed.
+
+Read current CLAUDE/AGENTS, Action Plan, original GDR design, lane record and
+applicable review/handoff process. Only lane-owned source/tests and this
+record may change. Root Session Handoff, Action Plan, Feature Milestone Record,
+shared code, original Markdown/PDF/draft and retained invented carrier stay
+frozen. Author/subagent QA below is not independent Claude acceptance.
+
+On November 3 the owner clarified **Sharadar directly** as the Bundle 5Y
+purchase route. The direct purchase route was first owner-reported; after the other lane
+completed, an existing authenticated account page also displayed Sharadar
+Bundle / 5 Years / monthly / Personal use, active since October 24, with
+subscription status Cancelled. No subscription end date was displayed. This
+is not an already-expired inference; a bounded action export later returned
+data through that signed-in session.
+Massive, EODHD and FMP plan metadata below is observed through the existing
+signed-in Safari session. No password, Keychain item or session cookie is
+extracted/reconfigured; the API-key output incident and later bounded Sharadar
+export are disclosed explicitly below. Do not retain a blanket zero-provider-
+request or zero-credential-display claim for this round.
+
+Operational observation: initial native Safari attachment passively emitted
+its previously selected QC window title and toolbar; no QC application body,
+project, quota, source, log or outcome is inspected, refreshed or operated.
+A new provider tab is used immediately. Later Safari changed during a click
+on the FMP dividend endpoint's API-viewer link. The tool interrupted the
+action; no Try/request button was clicked and its resulting page was not
+re-read. All shared Safari interaction stopped. Do not infer whether that
+interrupted navigation completed or any provider-side automatic action ran.
+The owner then explained: **"insider buying lane is using qc/safari. after
+it is done, you can access it."** Treat that as explicit ownership: wait for
+that lane to finish before provider UI work. A compact read-only chat-status
+snapshot can check ownership without accessing QC or messaging the other lane;
+no cross-lane source, data or resource is changed. Do not infer release merely
+from elapsed time or interfere with that lane.
+
+### 60.2 Implemented pure raw-source adapter and reconciliation contract
+
+New `research/guidance_revision_drift/firstrate.py` implements:
+
+- `parse_line`: bounded raw bytes, explicit vendor symbol/kind/source/member/
+  line number, date gate before financial decoding or hashing. The maximum
+  window remains `2013-01-01 <= date < 2026-09-01`; callers may narrow it.
+  Known blank ASCII lines are retained `blank_nondata_line` exclusions, not
+  guessed data or source-set poison. Nonblank unknown dates remain refusals.
+- Explicit raw daily/minute member naming and exact plain/scientific Decimal
+  normalization. No binary float, rounded fractional volume, filled price,
+  adjusted-member substitution, source-data rewrite or quote fabrication.
+  Finiteness, bounded precision/exponent/magnitude, positive OHLC, bounds,
+  nonnegative integral volume and positive minute volume are enforced.
+  Zero daily volume is retained with a warning, not declared valid liquidity.
+- Immutable eligible-only line hashes and source references. Numeric-identical
+  duplicates collapse while retaining every distinct source location. Any
+  conflicting numeric copy or invalid known key quarantines the entire key;
+  a later good duplicate cannot revive it. No archive precedence is invented.
+  Nonblank unkeyed refusals block use of the supplied source set via `require`.
+- Strict checked `FirstRateLine`, `ReconciledRow`, `QuarantinedRow` and
+  `Reconciliation` values. Tuple/type, key partition, ordering, source-location
+  identity and bounded input-count validation prevents public construction
+  from bypassing the reconciler. Exact re-delivery remains idempotent while
+  its input count is retained.
+- New York period-start minute conversion, including explicit refusal of
+  ambiguous/nonexistent DST clocks. `regular_minute` requires an externally
+  supplied `CalendarSession` and explicit security ID, and returns a complete
+  in-session raw `HistoricalMinute`; no holiday/half-day or identity is
+  inferred. There is no NBBO, execution price, order, cash posting or native
+  route in this API.
+- Split effective dates and dividend ex-dates retain explicit missing payment
+  dates/currency/permanent identity/availability. Action rows never become
+  payable cash merely because a scalar parses. Warnings remain visible.
+
+Every FirstRate audit/reconciliation projection remains provider `firstrate`,
+Raw/non-filled, with PIT,
+coverage, calendar/reference/availability verification, execution and native
+claims false. The returned `HistoricalMinute` projection instead carries its
+source hash and supplied identity/session plus raw/non-filled fields; it does
+not carry provider/PIT verification flags or certify provenance. Its source
+hash binds the FirstRate references; use does not relabel them as Massive.
+A source ID/hash binds supplied bytes/lineage, not provider truth, completeness
+or original availability. The caller must bind the whole
+selected inventory and retain chronology diagnostics. Exact vendor symbols,
+including `-DELISTED`, remain distinct; no suffix, punctuation or latest-ticker
+join is a permanent-security mapping.
+
+The new module is explicitly added to the offline review bundle inventory;
+the fresh-process import guard includes it. Original Massive-shaped parsing,
+SYN input contracts, strategy/sizing/fill/settlement/SPY rules, native import
+closure, candidate and fixed 372-frame fixture are unchanged. This is an
+actual local normalization API used by the retained reconciliation driver,
+not a downloader or an empirical-ready/native adapter claim.
+
+### 60.3 Verified author findings and existing-subscription field checks
+
+| Finding | Priority / status | Evidence and correction |
+|---|---|---|
+| GDR-RP60-001 | P2 / corrected | The first public `Reconciliation` constructor accepted mutable lists and duplicate/conflicting accepted keys; `require` returned the first conflicting key, bypassing the normal path's quarantine. Three invented regression methods fail with 20 assertions before correction (0.002 s). Strict immutable checked construction and consuming validation now refuse these cases; the initial 23-method corrected set passes. Quarantine/source identity and idempotent input counts are included. |
+| GDR-RP60-002 | P2 / corrected | Nineteen specifically eligible source rows contain 58 finite scientific-notation fields, proven by date-gated exact-line/hash diagnosis without emitting lexemes. The first parser incorrectly rejected them as malformed. Separate provider token syntax from canonical normalized text: bounded ASCII grammar -> exact Decimal -> existing numeric caps. Three new methods fail twice before correction (0.001 s); the old `1e1`-is-invalid assertion is replaced by stronger scientific/duplicate/context and genuinely malformed/extreme/nonfinite cases. All 26 adapter methods pass (0.008 s). No source value or financial rule changes. |
+| GDR-RP60-003 | P3 / corrected before launch | Driver source IDs initially used archive basenames without their full USB-relative path, and unknown minute date prefixes could be skipped. Read-only driver QA required full path/index/member anchors and a hard nonblank unknown-date refusal. Duplicate ZIP names use their exact central-directory index, never `getinfo`'s arbitrary last match. Prior receipt hashes are pinned. |
+
+Two interrupted local author-validation runs are retained, not labelled
+completed. V1 was stopped for RP60-001 after approximately 53.681 s, exit 130;
+6,941 partial quarantined keys were retained and no final report exists.
+V2 was stopped for RP60-002 after approximately 144.602 s, exit 130; its last
+reported milestone was 1,000 groups / 1,447,250 input rows, with 7,037 partial
+quarantined keys retained. Neither is a native attempt, research look, failed
+backtest or final reconciliation count. The final v3 run binds the corrected
+source and the same financial/quarantine policy; incomplete streams never
+serve as completion evidence.
+
+Authenticated plan observations, November 3, 2026:
+
+| Provider | Observed existing access | Field/use consequence; actual data coverage is not inferred |
+|---|---|---|
+| Massive `/dashboard/subscriptions` | Stocks Starter, cancellation pending November 6; free Basic products for other asset classes. No Corporate Guidance or Stocks Advanced displayed. | Starter's documented dividend history is useful; it does not grant historical stock/SPY quotes or the separate guidance expansion. Legal Agreements page says no agreements currently to fill out; that is not a universal retention/external-processing grant. No agreement is signed. |
+| EODHD `/cp/dashboard` | EOD All World and EOD Calendar cancelled, each available until November 14. | Documented JSON dividend fields can supplement ex-date-only USB data within this existing plan. Generic dashboard feature links/On controls do not prove expanded intraday/NBBO entitlement. |
+| FMP dashboard subscription tab | Starter cancelled, active until November 13. | Product ownership refreshed. Dividend field schema exists, but general calendar tier is Premium; Starter/grandfathered endpoint access remains unproved. No Try request submitted. |
+| Sharadar directly | Authenticated Bundle / 5 Years / monthly / Personal use, active since October 24; status Cancelled, no end date displayed. | One bounded action CSV export returned data. Its ticker selector did not apply, so it proves schema/date-window access only; original availability, payment dates and targeted stock/SPY completeness remain unverified. |
+
+No exact expiry instant, hidden add-on, grandfathered grant, automatic renewal
+or purchase is inferred. Dates are access metadata, not historical versions.
+
+Public primary-source refresh supplies two positive existing-access leads:
+
+- [EODHD corporate actions](https://eodhd.com/financial-apis/api-splits-dividends)
+  explicitly includes All World. JSON fields include `paymentDate`, declaration/
+  record dates, currency and `unadjustedValue`; `value` is split-adjusted.
+  Prefer raw historical cash for raw-share accounting, and test null dates/
+  join coverage rather than assuming fields are populated. CSV omits extended
+  JSON fields. This is a documented route, not a completed stock/SPY row audit.
+- [Massive dividends](https://massive.com/docs/rest/stocks/corporate-actions/dividends)
+  lists Starter history from January 2000 with raw `cash_amount`, currency,
+  `pay_date`, declaration/record dates and IDs, separate from adjusted cash.
+  Existing Starter may close payment/currency gaps without an upgrade; actual
+  coverage and raw-versus-adjusted agreement with the USB still need samples.
+- [Sharadar actions](https://sharadar.com/docs/actions) includes ticker changes,
+  splits/dividends/spinoffs, listing/delisting/reasons/acquisition counterparties
+  and issuer relationships. These are useful terminal/reference metadata,
+  not proof of full cash/stock consideration or settlement timing.
+  [TICKERS](https://sharadar.com/docs/tickers) supplies permaticker/FIGI/type/
+  currency/exchange/sector as a current snapshot, not a dated sector history.
+- [FMP dividends](https://site.financialmodelingprep.com/developer/docs/stable/dividends-company)
+  documents payment/record/declaration dates and adjusted/raw dividends;
+  [calendar tiers](https://site.financialmodelingprep.com/datasets/calendars)
+  place general calendar access at Premium. No unsupported Starter entitlement
+  or upgrade recommendation is inferred.
+
+The two core signal/execution gaps remain: [Massive Corporate Guidance](https://massive.com/docs/rest/partners/benzinga/corporate-guidance)
+is a separate expansion, while [historical stock quotes](https://massive.com/docs/rest/stocks/trades-quotes/quotes)
+exclude Starter/Developer and document Advanced coverage. Guidance's FY
+current/prior bounds, methods and release/update clocks can support a declared
+current-vintage exploratory reconstruction, but do not prove immutable original
+predecessors, first delivery, timezone or correction/withdrawal propagation.
+Historical NBBO needs actual stock/SPY common dates, sizes/conditions and SIP/
+participant clocks; the [quote size-unit migration](https://massive.com/blog/change-stocks-quotes-round-lots-to-shares)
+also requires a version/unit binding. EODHD's [US live EDGX feed](https://eodhd.com/financial-apis/new-real-time-data-api-websockets)
+is not consolidated historical NBBO. Analyst estimates/ratings and USB earnings
+actuals remain distinct from management guidance.
+
+Published [FirstRate licence](https://firstratedata.com/about/license) plus the
+owner's licensed-purchase report supports this local use; no new invoice gate
+is imposed. [EODHD terms](https://eodhd.com/financial-apis/terms-conditions),
+[Massive private-use guidance](https://massive.com/knowledge-base/article/which-plan-do-i-need-to-show-massive-data-in-my-app)
+and [Sharadar direct terms](https://sharadar.com/terms) remain provider-specific.
+In particular Sharadar's termination/raw-retention provisions must be bound to
+the actual direct subscription before retaining its raw/reconstructible data.
+No source's rights transfer to another, no external upload is performed and
+public schemas are not account-specific licensed-field/coverage evidence.
+
+
+### 60.4 Completed real-source reconciliation and evidence boundaries
+
+Final v3 completed with exit 0 in **1,313.955 s**, using adapter SHA256
+`7889276ed58bd8f24c25c3fb6db4d81c2a3c463ae14b13d5bfb2c38ddc34631e`.
+The source inventory is the exact audited 32 raw stock daily containers, one
+SPY raw daily member, all four stock/ETF split/dividend archives and the same
+predeclared ten-symbol minute cohort. The minute integration exercise is
+limited to March 3–14 and November 3–14, 2025: 20 observed date buckets per
+symbol, not certified NYSE sessions. Section 59's broader minute-quality audit
+remains separate evidence. No strategy opportunity, return or parameter is
+computed or selected.
+
+| Supplied scope | Structurally accepted unique keys | Quarantined unique keys |
+|---|---:|---:|
+| Stock daily, all 32 containers | 23,163,763 | 58,564 |
+| SPY daily | 3,416 | 20 |
+| Stock dividends | 162,215 | 0 |
+| Stock splits | 3,896 | 2 |
+| ETF dividends | 126,070 | 0 |
+| ETF splits | 886 | 0 |
+| Fixed ten-symbol minute date-window exercise | 125,378 | 0 |
+| **Total** | **23,585,624** | **58,586** |
+
+There are 24,081,651 supplied input-row occurrences, including 44 explicit
+blank-line exclusions. Reconciliation collapses **386,621 numerically equal
+source duplicates**, retaining all source locations. Quarantined keys retain
+109,362 source rows; unkeyed refusals are zero. These figures balance exactly.
+Stock daily financial rows still total 23,659,724; the new stock scope's
+23,659,768 inputs include the 44 retained nondata lines.
+
+Quarantine reason counts are unique vendor-label/kind/timestamp keys and may
+overlap: 50,046 numeric conflicts; 6,613 nonintegral/excessive volumes (6,593
+stock and 20 SPY); 719 OHLC-bound failures; 1,208 sign failures including the
+two zero split ratios. No invalid/nonfinite numeric lexical refusal remains
+following RP60-002. These are different units from section 59's source-row
+occurrences; neither supersedes the other as if their denominators matched.
+Conflicting vendor histories are not adjudicated into guessed truth.
+
+Accepted structural rows still retain 275 zero-volume daily warnings, 25 zero
+dividends and two weekend action dates. All 293,067 accepted actions retain
+unverified identity/currency/availability; all 288,285 dividends retain missing
+payment dates. Structural acceptance is not permission to post cash, assert
+eligibility, fill an order or call the study complete.
+
+All eligible daily-prefix hashes reproduce the prior audit. Final member
+integrity is 21,323 EOF/CRC verified and 7,065 prefix-only/CRC unverified.
+Action archive SHA/size and USB file size/mtime guards pass; the manifest
+remains `c681af584244d38e3f9dea2ff765cc2c991cb383107a3e542115a4338ee4cdf8`.
+No USB data is changed and no full 324-GB integrity certificate is claimed.
+Descending action dates are normal for many files; the driver's aggregate
+order-event field is not a count of actual quality failures.
+
+This is a **virtual reconciled-source manifest** with aggregate counts,
+accepted-key lineage hash and date/source-line quarantine ledger. Accepted
+financial values are reconstructed from the pinned source inventory via the
+adapter; they are not duplicated into a new cleaned dataset. No licensed raw
+values enter Git. A separate verifier passes ten checks covering seven scope
+balances, all 28,388 source anchors, unique/date-gated quarantine keys, hashes,
+and nonfinancial ledger shape. It does not authenticate missing source copies,
+permanent identities, exchange sessions or historical availability.
+
+Retained local/ignored anchors, relative to
+`artifacts/guidance_revision_drift/usb-reconciliation-20261103/`:
+
+| Artifact | SHA256 |
+|---|---|
+| `v3/reconciliation-report.json` | `51826f9ebf31b7263746a4f181ce315e23af8b30b689724a61df8e208ed158d6` |
+| `v3/quarantine-dates.jsonl` | `b78701288b7d9a6d95711184a4662afbf84c04183ddcd8167c47bdc01ddefbbe` |
+| `v3/verification-report.json` | `f50eebf11638759673d0d8ae4a8901c79b64e342b817dc342ae1200565477107` |
+| `v3/reconcile_usb.py` | `9c373b92d33d55b73a4579c49ac2d9d723c325c97a9e11e420a9c255f0e8d456` |
+| `v3/run-plan.json` | `ea3260fdaa2fd49b4c454fb5d21ba3598aa745a801a7794cac17ea3162713479` |
+| `numeric-lexical-diagnosis.json` | `2f10ce4ae71ca1f97027c399a776bc92cbc2982d083929bfbf665be549c59168` |
+| `sharadar-action-schema-check.json` | `39ae03c64ebe880978908e2e035ad8737ca63fa6032cd0877c4f9cbb310603b8` |
+
+Accepted-key lineage SHA256 is
+`9800f49996f7e5cea36134a77da5461415987924650ce1f676d008deee83499b`;
+the empty unkeyed ledger is SHA256
+`e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`.
+Partial v1/v2 streams and interruption receipts remain retained separately.
+
+### 60.5 Provider follow-up, actual UI incidents and exact remaining blockers
+
+After a compact status snapshot showed the Insider Buying chat's turn
+completed/idle, resume only provider pages under the owner's conditional
+permission. The owner later also reported the Safari provider tab ready.
+Neither event authorizes QC navigation or use. No QC page is navigated,
+refreshed, queried or launched in this follow-up.
+
+The authenticated Sharadar action query was set to June 1–30, 2025,
+AAPL/SPY and limit 100. It returned a 6,584-byte, 100-row CSV with columns
+`date,action,ticker,name,value,contraticker,contraname`. All returned date
+prefixes are June 30, 2025 and pass the protected-date gate before any
+numerical-value parsing. No numeric value is parsed or emitted. None of the
+returned rows matches AAPL/SPY: the custom ticker selector did not apply
+its visible text. Therefore use this only as measured action-schema and
+bounded-date access evidence, never targeted stock/SPY coverage. Payment-date, currency and permanent-ID columns are absent. No raw CSV is committed;
+the ignored receipt binds the existing Downloads file/hash and exact limits.
+This also records the native browser's Sharadar download permission prompt;
+only the requested inbound download is allowed, no installation or account
+purchase occurs.
+
+Two actual UI incidents require explicit retention:
+
+- A filtered account-page read inadvertently emitted one standalone unmasked
+  Sharadar API-key table cell in tool output. The filter missed a cell whose
+  label contained no secret-related word. The owner was promptly informed and
+  asked to rotate that key. The value is not repeated, written to repository/
+  artifacts/memory, or reused programmatically. Captured account-page strings
+  were discarded; the existing transcript is not silently erased. No keychain
+  extraction, key reset, credential/account reconfiguration or new agreement
+  is performed. Subsequent output excludes table cells and masks long token
+  patterns; this does not retroactively undo the exposure.
+- While attempting the custom ticker selector, native focus remained in
+  Safari's address field. A search suggestion displayed a current SPY quote
+  outside this lane's data window. Do not repeat its value or claim zero
+  protected-content display. It is not used in the audit, copied to an input,
+  numerically analyzed, joined to returns or treated as a research result.
+  Protected USB financial fields remain excluded before decoding. This
+  incidental UI exposure must remain visible for later evidence-scope review.
+
+Coordinate control repeatedly reports `noWindowsAvailable`, including after
+the owner reports the provider tab ready; a field-specific caret attempt also
+fails. Do not assert the machine is locked or that the owner failed to prepare
+it. Native custom-selector control is not reliable in this session. Stop these
+experiments under the owner's later finish-and-push direction. Do not fall back
+to credential extraction, copied session tokens, an exposed key, an unfiltered
+current data request or unauthorized provider/connector reconfiguration.
+EODHD/Massive actual stock/SPY payment-date samples and FMP endpoint entitlement
+remain unverified, despite the useful documented owned-plan routes in 60.3.
+
+Exactly what still blocks an order-based backtest:
+
+1. **Signal data:** management FY revenue/adjusted-EPS guidance, comparable
+   predecessors and declared publication/correction/withdrawal/reconstruction
+   semantics. No owned Corporate Guidance expansion is displayed. Analyst
+   estimates, ratings and earnings actuals do not fill this input gap.
+2. **Execution quotes:** historical consolidated stock **and SPY** NBBO with
+   actual common dates, prices/sizes/conditions, source size units and SIP/
+   participant clocks. Owned Starter, bar data and EDGX live quotes do not
+   establish it. Six usable common years remain unproved. No quote or
+   trade-bar execution substitute is invented.
+3. **Canonical eligible inputs:** frozen dated identity/type/sector/status and
+   a documented treatment of relevant quarantined or missing keys. The new
+   refusal ledger makes the defects explicit; it does not choose the correct
+   conflicting vendor copy. Do not drop losing/inactive issuers or require
+   repairing every irrelevant instrument before a properly scoped study.
+   All minute files used by the frozen eligible universe still need audit;
+   the fixed cohort is not an all-minute certificate.
+4. **Actions and accounting:** actual nonnull payment/currency/raw-cash joins,
+   announcement/availability evidence appropriate to the evidence track,
+   merger/spinoff/delisting consideration, authentic sessions/early closes/
+   halts, dated settlement/fees and residual-position treatment. Existing
+   EODHD/Massive action fields and Sharadar metadata are candidates; targeted
+   coverage/rights/retention remain to be bound to actual inputs. No purchase
+   of another bar product is justified by this local result.
+5. **Integration and research gates:** integration of accurately labelled
+   FirstRate rows with a genuine quote source, dated reference/action inputs
+   and the real order runner. The current native runner remains invented-only.
+   New exact source, section-55/56 corrections and applicable native parity
+   still need independent review/validation. Original economic/family/look/
+   evidence-date decisions remain null/unfrozen. Current owner direction
+   prohibits QC, so neither a native integration run nor an empirical
+   evaluation is performed.
+
+Current-vintage/PIT-false exploration remains possible in principle under the
+original design, with its declared approximations and eventual frozen scope.
+Original-version/first-delivery proof is required for PIT/confirmation claims;
+it is not a new unconditional ban on exploratory reconstruction. No new source
+subscription, price, contract, account, research allocation or trading mandate
+is inferred from the completed adapter.
+
+### 60.6 Final focused verification, custody and one-push handoff
+
+Final production source SHA256 is
+`f570bb044504ec12439d74d49e27408337705286a7ca5d1ac46bb91526e1b11b`, 60 members.
+Adapter tests SHA256 is
+`58ed9d196326c205adebeec4165f7fc8c6772c4cbc667f1973f51a0dab5e5786`.
+The exact current native audit SHA stays
+`fa562a43d49f59e5e3305c3d99cb2d3537bf0045a494504c3f5e5711fd8ae3e6`.
+The new adapter is outside the native import closure. Original draft/fixture,
+strategy economics and original/recovery attempt ledgers are unchanged.
+
+The final source passed 55 focused methods in 0.679 s, zero failures/errors/
+skips: 26 FirstRate, 18 existing historical market, six boundary/import checks,
+two calendar, one actual deterministic bundle reconstruction and two native
+boundaries. Whole validation harness took 0.744 s. Four changed Python files
+compile in memory, and an omitted-adapter bundle-inventory mutant refuses.
+An earlier harness named the wrong calendar test class and failed to import;
+correcting the harness class name produced the reported run, not a production
+or native failure. No full lane/repository suite, dependency installation,
+market-return evaluation or engine run is claimed. Final active-document,
+source/history/anchor/diff/status checks complete before publication.
+
+Retain the exact final commit and publication result in automation memory/
+thread state after the one successful non-force push. Publish the combined
+range from `7d633144` through the final record snapshot, including preserved
+local `f95b84e5`, `918f405b`, `e7a785c0` and this bounded implementation.
+Verify mandatory root, matching branch, HEAD/status/origin and unchanged live
+remote `7d63314472b4462e153dde82b0bf71c848a253fa` immediately before commit/push.
+Only the matching lane ref is targeted; no intermediate/second push, PR,
+merge, resource/account change or force push. Source-changing independent
+review remains pending on the resulting exact published snapshot. Monitor
+stays PAUSED and no further round/provider/QC/recovery loop rearms.
+
+Original `GDR-base372-approved-20261008` remains CLOSED FAILED 3/3, project
+37647834 untouched. Separate `GDR-Mia-base372-recovery-authorized-20261011`
+remains zero unsuccessful attempts, zero intents and maximum three failures;
+no project/journal/launch is created. Producing `c589b3dd` and retained source/
+project/runtime/fixture identities in 56.3 remain separate custody; new offline
+source hashes do not rebind their authorization or erase the original cycle.
+Sections 1 through 59 remain byte-exact below the active header. Only this
+record, the lane module, its explicit review inventory and relevant tests
+change in tracked Git; root/shared documents stay frozen.
+
+
+Closing document/source checks pass: one active-document method in 0.012 s,
+zero failures/errors/skips; all seven new retained artifact anchors match;
+sections 1 through 59 below the header are byte-exact to `e7a785c0`; the
+production source remains `f570bb04...`. The changed four Python files compile
+in memory and `git diff --check` passes. A bounded scan finds no standalone
+credential-shaped token in the new code/section-60 notes; it cannot erase the
+disclosed tool-output incident. Read-only author document QA corrected the
+HistoricalMinute projection wording and scoped section 59's old no-QC claim;
+it is not independent review acceptance. Exact final Git/publication identity
+is retained after the guarded single push in the paused monitor checkpoint.
+
+## 61. Guidance, bid/ask and payment-date follow-up, 2026-11-03
+
+### 61.1 Scope, publication custody and access
+
+Owner: "Proceed with the remaining guidance-history, stock/SPY bid/ask and
+dividend payment-date checks using my existing subscriptions. Don't access QC
+or buy anything." This is a bounded provider-field/rights audit, not a strategy
+evaluation, new data purchase or waiver of protected dates. All requests must
+retain the section-60 date fence, with ticker/date checks before financial
+number conversion. No signal, return, order or research look is computed.
+
+Start and resumed checks verify clean local and live matching remote
+`3e14403190504f0dfc33e7b542965a935e2fc496`, mandatory worktree/branch/origin
+unchanged. The previous section-60 round was published in exactly one
+successful non-force push of
+`7d63314472b4462e153dde82b0bf71c848a253fa..3e14403190504f0dfc33e7b542965a935e2fc496`,
+including accumulated `f95b84e5`, `918f405b`, `e7a785c0` and `3e144031`.
+That publication is finished, not authorization for another push. This new
+follow-up accumulates locally; no new Claude review is consumed. Monitor
+remains PAUSED. No native Safari attachment, QC page/docs/API/quota/source/
+log/outcome, provider purchase, account change or message to a provider occurs.
+
+Provider-plugin discovery found no usable EODHD connector; no plugin is
+installed or reconfigured. A narrowly scoped connected-mail metadata search
+found no new guidance/NBBO/licensing confirmation. Unrelated lane messages
+were not opened and no mail was sent. Official public documentation and an
+isolated in-app browser avoid the shared native Safari control failures in
+60.5. This is an access method choice, not copied Safari authentication.
+
+The owner answered **"Signed in to EODHD"**. The isolated tab visibly reached
+`https://eodhd.com/cp/dashboard`; website authentication is verified. One
+official token-free API navigation requested only SPY dividends for
+January 1--December 31, 2025 and returned visible **Unauthenticated**. HTTP
+status headers were not directly measured. The official dividend docs say
+missing `api_token` returns 401. Do not turn this result into an entitlement
+refusal, an empty history result or a missing-subscription claim. No owner
+API token is extracted, copied to code/artifacts or reused from the prior
+Sharadar exposure. The already bounded provider tab is retained for the owner
+to authenticate directly; the token must not be sent in chat. Other paid-
+account probes remain unexecuted until a reliable authorized request route
+exists. No generic new vendor sign-off is invented for local analysis.
+
+### 61.2 What the owned products can supply, and what remains unverified
+
+| Input | Current official documentation | Measured evidence / remaining limit |
+| --- | --- | --- |
+| EODHD All World financial news | [News API](https://eodhd.com/financial-apis/stock-market-financial-news-api) supplies article content, original link, publication time and symbols; [Calendar and News](https://eodhd.com/lp/calendar-and-news-api) describes inclusion in All World. | Potential owned route to original issuer/syndicated releases for current-vintage exploratory reconstruction. Actual account grant, usable years, comparable management FY pairs, corrections/withdrawals and inactive coverage remain unverified. News commentary or keyword hits are not guidance ranges. |
+| FMP Starter financial news / press releases | [Financial Market News](https://site.financialmodelingprep.com/datasets/market-news) and [Search Press Releases](https://site.financialmodelingprep.com/developer/docs/stable/search-press-releases) describe publication, publisher, full text and original URL. | Starter marketing is not an exact endpoint/history grant. No authenticated Try request is submitted. Generic stock-news history must not be transferred into a press-release completeness guarantee. |
+| Sharadar Bundle 5Y material events | [Material Events](https://sharadar.com/docs/events) gives dated ticker/8-K-event context. | It does not supply management revenue/adjusted-EPS ranges or original exhibit text. No new account request is made. |
+| FMP SEC metadata | [Search by symbol](https://site.financialmodelingprep.com/developer/docs/stable/search-by-symbol) supports bounded filing metadata and document links. | Starter access is unverified; a filing link is not captured original guidance. EODHD SEC Filings is a separate All-In-One product, not inferred owned or queried through a default latest-data route. |
+| EODHD dividend JSON | [Splits and Dividends](https://eodhd.com/financial-apis/api-splits-dividends) includes optional payment/declaration/record dates, currency and `unadjustedValue`; `value` is split-adjusted. CSV omits extended date fields. | Public AAPL format/sample checks below pass. Paid-account SPY/AAPL and common-history population remain unverified. Optional fields must be checked on actual rows. |
+| Massive Stocks Starter dividends | [Dividends](https://massive.com/docs/rest/stocks/corporate-actions/dividends) documents history since January 15, 2000, optional pay date/currency/action ID and separate raw/adjusted cash fields. | Useful existing-plan route before another actions purchase. No authenticated bounded request or cross-provider SPY comparison is completed. |
+| FMP dividend calendar | [Calendar](https://site.financialmodelingprep.com/developer/docs/stable/dividends-calendar) supports bounded dates, at most 90 days per request and 4,000 records. | Generic tier is Premium; Starter/grandfathered grant is unverified. The isolated viewer is prepared for March 2025 but Try is not clicked. The per-symbol dividends endpoint does not document a date filter, so no guessed `from/to` request is sent. |
+| Historical stock and SPY NBBO | [Massive Quotes](https://www.massive.com/docs/rest/stocks/trades-quotes/quotes) documents Advanced access, archive from September 10, 2003, sizes/conditions and SIP/participant clocks. | Displayed Starter excludes historical quotes; no Advanced grant or actual account denial is established here. Existing Sharadar daily data, FirstRate OHLCV, EODHD live EDGX and FMP live/aftermarket quotes do not establish historical consolidated NBBO. |
+
+EODHD's documented `direction=1` news paging orders database arrivals, requires
+a window no longer than 31 days and bounds `offset+limit` at 10,000. Those
+controls help retrieval completeness; they do not establish original delivery,
+immutable historical versions or PIT. January/April 2025 JNJ probes remain
+prepared rather than executed. The source plan permits non-PIT historical
+reconstruction in principle; neither a vendor timestamp nor an original URL
+automatically supplies the immediate comparable predecessor. An unconditional
+Corporate Guidance purchase is not justified before testing these owned routes.
+
+[EODHD Terms](https://eodhd.com/financial-apis/terms-conditions) expressly
+permit nonprofessional private storage, manipulation and analysis. Ordinary
+local personal analysis does not require an invented additional vendor approval.
+Redistribution/account sharing are restricted; third-party cloud processing/
+upload and post-cancellation retention remain unresolved for the intended use.
+[Massive Market Data Terms](https://massive.com/legal/market-data-terms-of-service)
+default to display-only absent another agreement and address non-display/
+derived use plus cease-use/deletion after termination/restriction/suspension. The actual
+applicable grant must be checked before strategy processing. A product upgrade
+alone would not settle those rights. No agreement is accepted or changed here.
+
+### 61.3 Actual public-evaluation AAPL sample and USB crosscheck
+
+One explicitly documented EODHD **public demo**, not owner-token, request reads
+AAPL dividends only for calendar 2025: HTTP 200, 721 bytes, captured
+`2026-11-03T22:10:15.356780+00:00`. All four ex-date rows pass the allowed-window
+gate before financial numerical interpretation. Ex-dates are February 10,
+May 12, August 11 and November 10, 2025. All four contain valid nonnull payment,
+declaration and record dates, currency and raw/adjusted cash fields. No sampled
+declaration-after-ex, payment-before-ex or record-before-ex flag appears.
+No amount is emitted. This proves only public-demo format/population for these
+four AAPL records, not paid-account access, SPY coverage, six common years,
+original availability or an issuer-wide action certificate.
+
+Read only the already inventoried USB `Stock_Dividends.zip` and named
+`AAPL_divs.txt`, with its retained archive hash verified. Date prefixes are
+examined while other out-of-window financial fields remain undecoded. Four
+2025 ex-dates and all four unadjusted cash amounts match the public sample
+exactly through the new FirstRate Decimal parser. This is a vendor-label/date
+crosscheck without permanent-ID or PIT proof. No USB write, full re-audit,
+source repair, return join, portfolio evaluation or cash posting occurs.
+
+An ignored private inspector preserves numeric JSON lexemes as strings,
+refuses duplicate/nonfinite JSON and performs complete ticker/date gating
+before Decimal conversion, financial-text keyword checks or content hashing.
+It distinguishes authentication, policy/entitlement, empty and partial results.
+Thirteen invented controls pass, including precision, duplicate keys, invalid
+dates/tickers, absent raw cash/pay dates, ignored filters and 401/403. Captured
+request context remains an external claim, not a provider grant or PIT receipt.
+Only the explicitly named public AAPL sample is inspected. No private data,
+token or raw article/amount is committed. A helper's official-document search
+incidentally returned a current financial-summary snippet; values are not
+repeated, used or joined. Do not claim zero incidental protected-context display.
+
+Retained ignored evidence under
+`artifacts/guidance_revision_drift/provider-field-audit-20261103/`:
+
+| File | SHA-256 |
+| --- | --- |
+| `request-plan-v1.json` | `fbbab409dccbb844be31d82f800858a99d3dcd6c7192e493ca6aa1898e7b7760` |
+| `request-plan-v2.json` | `d331fb7e03671c3ff151d3ea733d8a02ad2b09e0b2c01bb9ae61447df73e66a1` |
+| `eodhd-cookie-only-spy-observation-v1.json` | `1695459ca6dd264f7475c66ab8f430bf952ed1daad5f8b809f069d69c571b1e8` |
+| `public-evaluation-plan.json` | `50be32e6a8281b4f8b012581c6faa15545c26f14442b294e4ce29e86bf569805` |
+| `eodhd-public-evaluation-aapl-2025.json` | `cd5ef751dafd09b62576c634d58bf15f2bff3498291346a1f85d9f33f7e143e3` |
+| `eodhd-public-evaluation-receipt.json` | `1f2b8f3bb0bbeb56e8278db6fd8e295c002e4509f419a6623cd95fa527c67421` |
+| `eodhd-public-evaluation-context.json` | `75ee4d15a1832a15147b60260cbe2de453d7e2e187bd9f9a078b433d62918e60` |
+| `eodhd-public-evaluation-inspection-v1.json` | `267db1e2b799ad391853669ed7e59240f3358db1d3951b1227bf0b945c4b8a65` |
+| `aapl-public-evaluation-firstrate-action-crosscheck.json` | `27a5d91e44e81f93d1ad5fe3dd4ecae7a193a717c6e76199aaf2ba8279540142` |
+| `inspect_response.py` | `d78835d12d503727ecf2087f483439ec7a688ae16108aa2357e49fcc0fc33e64` |
+| `invented-controls-v2.json` | `8dcf52dbdc91fcd80454e1a40837627f81656dd3d8d81fc3fa64c50c3062f31a` |
+
+Plan v2 is not a launch/access receipt. It explicitly binds expected ticker
+filters and the documented news paging option. The ignored v1 inspector
+does not yet accept `direction`; update/validate it before using a changed
+context. No request in v2 is represented as executed with an owner token.
+
+### 61.4 Remaining blockers and next bounded action
+
+1. Authenticate the already date-bounded EODHD request through the provider;
+   do not extract credentials, reuse the exposed Sharadar key or replace the
+   request with an unbounded current-data query. Verify SPY payment dates/raw
+   cash first, then actual owned news disclosure/predecessor coverage. This is
+   an access-route blocker, not a recommendation to buy another product.
+2. Verify the existing Massive/FMP endpoint grants with bounded requests and
+   the actual applicable processing/retention agreement. No denial is inferred
+   from missing authentication or public plan marketing. Historical stock and
+   SPY NBBO remains the principal documented product gap; usable common dates,
+   size units, conditions, action/reference history and six-year depth still
+   need actual evidence before choosing a purchase.
+3. Sections 60.5's canonical identity/minute audit, terminal actions, authentic
+   service calendar/fees/settlement, real-input runner integration, exact-source
+   review/native parity and frozen research/economic/date/look scope remain.
+   No original GDR milestone or empirical readiness gate is declared passed.
+
+Production source remains
+`f570bb044504ec12439d74d49e27408337705286a7ca5d1ac46bb91526e1b11b`
+(60 members); FirstRate source remains
+`7889276ed58bd8f24c25c3fb6db4d81c2a3c463ae14b13d5bfb2c38ddc34631e`;
+native audit remains
+`fa562a43d49f59e5e3305c3d99cb2d3537bf0045a494504c3f5e5711fd8ae3e6`.
+Original candidate/fixture/economic/null/false permissions are unchanged.
+Original cycle stays CLOSED FAILED 3/3; separate Mia recovery remains zero
+attempts/intents with maximum three unsuccessful attempts. No QC access or
+native attempt is consumed by these provider checks. Only this lane record
+and its existing active-status pins change in tracked Git; prior sections
+remain byte-exact below the active header. This is partial coverage evidence,
+not a complete paid-account audit or another publication round.
+
+Focused verification: one existing active-document method passes (0.014 s,
+zero failures/errors/skips), 11 retained artifact hashes match, both changed/
+private-inspector Python files compile in memory and production manifest
+SHA/member count remain exact. Sections 1 through 60 below the header are
+byte-exact to `3e144031`. `git diff --check` passes; no full lane/repository
+suite is run. Read-only author document QA clarified paid-account versus
+public-sample action coverage and the Massive suspension clause. It is not
+independent Claude review or empirical/native acceptance. Final header/diff/
+status checks precede the local-only commit; no additional push is authorized
+or performed in this follow-up.
+
+## 62. Authorized EODHD key use and measured historical fields, 2026-11-03
+
+### 62.1 Owner direction and secret-free request custody
+
+Owner: **"yes, use the existing EODHD key for the historical coverage checks.
+don't display or save it, and don't access QC or buy anything."** This
+specifically resolves section 61's manual API-authentication handoff for the
+existing EODHD key. Do not ask for that same permission again. It does not
+authorize another provider's credentials, copied browser sessions, key
+reconfiguration, purchase, QC, outcomes/returns, research allocation or trading.
+The key is held in memory only, supplied to EODHD in a Bearer header, excluded
+from URLs/files/output, then its temporary reference is cleared. No clipboard,
+cookie copying, key generation/rotation or credential file is used. Three
+exact-label Keychain metadata lookups found no item; no password was read.
+The working key comes from the authorized EODHD dashboard's displayed token
+control through the isolated browser. Credential-bearing temporary snapshot
+text is cleared and extra dashboard tabs are closed. No secret is committed.
+
+The [provider authentication guide](https://raw.githubusercontent.com/EodHistoricalData/eodhd-claude-skills/main/skills/eodhd-api/references/general/api-authentication-demo-access.md),
+linked by EODHD's quickstart, documents Bearer authentication. Its older
+publication date and the [OpenAPI query-only scheme](https://raw.githubusercontent.com/EodHistoricalData/EODHD-openapi/main/components/securitySchemes.yaml)
+are retained as a documentation discrepancy. Actual bounded HTTP 200 responses
+below establish that the header worked for these requests. They do not
+establish every product grant or original historical availability. The
+section-61 token-free Unauthenticated result remains valid historical evidence.
+
+Start clean local `2ba55cf5a81122399cd6fd6dbf861f626e7efe8b`, one known local
+notes commit ahead of unchanged matching remote
+`3e14403190504f0dfc33e7b542965a935e2fc496`; mandatory root/branch/origin verified.
+Only this lane record and its existing status pins change in tracked Git.
+No new push is requested or performed. Prior section-60 publication is finished,
+all consumed reviews remain consumed, and the monitor remains PAUSED.
+
+### 62.2 Actual requests, accepted samples and limits
+
+Sixteen bounded GET requests use only `/api/div/{SPY.US,AAPL.US}` and
+`/api/news` on `https://eodhd.com`, with no redirects followed, one MiB maximum
+per response and no automatic retries. No QC, Massive, FMP or Sharadar API
+request occurs. Every request is within the existing unprotected date fence;
+records must pass complete date/ticker checks before financial conversion or
+article analysis. JSON numeric lexemes remain strings until the private
+Decimal boundary. Licensed response data is retained only in ignored private
+artifacts, separately from the secret-free request context. No key is included.
+
+| Request scope | Measured result | What it establishes / does not establish |
+| --- | --- | --- |
+| SPY, calendar 2025 | HTTP 200, four dividend rows, 745 bytes | All four payment/declaration/record dates, currency and raw cash fields populated; no sampled chronology flag. Not full-universe action coverage or PIT. |
+| AAPL, calendar 2025 | HTTP 200, four rows, 721 bytes | Same field result; raw response SHA is byte-exact to section 61's public-demo sample, now independently retrieved using the account key. |
+| JNJ, January 2025 | Five HTTP 200 pages, offsets 0/20/40/60/80, 98 rows; final page has 18 | Account news access and full content in this delivered window. Pagination end is not an issuer-disclosure completeness certificate. |
+| JNJ, April 2025 | Five HTTP 200 pages, same offsets, 100 rows | Explicit audit cap reached. April remains partial; no absence or complete-history claim. |
+| SPY and AAPL, 2020--2025 | Two HTTP 200 responses, 24 dividend rows each; four ex-dates per year per symbol | All 48 payment/declaration/record dates and currency/raw-cash fields populated and valid; raw and adjusted cash finite; no sampled date-order flags. Establishes six-calendar-year depth for these two returned series, not every issuer/action, permanent-ID mapping, original announcement availability or confirmation rights. |
+| JNJ, January 2020 | HTTP 200, empty array, two bytes | Valid empty response; not evidence of usable guidance or an entitlement denial. |
+| JNJ, April 2020 | HTTP 200 path reaches `news_record_symbol_mismatch` | Rejected before financial/content analysis. Exact payload/row count/hash were not retained by that client error path. Identity/filter diagnosis remains unresolved; no inferred coverage or attempted numeric repair. |
+
+The first 12 requests were captured around `2026-11-03T23:57--23:59Z`;
+four older-history requests followed around `2026-11-04T00:05Z`, still November
+3 in America/Los_Angeles. Fifteen verified responses are retained, including
+the empty January 2020 result; the failed April 2020 response has only a
+qualified metadata/refusal record. The initial post-exception tool summary
+incorrectly said April 2020 was unexecuted. Three retained earlier successes
+and the actual loop/exception path establish that it was the fourth executed
+older-history request. The corrected receipt explicitly preserves this
+correction, with no fabricated payload hash or row count. No further older-
+news request is made after the symbol refusal.
+
+The 2025 dividend responses overlap the six-year responses: **48 unique
+returned dividend action-date keys**, not 56 independent actions. Eight 2025
+response occurrences are repeated across requests. No cash is posted or
+strategy result calculated from any of them. Payment dates are current-vintage
+fields, not proof of what was announced or receivable at a past cutoff.
+
+### 62.3 USB cash conflicts and guidance-source shape
+
+The named USB `ETF_Dividends.zip` archive hash matches the retained section-59
+audit. Read only `SPY_divs.txt`, applying the 2025 date gate before cash
+conversion through the FirstRate parser; no USB write or full audit occurs.
+All four ex-dates join, but only two raw cash amounts match exactly. March 21
+and June 20, 2025 conflict; September 19 and December 19 match. The two
+conflicts persist after both amounts are independently rounded to four decimal
+places. EODHD raw and split-adjusted fields are equal on all four sampled SPY
+rows. This does not identify which vendor is correct or justify adopting a
+tolerance. Preserve both sources; reconcile against an authoritative
+distribution/correction record before a cash join. No value is replaced and
+no financial amount is emitted. AAPL's four 2025 raw-cash matches from 61.3
+remain applicable because the new account response is byte-exact to that sample.
+
+All 198 accepted 2025 news records pass the requested JNJ/date gates, have
+publication/title/content/link/symbol fields, and have 198 unique exact
+link/date/title identities. No duplicate or conflicting version key is observed
+in this sample. Syndicated publisher links and commentary dominate; marker
+co-occurrence alone is not management guidance. After HTML entity decoding,
+two titles match an issuer-report-shaped prefix, dated January 22 and April 1.
+Four records have FY2025/adjusted-EPS/revenue-or-sales/guidance markers, dated
+January 14, April 1, April 2 and April 15. No numeric guidance range,
+accounting-basis compatibility, immediate comparable predecessor, issuer
+authorship or immutable original delivery is verified by that heuristic.
+
+Author QA corrected a source-shape scanner that initially missed title matches
+because it examined HTML entities literally. Preserve raw-v1 and corrected-v2
+receipts; only v2's HTML-decoded counts are current. Do not convert a title
+scanner limitation into a substantive missing-release claim. These owned news
+samples justify further targeted original-disclosure reconstruction before
+buying Corporate Guidance, while the empty/refused 2020 probes leave six-year
+usable guidance history unestablished. Historical reconstruction remains
+PIT-false unless original availability is proved.
+
+### 62.4 Validation, retained identities and remaining blockers
+
+The new ignored `inspect_response_v2.py` preserves v1 byte-exact and adds
+documented News `direction=1`/limit/offset checks plus a conservative local
+31-inclusive-day audit bound. The provider says a window must not exceed
+31 days without defining inclusive-day counting; the actual requests satisfy
+either interpretation. Twenty-two
+invented controls pass, including invalid dates, wrong direction and paging
+ceilings. Its offline inspection of 12 account-sample pairs verifies all 24
+raw/context hashes, with zero refusals or field/date disagreement. Three
+older-history pairs verify all six hashes; the empty January result remains
+empty, and failed April has no fabricated inspection. This author/subagent
+inspection cannot independently authenticate an externally supplied context;
+the root's observed key/header/HTTP transaction is separate evidence. Neither
+provides PIT or empirical/native acceptance. No full lane/repository suite runs.
+
+Major ignored anchors under
+`artifacts/guidance_revision_drift/provider-field-audit-20261103/`:
+
+| File | SHA-256 |
+| --- | --- |
+| `owned-account-v1/receipt-v1.json` | `35ae58ede81a5f95f172eb8c57452030fb0b946d5afc2ca7f7632229e4f59db1` |
+| `owned-account-v1/inspection-receipt-v2.json` | `c58c2509e0018d503ed2be7fbbb0f095eb98c72009b1627dd2b3c4fbc95601e2` |
+| `owned-account-v1/SPY-USB-crosscheck-v1.json` | `d5fd0591b952f387adea8ae1695944d43b965811d521b9a0e2e2a2ae54acf326` |
+| `owned-account-v1/SPY-precision-diagnostic-v1.json` | `e907bfd8e78f8aa860deb76c61994302e5e796892084e84441d551f267051fdc` |
+| `owned-account-v1/issuer-release-shape-v2.json` | `d7cfb730564fc92a2ce3e346fe4b246a8aefe54471b0b67e02b1808771334f35` |
+| `owned-history-v1/receipt-v1.json` | `085d4d883ed8143ff5fed955cdf474b4ab472f34bf348029e15ac1327c9462ed` |
+| `owned-history-v1/inspection-receipt-v2.json` | `0764451801c640ce0b6235c5266e3bceb90edec445328d17b0f03289193b139b` |
+| `inspect_response_v2.py` | `0f045e411dc7cabe1a6420b29f857f9cb96879eed513aff97001150934580e5b` |
+| `invented-controls-inspector-v2.json` | `e7c8f67c4058582cb4fa63e416eb3756d9578783fcde4d9451d2bfdcbf56a547` |
+
+The remaining data blockers are now more precise: usable issuer-guidance
+ranges/pairs/history and identity/filter resolution; historical consolidated
+stock **and SPY** bid/ask; the two SPY cash conflicts plus action/reference/
+terminal-event coverage outside these samples. Existing EODHD payment-date
+fields for these two six-year series are measured, so do not continue calling
+all stock/SPY payment dates wholly unavailable or recommend another dividend
+subscription on that premise. Ordinary EODHD private local processing is
+permitted by the inspected terms; intended cloud processing/upload and other
+providers' actual applicable rights still need resolution before their use.
+
+Next bounded actions: inspect the identified original-disclosure candidates and
+comparable predecessors under a declared exploratory reconstruction; diagnose
+the older news symbol refusal; resolve the two SPY action conflicts from
+authoritative evidence; verify remaining existing Massive/FMP grants and
+rights before any purchase recommendation. Section 60.5's canonical identity/
+minute/service-calendar/terminal-action/settlement/integration and frozen
+research/economic/date/look gates remain. No strategy rule, input acceptance
+tolerance or financial value is changed. The lane is not at the QC-ready step.
+
+Production source remains
+`f570bb044504ec12439d74d49e27408337705286a7ca5d1ac46bb91526e1b11b`
+(60 members), FirstRate source remains
+`7889276ed58bd8f24c25c3fb6db4d81c2a3c463ae14b13d5bfb2c38ddc34631e`
+and native audit remains
+`fa562a43d49f59e5e3305c3d99cb2d3537bf0045a494504c3f5e5711fd8ae3e6`.
+Original candidate/fixture/economic/null/false permissions remain unchanged.
+Original cycle remains CLOSED FAILED 3/3; separate Mia recovery stays zero
+attempts/intents under its maximum three unsuccessful attempts. No QC access,
+new review consumption, native run, purchase or monitor rearm occurs.
+
+Closing focused verification: the existing active-document method passes
+in 0.015 s, zero failures/errors/skips; nine major artifact anchors and all
+30 raw/context hashes for 15 retained responses match. Saved contexts contain
+neither an API-token query parameter nor request headers. Response byte counts
+match the captured files. Two Python files compile in memory. Sections 1
+through 61 below the header are byte-exact to `2ba55cf5`; the production source
+SHA/member count is unchanged and `git diff --check` passes. Read-only author
+QA qualified the 31-inclusive-day bound as local and conservative. This is not
+independent Claude review, a full suite or native/empirical validation. Final
+root/branch/HEAD/status and staged-file checks precede a local-only notes commit;
+no new publication is authorized by the key-use instruction.
+
+### 62.5 Later owner-directed publication
+
+After the authenticated-check summary, the owner explicitly directed:
+**"push"**. This later instruction authorizes exactly one successful final
+non-force push from the mandatory worktree to only its matching lane branch,
+including local audit-note commits `2ba55cf5` and `392f020d` plus this closing
+publication note. The earlier local-only/no-push statements describe the state
+before this separate direction; the key-use instruction itself did not grant
+publication. The section-60 round is already published and is not repeated.
+
+The complete round begins at matching remote
+`3e14403190504f0dfc33e7b542965a935e2fc496`. Before the closing commit and push,
+verify mandatory root/branch, expected HEAD, clean or exactly owned status,
+origin/push URL, matching remote ancestry and only the two authorized tracked
+files. The existing focused active-document check and diff checks apply; no
+full suite, provider/QC access or new data acquisition is started for a push.
+The final commit identity and observed push/remote result are retained in the
+automation checkpoint after verification. No private data or key is included.
+No PR, merge, other ref, force push or monitor rearm is authorized. The next
+independent review must identify the complete newly published range rather
+than treat this publication as a Claude trigger or empirical acceptance.
+
+## 63. Original guidance and SPY issuer reconciliation, 2026-11-04
+
+### 63.1 Scope and lane custody
+
+Owner: **"Proceed with validating the original guidance disclosures and
+reconciling the two SPY dividend conflicts. Use my existing subscriptions,
+don't access QC or buy anything, and push once when done."** This authorizes
+the bounded source/field audit and one final matching-lane non-force push.
+It does not authorize signal/threshold arithmetic, returns, a portfolio
+evaluation, research allocation, cash posting, a source-policy tolerance or
+changed strategy rules. The evidence remains current-vintage historical
+reconstruction with `point_in_time_data=false`.
+
+Start clean local and matching live remote
+`3b04814a2d94c5b921a3c13ca999be29ab5ccced`, mandatory worktree/branch/origin
+verified. The previous `3e144031..3b04814a` publication is complete, not another
+trigger. No new Claude commit is consumed; prior review dispositions remain.
+Monitor stays PAUSED. Only this lane record and its existing active-status
+pins change in tracked Git. Root/shared documents and source inputs stay frozen.
+Existing owned EODHD/FirstRate captures are reused alongside primary issuer
+documents. No new provider key, account, QC page/docs/API/quota/job or purchase
+is accessed. The existing EODHD key permission persists but no key is needed
+or read for this round.
+
+The retained scope limits JNJ to the identified January--April 2025 disclosure
+chain and SPY to the US ex-dates March 21 and June 20, 2025. This is not a
+complete issuer/archive census or a new frozen research universe.
+
+### 63.2 Original JNJ disclosures: fields verified, pair unaccepted
+
+Four dated original-issuer sources are retained as retrieved now:
+
+| Source | Verified disposition |
+| --- | --- |
+| [January 22 results](https://www.investor.jnj.com/investor-news/news-details/2025/Johnson--Johnson-Reports-Q4-and-Full-Year-2024-Results/default.aspx) | Contains FY2025 finite, ordered reported-sales and adjusted diluted-EPS bounds. The results headline refers to FY2024; it must not be mistaken for the guidance fiscal year. Operational measures are distinct rows. |
+| [April 1 expected closing/correction](https://s203.q4cdn.com/636242992/files/doc_news/Johnson--Johnson-Announces-Expected-Closing-Date-for-Intra-Cellular-Acquisition-2025.pdf) | Explicitly corrects an earlier statement that closing had occurred. Gives incremental transaction-impact estimates and defers their incorporation into full-year outlook to April 15; it is not a complete replacement range table. The prior incorrect version and correction timing are not recovered. |
+| [April 2 actual closing](https://www.investor.jnj.com/investor-news/news-details/2025/Johnson--Johnson-Closes-Landmark-Intra-Cellular-Therapies-Inc--Acquisition-to-Solidify-Neuroscience-Leadership/default.aspx) | Confirms closing and repeats the April 1 incremental sales/EPS-impact estimates exactly. It contains outlook language, so it must not be described as having no guidance content. It likewise defers the full outlook to April 15. |
+| [April 15 results](https://www.investor.jnj.com/investor-news/news-details/2025/Johnson--Johnson-Reports-Q1-2025-Results/default.aspx) | Contains current reported-sales and adjusted diluted-EPS ranges; all four bounds in its prior January column exactly match the January original. The outlook includes the acquisition. |
+
+The source tables distinguish reported sales from operational/FX-excluded
+measures. FY2025, issuer name/NYSE ticker, dollar presentation, sales in
+billions and the adjusted diluted-EPS label are verified. Exact FY-end date,
+ISO currency, permanent issuer/security identifiers and share/split basis are
+not independently bound by this sample; a dollar sign is not minted into a
+verified ISO currency field. Detailed accounting/scope compatibility is not
+inferred from matching labels.
+
+The April document's January reference is verified. The intervening April
+1/2 disclosures remain in the correction/event chain. The acquisition changes
+scope without verified comparable figures, so this sample pair receives
+`acquisition_scope_changed_without_verified_comparable_figures` and remains
+**unaccepted**. The plan's existing rules are preserved. No percentage revision,
+signal threshold, trade eligibility, return or portfolio is calculated.
+Refusing this affected pair does not assert that all guidance is unusable or
+that another subscription would make the pair comparable.
+
+All 198 previously captured 2025 EODHD articles are checked against these
+original bounds after date/ticker gating and HTML/minus/unit normalization.
+The January 22 and April 1 issuer-title-shaped copies contain none of the four
+original bounds. Other articles do contain bounds: one April 15 record has all
+four current bounds and the relevant labels. Complete normalized field binding,
+authenticity, comparable predecessor coverage and usable six-year history
+remain unverified. Do not claim either that news contains no guidance or that
+these keyword/token matches constitute an accepted guidance input.
+
+Author QA retained v1/v2/v3 corrections: April 2's outlook wording was initially
+understated, and exact-number token matching needed to admit a billions unit
+suffix without accepting numeric substrings. Eight invented controls pass.
+The final v3 is frozen; original source bytes and private original-field profile
+remain unchanged. Current retrieval plus a dated issuer page does not prove
+an immutable original version or first historical subscriber receipt.
+
+### 63.3 Both SPY amount conflicts resolved to issuer evidence
+
+The [official US historical-distribution workbook](https://www.ssga.com/library-content/products/fund-data/etfs/us/spdr-etf-historical-distributions.xlsx)
+identifies the US trust as SPY, CUSIP `78462F103`. Selected rows 9197 and 9196
+bind the two US ex/record/pay dates. Only those rows, their shared strings and
+headers are retained; the mixed-date workbook is processed in memory and is
+not saved. Identity/date gates precede financial numeric conversion. Its
+opaque transport hash identifies the downloaded bytes, not a financial-row
+analysis or a claim that all workbook rows are authorized.
+
+The issuer-filed [March SGX announcement](https://links.sgx.com/1.0.0/corporate-announcements/R5L1NKNJXM61L6ZK/)
+and [June SGX announcement](https://links.sgx.com/1.0.0/corporate-announcements/1JOMS95M1I0WLP86/)
+identify the same US trust, ISIN `US78462F1030`, and explicitly provide actual
+gross USD per-share rates. These main announcements resolve the amount/basis
+question; their preliminary TBA attachments do not. US dates come from the
+US workbook, never a guessed shift from the different SGX local ex-dates.
+Record/pay dates agree. Workbook capital-gain dashes remain missing, not
+invented zeros; the direct actual gross rate is used without a component sum.
+
+Root re-verifies the retained USB archive hash and reads only the named
+`SPY_divs.txt` with the 2025 gate before Decimal conversion. Both dates join
+the issuer sources and unchanged owned EODHD capture. Exact results:
+
+| US ex-date | Issuer gross rate precision | EODHD precision | USB precision | Disposition |
+| --- | --- | --- | --- | --- |
+| March 21, 2025 | Six decimal places; US workbook and actual SGX rate match exactly | Five places, not exact to issuer | One place, not exact to issuer | Both vendor values match the issuer rate rounded to their own observed precision. Retain the exact issuer rate in the separate evidence overlay. |
+| June 20, 2025 | Six decimal places; US workbook and actual SGX rate match exactly | Five places, not exact to issuer | Three places, not exact to issuer | Same result and resolution. |
+
+This explains compatibility at the observed source precisions; it does not
+establish a vendor's internal rounding process. The old four-decimal comparison
+correctly failed and is preserved. No blanket tolerance or global source
+precedence is changed, and neither lower-precision vendor value is called an
+exact match. The two action facts are resolved to the full issuer precision
+in a new immutable private overlay, preserving every raw vendor value and
+source-line hash. No USB/EOD file or production acceptance ledger is rewritten.
+
+The evidence overlay is not a synthetic `CorporateAction`, a cash journal or
+an executable historical input. `cash_posting_permitted`, execution authority,
+historical delivery/receipt proof and PIT remain false. A November 2026 capture
+is never backdated to 2025. A later declared exploratory adapter must bind
+source availability, calendar/identity and accounting semantics before use.
+
+### 63.4 Evidence custody, output limitations and validation
+
+All evidence is ignored under
+`artifacts/guidance_revision_drift/disclosure-action-validation-20261104/`:
+
+| Major anchor | SHA-256 |
+| --- | --- |
+| `scope-v1.json` | `ca395508c00ba1d941a7af8a94941aab16e21abe67e204eac68370f8edad9337` |
+| `guidance/guidance-manifest-v1.json` (18 retained files) | `8ac5cbd95ccf61bb81c8b61298a6f77552634dfe905b8ee2939068516b31faca` |
+| `guidance/guidance-disposition-v1.json` | `4b2c74402300a51559a548aa0f966c15c82ed00aa341c448cbb4c3ec05e0aebe` |
+| `guidance/original-guidance-validation-v3.json` | `ac7ed5217a67ab1a8ae61ad90e9428ed626553aa64e375d355b7f0f5e34c349a` |
+| `guidance/original-guidance-private-fields-v1.json` | `e9bb9e1725bfc9f989b8db35825e8bbb5dbc5cd44e8552dc9a5fa7b1a9b81d4c` |
+| `spy/issuer-evidence-receipt-v1.json` (11 retained files) | `c4563998670cda34692c3ee6be99d4d838d8d0b6c3ecea1a80b530fdc0681b6d` |
+| `spy/ssga-us-selected-distributions-v1.json` | `fcf5adcf5cdf58241726615182dda83f100c61efe63bf79de0608e032fba5c86` |
+| `spy/root-action-resolution-private-v1.json` | `219878867d4304fb7fff6918edb24fe3578218f8b4a23da176530ac3de5a53cc` |
+| `spy/root-action-resolution-summary-v1.json` | `e6151daae4e0d5a3d0bf8ccc2073f27f7b216391a963b904c656b6b520f75efc` |
+| `offline-author-custody-qa-v1.json` | `7e5e62047549631809e2f5c73c126038fa1329f1fe650e9ffe9c231948c8d76b` |
+
+Source capture receipts bind the exact four JNJ URLs/bytes/publication labels
+and the two SGX HTML documents. The moving workbook's transport hash is
+`4add18439e505ba6c114bea5d352ac68b1ea5420bc99abdf2e21500dd6f1faa2`;
+retained US XML rows reconstruct exactly. All 11 issuer-receipt artifacts and
+both root SPY-overlay hashes pass separate read-only author QA. Gross rates,
+US/SGX identity, source-specific dates and precision comparisons agree; missing
+gain components are not summed. This is author/subagent QA, not independent
+Claude acceptance or native integration proof.
+
+Retain actual output limits: searches, including a domain-filtered search,
+returned incidental 2026 financial snippets that were not opened or used.
+An early web extract displayed dated public 2025 source text; a later author-QA
+print of a nested validation object also emitted two dated public acquisition-
+impact figures. Neither was a key or protected/current financial value in an
+accepted input. Broad printing stopped and aggregate whitelists are used.
+Do not claim round-wide zero financial-content display or silently erase the
+incidents. No key or private financial rows are committed. A TLS-client trust-
+chain failure was handled by the system curl client with normal certificate
+verification, not by disabling certificate validation or changing security.
+
+No production change is needed for this scoped validation. The unchanged
+source manifest remains
+`f570bb044504ec12439d74d49e27408337705286a7ca5d1ac46bb91526e1b11b`
+(60 members); FirstRate source remains
+`7889276ed58bd8f24c25c3fb6db4d81c2a3c463ae14b13d5bfb2c38ddc34631e`,
+native audit remains
+`fa562a43d49f59e5e3305c3d99cb2d3537bf0045a494504c3f5e5711fd8ae3e6`.
+Original draft/fixture/economic/null/false permissions and native custody are
+unchanged. Original cycle stays CLOSED FAILED 3/3; separate Mia recovery stays
+zero attempts/intents, maximum three unsuccessful attempts. No QC or native
+attempt, source-changing milestone, research look or return is consumed here.
+
+### 63.5 Scoped outcome and one-push handoff
+
+The requested source validation and two SPY evidence reconciliations are
+complete with the qualifications above. Original guidance fields are available;
+the sample acquisition pair is not accepted. Exact issuer SPY facts now resolve
+the two precision conflicts, without activating cash posting or changing raw
+data. The lane remains **not backtesting ready**: broader usable guidance/
+correction history and canonical binding, historical consolidated stock/SPY
+NBBO, remaining identity/minute/action/terminal/settlement/calendar inputs,
+real-input integration and the existing research/evaluation scope gates remain.
+No extra subscription is recommended merely to fix these two dividend facts.
+
+Accumulate the record/status-pin commit and publish exactly once from the
+mandatory root to only the matching lane, after focused document/import-scope,
+in-memory compilation, source/history/hash, staged-diff and ownership/ref checks.
+No full lane/repository suite or new provider/QC round is started. The exact
+final commit and verified push/remote result are retained in the automation
+checkpoint. Monitor stays PAUSED; no further loop rearms automatically.
+
+Closing focused verification: one existing active-document method passes in
+0.016 s, zero failures/errors/skips. Eighteen guidance-manifest files and 11
+issuer-receipt files match their hashes; the ten major anchors bind both root
+SPY resolution files and the final separate author-QA receipt. Four primary
+guidance hashes, retained table fields, the April 1 PDF locator, correction/
+interim chain, SPY XML rows and actual gross-rate semantics also pass separate
+read-only author checks. Eight invented numeric-token controls pass; three
+private guidance helpers and the changed boundary test compile in memory.
+Sections 1 through 62 below the header remain byte-exact to `3b04814a`, the
+production source SHA/member count is unchanged, and diff checks pass. No
+full lane/repository suite, dependency installation, strategy calculation or
+native/empirical test is run. Final header, staged-file and ownership/ref checks
+precede the sole end-of-round matching-lane push. This is a source-audit handoff,
+not independent Claude acceptance or backtest readiness.
+
+## 64. Exploratory guidance corpus and existing quote-rights audit, 2026-11-04
+
+### 64.1 Owner scope, publication and evidence class
+
+Owner: **"Proceed with building a usable guidance-revision dataset and
+verifying historical stock/SPY bid/ask coverage and licensing using my existing
+subscriptions. Don't access QC or buy anything, and push once when done."**
+This round implements a pure local source compiler, builds an initial original-
+disclosure corpus and refreshes existing-access/official coverage and terms.
+It does not calculate real guidance percentage changes, signal thresholds,
+trade eligibility, returns or portfolio outcomes. The evidence class remains
+declared current-vintage historical reconstruction, `point_in_time_data=false`.
+It is not a frozen research universe or permission to evaluate the strategy.
+
+Start clean local and live matching remote
+`5c2bcdcce97a12969afbb5b60e30fe7265b376f8`, mandatory worktree/branch/origin
+verified. The section-63 publication is complete and is not repeated. No new
+Claude commit is consumed; earlier review dispositions remain unchanged.
+Only the lane module, its explicit review inventory, focused tests and this
+record change. Root/shared documents stay frozen. Monitor remains PAUSED.
+
+### 64.2 Compiler contract and limits
+
+`guidance_dataset.py` compiles explicit source captures and canonical source
+profiles into `gdr.guidance-dataset.v1`. It checks exact retained bytes/hashes,
+primary URI/capture metadata, field-value hashes and locators, declared issuer/
+FY/publication inventory, ordered finite bounds, units, accounting/adjustment,
+share and scope labels. It checks immediate **supplied** predecessor order;
+the declared inventory is not proof that all issuer disclosures were found.
+Unknowns, missing releases, unchanged ranges, corrections, withdrawals and
+incompatible/expired fiscal guidance remain visible. It never forward-fills
+missing full-year bounds or calls the strategy's revision/eligibility routines.
+
+The immutable public constructor rechecks the same inventories as the compiler;
+deserialization requires a separately retained expected hash. A current source
+capture is never backdated into a historical delivery. The safe summary exposes
+counts/hashes/refusal reasons without financial bounds. All PIT, historical-
+availability, source-completeness/authenticity certification, rights, approved-
+strategy-input and execution gates are fixed Boolean false. Source locators
+and semantic interpretations remain author assertions, not proof minted by a
+matching hash. The module has no provider, file, order or native-engine actuator.
+
+Complete issuer presentation originals require 32 MiB per capture / 96 MiB
+total local memory bounds; the actual off-cycle PDFs include approximately
+21.6 MB and 27.3 MB originals. The canonical metadata/profile dataset remains
+capped at 4 MiB. These new local audit bounds do not change any native bundle,
+cloud quota, log transport or recovery candidate. No excerpt is represented
+as an original, and no platform flag or limit is bypassed. The new module is
+added explicitly to `bundle._MODULES`; the native recovery carrier is not rebuilt.
+
+### 64.3 Original-source reconstruction and conservative use
+
+The source scope was chosen before inspecting bounds: Adobe FY2025's initial
+December 2024 release and March/June/September 2025 releases, extended to the
+contiguous FY2024 chain. The publication audit window is December 2023 through
+September 2025. Eight scheduled issuer originals, two issuer-prepared remarks,
+the FY2024 annual report and three dated FY2025 quarterly reports are retained.
+The known intervening March 26, 2024 and March 18, 2025 investor meetings and
+October 14, 2024 MAX material are then added to the source/chain inventory.
+This remains a bounded corpus, not an exhaustive off-cycle census or six-year
+guidance dataset, and it is not selected by price performance or threshold raises.
+
+Quarter-only releases retain explicit missing full-year fields. Initial versus
+later non-GAAP definition changes are preserved as comparability refusals;
+matching revenue/EPS labels alone do not override them. The image-based March
+2025 investor deck required local Apple Vision OCR: 109 pages completed without
+OCR errors, but OCR success alone was not numeric acceptance. Root rendered and
+visually inspected its page 7 and March 2024's page 8, including full-year
+headings, total-revenue versus segment/ARR rows, GAAP versus non-GAAP EPS and
+diluted-share footnotes. Private exact checks confirm all four March 2025 bounds
+match the March 12 original and all four March 2024 bounds match the December
+2023 original. Known reaffirmations are retained rather than skipped when
+determining later supplied predecessors. The MAX material's historical FY
+columns do not manufacture a fresh positive guidance event.
+
+Identity uses a declared issuer SEC-file-number/common-stock-class namespace,
+not a claimed CUSIP/FIGI/CIK mapping. USD normalization uses explicit U.S.-dollar
+reporting context joined to the issuer target table, not a dollar sign alone.
+Fiscal dates derived from the issuer's documented Friday-nearest-November-30
+calendar policy are labelled as calendar derivations; as-presented diluted
+share basis is not a constant share count or verified split-adjusted series.
+These qualifications and source locators remain in the private profiles.
+They do not establish dated universe membership or complete acquisition/
+correction/withdrawal history. Publication dates without reliable times remain
+date-only. No first subscriber receipt, immutable historical version, six-year
+coverage, execution timing, licensing certification or strategy acceptance is
+inferred from a structurally comparable exploratory pair.
+
+Final v2 retains **17 original PDFs / 63,295,358 bytes and 11 profiles**:
+eight scheduled releases and three known off-cycle presentations. Nine profiles
+contain full-year ranges; two quarter-only profiles retain missing full-year
+fields. The compiled 78,601-byte private dataset has two baselines, three
+structurally comparable links and six refusals, with zero missing profiles in
+the explicitly declared eleven-event inventory. The comparable supplied chain
+is March 12 -> March 18 -> June 12 -> September 11, 2025. March 18 republishes
+unchanged targets and is **not** a fresh economic candidate; three comparable
+links are not three qualifying raises or three independent events. Known
+definition changes, missing predecessors and historical republication remain
+refusals. This does not certify the complete issuer archive or an eligible
+trading dataset.
+
+### 64.4 Existing access, quote coverage and current rights
+
+| Provider | Account evidence this round | Historical stock/SPY quote and rights disposition |
+| --- | --- | --- |
+| EODHD | Existing isolated browser is authenticated. All World and Calendar remain displayed Cancelled / available until November 14, 2026. No API key is read or used. | Historical tick documentation describes execution trades, not bid/ask; US live quotes are EDGX, not historical consolidated NBBO. Ordinary private local storage/analysis remains permitted by inspected terms. No new post-term or external-processing grant is inferred. |
+| Massive | The isolated subscriptions route redirects to sign-in. Owner sign-in is requested; no form, agreement or API-data request is submitted. Last verified November 3 account showed Stocks Starter, cancellation pending November 6, and no Advanced/Corporate Guidance grant. | [Historical Quotes](https://massive.com/docs/rest/stocks/trades-quotes/quotes) documents Advanced history from September 10, 2003, excluding Basic/Starter/Developer. SPY uses the same Stocks quote product, not a separate ETF plan. Actual current entitlement and stock/SPY common rows remain unverified; a signed-out page is not a provider denial. |
+| FMP | Isolated dashboard redirects to registration/sign-in. November 3 Starter metadata is retained as historical, not a fresh account grant. | No existing Starter consolidated historical NBBO archive is established. Current/aftermarket quotes and historical OHLCV do not fill it. Applicable account/order rights for retained copies and processing remain to be bound before affected use. |
+| Sharadar direct | Not reopened; November 3 Bundle 5 Years / Personal / Cancelled observation retained with its unknown displayed end date. | Daily bars/reference/actions/fundamentals are useful but do not establish historical NBBO. Direct personal/raw-retention terms remain source-specific. The previously exposed key is not reused. |
+| FirstRate | Owner's licensed-purchase report and already-audited USB inventory remain the evidence. No new USB scan or write. | Existing files supply OHLCV/actions, not quotes. Published perpetual storage and solely-on-behalf service-provider hosting are permitted; no new invoice/sign-off gate is invented. |
+
+The current [Massive Market Data Terms](https://massive.com/legal/market-data-terms-of-service)
+and [Individuals Terms](https://massive.com/legal/individuals-terms-of-service)
+both display November 3, 2026 updates. They expressly permit personal
+nonbusiness research/download/storage using chosen tools and conditionally
+permit tools/agents/hosting processing only on the subscriber's behalf.
+The older blanket display-only/default-cloud-ban inference is superseded at
+the public-text level. Actual operative account and source-specific terms,
+permitted processor use and absence of onward/own-purpose use still control;
+no agreement is accepted here and the public page is not an account grant.
+
+Massive's current raw-retention text distinguishes data included under a new
+plan from data whose licence ends. For affected raw data, stop use and delete
+within 30 days; nonreconstructible research outputs may remain and unused
+automatic backups have a separate maximum 90-day allowance. Cancellation does
+not itself end the already-paid period. The quote size migration also requires
+capture/version/unit binding: current REST shares cannot justify a blanket
+100-share conversion of an arbitrary old file. Documented prices, sizes,
+conditions, exchanges and SIP/participant clocks still need actual stock/SPY
+same-window samples and measured common history before use.
+
+Two focused provider/domain mail searches surface no applicable guidance/NBBO
+grant; an unrelated other-lane acknowledgement is not opened or reused. No
+vendor correspondence is sent. Fifteen direct official-document captures
+include 13 HTTP200 and two FMP HTTP403 responses. The latter remain failed
+transports, not saved licence content; their findings are separately supported
+by official web-tool pages, without bypass. Twenty-eight literal source controls
+pass. No extra subscription is recommended as a conclusion of this round.
+
+### 64.5 Verified author defects and focused validation
+
+| Finding | Priority/status | Evidence and correction |
+| --- | --- | --- |
+| GDR-RP64-001 | P2 / corrected before publication | Direct canonical-dataset construction originally skipped compiler inventory/scope/source-binding checks. Shared inventory validation now checks both construction paths, with forged/missing/duplicate/out-of-scope regressions. No pre-fix runtime failure count is invented. |
+| GDR-RP64-002 | P3 / corrected before publication | Requiring a fiscal-year label to equal its calendar end year was not an original plan rule. Preserve the explicit label independently while validating the full-year interval; focused test uses a differing label/end year. |
+| GDR-RP64-003 | P2 / corrected | Lexical timestamp sorting could place a later fractional instant before its predecessor; equivalent UTC spellings also escaped duplicate detection. Two invented public-path probes demonstrated false acceptance and two dedicated tests failed before correction. Sort/deduplicate parsed UTC instants; corrected tests pass. |
+| GDR-RP64-004 | P2 / corrected before publication | Python equality allowed numeric zero to compare equal to false gates. Require each gate to be exactly Boolean false. Corrected public-constructor probe passes; pre-fix runtime acceptance was not observed and is not claimed. |
+| GDR-RP64-005 | P2 / corrected | A source can contain an expired FY outlook, but it cannot form an eligible unexpired pair. One focused regression failed before correction; now retain the profile and emit a per-event expiry refusal. |
+
+Initial system Python 3.9 cannot import slotted dataclasses, so that probe ran
+no tests. The supported `/opt/homebrew/bin/python3.13 -B` run is authoritative.
+An early invented-test helper error was corrected; it is not a native failure.
+The first private corpus integration also refused noncanonical `+00:00`
+capture clocks before emitting financial fields. A new immutable corpus version
+normalizes those same actual UTC instants to the existing canonical Z contract;
+the old version and its refusal remain, without backdating or overwriting.
+
+Separate author QA inspected constructor/compiler inventory, control/missing/
+unchanged paths and forbidden calls. Its receipt binds the earlier corrected
+compiler source `6cf11cff4de0f2b3ff428d5d8934b8a708f00fceb51c6d41a00caf00a6072fb2`;
+the subsequent expiry and local-source-cap changes require the final focused
+checks below. None of these author checks is independent Claude acceptance.
+
+### 64.6 Custody, remaining blockers and one-push handoff
+
+Private captures, normalized bounds, OCR and compiled datasets stay ignored
+under `artifacts/guidance_revision_drift/guidance-dataset-20261104/`; no raw
+financial corpus enters tracked Git. Official searches returned incidental
+current/unrelated financial snippets. They are not used as dataset inputs and
+no corresponding current/outcome page is opened. Deliberate visual QA displayed
+the two dated public target slides, so there is no round-wide zero-financial-
+display claim. No secret or private paid market row is emitted by this round's
+scripts; API keys are neither read nor saved. No software is installed, TLS
+verification disabled, provider account changed, or new agreement accepted.
+
+This is an initial source dataset and compiler, not six-year empirical
+readiness. Historical stock **and SPY** NBBO entitlement/common dates, complete
+usable guidance/correction/predecessor coverage, dated eligible identities,
+used-minute/action/terminal/calendar/settlement/fee inputs, real-runner integration
+and the original research/economic/date/look freeze remain. The two section-63
+SPY amount conflicts and section-56 budget defect remain closed. Existing
+sampled EODHD payment dates are not called wholly unavailable. No original
+permission field, economics or protected-date decision changes.
+
+The original cycle remains CLOSED FAILED 3/3, with zero manual attempts left.
+The separate retained Mia recovery remains zero attempts / zero intents under
+its maximum three unsuccessful attempts; no journal/project/compile/run is
+created. The accepted `c589b3dd` recovery custody is not rebound to this source.
+Current no-QC direction controls. Accumulate this bounded round's exact lane
+source/tests/record, verify ownership/ref/source/diff checks and make exactly
+one final non-force push to the matching lane. No intermediate publication,
+other ref, PR, merge, scheduler/resource/account change or monitor rearm occurs.
+Final identities, focused results and verified publication are retained below
+and in the paused automation checkpoint; no further round starts automatically.
+
+Frozen local anchors (all data artifacts ignored; hashes identify bytes rather
+than grant rights or historical availability):
+
+| Artifact | SHA256 |
+| --- | --- |
+| `scope-v1.json` | `8c0f33c351ad4b1add54a952a12229dd2c611afa253adcdef0ea96337ca920c7` |
+| `account-observations-v1.json` | `ce3e91d5bb11f3c7f134928b46f8ce4e0a0ccfcb42ff0c9abaae4a5ea54bf102` |
+| `source/profiles-private-v2.json` | `df537dc3471299903b9feaa23619c4bc2db9659bb8c149a08e4634a53e7a1915` |
+| `source/manifest-v2.json` | `69d3e4cd9914215d82d4976efb5aa9c86aa313418874c12db43a8b998c93a030` |
+| `source/disposition-v2.json` | `51ebd81cce9870770ce0129112ef073e8ea5ac4bf3001572a6a2725751e85945` |
+| `source/compiled-dataset-private-v2.json` | `1f004186f7068a6cdcef9b8f9e4fc80f1e8b9ecb834dbf1a3258cf832f35dda9` |
+| `source/compile-receipt-v2.json` | `a301be240eeb28d84b9b858298327178f69f1b58eb243b40aa8c7fa89cb9de99` |
+| `source/adbe-20250318-investor-presentation-ocr-v1.json` | `6212b4523808f1cb01390ea5a151de015bb041ade51a823bca5450e5cc9289c8` |
+| `quotes/coverage-rights-matrix-v1.json` | `7fac93cbe4fdd41654170d7dcfd8d8c185a84b35ae8389ed88f92a9a9c265001` |
+| `quotes/audit-artifact-manifest-v1.json` | `2e6a9b62a5b2bbcf9ed8d7f5385323f2cd6a593f6595c24ddb20946251d19f92` |
+| `author-qa/compiler-author-qa-v1.json` | `9556d8fda3de931f45ebbd4f845c1d0a2f0340b38d44b91ee1dc73d17d12e00e` |
+| `root-corpus-verification-v1.json` | `aafff71426178df92d0d4173c538436f7372ec62d9999c3e9366f7603a405d91` |
+
+The final compiler SHA is
+`b53235979fbc789c6d5da45a64d6336efb73c1b303b5d27f8c7928a7c9070a05`.
+The new full review-source identity is
+`a9ab989cc8d5a0a1f90c09e8c0e78b8530e31e16190e83fb304be8df218c6f5c`,
+61 members. It supersedes `f570bb04` only as the current full offline source
+identity, not as accepted review/runtime/recovery evidence. Root independently
+rehashes all 17 original PDFs and five frozen corpus anchors, verifies the
+eleven known expected profile IDs, recompiles the dataset byte-exact in memory
+and validates its separately retained hash. No strategy arithmetic is invoked.
+
+Closing verification: **22 focused methods pass in 0.447 s**, zero failures,
+errors, skips or reported warnings: the 18 new compiler tests plus transitive
+import boundary, explicit review inventory, fresh-process imports and active-
+document checks. Four changed Python files compile in memory. All 33 quote-
+audit artifact hashes and 28 literal controls pass. Sections 1 through 63 below
+the active header remain byte-exact to `5c2bcdcc`; only the new compiler and
+additive review inventory change the production source set. Native closure
+source is unchanged. No full lane/repository suite, native source build,
+strategy run or empirical evaluation is performed. The closing receipt is
+`final-focused-verification-v1.json`, SHA256
+`e16d417c6acb38c2ac13c3800eba217497bd862a0407ccb83ab73250687d7c6f`.
+After recording these results, the final active-document/diff/status and exact
+staged-file/ref guards precede the one authorized matching-lane publication.
+
+### 64.7 Authenticated Massive follow-up after the completed publication
+
+Owner replies **"Massive signed in"** to the pending account-verification
+question after `88a35c0c99abb27cd86fa4ebd0493a85b77086e5` was published in
+exactly one successful non-force push. Clean local/live matching `88a35c0c`,
+mandatory root/branch/origin verified before this follow-up. The reply allows
+the pending read-only account check; it does not reopen the publication ledger
+or authorize another push, QC, a purchase or an agreement change.
+
+The authenticated subscriptions page displays Currencies Basic, Futures Basic,
+Indices Basic, Options Basic and **Stocks Starter**. Its stock row explicitly
+says **Cancellation pending on Nov 6, 2026**. No Stocks Advanced or Corporate
+Guidance product is displayed. These fresh facts supersede the signed-out
+observation in 64.4; no hidden or grandfathered grant is inferred. The visible
+Legal Agreements page says no agreements / none to fill out at this time.
+That page does not prove which operative version was accepted or confer
+additional retention, processing or exchange rights; no agreement is submitted.
+
+The retained, hash-verified official quote documentation excludes Starter from
+historical stock quotes and places SPY in the same Stocks product. The account
+plus documentation now identifies a concrete existing-plan coverage blocker,
+rather than only an authentication obstacle. An unsupported-plan quote call
+would add little without evidence of a separate entitlement, so no quote API
+request, denial test or historical-row acquisition is made. Do not report an
+observed API denial or measured common coverage. Advanced remains a documented
+coverage route, not an owned grant, purchase recommendation or proof of usable
+stock/SPY rows. Guidance still uses the bounded current-vintage corpus in 64.3.
+
+No API key is read/used, current quote viewed, provider account changed, QC
+accessed or purchase made. The complete source/candidate/fixture/economics and
+all attempt/permission fields remain unchanged. This documentation-only
+follow-up is retained locally for the next authorized handoff; the original
+`5c2bcdcc..88a35c0c` one-push publication stays complete and is not repeated.
+Monitor remains PAUSED; no next round is armed.
+
+The ignored `account-verification-followup-v1.json` receipt is SHA256
+`31bb302437e6fd37605c060d2a928b2fe3413220c3995a73478a880b3a500f9f`.
+Only this record's header and 64.7 change. Closing validation uses the existing
+active-document method plus diff/source/status/ref checks; no full suite or
+implementation/native work is repeated.
+
+## 65. Independent Claude review of `fc07b099..01b856be`, 2026-11-04
+
+### 65.1 Scope, direction and commit dispositions
+
+Owner direction to Claude on November 3: "monitor Codex's work on this lane.
+when it pushes, start reviewing all unreviewed commits. apply corrections where
+necessary. when done, push once" and "do not do full lane suite after the
+review." On November 4 the owner repeated: "Review all unreviewed commits, push
+once when done". The review started from remote `88a35c0c` with Codex's clean
+local record commit `01b856be` one ahead. That commit is reviewed here and
+published by this round's single push, as 64.7 anticipated.
+
+Same branch and worktree; no other branch. Every test and mutation run was
+network-denied and used invented rows only. Claude did not contact QC, a broker,
+a provider or a provider account, and did not read the USB disk or Codex's
+ignored private artifacts. Provider, USB and corpus results in sections 57
+through 64 are therefore checked here for internal arithmetic and consistency
+only; their measured values rest on Codex's retained receipts.
+
+| Commit | Disposition | Evidence |
+|---|---|---|
+| `3530f5a3` | Accepted, pins added | GDR-CCR55-001 is sound. Two mutants survived: the parity flag on the new refusal and the exit-window mark. GDR-CR65-012 pins both. |
+| `69f2a4a2` | Accepted, pin added | The limit-based reconciliation matches 56.1 and the plan's no-top-up rule. A mutant certifying a partly filled entry survived; GDR-CR65-012 pins it. |
+| `7d633144` | Accepted after clarification | Section 56 identities reproduce exactly (65.3). GDR-CR65-013 clarifies GDR-CCR55-002. |
+| `f95b84e5` | Accepted | Record only. Later sections qualify its open items. |
+| `918f405b` | Accepted | Record only. Inventory arithmetic is consistent. |
+| `e7a785c0` | Accepted | Record only. Action, member and integrity counts balance. |
+| `3e144031` | Accepted after correction | Identities and all section-60 totals reproduce. GDR-CR65-001, -003 to -007 and -012 correct the adapter and its tests. |
+| `2ba55cf5` | Accepted | Record only. Public-demo limits are stated. |
+| `392f020d` | Accepted, one open question | Request and response counts balance. GDR-CR65-014 questions the key-display wording. |
+| `3b04814a` | Accepted | Record only; states the owner's publication direction. |
+| `5c2bcdcc` | Accepted | Record only. The SPY reconciliation keeps vendor values and posts no cash. |
+| `88a35c0c` | Accepted after correction | Identities reproduce. GDR-CR65-002, -008 to -010, -012, -015 and -016 concern the compiler. |
+| `01b856be` | Accepted after correction | Record only. GDR-CR65-011 corrects the stale scope line. |
+
+Sections 55 and 56, `firstrate.py` and `guidance_dataset.py` are accepted as
+offline software after these corrections. The status of "exact source independent
+review" in the handoff's remaining list stays as written, because every later
+source change reopens it. This acceptance establishes neither native execution
+nor empirical readiness.
+
+### 65.2 Findings ledger
+
+| ID | Priority/status | Location, evidence and correction |
+|---|---|---|
+| GDR-CR65-001 | P2 / corrected | `firstrate.py` constructors. Only `parse_line` checked the member name. A directly built row from `SYN_full_1min_ADJUSTED.txt` or `OTHER_full_1min_UNADJUSTED.txt` reconciled, projected `normalization: Raw` and reached `regular_minute`, contradicting 60.2's claim that public construction cannot bypass the reconciler. Action files were not bound at all: a dividend file parsed as `kind="split"` was accepted, so a cash amount could be read as a split ratio. One member rule now covers `parse_line`, `FirstRateLine`, `ReconciledRow` and `QuarantinedRow`, for every source of a row. |
+| GDR-CR65-002 | P2 / corrected | `guidance_dataset._decisions`. A date-only row carries an issuer-local date, but `_profile` requires an instant's date to be UTC. A January 2 date-only row followed by a January 2 evening New York release, stored as January 3 UTC, sorted as a clean pair with no ambiguity. This is the class of defect GDR-RP64-003 rated P2. Rows within one day across the two clock kinds now refuse with `ambiguous_publication_order`; the refusal is conservative and adds no financial arithmetic. |
+| GDR-CR65-003 | P3 / corrected | `test_pre_qc.py`. `test_actual_handoff_reconstructs_complete_source_and_two_closed_plans` has failed since `3e144031` and still failed at `88a35c0c`: it pinned 61 members while the source builds 62, then 63. The handoff itself was right. Codex's focused closures did not include this file, repeating GDR-CR31-001 and GDR-CR47-001. The pin now derives from `source_manifest()`, so the next module cannot break it. |
+| GDR-CR65-004 | P3 / corrected | `firstrate.py`. Direct construction could drop required diagnostics, including `dividend_payment_date_missing` and `zero_dividend_requires_reconciliation`. One `_required_warnings` definition now serves parsing and both constructors. |
+| GDR-CR65-005 | P3 / corrected | `firstrate.py`. `repr` of `FirstRateLine` and `ReconciledRow` printed licensed values, unlike the compiler's `repr=False` bytes. Values are excluded from `repr`; projections are unchanged. |
+| GDR-CR65-006 | P3 / corrected | `firstrate.parse_line`. Bytes containing an interior line terminator were hashed as one eligible row even when a later row carried a protected date, against the module's date-gate-before-hash contract. They now refuse unhashed and unkeyed as `embedded_line_terminator`, which blocks the source set. |
+| GDR-CR65-007 | P3 / corrected | `firstrate._member`. `./x`, `a/./x` and `x/.` were accepted, so one member could occupy two source locations and pass as a duplicate. Dot segments now refuse. |
+| GDR-CR65-008 | P3 / corrected | `guidance_dataset._uri`. `https://[bad` raised plain `ValueError`, and an NFKC-invalid host raised a message that echoed the location, against the module's static-refusal contract. Both now raise the static refusal; DEL is refused with the other control characters. |
+| GDR-CR65-009 | P3 / corrected | `guidance_dataset._profile`. A list or object in a binding's `field` raised `TypeError`. It is now the named refusal. |
+| GDR-CR65-010 | P3 / corrected | `compile_guidance_dataset`. Scope decoding used the 64 KiB default, so an inventory inside `MAX_PROFILES` could be refused with a generic error, while the public constructor accepted the same scope. Scope decoding now uses the dataset limit. |
+| GDR-CR65-011 | P3 / corrected | Record line "Current scope/evidence are sections 17 through 63" missed section 64. It is corrected, and `test_boundaries.py` now derives the expected number from the latest section heading. |
+| GDR-CR65-012 | P3 / corrected | Test adequacy across `firstrate.py`, `guidance_dataset.py`, `multi_session.py` and `pre_qc.py`; counts are in 65.4. Pinned behavior includes `regular_minute` lineage and close values, zero-price refusal, OHLC bounds for close, every unsupported unit and basis, baseline missing fields, retained-hash mismatch and the unfinished SPY entry. |
+| GDR-CR65-013 | P3 / clarified | GDR-CCR55-002 says section 55 establishes no waiver of a Claude full-lane obligation. For this round the waiver is the owner's direct instruction quoted in 65.1, given in Claude's channel, so this review runs focused checks only. Under GDR-CCR42-002 the same rule runs both ways: each agent records direct human messages the other cannot see. |
+| GDR-CR65-014 | P3 / documented | 62.1 and the status block say no EODHD key "was displayed or saved", yet 62.1 also takes the key from the dashboard's displayed token control through the browser and clears "credential-bearing temporary snapshot text". Claude cannot see Codex's tool output and does not claim a leak. Codex should state whether that snapshot reached model-visible output and, if so, qualify the claim as 60.5 did for Sharadar. |
+| GDR-CR65-015 | P3 / documented | `published_date` has two meanings: issuer-local when date-only and UTC when an instant is present. GDR-CR65-002 contains the ordering effect. `fiscal_year_expired_at_publication` and the scope window still use the mixed value, and an evening release cannot state its local date. A later adapter needs an explicit issuer time zone. Not fixed: that is a schema decision for the corpus author. |
+| GDR-CR65-016 | P3 / documented | GDR-RP64-002 removed the rule that a fiscal label equals its end year, but `guidance_inputs._period` still requires it. A compiled pair for a fiscal year ending after its label would be refused downstream. No bridge exists yet, so nothing is wrong today. The original plan's rule should be settled before one is built. |
+
+Scripted count from this table: P0 0, P1 0, P2 2, P3 14; corrected 12, clarified 1, documented 3.
+
+Pattern scan of every added record and code line: no key, token,
+email or phone-shaped value, and no licensed financial amount. Section 56's
+dollar amounts and section 55's reproducer are invented. The public repository
+does carry account-plan status, cancellation dates and the USB mount name.
+Those are already in published history, and this review does not rewrite them.
+
+### 65.3 Reproduced identities and arithmetic
+
+Rebuilt in scratch exports, network-denied, matching Codex's records exactly:
+
+| Commit | Source | Review ZIP | Handoff | Native audit |
+|---|---|---|---|---|
+| `7d633144` | `aeefa0b3...`, 59 members | `dd5d193a...`, 900,365 bytes | `cd8bad6f...`, 84,069 bytes | `fa562a43...` |
+| `3e144031` | `f570bb04...`, 60 members | not recorded by Codex | not recorded by Codex | `fa562a43...` |
+| `88a35c0c` | `a9ab989c...`, 61 members | not recorded by Codex | not recorded by Codex | `fa562a43...` |
+
+Contract `219706fd...`, both plans `a314a98e...` and `2b6c67cc...`, and
+coverage metadata `3019cd91...` also reproduce. `firstrate.py` `7889276e...`,
+its tests `58ed9d19...` and `guidance_dataset.py` `b5323597...` match at their
+commits. Section 60's scope table sums to 23,585,624 and 58,586, and its input
+occurrences balance at 24,081,651. The 28,388 source anchors, 293,067 actions,
+396,030 action rows, 16 requests and 11 guidance profiles also balance. These
+checks cover Codex's arithmetic, not the underlying files.
+
+Current identities after this round's correction:
+
+| Artifact | SHA-256 / shape |
+|---|---|
+| Full source | `14b2b69c104d28dd26242438c67589cdbe30ce2544a8a76c2d39c4a1ecdaa030`, 61 members |
+| Review ZIP | `69db61b6809c87cdf3d4513f159ba675b315b784339f8340382f715511a17f7c`, 948,312 bytes, 63 members |
+| Handoff | `363b3cf1f690e06d35f48008e444bd4ee4e5bde0af3ef1a6000ca22f38338012`, 84,069 bytes |
+| Base replay | `2587d448d523559c8d8d943f5f1cc52aa21a720970a6d2a0e794f5c337f6cc31` |
+| Stress replay | `0863400c9c8ba9dcab5f95e7898826bda103f1f52b7b20e52a6b865616f0862c` |
+| `firstrate.py` | `05e5dfb6a8a5c0b16ed712ee06ac6d4685dca7a0ccec7400dc9e27ab578502b9` |
+| `guidance_dataset.py` | `ab11f1e7c5896dfffafd781cf7f02ee4c3b59ac6af69a22257a8874e8d796a69` |
+| Native audit ZIP, unchanged | `fa562a43d49f59e5e3305c3d99cb2d3537bf0045a494504c3f5e5711fd8ae3e6`, 293,994 bytes |
+
+Contract, plans and coverage metadata stay as above. `multi_session.py`,
+`pre_qc.py` and the rest of the native closure are unchanged in this round, so
+the 29 consumer files in section 54 were not rerun. The replay and handoff
+hashes change only because they bind the producing source hash. Retained
+`c589b3dd` custody and its recovery authorization are untouched.
+
+### 65.4 Mutation and focused verification
+
+All mutants were rewritten in memory; no source file was changed by a run.
+
+| Module and tests | On Codex's tests | After this round |
+|---|---|---|
+| `firstrate.py` | 230 mutants: 110 caught, 114 survived, 6 harness pattern errors | 245 mutants: 224 caught, 21 survived |
+| `guidance_dataset.py` | 172 mutants: 58 caught, 113 survived, 1 harness pattern error | 182 mutants: 165 caught, 17 survived |
+| `multi_session.py`, `pre_qc.py` changes | 38 mutants: 33 caught, 4 survived, 1 harness pattern error | 39 mutants: 38 caught, 1 survived |
+
+Each remaining survivor was run and has a stated reason. FirstRate's 21: regexes
+already used through `fullmatch` or rejected by the next check; `UnicodeError`
+being a `ValueError`; the DST offset guard making the round-trip check and
+`later` equivalent; constructor rechecks returning the same code; defensive
+error-text cleanup with no reachable input; and count, key and location rules
+refusing what an ordering or size check would. The compiler's 17: empty or
+malformed inventories refused by the next check, hash equality covering the
+digest check, one of two identical `current_missing` loops, and compiler
+rechecks repeated by `GuidanceDataset`. The engine's one: `released >= ZERO`,
+which cannot go negative because a buy never fills above its limit.
+
+The ten `ReviewCorrectionTests` methods all fail on Codex's published source,
+with 52 unsuccessful failure/error outcomes across methods and subtests, and pass after correction. Each
+corrected behavior also has a mutant caught on the corrected source.
+
+Closing checks on the final tree, none of them a full lane suite:
+
+| Check | Result |
+|---|---|
+| Sixteen focused files: FirstRate, compiler, engine, handoff, decoder, planner, reference, contract, coverage, input contracts, historical market, guidance inputs, input preparation, bundle, release, preparation CLI | 361 passed, 918 subtests, zero failures, 289 s |
+| `test_boundaries.py` and `tests/test_active_document_consistency.py` | 76 passed, zero failures |
+| `git diff --check`, frozen documents | Clean; `docs/SESSION_HANDOFF.md` and `docs/ACTION_PLAN_2026-08-20.md` unchanged |
+
+### 65.5 Open items and next action
+
+Codex should counter-review this section and do three things Claude cannot:
+
+1. Run a names-only census of the four action archives against the new member
+   rule, because Claude did not read the USB. Fixtures and sections 59 to 62 show
+   `{symbol}.txt` for splits and `{symbol}_divs.txt` for dividends. A different
+   name now raises rather than mislabels. The v3 reconciliation report stays bound
+   to adapter `7889276e...` and is not reissued by this change.
+2. Recompile private corpus v2 with the corrected compiler and report whether
+   `1f004186...` is unchanged. It changes only if a date-only row sits within a
+   day of an instant, or a URI has a DEL character.
+3. Answer GDR-CR65-014.
+
+For the owner: 60.5 asked for the exposed Sharadar key to be rotated and no later
+section confirms it. Displayed access ends November 6 for Massive Stocks Starter,
+November 13 for FMP and November 14 for EODHD, and 64.4 records a 30-day deletion
+rule for Massive raw data whose licence ends. Sharadar's status is Cancelled with
+no end date shown, and 60.5 leaves its action CSV in Downloads. Disposition of those
+files is the owner's responsibility, subject to applicable licence retention
+and deletion requirements; this review does not grant an exception.
+
+| Commit | Scope |
+|---|---|
+| `1870b9c9` | GDR-CR65-001 to -010 and -012 fixes and pins, and the -003 pin repair |
+| This record commit | Section 65, status block, scope line, `test_boundaries.py` guard and pin rotation |
+
+This round gets one push, guarded on the remote head still being `88a35c0c`;
+never force. It publishes Codex's local `01b856be` and both commits above. QC
+stays untouched and the Mia-led recovery stays paused. The proposed terminal-SPY
+rule and all eleven original decisions stay open. The lane is not backtesting
+ready: section 64.6's remaining inputs still stand.
+
+## 66. Codex counter-review of Claude section 65, 2026-11-04
+
+### 66.1 Exact snapshot and per-commit dispositions
+
+Owner: **"start counter review"**. The existing same-worktree/same-lane
+workflow applies. QC and purchases remain out of scope. Start clean local and
+live matching remote `6375401b063dcfaf08a167d57968b4938db0fb5f`; fetch only the
+matching branch without tags and verify the exact remote object. Mandatory root,
+branch and sole origin/push URL match the standing lane invariants. Section 65
+is the completed Claude handoff, with no concurrent implementation observed.
+
+The new counter-review range is
+`01b856bed1d41c953c9bcbe327b47e0c745038ef..6375401b063dcfaf08a167d57968b4938db0fb5f`.
+Only the two new Claude commits below are consumed. The thirteen earlier Codex
+dispositions in 65.1 are checked for completeness and consistency, not treated
+as thirteen new Claude triggers. Earlier consumed `fc07b099` and all older
+review dispositions remain unchanged.
+
+| Commit | Disposition | Counter-review evidence |
+| --- | --- | --- |
+| `1870b9c91d74a8b1625ec329c617fbcce338c13e` | **Accepted** | Complete production/test diff inspected. Both P2 fixes and the lane-local warning/representation/line/path/URI/binding/size fixes are confirmed; no new production defect is found. Invented regressions and the retained-source red probes reproduce the dangerous directions. Actual action member names and the retained corpus are checked in 66.4. |
+| `6375401b063dcfaf08a167d57968b4938db0fb5f` | **Accepted after documentation clarification** | All thirteen dispositions, sixteen ledger entries and source/count claims balance. Clarify local-only documentation provenance, EODHD output custody, retention responsibility and failure/error terminology below. No corrected strategy economics, source schema, account permission or native result is inferred. |
+
+Review assessment: **8/10 for the bounded offline implementation**. The fixes
+close real constructor and chronology defects and materially strengthen
+regressions. Real-input integration and native/empirical validation remain
+separate unfinished work. This assessment is not a score for market edge or
+backtesting readiness.
+
+### 66.2 Finding-by-finding review and documentation corrections
+
+| Claude finding | Classification and disposition |
+| --- | --- |
+| GDR-CR65-001 | **Confirmed P2, correction accepted.** Every directly constructed or parsed source is bound to matching symbol/kind/raw member naming, including reconciled and quarantined rows. An adjusted or other-symbol file cannot become a Raw row through public construction; split/dividend names cannot be exchanged. |
+| GDR-CR65-002 | **Confirmed P2, correction accepted.** A date-only issuer-local label and a nearby UTC instant cannot establish order. The conservative adjacent-day mixed-clock refusal prevents the demonstrated false pair without inventing a source time zone. |
+| GDR-CR65-003 | **Confirmed P3, correction accepted.** The literal source-member count was stale. The dynamic source inventory plus its two explicit bundle additions is verified by the actual local handoff test; the explicit inventory boundary still rejects missing modules. |
+| GDR-CR65-004 through -007 | **Confirmed P3, corrections accepted.** Central required diagnostics cover direct construction; values are omitted from representations; embedded terminators refuse before eligible-byte hashing; dot-segment labels refuse. Projections and the original Raw/nonexecution flags remain unchanged. |
+| GDR-CR65-008 through -010 | **Confirmed P3, corrections accepted.** Malformed locations/DEL and unhashable binding fields produce static refusals, and the compiler uses the declared dataset limit for scope decoding. These changes introduce no network or credential access. |
+| GDR-CR65-011 and -012 | **Confirmed P3, corrections accepted.** The active scope line derives from the latest heading, and the added FirstRate/compiler/engine/handoff assertions cover meaningful surviving failure directions. |
+| GDR-CR65-013 | **Clarification accepted.** Section 65.1 records the owner's direct focused-only instruction to Claude. No full-suite obligation or formal sign-off is invented from an absent message in Codex's channel. Codex also remains under its standing focused-only testing scope. |
+| GDR-CR65-014 | **Wording concern confirmed; qualified answer in 66.3.** The dashboard display and transient runtime custody must be distinguished from model-visible tool output. No new leak is alleged or disproved through an invented retrospective audit. |
+| GDR-CR65-015 | **Confirmed documented integration limitation, retained.** Publication-date labels still have mixed local/UTC meanings for scope and expiry. A future real-input bridge needs explicit issuer-time-zone/date semantics before it can claim execution timing. Current compiler execution authority remains false. |
+| GDR-CR65-016 | **Confirmed documented integration limitation, retained.** The compiler permits an explicit fiscal label independent of its end-calendar year while the downstream period reader still couples them. No bridge currently connects them. Resolve that contract consistently before building/accepting such a bridge. |
+
+New counter-review documentation ledger; no additional production change:
+
+| ID | Priority/status | Evidence, correction and limit |
+| --- | --- | --- |
+| GDR-CCR66-001 | P3 / clarified | `01b856be` was a clean **local-only documentation** commit when Claude began; its production bytes equal pushed `88a35c0c`. The source review had a pushed anchor, while the additional local-document review was a process deviation from the exact-pushed-snapshot rule. Do not claim it was remote then or invent a retrospective owner waiver. It is now published within exact `6375401b` and inspected in this counter-review. The source acceptance is not expanded by the local-only documentation. |
+| GDR-CCR66-002 | P3 / corrected | The unqualified active-header EODHD "no key displayed" wording is replaced by a custody cross-reference. Section 62's historical author statement is qualified in 66.3; its original account of authorized access is preserved. |
+| GDR-CCR66-003 | P3 / corrected | Section 65.5's "retention ... owner's decision" could imply an unrestricted choice. It now states owner responsibility **subject to applicable licence retention/deletion requirements**. No data is deleted, moved or relicensed by this review. |
+| GDR-CCR66-004 | P3 / corrected | The ten old-source correction methods reproduce 52 unsuccessful outcomes, comprising 46 failures and six errors in Codex's runs. Section 65.4 now says failure/error outcomes rather than calling every outcome an assertion failure. These are expected red checks of retained pre-fix source, not failures on the corrected tree. |
+
+The original section-65 ledger count remains P0 0 / P1 0 / P2 2 / P3 14,
+with twelve corrected, one clarified and three documented entries. All thirteen
+commit dispositions match the ordered old range. No older review is consumed
+again. The two documented future-interface limitations remain visible rather
+than being mislabelled current backtest completion or a new research failure.
+
+### 66.3 EODHD credential-custody clarification
+
+The section-62 key was necessarily present in the provider's authenticated
+token control and in transient browser-runtime state. The retained author
+session account reports that the credential-bearing snapshot was kept in
+runtime variables, outputs were filtered, and the key itself was not emitted
+to model-visible tool output or written to the retained data files; the
+temporary references were cleared. Thus "not displayed" referred to output
+custody, not to absence from the provider webpage.
+
+That retained session account is an **author attestation**, not an independent
+complete transcript audit. The original transient snapshot was not retained
+for reinspection, and this counter-review does not reread dashboard controls,
+Keychain, secret buffers or credentials to recreate it. The available evidence
+does not establish a specific EODHD leak, but cannot independently certify
+every historical output byte either. The active header now preserves this
+qualification instead of an absolute zero-display claim. No secret is quoted,
+copied, saved or sent by this clarification. The separately documented Sharadar
+exposure and its unconfirmed rotation status are not recharacterized.
+
+### 66.4 Actual source compatibility and identities
+
+**Action-member census:** read only the central directories of the four
+already-inventoried USB action archives, after verifying the retained USB
+manifest and action-receipt anchors. No member payload is opened or parsed,
+no financial row/date is inspected, and the USB is not written. All **11,900
+data-member names** satisfy the current symbol/kind/member rule:
+
+| Archive scope | Data members | Known metadata | Incompatible data names |
+| --- | ---: | ---: | ---: |
+| Stock dividends | 3,900 | 0 | 0 |
+| Stock splits | 2,962 | 1 | 0 |
+| ETF dividends | 4,347 | 0 | 0 |
+| ETF splits | 691 | 1 | 0 |
+
+The first census counted two already-inventoried `_splits_readme.txt` entries as
+data. Corrected v2 excludes only those exact retained metadata names and keeps
+v1 as an audit trail; neither pass reads payload bytes. Current archive size
+and central-directory metadata are observed, but historical full-payload hashes
+are retained anchors, **not** newly verified payload hashes. The section-60
+million-row reconciliation remains bound to old adapter `7889276e...`; it is
+not reissued or relabelled as a new-code data audit.
+
+**Private corpus reconstruction:** verify the frozen manifest/profile anchors
+and all seventeen complete original PDF hashes, then compile the same eleven
+profiles using corrected `ab11f1e7...`. Every profile is date-only, so the new
+mixed-clock refusal does not alter this corpus. The resulting **78,601 bytes
+are byte-exact** to retained dataset
+`1f004186f7068a6cdcef9b8f9e4fc80f1e8b9ecb834dbf1a3258cf832f35dda9`:
+two baselines, three structural links and six refusals. All PIT/rights/source-
+certification/approved-input/execution gates remain false. No new document,
+provider data, financial revision/signal calculation or outcome is acquired.
+
+The full source remains
+`14b2b69c104d28dd26242438c67589cdbe30ce2544a8a76c2d39c4a1ecdaa030`,
+61 members. FirstRate is
+`05e5dfb6a8a5c0b16ed712ee06ac6d4685dca7a0ccec7400dc9e27ab578502b9`;
+compiler is
+`ab11f1e7c5896dfffafd781cf7f02ee4c3b59ac6af69a22257a8874e8d796a69`.
+Static Git-byte checks reproduce the three historical source identities listed
+in 65.3, confirm that `01b856be` has `88a35c0c` production bytes, and reproduce
+current `6375401b`. Only these two production modules differ from `01b856be`;
+the native closure and engine are unchanged.
+
+Root independently rebuilds the built-in invented local handoff in memory:
+review bundle `69db61b6...`, 63 members; handoff `363b3cf1...`, 84,069 bytes;
+base replay `2587d448...` and stress replay `0863400c...` all match 65.3. This is
+local invented software reconciliation, not a native/platform run. Every
+native/data-rights/backtest/QC-upload/QC-launch/empirical/order flag remains false.
+
+### 66.5 Focused validation and retained receipts
+
+| Check | Counter-review result |
+| --- | --- |
+| FirstRate module | 43 methods pass, 0.013 s; zero failures/errors/skips. Six correction methods against retained old source produce 44 failures plus one expected hash-guard error, without changing files. |
+| Guidance compiler module | 38 methods pass, 0.293 s; zero failures/errors/skips. Four old-source correction methods produce two failures plus five errors. Five separate invented probes also confirm the two documented future-interface limitations. |
+| Root engine/handoff/import/inventory selection | Seven methods pass, 14.265 s; three changed engine assertions, actual invented handoff reconstruction and three dependency/inventory/fresh-process guards. |
+| Closing active-document check | One method passes, 0.020 s, zero failures/errors/skips. In total, 89 distinct focused methods pass across the four groups; no reported warnings. |
+
+Only focused methods are run. Claude's mutation totals and broad sixteen-file
+check remain its attributed evidence; Codex does not claim to repeat them or
+run a full lane/repository suite. Old-source red probes are executed in memory
+with invented fixtures; no checked-out source is reset, overwritten or stashed.
+
+Ignored receipts under
+`artifacts/guidance_revision_drift/counter-review-65-20261104/`:
+
+| Receipt | SHA256 |
+| --- | --- |
+| `action-member-census-v1.json`, initial metadata classification | `4542b524a6cc8b489197b86553ab869310429efd6373d958011f692b3349874e` |
+| `action-member-census-v2.json`, qualified names-only result | `17f8c1e7d0b7a554e71fe5b203c1729ee75a2077c4956ce1af2f7b7434d88c78` |
+| `corpus-recompile-v1.json` | `4f6e21b52b3f6c037b3d0f923df5803e8e34142114dbe6df7d4bbbf64b5af562` |
+| `offline-identities-v1.json` | `39d12ffd4e33c1b4d9db69cb1dfddba907ebe9a521428a0a7a6900c1f6d9c81a` |
+| `closing-verification-v1.json` | `7ac22f3865c2106c7bb326b03f55b338668977adaff496f2bd22d0f97874585a` |
+
+Seven changed Python files compile in memory. Four receipt anchors verify;
+the complete native source-path inventory is byte-exact to the pre-review
+snapshot. Final diff/staged-file/root/branch/HEAD/live-remote checks close the
+round. Documentation corrections do not alter the reproduced production,
+corpus, handoff or replay identities.
+
+### 66.6 Disposition, publication and next action
+
+Both Claude commits are accepted with the documentation corrections above.
+This round changes only this lane record and its existing active-document
+pins. No new source schema, production behavior, strategy rule, source data,
+provider/account configuration, purchase, shared document or credential changes.
+The original null/false fields, protected dates and funding/trading gates stay
+closed. Original `GDR-base372-approved-20261008` remains CLOSED FAILED 3/3;
+project 37647834 is untouched. Separate Mia recovery remains zero attempts /
+zero intents under its maximum three unsuccessful attempts. Retained
+`c589b3dd` custody is not rebound and no recovery project/journal is created.
+
+The current no-QC direction controls throughout: no QC page, documentation,
+API, quota, source, log, outcome, compile or run is accessed. No provider or
+account is reopened. Source/count checks are local; USB work is names-only.
+No operator database, scheduler, resource, PR, merge, cross-lane or trading work
+occurs. The earlier `5c2bcdcc..88a35c0c` build publication is complete; this is
+a new counter-review round, not a repeat of that push or of Claude's publication.
+
+Finish the standing review handoff with exactly one guarded non-force push
+from the mandatory worktree to only its matching lane branch, against expected
+remote `6375401b`. Verify final root/branch/HEAD/status, exact staged paths and
+the live remote before committing/pushing. Record the final commit and verified
+remote in the paused checkpoint. Monitor stays PAUSED; no further loop rearms.
+
+The lane remains **not backtesting ready**. Section 64.6's guidance/NBBO/
+canonical-input/real-runner and original research/economic/date/look gates
+remain, with the explicit date/time-zone and FY-label bridge work in 65.2.
+Current observed Massive Starter access does not supply historical stock/SPY
+NBBO; no purchase or purported Corporate Guidance sufficiency is inferred.
+The next step requires a separately bounded continuation, not an automatic
+evaluation or another synthetic recovery round.
+
+## 67. Native QC quotes and Massive guidance suitability, 2026-11-07
+
+### 67.1 Owner scope and exact baseline
+
+Owner: **"Proceed with verifying QC's native stock/SPY quote coverage and
+whether Massive Corporate Guidance fills the remaining gap. Don't buy
+anything or launch backtests yet."** This authorizes the relevant read-only
+QC/provider checks in this section, superseding the older no-QC direction only
+for this scope. It does not reopen synthetic recovery or empirical evaluation.
+The owner signs into the isolated in-app QC tab when its existing session is
+unavailable. Safari, credentials and other lanes' projects remain untouched.
+
+Initial mandatory root, branch, clean local HEAD and live matching remote are
+verified: `/Users/sheltonchen/.codex/worktrees/guidance-revision-drift/trading_agent`,
+`codex/strategy-guidance-revision-drift`,
+`a700f86f61f4dd1feba62a890febc3692eb1228b`, origin
+`https://github.com/SheltonChen2017/trading_agent.git`. Section 66's one push is
+complete. Claude commits `1870b9c9` and `6375401b` remain consumed once; this
+audit does not repeat their counter-review or start a source-changing milestone.
+
+### 67.2 QC native quote route: product fit, not measured history
+
+The public and signed-in [AlgoSeek US Equities listing](https://www.quantconnect.com/data/algoseek-us-equities)
+both display **Free** cloud access, full historical SIP coverage and listed/
+delisted equities plus ETFs. SPY belongs to this product class; no separate ETF
+quote subscription is identified. The companion
+[Security Master](https://www.quantconnect.com/data/quantconnect-us-equity-security-master)
+is also listed free in cloud. These are catalog observations, not a successful
+history request, actual account data-delivery test or per-symbol completeness
+certificate. Compute and local-download costs are separate.
+
+The signed-in About page exposes a Supported Assets Data Explorer link to
+`/datasets/algoseek-us-equities/explorer`. Following that displayed link returns
+to `/datasets/algoseek-us-equities` with the About/Pricing sections and no
+symbol/date inspection controls. Only control/heading metadata is inspected
+during that navigation; no market-value table, data API, project, notebook or
+compute job is used as an alternative. Consequently actual common stock/SPY
+dates, missing sessions and six usable years remain **unmeasured**.
+
+The [current native format](https://www.quantconnect.com/docs/v2/lean-engine/data-format/us-equity)
+documents one-sided quote ticks, millisecond New York time, share sizes,
+exchange/condition/suspicious flags and second/minute QuoteBars. It does not
+document separate participant/SIP/receipt clocks. The
+[official LEAN equity reference](https://github.com/QuantConnect/Lean/blob/master/Data/equity/readme.md)
+distinguishes post-2007 quotes from earlier trade-only history. This moving
+reference is not an immutable current-cloud boundary: **January 1998 in the
+aggregate catalog must not be claimed as the quote-history start**.
+
+[Bar-building documentation](https://www.quantconnect.com/docs/v2/writing-algorithms/securities/asset-classes/us-equity/data-preparation)
+describes carrying prior sides/sizes within the day and normalizing a crossed
+closing pair by copying one side to the other. It also filters ticks by sizes,
+conditions and other rules. A QuoteBar close is therefore not proof of two
+fresh, untouched executable observations. Native tick delivery/ordering and
+conditions still require binding to the actual engine and dataset version.
+
+The existing `historical_market.py` explicitly accepts provider `massive`,
+paired prices/sizes, separate SIP and participant clocks, sequence and
+conditions. Native QC ticks cannot be relabelled to satisfy that contract.
+The original plan requires latest completed quotes no older than 60 seconds,
+uncrossed positive prices, the spread gate and later execution observations;
+it does **not** prescribe Massive or two vendor clocks. A dedicated QC adapter
+could preserve strategy rules, but must prove paired side state/age, clock and
+ordering semantics, sizes, conditions, missing-data refusal and stock/SPY
+parity. No missing clock or sequence may be fabricated. No adapter is changed
+in this audit.
+
+### 67.3 Massive: current entitlement and unresolved guidance semantics
+
+The authenticated subscriptions page now displays **Stocks Basic**, plus
+Currencies/Futures/Indices/Options Basic. This supersedes November 4's latest
+observed Stocks Starter status; the prior cancellation was pending November 6.
+Corporate Guidance is absent from owned plans and appears under Available
+expansions at **$99/month**. No Add/checkout, agreement, key or API request is
+used. An actual API denial or hidden grant is not inferred.
+
+[Massive's endpoint](https://massive.com/docs/rest/partners/benzinga/corporate-guidance)
+documents optional current/prior EPS and revenue bounds, methodology, currency,
+fiscal period/year, dates and update metadata. Its sample supports FY; analyst
+consensus fields are not issuer guidance. Advertised history begins September
+12, 2011, while the [partner page](https://massive.com/partners/benzinga) says
+2012. Neither establishes complete common history or an immediate predecessor.
+
+Two concrete semantic risks prevent treating the product as a closed gap:
+
+- Massive describes prior values for the same fiscal period, whereas
+  [Benzinga's product page](https://www.benzinga.com/apis/cloud-product/corporate-guidance/)
+  describes year-prior/YoY values. Actual rows must be reconciled against the
+  immediately preceding original disclosure; neither description proves that
+  relationship. Its EST label also leaves daylight-saving interpretation open.
+- A [Benzinga-authored February 2026 announcement](https://www.prnewswire.com/news-releases/benzinga-adds-forward-looking-estimates-across-datasets-302688256.html)
+  introduces algorithmically generated Expected Guidance Records before issuer
+  announcements. Their inclusion in Massive's endpoint is **unknown**, not
+  presumed. A sample must distinguish actual management disclosures from
+  anticipated records.
+
+The inspected schema does not establish immutable first availability or a
+complete correction/withdrawal/version chain. Optional fields must actually
+support comparable FY GAAP revenue and adjusted EPS, currency/units, fiscal
+end dates, share/accounting scope and dated permanent identities. Current-
+vintage reconstruction may remain exploratory/PIT-false as the original plan
+allows; original/version evidence is required for confirmation claims. Buying
+the product alone would not confer those evidence properties.
+
+### 67.4 Rights and bounded next evidence
+
+Current [QC Security/IP rules](https://www.quantconnect.com/docs/v2/cloud-platform/security-and-ip)
+keep raw/reconstructable Platform Data inside QC and prohibit extraction via
+outputs, screenshots, filesystem traversal or indirect channels. Its
+[download licence](https://www.quantconnect.com/docs/v2/cloud-platform/datasets/licensing)
+is separate and limited to internal LEAN use. Free cloud quotes do not supply
+an export licence for the local FirstRate/GDR pipeline. A later native audit
+must use permitted QC data methods and permissible summary findings; no raw
+quote output, log-capacity experiment or source transport is proposed.
+
+Massive's current November 3
+[Market Data Terms](https://massive.com/legal/market-data-terms-of-service) and
+[Individual Terms](https://massive.com/legal/individuals-terms-of-service)
+permit personal research/storage and conditional processing solely on the
+subscriber's behalf. They do not create a blanket non-display/cloud ban.
+Source-specific supplements and QC's actual processing/data-use fit still
+control before guidance upload. Paid-product raw-use rights do not become
+perpetual after one month's purchase; applicable termination/deletion rules
+remain. The expansion is offered to this Basic account, but no final base-plan
+charge or contract version is certified without checkout; no checkout is used.
+
+**Purchase disposition: hold both purchases.** QC-native ticks are a credible
+route to avoid an external quote subscription for cloud evaluation. Corporate
+Guidance is the relevant structured product class, but its lack of existing
+entitlement and unresolved semantics prevent an account-specific coverage
+sample here. No provider message is sent and no formal sign-off requirement is
+invented.
+
+The next bounded work is (1) an in-cloud, no-orders coverage/semantics check of
+stock and SPY ticks, with only permitted non-reconstructable findings; and
+(2) a pre-purchase vendor sample/definition check against known ordinary,
+off-cycle, reaffirmation, correction/withdrawal and inactive-issuer examples.
+Verify the common history intersection and processor/source terms. Six usable
+years is the proposed planning floor, not statistical sufficiency or an
+approved date allocation. The real runner, canonical reference inputs and
+the documented timezone/FY bridge limits in CR65-015/016 remain separate work.
+There is no strategy signal, return, order or portfolio calculation here.
+
+### 67.5 Custody, verification and handoff
+
+Ignored sanitized receipt:
+`artifacts/guidance_revision_drift/native-quotes-guidance-audit-20261107/audit-v1.json`,
+4,610 bytes, SHA-256
+`ba06a529263b377ba2ea6499860a2fe0904f62b872da787394b24bd04cb8bc3d`.
+It retains selected plan/catalog observations, primary references, exclusions
+and qualifications; no keys, account identifiers, market rows or source
+datasets. Source/schema/fixtures and section 66's accepted code remain
+unchanged. Only this lane record changes; shared documents stay frozen.
+
+Focused verification: the existing active-document method passes (one method,
+0.020 s, zero failures/errors/skips or reported warnings). Historical sections
+1 through 66 below the active header are byte-preserved. Receipt length/hash,
+attempt/paused gates, diff/path and root/branch/status checks pass. No full
+lane/repository suite or source build is run for this documentation-only audit.
+Recheck the final record and refs before the local notes commit. No push
+is requested in this continuation and none is performed; prior completed
+publications are not repeated.
+
+The lane remains **not backtesting ready**. Original CLOSED FAILED 3/3 and
+project 37647834 remain untouched. Separate Mia recovery is still zero attempts
+/ zero intents, maximum three unsuccessful attempts, with no new journal or
+project. Retained `c589b3dd` custody, original economics/null-false permissions,
+protected dates/family/look and funding/trading gates are unchanged. Monitor
+stays **PAUSED**; no automatic review loop or recovery rearms.
+
+## 68. No-orders native quote coverage and public guidance samples, 2026-11-07
+
+### 68.1 Scope, ownership and diagnostic class
+
+Owner: **"Proceed with the no-orders QC stock/SPY coverage audit and Massive
+guidance sample checks. Don't buy anything or launch backtests, and push once
+when done."** This permits the bounded research/data-quality work below and
+one completed-round publication. It does not authorize strategy evaluation,
+signal/return calculation, orders, purchases or another Mia recovery attempt.
+An order-based evaluation is not substituted: this is a structural `QuantBook`
+diagnostic with no portfolio or orders, as specifically requested, rather than
+a non-order-based strategy backtest.
+
+The mandatory root/branch/origin are verified at resumption. Clean local HEAD
+is `bd7747dbfa2c747106fe060412d8c3ee72df501d`; live matching remote is
+`a700f86f61f4dd1feba62a890febc3692eb1228b`. The single local commit contains
+section 67's notes. Its publication is included in this round, not a repeat of
+section 66's completed push. Claude `1870b9c9`/`6375401b` remain consumed once.
+
+Current [QC Security/IP Good Practices](https://www.quantconnect.com/docs/v2/cloud-platform/security-and-ip)
+explicitly permit in-cloud validation that reports missing-day/check results
+instead of market values. Raw quotes stay in QC; only non-reconstructable
+coverage/shape counters are inspected and retained. No other projects' source,
+logs, outcomes or data, credentials, internal filesystem traversal, output-
+capacity tests or indirect data export occurs. Safari is untouched.
+
+### 68.2 Native project, code and execution ledger
+
+The existing authenticated isolated session creates project **39054018,
+Pensive Orange Zebra**, solely for this audit. It is distinct from the closed
+original project and the prospective recovery ledger. Its displayed engine is
+`master v18234`, automatic build label `LEAN 2.5.0.0.18234`, Foundation Default;
+research uses `Foundation-Py-Default` on the existing R1-4 resource. The resource
+had no In Use By displayed before launch. No node is bought, reassigned or
+taken from another lane. Research server selection displays
+`R-91242f48915138eee72f05a5145cef4e`. These observations do not establish an
+immutable engine Git, CLR/Python binding or historical data vintage.
+
+| Native event | Observation and disposition |
+|---|---|
+| Default new project/coding environment | QC automatically builds its template: `8589ad-6b0744`, successful. Template orders are never run. |
+| Readable `main.py` replacement | Prepared 6,445-byte source SHA-256 `a67e15d51072dde7a702a8dc76e7c7652ed5b589700eb4f73322205921659d92`; a sentinel refuses any accidental backtest initialization. No order methods remain. Automatic build `db756d-c877a9` succeeds. |
+| Source advisory | One Problems warning at line 81/column 13 discourages try/catch. The inspected handler emits ERROR/INCOMPLETE and returns on history failure; no failure is accepted. No platform compliance rejection is observed or suppressed. |
+| Notebook execution 1 | Only `from main import run_coverage` / `run_coverage()` replaces the plotting template. One execution completes 24 annual QuoteBar queries and 96 fixed tick queries, with a terminal COMPLETED counter and 50 summary records. |
+| Notebook execution 2 | Separate readable 2,100-byte cell SHA-256 `c07956a8e189278d73f09906d7862d782fdfd51a088618808e9d361878547699` repeats the 24 annual queries with explicit history options. Native execution `[2]` completes; UI duration 10.8 s. |
+
+No manual build, backtest/run ID, optimizer, live deployment or Mia prompt is
+created. The two incidental successful builds are not failed native attempts.
+There are **two research executions, 144 history requests, zero backtests and
+zero orders**. No failed research terminal is observed. Default notebook
+plots and default template trading code are not executed.
+
+Editor input and upload helpers initially fail; normal editor commands provide
+the eventual readable source insertion. No unsupported server/agent API or
+credential workaround is used. The first notebook display truncates its long
+summary; normal Copy Cell Output retrieves all 50 counter records (16,808
+bytes), not prices or source transport. No output limit is probed or enlarged.
+
+### 68.3 Measured coverage, fill-forward correction and interpretation
+
+Predeclared scope is AAPL, JNJ, ADBE and SPY, calendar years **2020--2025**.
+Annual minute QuoteBar requests measure session presence and the 10:00 New York
+bar boundary against **QC's own exchange calendar**. Tick queries use the first
+Wednesday of February/May/August/November each year, 09:58--10:02 New York: 24
+fixed dates, 96 symbol/windows. A closed predeclared session refuses rather
+than selecting a convenient replacement. No protected date is queried.
+
+The initial subscription specifies RAW, regular hours and `fill_forward=False`,
+but the typed minute-history requests still return flagged fill-forward bars:
+AAPL 56, JNJ 63, ADBE 178 and SPY 75, **372 total**. Consequently subscription
+settings alone are not accepted as proof of unfilled history. The follow-up
+sets `fill_forward=False`, `extended_market_hours=False` and RAW explicitly on
+each typed history call. That deployed binding succeeds in all 24 cases and
+removes all 372 flagged bars; none is silently counted as a fresh observation.
+This is a native history-call observation, not a generalized root-cause claim
+about every QC overload or cached/provider bar.
+
+| Symbol | Explicit unfilled minute bars | Sessions with bars / QC expected count | Sessions with 10:00 boundary | Tick windows with quotes / requested | Quote ticks in those windows |
+|---|---:|---:|---:|---:|---:|
+| AAPL | 585,904 | 1,508 / 1,508 | 1,508 | 24 / 24 | 848,358 |
+| JNJ | 585,897 | 1,508 / 1,508 | 1,508 | 24 / 24 | 116,452 |
+| ADBE | 585,782 | 1,508 / 1,508 | 1,508 | 24 / 24 | 63,998 |
+| SPY | 585,885 | 1,508 / 1,508 | 1,508 | 24 / 24 | 2,521,720 |
+
+Explicit history has **zero flagged fill-forward bars**. The 3,550,528 sampled
+quote ticks have no observed time decreases, outside-window observations,
+suspicious flags or fill-forward flags. They are one-sided: zero paired ticks,
+with equal bid-only/ask-only counts. There are 1,830,400 same-millisecond ties,
+and all sampled quote-condition strings are nonempty. Nonempty native regular
+flags are not equivalent to an invalid quote or to Massive's empty-condition
+contract. The positive-sized side-update recency diagnostic passes 96 windows;
+it ignores later invalid-side updates and is **not latest executable state or
+NBBO certification**. `zero_sided` means no positive-price/positive-size side,
+not necessarily that all raw fields are literal zero.
+
+The explicit follow-up retains session/boundary **counts**, not date membership
+or a cross-symbol intersection; its 1,508 per-symbol dates match the QC-calendar
+expected count. The first pass checks expected membership but includes filled
+bars. Do not infer an independently verified 1,508-date unfilled intersection
+or 6,032 independent observations. The tick sample unit is **24 dates**, not
+96 independent dates. This establishes the bounded per-symbol count/boundary
+and sampled-tick coverage. It does
+not prove every minute/tick, inactive firms, the strategy's full opportunity
+set, an independently dated calendar, vendor availability vintage, venue/
+withdrawal/condition semantics or executable paired NBBO. QuoteBar internal
+side carry and crossed-close normalization remain separate from generated
+fill-forward. The existing Massive-specific adapter is not relabelled or
+weakened; a QC-specific implementation and parity checks remain necessary.
+
+### 68.4 Guidance samples: two reaffirmations and concrete field limits
+
+Two openly published Massive JSON examples are checked against issuer sources:
+
+| Public example | Original source and disposition |
+|---|---|
+| BBWI, May 19, 2025 FY2025, [endpoint example](https://massive.com/docs/rest/partners/benzinga/corporate-guidance) | The [issuer CEO/preannouncement release](https://investors.bbwinc.com/news-releases/news-release-details/bath-body-works-appoints-daniel-heaf-chief-executive-officer) maintains the [February 27 outlook](https://investors.bbwinc.com/news-releases/news-release-details/bath-body-works-reports-2024-fourth-quarter-and-full-year/): a reaffirmation, not a raise. |
+| HD, May 20, 2025 FY2025, [partner example](https://massive.com/partners/benzinga) | The [May 20 issuer release](https://ir.homedepot.com/news-releases/2025/05-20-2025-110127912) reaffirms its [February 25 initial outlook](https://ir.homedepot.com/~/media/Files/H/HomeDepot-IR/press-release/q4-2024-earning-release.pdf). Prior revenue bounds are absent from this public example. |
+
+Prior EPS in these examples supports same-FY rather than prior-year-actual
+interpretation, but unchanged values cannot certify which predecessor record
+was linked. Neither is a verified changed-revision chain or a paid API receipt.
+The sample audit does not establish correction/withdrawal, inactive-issuer,
+complete off-cycle or six-year guidance coverage.
+
+Four exact Decimal source checks, independently recomputed by Codex, show that
+the vendor's absolute figures differ from literal source-based arithmetic
+projections: the examples include rounded conversions from issuer percentage
+outlooks. No guidance-revision percentage, eligibility, signal, return or order
+is calculated. Approximate percentage targets must not silently become exact
+point guidance. The BBWI adjusted-EPS label is not independently established by
+its issuer wording; this is unverified equivalence, not a proven vendor error.
+The HD marketing example's `prominance` key also differs from the endpoint's
+`positioning`; a documentation example is not proof of a paid-API schema defect.
+
+BBWI's [company-issued wire release](https://www.globenewswire.com/news-release/2025/05/19/3084002/0/en/bath-body-works-appoints-daniel-heaf-as-chief-executive-officer.html)
+shows 08:30 ET, matching the sample clock, while the current
+[issuer PDF](https://investors.bbwinc.com/node/22226/pdf) header says 12:30 PM
+EDT. No universal clock agreement, original subscriber receipt or immutable
+historical availability is claimed. These actual issuer disclosures predate
+the Expected Guidance feature announcement and do not settle that feature's
+inclusion elsewhere in today's product.
+
+Four fresh public HTTPS captures are retained: both Massive pages and both HD
+original surfaces. Four direct BBWI/wire/PDF captures return HTTP 403; their
+fact references remain qualified earlier web-tool rendered text, not newly
+captured full bytes or entitlement denials. Nine associated captured/sample/
+text files are hash-verified. Private field bindings stay ignored. No paid gate,
+account/API key or provider data API is accessed and no vendor message is sent.
+
+### 68.5 Source proof, validation and retained custody
+
+**Evidence correction:** the first clipboard equality check already had the
+prepared source in its buffer, so it did not establish fresh cloud readback.
+A later cleared-sentinel copy does not replace the sentinel. The native
+File: Compare Active File with Clipboard view shows matching text and disabled
+Previous Change/Next Change controls. This is a native text comparison, **not
+a byte-level API/file receipt or whitespace/EOL certificate**. The source
+hashes above identify prepared local source. The immutable initial intent's
+overstrong clipboard claim is superseded by `source-proof-correction-v1.json`.
+A named source download times out; an older Downloads/main.py is neither reused
+as this source nor overwritten. No source is exported through notebook output.
+
+Ignored base:
+`artifacts/guidance_revision_drift/no-orders-coverage-audit-20261107/`.
+
+| Receipt | Bytes | SHA-256 |
+|---|---:|---|
+| `qc/research-intent-v1.json` | 2,188 | `273f00d4cc4ec7b65c95960be444d3b64ba82165ff41fc0fe8977d787ccc5f63` |
+| `qc/author-probe-qa-v1.json` | 963 | `6cfeff292d6539011c9977a173eb7d9cfcb34ea4dd642c67d8869c4eff7d40a9` |
+| `qc/native-counter-output-v1.txt` | 16,808 | `d297758b343c053549b604571a12c8d751c8bf00efc307f02643f80c03bb3f82` |
+| `qc/native-counter-summary-v1.json` | 3,646 | `ffed4e1923a6eb3a2d2cd708a4f0400c0ded946fb1f4aaadfd75383153b82a9a` |
+| `qc/explicit-history-result-v1.json` | 4,994 | `0e9fabd8a90c4cc2c527297776d651bcdface703078a11191f5feb0c3508ab07` |
+| `qc/source-proof-correction-v1.json` | 1,049 | `291dd1c3df9a17caa6b2a3c2b1aa505a4bc0fa37e9919c83130823ea0fc54487` |
+| `qc/research-node-release-v1.json` | 771 | `ac050aacf19dfa9d02ddf0df5dfcc1d6f37697f5c6f1f6d213969a529ced986b` |
+| `qc/qc-resource-release-v2.jpg` | 61,757 | `16c698df900684b3b301265bf9a21a3d0f1ed6af2d6fe16e72f144769aae350e` |
+| `guidance/source-capture-v1.json` | 7,060 | `ac26f21130d61e0e3244bc8493090b87c7a3b2818f079ef70d284d030e69fc51` |
+| `guidance/sample-bindings-private-v1.json` | 8,287 | `3b8436499ece262a618979184e841e4a928c92fbe7489c9e801290c0f5d92534` |
+| `guidance/sample-audit-v1.json` | 2,650 | `6647fd6f71bd8000c7a3eacfcd815a493984c00423e0f4adf2fe89f44d5254c7` |
+| `guidance/root-verification-v1.json` | 316 | `c5511ad94695184f16f019843843d3cf27b80f7e0fe5796972500754b3f715a4` |
+
+Twelve invented author-QA methods pass, with zero failures/errors/skips; this
+is not independent Claude review or native SDK proof. Native execution then
+verifies the typed history bindings and explicit kwargs used here. Root checks
+verify all 50 original counters, all 24 explicit cases, four-symbol/year keys,
+the native totals, all retained anchors, nine source-associated files and four
+Decimal source checks. The existing focused active-document method passes
+(one method, 0.020 s, zero failures/errors/skips or reported warnings); sections
+1 through 67 below the active header are byte-preserved. Both readable audit
+sources compile in memory. Final historical-body/diff/ref/status checks are
+required again before publication. No full
+lane/repository suite is run. Production source, schemas, accepted fixtures and
+the exploratory Adobe corpus are unchanged; only this lane record is tracked.
+
+### 68.6 Outcome, resource cleanup and one-push handoff
+
+**Do not buy Stocks Advanced for this sampled QC-cloud route.** Native delivery
+is now observed; adapter/coverage expansion remains engineering work. Hold the
+Corporate Guidance purchase pending usable changed-revision/correction samples,
+predecessor/precision/method/time mappings and applicable source/processor terms.
+Existing Basic access is not a Guidance entitlement. The product remains
+plausible, not proven sufficient; no additional subscription is bought.
+
+Both research cells are terminal. Embedded stop-icon clicks initially fail and
+an owner stop request is raised. The visible Organization Resources row then
+provides a working Stop control: ownership is rechecked as Pensive Orange Zebra,
+and the resulting R1-4 node `9ef8bb0b` displays Project **-** and In Use By **-**.
+The audit resource is **released**; the earlier owner action is no longer
+needed and is withdrawn in commentary. No other node is stopped, purchased or
+reassigned. Incidental Organization Home/storage/account metadata surfaced
+during navigation is not used as research input. The first screenshot landed
+on that navigation page and is not used as result proof; the retained v2
+resource screenshot shows the confirmed release.
+
+The bounded audit outcome is complete with the stated coverage/source limits,
+not original GDR-0..6 or empirical readiness. The lane remains **not backtesting
+ready**: QC-specific quote semantics/parity, usable guidance/corrections/
+predecessors, common dated reference/action inputs, real-runner integration
+and original research/economic/date/look gates remain. No PIT/rights/strategy-
+input approval field is changed. Original CLOSED FAILED 3/3/project 37647834
+and separate Mia zero-attempt/zero-intent ceiling remain untouched; retained
+`c589b3dd` custody is not rebound.
+
+Finish with exactly **one guarded non-force push** from the mandatory worktree
+to only `codex/strategy-guidance-revision-drift`, including local `bd7747db` and
+this record. Recheck root/branch/HEAD/status, sole origin, staged path and live
+expected remote `a700f86f` immediately before commit/push. Retain the final
+commit, verified remote and publication receipt in the paused checkpoint.
+No intermediate push, PR/merge, shared-document change, automatic further
+round or monitor rearm is authorized. Monitor stays **PAUSED**.
+
+## 69. Offline QC-native quote adapter and parity checks, 2026-11-07
+
+### 69.1 Scope, exact source and publication custody
+
+Owner: **"Proceed with building the QC-native quote adapter and parity checks
+without changing strategy rules. Don't buy anything or launch backtests, and
+push once when done."** This round implements the bounded offline quote seam
+identified in 68.3. It is neither a strategy evaluation nor another native
+coverage probe. Public primary documentation is checked; the authenticated QC
+account, project 39054018 and its released research resource are untouched.
+No SDK installation, provider/account/credential access, upload, compile,
+research execution, backtest, Mia prompt, purchase or order occurs.
+
+Mandatory worktree `/Users/sheltonchen/.codex/worktrees/guidance-revision-drift/trading_agent`,
+branch `codex/strategy-guidance-revision-drift` and sole origin/push URL
+`https://github.com/SheltonChen2017/trading_agent.git` are verified. Starting
+local and live matching remote are both clean
+`aa06cf6e6f003de8400fa7b82adffc7452fe3fdc`. Its section-67/68 publication is
+already complete once. No additional Claude commit appears; `1870b9c9` and
+`6375401b` remain consumed, not triggers for another counter-review.
+
+Source/test implementation commit:
+`bda3a4c0a82b0e79ba9953642859fc77873534aa`. It is an **implementation candidate
+awaiting independent review**, not Codex acceptance of its own work. This
+record follows in the same round before the single authorized final push.
+Parallel assistants provide author QA and invented tests only. No shared
+document, other lane, branch/worktree topology or frozen plan is changed.
+
+### 69.2 Native tick contract and conservative state reconstruction
+
+New `research/guidance_revision_drift/qc_native_quotes.py` exposes immutable
+`QcNativeQuoteBatch`, `QcNativeQuote` and `QcNativeExecutionInput` contracts.
+`gdr.qc-native-quotes.v1` is a strict, explicitly supplied JSON projection of
+native `Tick.Quote` and raw completed `TradeBar` fields, bounded to 4 MiB,
+16,384 tick rows and 390 minutes. It is a bounded window, not a full-session
+streaming/history acquisition service. Unknown fields, malformed clocks,
+float/bool monetary aliases, non-finite values, fractional share counts,
+conflicting minute identities and invalid session/RAW/completeness declarations
+refuse. Numeric JSON lexemes decode directly to Decimal. Completeness metadata
+remains a supplied claim, with all coverage/rights/PIT/readiness gates false.
+
+The [QC equity data format](https://www.quantconnect.com/docs/v2/lean-engine/data-format/us-equity)
+documents one-sided ticks, New York data time, share sizes and CSV price scaling.
+This contract takes **already scaled native prices**, not CSV integers: no
+second multiplication/division by 10,000 occurs. Explicit-offset `time_ny`
+must agree with New York DST and millisecond precision, then converts exactly
+to UTC nanoseconds. The adapter preserves each selected side's actual event
+time; it invents no SIP, participant, receipt or sequence clock. An eventual
+SDK projection must bind the dated security/symbol and native ExchangeCode;
+the present parser does not inspect a live SDK object or guess its timezone.
+Exchange validation is a single uppercase code **shape**, not an authenticated
+historical venue registry. Supplied session bounds are not calendar certification.
+
+The structural book keeps latest bid and ask state separately **per observed
+venue**. Zero fields on the unused side do not withdraw the remembered opposite
+side. A zero-sized/nonpositive updated side remains invalid; an all-zero row
+has unknown side/withdrawal meaning and invalidates both venue sides. Native
+hexadecimal quote flags follow the [LEAN field descriptions](https://github.com/QuantConnect/Lean/blob/master/Data/equity/readme.md):
+this deliberately narrow diagnostic permits only exact Regular flag `1`.
+Other flags, suspicious or filled ticks invalidate both sides until strictly
+later regular observations refresh them. This is a conservative source-
+qualification restriction, not a claim that every other native flag is
+non-executable or that QC's QuoteBar filter is the strategy's filter.
+
+Complete same-millisecond groups apply atomically. Independent opposite-side
+updates commute; identical duplicates add no liquidity. Conflicting updates
+of one venue/side have no invented source order and remain ambiguous until a
+later refresh. A bad, absent, crossed or stale known venue is never discarded
+to reveal a convenient older/other quote. All remembered sides must be valid
+and no older than 60 seconds before selecting the maximum observed bid and
+minimum observed ask. Equal-priced venues choose deterministically using the
+older time; displayed size comes from one venue per side, never a sum. A
+crossed observed pair refuses rather than being healed.
+
+This is an **observed-venue BBO model, not certified NBBO**: unseen venues,
+coverage gaps, true withdrawals, participant-state semantics and completeness
+remain unresolved. Conservative refusal can exceed that of a subsequently
+qualified consolidated source. No such refusal is hidden as an accepted fill.
+QuoteBars are not substituted for ticks, so their internal carry/healing does
+not manufacture a fresh paired observation.
+
+`decision_quote` enforces the existing 10:00 New York decision, positive
+uncrossed sides, independent side ages at the exact 60-second boundary and
+exact full-spread/midpoint <= 0.50%. `subsequent_minute` requires an actual
+wholly post-submission completed raw trade minute, callback at its end, a
+decision belonging to the same source/session when supplied, and **both
+selected executable sides** updated after submission and within that minute.
+The returned `volume // 100` remains the existing completed-minute 1% capacity
+proxy, not evidence of individual trades, an order, fill or displayed-depth
+capacity. Stock and explicit SPY benchmark roles use identical rules.
+
+### 69.3 Parity surface and unchanged strategy boundary
+
+New `qc_quote_parity.compare_native_quote_parity` compares exact native and
+existing Massive batches for the same security, symbol, role and session.
+Source hashes and exact decision/submission/callback instants bind the report.
+Decision and subsequent-input acceptance are checked independently, retaining
+both sources when a stage refuses. Accepted shared bid/ask/sizes, complete
+minute OHLC/volume/interval and participation cap must match. Missing or changed
+values produce explicit mismatches; matched refusals are never usable parity.
+The versioned report contains hashes/statuses/booleans, not source rows or
+price values. No clock-equivalence or real-market parity claim is made.
+
+Equivalent invented stock/SPY streams also feed the **unchanged** existing
+`_affordable`, `execution_price` and `commission_total` functions in base and
+stress modes. Both sides' impacted prices, whole-share sizing, fees and minute
+capacity agree. No alternate financial formulas or strategy parameters are
+introduced. Original event/selection thresholds, fees, impact, limits, cash,
+settlement, SPY budget parity, simulator, order planner and multi-session
+engine remain byte-identical to the starting snapshot.
+
+The Massive schema is preserved. Existing exact-type guards in
+`input_preparation`, `order_planning` and `multi_session` still refuse this new
+native batch; it is **not wired into a real-data/order runner** before source
+qualification. It never converts native event times into fake Massive fields.
+Neither new module enters the frozen SYN native closure. No CLI acquisition,
+SDK driver, cloud-output transport or automatic data/evaluation path is added.
+In-memory quote projections are not an approved market-data export channel.
+
+### 69.4 Author findings, corrections and focused verification
+
+| ID | Priority / disposition | Evidence, correction and verification |
+|---|---|---|
+| GDR-ENG69-001 | P2, corrected before publication | Adding the two review modules creates 63 source members plus sidecar/manifest, exceeding the previous 64-member archive bound. The existing real-source build/round-trip test fails before correction. Explicit inventory adds only these files and its bound becomes 65; round-trip and inventory checks pass. |
+| GDR-ENG69-002 | P3, corrected before publication | A forged public quote clock produces OverflowError/TypeError rather than InputError. A focused red regression reproduces three malformed-clock errors; strict snapshot validation and exact in-session 10:00 membership avoid unsafe datetime conversion. Malformed/non-finite money, clock, identity and size cases now refuse cleanly. |
+| GDR-ENG69-003 | P2, corrected before publication | Unary Decimal negation in a candidate bid-sort key rounds under low ambient precision and can choose a lower bid. The old key is independently reproduced choosing P over the higher Q bid at precision 2. Selection now compares exact values without negation; a price/venue regression pins the correct result. |
+| GDR-ENG69-004 | P3, corrected before publication | A batch summary's declared no-fill setting must not conceal flagged rows retained for refusal. It now labels the declaration and separately counts suspicious/fill-forward ticks; an invented contradictory-row test verifies both counts. |
+
+Final focused **code** run: **65 methods pass in 0.559 s**, zero
+failures/errors/skips or reported warnings: 30 new native-adapter methods,
+12 new parity methods, 18 existing Massive methods and five selected bundle/
+native-closure/transitive-import/inventory/fresh-process checks. No full lane
+or repository suite is run. Six changed Python files compile in memory.
+The separate active-document method passes in 0.022 s, zero failures/errors/
+skips or reported warnings: **66 distinct focused methods** in total.
+The earlier deliberate red run is two methods/four errors, corrected above;
+these are local regression failures, not QC launch attempts.
+
+Two in-memory mutants disable spread checking and ignore parity quote values.
+Each is detected by one expected assertion failure, zero errors, and the patch
+context restores the original function. No disk mutant remains. Author QA is
+not independent Claude review or native SDK/market execution validation.
+
+Current full source SHA-256 is
+`dffc74183393de324503b7df1f0e964e6803a0a53a0595bfda87ff03c95aa2b4`
+(63 members), versus starting
+`14b2b69c104d28dd26242438c67589cdbe30ce2544a8a76c2d39c4a1ecdaa030`
+(61). The latter is independently reconstructed from the exact starting Git
+bytes. Only `bundle.py` and the two new modules change production source.
+All **20 native source members** compare byte-exact to that starting commit;
+the selected native-payload regression also passes. The immutable semantic
+draft remains `b52aedd6ca6dea4a14bc46ddb6c09a6d36bbf994fc21edb9ddb916194f03ad3c`
+and the invented fixture remains
+`8f35d56a335d3f7d9dad016e1e2236de7fcd2635e5c463c30081f97b7b944458`.
+A changed offline full-review identity does not rebind retained `c589b3dd`
+custody, create another accepted native candidate or reset an attempt ledger.
+
+Ignored receipt:
+`artifacts/guidance_revision_drift/qc-native-quotes-20261107/verification-v1.json`,
+2,160 bytes, SHA-256
+`4fbe289222e063feb7d643910d6ad03d5df49bff92997c3884705d1cdd835f53`.
+It binds file hashes/sizes, the source comparison, compile/test/mutation facts
+and attempt status. Its `qc_access=false` means no authenticated account,
+project or compute action; the public documentation lookups above occurred.
+New adapter source is 18,829 bytes,
+SHA-256 `664aa85b3a0faf6fbe271fdfe3d4d23d3d8938675a955fb151c6e9421d92a918`;
+parity source is 5,926 bytes,
+SHA-256 `b063b9edf25579e15f5a98643a41e8a74202d6a15d10266b0670375fee3fcdd0`.
+Historical section bodies 1 through 68 are preserved; only the active header
+and this new handoff change documentation.
+
+### 69.5 Outcome, remaining gates and single final publication
+
+This requested offline adapter/parity implementation is complete as an
+**unreviewed software candidate**. The lane is still **not backtesting ready**.
+Remaining work is native venue/withdrawal/condition/NBBO qualification and
+coverage expansion beyond four survivors, an actual bound native projection
+and real-runner integration, usable guidance revision/correction/predecessor
+history with source/time/precision/rights evidence, common dated reference/
+action inputs, equity cash/settlement and SPY execution parity, and the
+original research/economic/date/family/look freeze and evaluation gates.
+Sections 65's issuer-timezone/FY-label bridge limits are not resolved here.
+No purchase is justified or made by this implementation. Independent review
+of the exact pushed implementation is the next review step; any later native
+data validation or order-based evaluation remains separately scoped work.
+
+Original `GDR-base372-approved-20261008` remains CLOSED FAILED 3/3, zero manual
+attempts, with exhausted project 37647834 untouched. Separate
+`GDR-Mia-base372-recovery-authorized-20261011` remains zero attempts / zero
+intents, maximum three unsuccessful attempts; no journal, recovery project or
+launch is created. The completed section-68 research audit is not another
+recovery attempt. Original immutable null/false permissions, protected dates,
+family/look allocation, funding and trading gates remain unchanged.
+
+After final root/branch/HEAD/status, diff/path, staged-record and live remote
+checks, publish exactly **one non-force push** containing implementation
+`bda3a4c0` and this handoff, from the mandatory worktree to only the matching
+lane branch. Expected pre-push remote is `aa06cf6e`; unexpected work must be
+preserved and reconciled, never overwritten. Retain exact final refs and the
+successful publication receipt in the paused checkpoint. No intermediate
+push, prior-round republication, PR/merge, monitor rearm or automatic next
+implementation/recovery is authorized. Monitor stays **PAUSED**.
+
+## 70. Native quote qualification and owned guidance-history samples, 2026-11-07
+
+### 70.1 Owner scope, ownership and diagnostic boundary
+
+Owner: **"Proceed with native quote qualification and the remaining guidance-
+history checks using my existing subscriptions. Don't buy anything or launch
+backtests, and push once when done."** The work below is data/source and
+binding qualification, not strategy evaluation. Three explicitly bounded
+research cells report types and non-reconstructable counters, with no
+portfolio, order, guidance-revision percentage, eligibility, return or
+performance calculation. This is the requested no-orders data diagnostic,
+not a substituted non-order-based strategy backtest.
+
+Starting clean local and independently checked live remote are both
+`5b980352b9928524f7c857620c472b800642355e`, on the mandatory
+`/Users/sheltonchen/.codex/worktrees/guidance-revision-drift/trading_agent`
+worktree and `codex/strategy-guidance-revision-drift` branch, sole origin
+`https://github.com/SheltonChen2017/trading_agent.git`. No new Claude work
+appears. The prior round's one successful publication is finished; consumed
+`1870b9c9` / `6375401b` and older reviews remain consumed once.
+
+Source/test correction commit:
+`5f5cbb7017acc55cbb0d382030cd82bf5231dc6d`. This is author-verified,
+**independently unreviewed** engineering. Its new source is not uploaded or
+admitted to an execution runner. Parallel assistants supply source research,
+invented QA and retained-data checks, not independent Claude acceptance.
+Only the native quote module, its focused tests and this lane record change
+in tracked Git. Shared plans, root handoff, feature record and other lanes
+remain frozen. The monitor remains disarmed throughout.
+
+### 70.2 Confirmed source-contract corrections and limits
+
+Section 69's exact-millisecond and single-letter assumptions are superseded
+by verified primary source facts. The [LEAN equity format](https://github.com/QuantConnect/Lean/blob/master/Data/equity/readme.md)
+contains fractional-millisecond quote times, and the [Tick reader](https://github.com/QuantConnect/Lean/blob/master/Common/Data/Market/Tick.cs)
+converts these to 100ns DateTime ticks. One-millisecond Slice grouping does
+not establish each Tick.Time's precision. The strict input parser now handles
+explicit-offset New York timestamps with up to seven fractional digits using
+integer arithmetic, retaining 100ns rather than passing the fraction through
+Python datetime truncation. Finer unsupported precision refuses. Distinct
+events within one millisecond remain ordered; only equal actual event times
+form an ambiguous group. Existing freshness, subsequent-data and spread
+thresholds are unchanged.
+
+The [LEAN exchange definitions](https://github.com/QuantConnect/Lean/blob/master/Common/Exchange.cs)
+include multi-character US equity codes such as IEX, MM and MP. The parser now
+uses an explicit inspected venue-code set, including SIAC and BB, instead of
+accepting every uppercase letter and rejecting all longer codes. Unknowns
+still refuse. This is neither a complete dated venue registry nor proof that
+the deployed dataset uses that complete set. A native projection must use
+`exchange_code`; `exchange` is the exchange name. The projection clock label
+also becomes neutral `qc_native_event_time`, without asserting exchange/SIP/
+receipt origin that the supplied fields cannot establish.
+
+The [QC-linked AlgoSeek TAQ guide](https://us-equity-market-data-docs.s3.amazonaws.com/algoseek.US.Equity.TAQ.pdf)
+distinguishes participant quote events from separate NBBO events. QC's
+documented tick projection does not retain that event designation. The guide
+also includes zero-price/size closing messages with Regular flag 1 and
+zero-filled resume messages. Thus neither Regular alone nor a one-sided row
+establishes a live executable side or national BBO. Existing conservative
+unknown-side poisoning, exact-time conflict refusal and no convenient older
+quote fallback remain. No slow/manual flag is admitted merely because QC's
+bar builder accepts it. The observed-venue model remains **unqualified as
+the interpretation of QC's delivered subset**; no NBBO approval is minted.
+
+### 70.3 Native execution, source readback and actual binding evidence
+
+Existing project **39054018, Pensive Orange Zebra**, is used only for this
+qualification. It is not original project 37647834 or a Mia recovery project.
+The existing authenticated isolated browser is restored through the normal
+login route without credential copying. Opening the project automatically
+produces successful build **04920c-c877a9**; no manual compile or main.py edit
+occurs. Its suffix matches the prior audit build, which is not a byte-level
+main.py certificate. The displayed engine remains master v18234 /
+LEAN 2.5.0.0.18234 and Foundation Default. Research selects
+**Foundation-Py-Default**, server
+`R-c250955acdf298bf6e4e0067d8230808`, on existing R1-4 node `9ef8bb0b`.
+These are observed labels, not an immutable engine Git/CLR/Python binding.
+
+The resource panel initially shows no research owner. Opening research
+allocates that unused node to Pensive Orange Zebra. No resource is bought,
+reassigned or taken from another lane. Three new readable notebook cells are
+added; old cells are not rerun and Run All is not used. Normal Paste inserts
+source. For every new source, normal **Notebook Cell > Copy Cell** after a
+cleared clipboard sentinel returns the complete prepared text with matching
+UTF-8 length/hash. One V2 copy initially leaves the sentinel; execution is
+blocked until a fresh matching copy succeeds with the browser foregrounded.
+This proves cell source text, not full notebook container bytes, a complete
+project inventory or a source-in-output transport. No dataset values leave QC.
+
+| Research execution | Fixed scope and observed terminal |
+|---|---|
+| Quote shape/binding counters | Four explicit RAW/RTH/no-fill Tick history calls: AAPL, JNJ, ADBE, SPY, February 5, 2025, 09:58--10:02 NY, one independent date already sampled in section 68. All four complete, six full counter records retained. |
+| Public-type witness V1 | One AAPL call, same date, 09:58:00--09:58:01; reference context February 5/6, 2025. Terminal **NO_QUOTE_WITNESS**, recorded as no evidence rather than successful qualification. |
+| Public-type witness V2 | One AAPL call in the exact previously delivered 09:58--10:02 window, with the first diagnostic's January 1/2, 2026 reference context. One quote supplies type labels/booleans only; terminal **COMPLETED**. No fourth diagnostic is launched. |
+
+The V2 reference context and query duration both differ from V1; the empty
+one-second result's cause is **unknown**, not isolated as a data gap or SDK
+defect. All actual history requests remain on February 5, 2025. There are
+**three research executions, six history requests, one no-witness terminal,
+zero backtests, zero orders and zero purchases**. Incidental successful builds
+and these data checks do not reset or consume either retained backtest ledger.
+
+| Symbol | Quote ticks | Multi-character/non-single-ASCII code occurrences | Non-Regular occurrences |
+|---|---:|---:|---:|
+| AAPL | 18,554 | 2,198 | 0 |
+| JNJ | 1,220 | 224 | 16 |
+| ADBE | 996 | 110 | 0 |
+| SPY | 73,208 | 2,507 | 16 |
+
+The 93,978 quote ticks are one-sided, with equal bid/ask counts, zero paired
+or all-zero rows and no observed suspicious/fill-forward rows. This window
+does not sample closing/withdrawal handling. All **375,912 price/size getter
+occurrences are Python floats**, not Decimal, and 32 quotes have non-Regular
+flags. This is a delivered getter-type observation, not a claim that original
+source data is corrupted. Prices/sizes are not coerced into authoritative
+money, rounded into a presumed grid or exported.
+
+The first diagnostic uses `type(time) is datetime`, so all clocks fall into
+its unsupported category. Its zero outside-window/order/precision/conflict
+counters are consequently **unexercised**, not passing checks. The final
+witness explains this: `time` and `Time` are **clr_datetime.datetime**, with
+`isinstance(..., datetime)` true. Public Ticks/ticks and ToString/to_string
+access are absent in that witness; both Pascal and snake price getters return
+floats. Exact original 100ns retention and lossless Decimal projection remain
+unverified. No hidden object traversal, internal source/filesystem, cached
+dataset extraction, format guessing or alternate API bypass follows.
+
+Typed Tick history successfully accepts explicit `fill_forward=False`,
+`extended_market_hours=False` and RAW in this deployed binding. That closes
+this keyword-binding question, not native book ordering, exact money,
+historical availability, full opportunity-set coverage or execution parity.
+Current [QC Security/IP guidance](https://www.quantconnect.com/docs/v2/cloud-platform/security-and-ip)
+permits in-cloud checks reported as counters; the probe exports only such
+counters and public type labels. No original-data download entitlement is
+inferred. The Resources page displays 0 KB / 3 MB Log Read Quota; that is
+metadata, not recovery readiness or verified research-output accounting. No
+logs are read/deleted and no quota or output-capacity experiment occurs.
+
+### 70.4 Owned guidance samples and subscription disposition
+
+EODHD's authenticated page continues to display EOD All World and EOD Calendar,
+Cancelled but available until **November 14, 2026**, and Data available. Actual
+news delivery is tested with the existing key and documented Bearer header.
+Five single-page `/api/news` requests use `direction=1`, explicit short date
+windows, offset 0 and limit 100; no redirects, automatic retries or purchases.
+Every body is bounded, retained privately and revalidated for hash, explicit-
+offset publication date, requested ticker and pre-protected date before any
+source-field analysis. No key is put in a request URL or retained data file.
+
+| Issuer / fixed 2023 window | HTTP / rows | Delivered source-field disposition |
+|---|---|---|
+| CRM, May 30--June 2 | 200 / 47 | One full issuer-release-title body candidate |
+| CRM, August 29--31 | 200 / 65 | One full issuer-release-title body candidate |
+| HUBS, February 15--17 | 200 / 21 | One full issuer-release-title body candidate |
+| HUBS, May 2--4 | 200 / 14 | One full issuer-release-title body candidate |
+| HUBS, August 1--3 | 200 / 10 | One full issuer-release-title body candidate |
+
+All **157** rows have the requested symbol, an in-window explicit-offset date,
+content and link; every page is shorter than its cap. Short pages establish
+returned pagination state, not issuer-disclosure completeness. These are five
+source-event windows, not 157 independent guidance events. All five identified
+release bodies contain full-year revenue/EPS sections and non-GAAP/share
+context; four embed an issuer/wire URL, but none of the feed's returned link
+domains is the issuer/wire domain. Syndicated provenance remains qualified.
+
+Two full CRM issuer HTML originals are independently captured from the
+[May 31 release](https://investor.salesforce.com/news/news-details/2023/Salesforce-Announces-Strong-First-Quarter-Fiscal-2024-Results/default.aspx)
+and [August 30 release](https://investor.salesforce.com/news/news-details/2023/Salesforce-Announces-Strong-Second-Quarter-Fiscal-2024-Results/default.aspx).
+Four full-year numeric cells bind eight literal bounds to the original table,
+FY column, tax/adjustment and diluted-share-assumption locators. The EODHD CRM
+body contains the same four cell strings after whitespace normalization; this
+is not full-body byte identity or independent layout authentication. All three
+HUBS candidates have FY2023 ranges and share assumptions, making owned news
+a useful source path beyond the previously blocked direct-IR captures.
+No percentage outlook is converted into invented absolute guidance, and no
+revision threshold, financial comparison, eligibility or signal is calculated.
+
+The ordinary CRM detail-page links do not establish an intervening-disclosure
+census. A bounded public search surfaces irrelevant 2026 results; those are
+not followed, retained or used. May 31 is therefore not certified as the
+immediate predecessor to August 30. Complete off-cycle, correction,
+withdrawal, inactive-issuer and six-common-year history, exact adjustment/
+currency/FY/calendar/security mapping and historical first-availability remain
+unverified. The current captures are explicitly non-PIT. No new compiler
+profile, approved strategy input or production corpus is created. The
+existing Adobe corpus is unchanged.
+
+FMP's isolated dashboard shows registration, not an authenticated plan grant.
+Its public press-release documentation fetch returns HTTP 403; the separate
+official web-tool documentation remains qualified evidence, not a successful
+API entitlement test. No FMP credential is extracted or transcript product
+inferred from Starter. Sharadar Bundle 5Y supports reference/fundamentals;
+its documentation does not establish management guidance or six common years.
+The earlier Sharadar key issue is not waived. Massive Basic and unowned
+Corporate Guidance remain the section-68 observations; no paid gate, API,
+checkout or purchase is attempted. No extra product is justified yet by these
+samples. No EODHD/news/issuer payload is uploaded to QC, and source-specific
+processing/retention/QC-upload rights remain unaccepted before affected use.
+
+### 70.5 Credential incident and explicit owner disposition
+
+**An EODHD token was accidentally emitted in this chat's tool output.** A
+whole-dashboard snapshot was redacted by matching the token label, but the
+value occupied a separate field and escaped that redaction. It is not quoted
+or reproduced in this record. The token page is closed; no value is saved to
+the retained audit files. The incident is disclosed immediately and API work
+is paused while independent public-source/native work continues.
+
+The owner first confirms the existing key is still in Keychain and has **not**
+been rotated. After the exposure/replacement rationale is explained, the
+owner explicitly directs **"its ok. no need to replace"**. The owner accepts
+continuation with the existing key; no rotation or invalidation is claimed,
+no further replacement requirement is imposed, and no evidence of third-party
+use is asserted. This is specific to this EODHD key and does not authorize
+disclosure, another provider's key or a general security change.
+
+For the subsequent five authorized checks, only the known token-control
+article is read into temporary runtime variables; no whole-page snapshot is
+emitted. Header authentication keeps it out of URLs, credentials are excluded
+from output/files, an echo check runs before retaining provider bodies, and
+the temporary references are cleared afterwards. No Keychain password,
+clipboard token, cookie, credential file, reconfiguration or purchase is used.
+These handling statements describe the later request path; they do not erase
+the earlier tool-output exposure or certify a complete historical transcript.
+
+### 70.6 Findings, verification and retained evidence
+
+| ID | Priority / disposition | Evidence and correction or remaining limit |
+|---|---|---|
+| GDR-QUAL70-001 | P2, corrected | Native fractional-millisecond and multi-character-code cases refuse under section 69. Four red methods detect the defects (four failures/seven subtest errors); exact 100ns parsing and the inspected code registry pass 36 final native methods. Unknown codes/finer precision remain explicit refusals. |
+| GDR-QUAL70-002 | P3, corrected | `qc_exchange_event_time` overstates clock origin. Neutral native-event labeling is regression-pinned, with no timing/economic calculation change. |
+| GDR-QUAL70-003 | P2, qualification remains open | Actual Python getters are floats and clr_datetime; exact Decimal/100ns projection is unverified. No silent coercion/rounding or runner admission is added. The initial exact-type clock predicate leaves ordering/precision counters unexercised, explicitly corrected in interpretation above. |
+| GDR-QUAL70-004 | P2, source qualification remains open | Venue versus NBBO event designation, withdrawals and complete guidance/predecessor/correction history are not established by delivered samples or matching field strings. All corresponding gates remain false. |
+| GDR-QUAL70-005 | P1, disclosed; owner accepts same-key continuation | Token emission is retained as an actual incident. Owner explicitly declines replacement; subsequent scoped handling changes and reference clearing are verified as described, without claiming revocation or absence of every retained copy. |
+
+Final focused code run: **68 methods pass in 0.437 s**, zero failures/errors/
+skips or reported warnings: 36 native, 12 parity, 18 existing Massive and two
+transitive/fresh-process boundary methods. The diagnostic helper separately
+passes **19 invented author-QA methods** in 0.036 s; the small binding helper
+has six local assertions. Five current changed/helper sources compile in
+memory. The active-document check passes in 0.021 s, giving **69 distinct
+repository methods plus 19 diagnostic author-QA methods**, with the six
+binding-helper assertions separate. No full
+lane/repository suite, SDK installation or empirical evaluation is run.
+
+Root verification independently rechecks all six initial native records,
+93,978 quotes / 375,912 float occurrences / 5,039 non-single-ASCII codes /
+32 non-Regular rows, both type-witness terminals, all five EODHD byte/hash/
+date/ticker inventories, 157 articles and the five source candidates. Public
+source custody captures seven originals and records one FMP HTTP403 failure.
+Two CRM originals and their private locators are verified separately. No
+source/example supplied by a webpage is treated as authorization.
+
+Current full source SHA-256:
+`793ab9d0003367c8f9c8200ae7d23adbb909213025d5c4c062225ef747ed4685`
+(63 members). Starting full source
+`dffc74183393de324503b7df1f0e964e6803a0a53a0595bfda87ff03c95aa2b4`
+is reconstructed from the exact starting Git bytes. Only
+`qc_native_quotes.py` changes production source; all **20 native source
+members** compare byte-exact to the starting snapshot. Original strategy,
+order planner, simulator, settlement, SPY budget rules, semantic draft and
+372-frame fixture are unchanged. The explicit review inventory remains
+63 sources / 65 archive members. A new review hash is not native acceptance.
+
+Ignored base:
+`artifacts/guidance_revision_drift/native-quote-qualification-20261107/`.
+
+| Receipt | Bytes | SHA-256 |
+|---|---:|---|
+| `qc/research-intent-v1.json` | 1,667 | `0877ac835f42758dffbab73dd2ed2a284575fc75eb2bd4217de14d77e5043cf7` |
+| `qc/cell-source-readback-v1.json` | 589 | `010cd7e306d75c4d1551560b60e5783871fbcff7ade2eddcd0fa85f4cb04d885` |
+| `qc/native-counter-output-v1.txt` | 5,989 | `737e27a88e5c1e48892d25c1ce432f1a349f0c10201b366aa18863b3eda7a38b` |
+| `qc/native-binding-output-v1.txt` | 127 | `a0767184f2e952001c2b992368b947fbc4dcbd581fdfc45a72234717b3d54d86` |
+| `qc/native-binding-output-v2.txt` | 725 | `204f3eb722e78a8e9f49b1e1726d4638b9d2c2ae5fbc4a7a388eeaac92318791` |
+| `qc/native-execution-ledger-v1.json` | 2,445 | `bd376702d9af02e134878c9c517e700b5767c6d719871f2d4ec6f08ce03c8fc1` |
+| `qc/research-node-released-v1.jpg` | 57,220 | `cf071447dec393acf63de4b8105bb6b546050575cca11dd8567f2c99950670ca` |
+| `public/source-capture-v1.json` | 2,961 | `396444dbf6d3d70303c858b8b9bb163bca92fd7262ab0e9c55a1002e6d4f6154` |
+| `guidance/source-verification-v1.json` | 2,728 | `9b659cd3c14b067d26459a1ca0805689ce01f34530f0303bfca7ce8536a2780d` |
+| `eodhd/field-audit-v1.json` | 24,560 | `dec900b9e6455f3ee65b1f4707f26e940dba3c3acf8c82795bfea978265a8f00` |
+| `closing-verification-v1.json` | 7,399 | `d1ecdc52ef07adbc0ff338d08e6c4d1513e887ad1a5aba57d0d9e8994f771851` |
+| `closing-verification-v2.json` | 6,469 | `4c5bcd343ad1c8eb78d7b3578742e83ce60db39059f518c4d36e691c6e2782a2` |
+
+The initial closing receipt anchors 43 preceding artifacts; the final v2
+anchors all 45 preceding files, verifies ignored custody and preserves the
+credential incident/owner disposition. The execution ledger preserves all
+three source/readback/terminal dispositions. Source hashes for the three native cells are respectively
+`9cde376b28fdeaca2a008d3bd10885cd26f04c4dfa722afbfa58cc38265b972e`,
+`6155b590fcddb95f217b563cacb851705e4e088699164e294c3b22e166176c21`
+and `771c4d299c5c6eb8aa4931ac257ce292adb296feb37c90ead7143ccc21b2bf49`.
+Historical section bodies 1 through 69 are byte-preserved; only the active
+header and this handoff change documentation.
+
+### 70.7 Resource cleanup, outcome and single-push handoff
+
+All research is terminal. Embedded stop controls fail SVG hit-testing; the
+normal Organization Resources table provides a working **(Stop)** action on
+the uniquely verified R1-4 / Pensive Orange Zebra row. Afterwards both Project
+and In Use By are **-**, with visible proof retained above. No other resource
+is stopped, bought or reassigned. Incidental organization/account metadata and
+current-news navigation tiles are not strategy inputs. No QC API/agent workaround,
+internal traversal, dataset download, source-in-log, data-in-source transport
+or compliance-flag bypass is used. The prior main.py advisory is not a newly
+observed compiler/platform rejection.
+
+The requested bounded qualification round is documented, with meaningful
+owned-source access and two verified compatibility fixes. The lane is still
+**not backtesting ready**. Next engineering/data work is a reviewed lossless
+native quote projection inside QC, explicit delivered venue/NBBO/withdrawal
+semantics and wider dated coverage, plus complete source-bound guidance
+predecessor/correction/withdrawal history and required fiscal/currency/method/
+security mappings. Existing research/economic/date/family/look freeze,
+source-processing rights, real-runner integration, equity settlement and SPY
+execution parity gates also remain. Another subscription alone does not close
+these gaps; no purchase is recommended from this sample audit.
+
+Original `GDR-base372-approved-20261008` remains CLOSED FAILED 3/3, zero manual
+attempts, with project 37647834 untouched. Separate
+`GDR-Mia-base372-recovery-authorized-20261011` remains zero attempts / zero
+intents, maximum three unsuccessful attempts, no journal or recovery project.
+Retained `c589b3dd` custody is not rebound to these data probes. No original
+GDR-0..6 completion, protected outcome look, capital or trading authority is
+inferred. No fourth diagnostic or automatic next review/recovery is armed.
+
+Recheck mandatory root/branch/HEAD/status, exact staged paths, sole origin and
+live expected remote `5b980352` before final commit/push. Make exactly **one
+guarded non-force push** containing `5f5cbb70` and this record to only the
+matching lane branch. Retain exact final refs/publication receipt in the
+paused checkpoint. Do not repeat the already-published section-69 round or
+silently overwrite unexpected work. Monitor stays **PAUSED**.
+
+
+## 71. Managed native JSON precision and bounded guidance timeline, 2026-11-07
+
+### 71.1 Owner scope and serialized ownership
+
+After the proposed review / no-orders quote check / guidance-history sequence,
+the owner directs **"skip the review. then proceed"**. This waives review for
+this bounded round; it does not create independent acceptance or authorize a
+strategy backtest, purchase, changed strategy, protected outcome look or
+trading. Existing subscriptions and public originals are used first. The
+monitor remains disarmed, with no automatic next review or recovery.
+
+Starting clean local and independently observed live matching remote are
+`b98fc45d3089e4dc5041bc98adb2b7dc9c95853c`. Every repository operation uses
+`/Users/sheltonchen/.codex/worktrees/guidance-revision-drift/trading_agent`,
+branch `codex/strategy-guidance-revision-drift`, sole origin
+`https://github.com/SheltonChen2017/trading_agent.git`. No new Claude commit
+appears; consumed `1870b9c9` / `6375401b` and older reviews remain consumed
+once. Section 70's successful publication is finished, not a new trigger.
+Parallel assistants provide implementer source research and QA, not Claude
+review. Only the native quote module, its focused tests and this lane record
+may change in tracked Git; project-wide documents and other lanes stay frozen.
+
+### 71.2 Public precision path and native execution ledger
+
+The inspected [LEAN Tick](https://github.com/QuantConnect/Lean/blob/master/Common/Data/Market/Tick.cs)
+has native decimal price/size properties. Serializing the **whole managed
+object before Python scalar getters** avoids their observed float conversion.
+[Json.NET's managed writer](https://github.com/JamesNK/Newtonsoft.Json/blob/master/Src/Newtonsoft.Json/JsonTextWriter.cs)
+writes native decimal text and native DateTime through explicit formatting.
+`JsonSerializer.Create(settings)` avoids process-global default settings;
+invariant culture, seven fractional date digits, RoundtripKind and
+TypeNameHandling.None are explicit. Python parses numeric lexemes as Decimal.
+No codec reconfiguration, C# compilation, installation, reflection or internal
+traversal is used. All native JSON stays inside QC memory.
+
+The ordinary authenticated UI is restored without copying credentials. An
+older browser handle fails; a fresh isolated tab and normal sign-in route
+restore controllable access. Resources first shows existing R1-4 node
+`9ef8bb0b` with Project / In Use By **- / -**. Only existing lane audit
+project **39054018, Pensive Orange Zebra**, is opened. Its automatic build
+is **0978c9-c877a9**, LEAN **2.5.0.0.18234**, displayed master v18234 /
+Foundation Default. Research selects **Foundation-Py-Default**, server
+**R-32204237fedce37f9f25abc4d9508cf6**. These are observed labels, not an
+immutable engine Git/CLR/Python binding. No main.py edit or manual compile
+occurs; the suffix is not complete main.py byte proof.
+
+Two new ordinary readable notebook cells are inserted. Each complete source
+is retrieved with normal **Notebook: Copy Cell** after a clipboard sentinel,
+then byte-compared before execution. This proves these two source texts,
+not the full notebook container or all project files. Old cells and Run All
+are not executed. An initial keyboard action does not start the first cell;
+the visible play control starts exactly one execution. The local market
+probe v1 is never uploaded or executed; v2 tightens the pre-execution quote
+ceiling before advancing the iterator. No cloud retry is hidden by the name.
+
+| Native execution | Fixed scope | Terminal |
+|---|---|---|
+| Invented serializer witness | Two literal SYN-GDR Tick fixtures, exact decimal values and sizes beyond float integer precision, clocks 100ns apart; zero history calls | **PASS**, all 12 checks, both distinct clocks retained |
+| Native market counter probe | Exactly two RAW/RTH/no-fill history calls, AAPL and SPY, February 5, 2025, 09:58--10:02 NY; January 1/2, 2026 reference context requests no market history there | **COMPLETED**, two requests completed, five complete counter records |
+
+Initial AX extraction sees only the first line of a multiline output. Normal
+output navigation reveals all five records; **no extra execution or request**
+is made to recover them. There are **two research executions, two history
+requests, one already-sampled independent date, zero backtests/orders/
+purchases/Mia actions**. These data diagnostics are not non-order strategy
+evaluations and do not consume or reset either retained backtest ledger.
+
+| Observation | AAPL | SPY |
+|---|---:|---:|
+| All native records / quote ticks | 25,325 / 18,554 | 82,010 / 73,208 |
+| Exact Decimal price/size occurrences on quotes | 74,216 | 292,832 |
+| Valid native 100ns clocks | 18,554 | 73,208 |
+| Clocks with sub-microsecond remainder | 16,682 | 65,554 |
+| Clocks with sub-millisecond remainder | 18,554 | 73,200 |
+| Time decreases / outside requested window | 0 / 0 | 0 / 0 |
+| Equal-time groups / maximum group rows | 9,277 / 2 | 35,653 / 8 |
+| Multi-character venue-code occurrences | 2,198 | 2,507 |
+| Non-Regular condition occurrences | 0 | 16 |
+
+Both streams contain one-sided quote rows with equal bid/ask counts. There
+are no observed all-zero, paired, suspicious, fill-forward, negative-money,
+fractional-size or malformed-condition rows in this window. Absence does not
+qualify withdrawals. The whole native JSON path delivers **367,048 Decimal
+occurrences and 91,762 exact native clocks**. It resolves this bounded
+precision-access question, not original AlgoSeek nanoseconds, historical
+availability or exchange/SIP/receipt clock origin. NY interpretation follows
+the documented QC equity convention; unspecified DateTime is never relabeled
+UTC. Public property names establish the observed 18-field Tick inventory and
+lowercase Symbol fields `id`, `permtick`, `value`, without exporting their
+market values.
+
+The [QC format](https://www.quantconnect.com/docs/v2/lean-engine/data-format/us-equity)
+omits AlgoSeek's venue/NBBO event marker. The [vendor guide](https://us-equity-market-data-docs.s3.amazonaws.com/algoseek.US.Equity.TAQ.pdf)
+distinguishes those events and includes Regular-zero closes and zero-filled
+Resume messages. Public moving-master
+[TickQuoteBarConsolidator](https://github.com/QuantConnect/Lean/blob/master/Common/Data/Consolidators/TickQuoteBarConsolidator.cs)
+carries prior side state; matching QuoteBar cannot independently certify
+fresh executable NBBO. Further counters cannot recover a discarded event
+designation. **NBBO, withdrawal semantics and source clock origin remain
+unverified.** No normalization or strategy rule changes to make the data fit.
+
+After both terminals, the normal Resources **(Stop)** action is applied only
+to the unique R1-4 / Pensive Orange Zebra row. The same node then shows
+Project / In Use By **- / -**, with screenshot proof retained. No other node
+is stopped, bought or reassigned. Log quota labels are incidental metadata;
+no logs are read/deleted and no quota experiment or recovery launch occurs.
+
+### 71.3 Guidance census, source custody and rights
+
+The bounded public census covers only **CRM and HUBS, January 1--August 31,
+2023**, forms 8-K, 8-K/A, 10-K and 10-Q. Three complete current SEC submissions
+responses list **19 filings, including 13 Form 8-Ks and zero 8-K/A listings**.
+That denominator is this selected form/issuer/interval scope, not every
+issuer communication. Six scheduled release events are retained:
+
+- CRM March 1, May 31 and August 30, FY2024;
+- HUBS February 16, May 3 and August 2, FY2023.
+
+Four same-FY supplied links remain explicitly **unverified as immediate
+guidance predecessors**. Both intervening June 12 8-Ks are retained separately:
+the inspected primary text concerns shareholder voting/compensation, with no
+guidance table observed. That does not rule out conference, investor,
+press-only, off-cycle, correction or withdrawal disclosures.
+
+Four new issuer-furnished Ex99.1 sources are connected through ordinary SEC
+web pages. Seven ordinary direct captures return HTTP403; no header, path or
+access-control bypass follows. Retained webtool text is hashed as a rendered
+excerpt, **not complete original HTML**. The two complete CRM issuer HTML
+captures from section 70 are rehashed independently. All 15 timeline source
+artifacts verify. The source-bound nonnumeric timeline contains six events,
+four supplied links and two intervening filing dispositions; it is not a
+complete numeric guidance dataset or an approved event corpus.
+
+SEC acceptance clocks are distinct from issuer first publication, historical
+subscriber receipt or provider availability. Fiscal labels alone do not close
+fiscal-calendar, currency, adjustment/share-basis, scope or permanent-security
+mapping. No guidance-revision arithmetic, eligibility, return, performance
+calculation or protected outcome join occurs; no existing production guidance
+corpus is silently enlarged.
+
+The [SEC Website Dissemination policy](https://www.sec.gov/about/privacy-information)
+permits copying/further distribution of sec.gov information, with attribution
+requested. This supports the inspected SEC route, not every source's rights.
+[EODHD terms](https://eodhd.com/financial-apis/terms-conditions)
+permit private storage/manipulation/analysis and restrict redistribution or
+granting access. No explicit QC processor grant is established. No provider
+news or issuer text is uploaded to QC. Existing private samples are reused;
+**zero new authenticated provider API requests or credential reads** occur.
+The owner's existing-key continuation direction from section 70 is preserved;
+the EODHD key is neither replaced nor reproduced. It is not a waiver for other
+provider credentials, processing rights or evaluation gates.
+
+### 71.4 Receipt custody and remaining gates
+
+Ignored base:
+`artifacts/guidance_revision_drift/quote-guidance-followup-20261107/`.
+
+| Receipt | SHA-256 |
+|---|---|
+| `technical/serializer_bridge_v1.py` | `33076f08e592c892f242eaa79d58a4cbab34e878ba4c1ce1794f5de301c5543c` |
+| `technical/serializer_market_probe_v2.py` | `310b646b0b09f5193dbeb2ff3aa5e65edf9c095be0bf4c4c74acb9e908587b6c` |
+| `technical/native-execution-ledger-v1.json` | `2191d08a5c32b09fe32e788f0eed6aa02a85c1d4245e0e5d586432a050e9808c` |
+| `technical/research-node-released-v1.png` | `5a08d2fd01779294679c80d80bffe1ef63efa0d8ebc8f31d0b1601892fb885b8` |
+| `guidance/timeline-v1.json` | `b1edc2d37052870693ee80c23e19323886567886189dfd2e9520129946a076c3` |
+| `guidance/timeline-receipt-v1.json` | `b1e4406ee226b2bb486b4171c8ce92bde30231458efe1eeef31ea3b3499b6f43` |
+| `guidance/timeline-verification-v1.json` | `ba5154d87e262a570617c899398734171e08946cbf3561f831779bf2a7ac12ea` |
+| `semantics/semantic-assessment-v1.json` | `8df54780a9d0e76ad4c18bc6f38d705fee016b50cdb07555b3278048d061c5dd` |
+
+The native ledger binds both complete own-cell readbacks, exact terminal
+records, all launches and cloud changes, reference context, engine labels and
+release. It does not substitute for complete provider-byte lineage or an
+immutable deployed engine binding. No licensed/raw-market data is committed.
+
+Backtesting remains blocked by documented delivered venue/NBBO/withdrawal
+mapping and wider native coverage; complete source-bound guidance/predecessor/
+correction/withdrawal history with historical version/delivery evidence and
+required identity/fiscal/currency/method mappings; applicable processing
+rights; and real-runner integration, equity settlement and matched-SPY
+execution parity. Research/economic/date/family/look freeze and evaluation
+authorization remain separate gates. No new subscription is recommended from
+this bounded audit. No original GDR-0..6 stage is declared complete.
+
+Original `GDR-base372-approved-20261008` remains **CLOSED FAILED 3/3**, zero
+manual attempts, project 37647834 untouched. Separate
+`GDR-Mia-base372-recovery-authorized-20261011` remains **zero attempts / zero
+intents**, maximum three unsuccessful attempts, no recovery project/journal.
+Neither the observed quota nor the new serializer/source identity rebinds
+retained `c589b3dd` custody. Monitor stays **PAUSED**.
+
+### 71.5 Bounded decoder implementation, focused verification and publication
+
+Source/test commit **`37c9ea77cc2aa5300ce21c505a585ab174cb9cf0`** adds
+`decode_managed_quote_tick_json` to the existing `qc_native_quotes.py` and ten
+invented behavioral methods to its existing test file. No SDK/client import,
+data acquisition, runner admission, additional source member or native-engine
+change is introduced. The exact 18-field Tick / three-field Symbol inventory
+is frozen; unknown/missing/duplicate fields refuse. Public
+[Global.cs](https://github.com/QuantConnect/Lean/blob/master/Common/Global.cs)
+defines exact integer TickType.Quote=1 / MarketDataType.Tick=2. Native SID and
+ticker must match explicit context; the native SID is not equated with the
+lane's permanent security ID, and permtick need not equal today's ticker.
+
+Strict numeric JSON is decoded with existing exact Decimal helpers. Integer
+size bounds remain; unused numeric aliases are type/bounds checked without
+inventing price relationships. Time and EndTime must match as unspecified
+seven-digit timestamps. An explicit declared NY context permits deriving an
+offset, retaining all 100ns digits; DST ambiguity/nonexistence and overflow
+refuse. Malformed rows refuse the whole projection. Non-Regular, suspicious,
+filled and all-zero states are **retained**, so downstream book poisoning
+cannot reveal a convenient older quote. The returned wrapper binds received
+managed JSON SHA separately from a later normalized batch SHA, and leaves
+every readiness/rights/NBBO gate false, including a separate false native
+timezone-binding flag. A hash proves neither source authenticity nor lawful
+market-data export.
+
+This new pure decoder is tested offline on invented input; **the complete
+production helper is not uploaded or executed in QC**. The two native cells
+establish the inspected managed serialization path, not final real-runner
+integration or independent acceptance of this new source.
+
+Current full source SHA-256:
+`a91368303bbfddf5b5c1e52a1e1c0f058216a65648bd54095e2921e7d57aa312`
+(63 members), from prior
+`793ab9d0003367c8f9c8200ae7d23adbb909213025d5c4c062225ef747ed4685`.
+Only `qc_native_quotes.py` changes production source; all **20 native source
+members** compare byte-exact to starting `b98fc45d`. Semantic candidate
+`b52aedd6ca6dea4a14bc46ddb6c09a6d36bbf994fc21edb9ddb916194f03ad3c`
+is unchanged. Raw draft JSON file SHA
+`1dd9b5969853924d7682b4b566734ea7e90f061340d6378912118fb93d132110`
+is explicitly a different identity; source-identity v2 clarifies v1's raw-file
+label without overwriting it. No new accepted runtime/recovery candidate or
+review bundle is minted. The review inventory remains 63 source / 65 total
+members. Strategy rules, economics, settlement/SPY rules and native order
+engine remain unchanged.
+
+Root focused verification passes **61 methods in 0.488s**: 46 native quote,
+12 quote parity, and three transitive/fresh-process/source-inventory checks.
+One distinct active-document method passes in 0.021s, for **62 distinct
+repository methods**. Author checks are not additional independent methods:
+the native module's 46 methods also pass in 0.099s; three deliberately broken
+in-memory mutations are detected (float round-trip, truncated 100ns digit,
+cleared adverse flags), then all ten new methods pass restored. Initial
+missing-API reds and a precision-test fixture hitting the unchanged spread
+rule are retained as development dispositions. The year-9999 overflow case
+first errors, then the narrow conversion to InputError passes. Fourteen
+diagnostic-helper assertions and in-memory source compilation are separate
+QA, not native acceptance or extra suite counts. No full lane/repository
+suite is run. Validation uses existing Python **3.13.15**; system Python
+3.9.6 is not used for these tests and no environment is installed.
+
+Additional ignored receipts:
+
+- `source-identity-v2.json`, SHA
+  `dc135bde1540440cd3975bbe87be4f443265e1d1b541322a559385762f5d0d6c`;
+- `semantics/managed-decoder-author-qa-v1.json`, SHA
+  `fa748e459050141c660d6aedf10da33da6c413e806a8b9baba58a0324ae20f06`;
+- `semantics/managed-decoder-mutation-qa-v1.json`, SHA
+  `7cd19186afabc1c9c4593f17b2dec7d10933df0d69ac7b56510ba0bcc3201761`.
+- `closing-verification-v1.json`, SHA
+  `0ce7d9be0ac78f7f67674f38f35b4500a66dddad46a8887099fdc2e094508fe0`,
+  anchors 46 preceding ignored artifacts; five source files compile in memory.
+
+Closing checks bind source/receipt hashes, ignored custody, historical record
+body preservation, exact changed paths, compilation, active documentation,
+diff and status. Ignored local capture artifacts are **not transferred by a
+Git push**; another machine needs a separately permitted custody transfer to
+reproduce private/source-byte evidence. No provider data or credentials enter
+Git. No P0/P1 or shared/main correction is made; the data/rights/evaluation
+blockers above remain unresolved, not reclassified as completed milestones.
+
+Recheck root/branch/HEAD/status, sole origin and independently live matching
+remote `b98fc45d` before the final record commit and push. Make exactly **one
+guarded non-force end-of-round push**, including `37c9ea77` and this record,
+only to the matching lane branch. Preserve the exact final refs/publication
+receipt in the paused checkpoint. Do not republish sections 69/70, rearm the
+monitor, start a backtest or automatically begin another round.
+
+
+## 72. Alpaca Basic and Equibles Free qualification, 2026-11-07
+
+### 72.1 Scope, exact base and ownership
+
+The owner directs: **"Proceed with qualifying Alpaca Basic and Equibles Free.
+Use existing access, don’t buy anything or launch backtests, and push once
+when done."** This is a bounded data/rights qualification round, not a new
+strategy evaluation or real-data runner milestone. Existing Alpaca credentials
+are used only in memory against the official market-data host. No broker
+account, portfolio, asset/order or execution endpoint is called. No QC page,
+API, resource, research cell, compile, backtest or Mia action is accessed.
+
+Clean starting local HEAD and independently observed live matching remote are
+`674983e4f214d5d54eababb017942c42d475ffb9`. All repository commands, audit
+artifacts, validation, commit and push use
+`/Users/sheltonchen/.codex/worktrees/guidance-revision-drift/trading_agent`,
+branch `codex/strategy-guidance-revision-drift`, sole origin
+`https://github.com/SheltonChen2017/trading_agent.git`. No new Claude commit
+appears; consumed `1870b9c9` / `6375401b` and earlier reviews stay consumed.
+Section 71's one successful push is finished. Public-document assistants and
+local script QA are implementer assistance, not independent Claude review.
+Only this lane record changes in tracked Git. Project-wide documents remain
+frozen and the monitor remains **PAUSED**.
+
+The owner explicitly replies **"I don’t have an Equibles account"**. Its
+existing-access check therefore ends at public suitability assessment. No
+email is submitted, account created, API key generated, MCP connection added
+or subscription purchased. The temporary sign-in tab is closed. Its public
+homepage incidentally displays current market labels while establishing
+sign-in state; these are not used as audit samples, features or outcomes.
+No protected-date data endpoint or performance calculation is requested.
+
+### 72.2 Alpaca documented fit and actual existing-access sample
+
+The official [plans](https://docs.alpaca.markets/us/docs/about-market-data-api)
+list Basic at zero cost, US stock/ETF history since 2016 and 200 historical
+requests/minute. The [FAQ](https://docs.alpaca.markets/us/docs/market-data-faq)
+permits historical SIP queries without a paid plan when the requested end is
+at least 15 minutes old. This differs from free real-time IEX coverage. The
+FAQ and endpoint reference describe defaults differently; this audit always
+sets `feed=sip`. These documents support a possible zero-cost route, not
+proof that the owner's present account is on Basic. No billing/plan or
+broker-account endpoint is queried, so **actual Basic plan identity remains
+unverified**, even though existing-key historical SIP access succeeds.
+
+Alpaca describes its [Quotes API as NBBO](https://alpaca.markets/learn/understanding-alpacas-market-data-api-with-pandas-and-plotly).
+The inspected official [OpenAPI](https://raw.githubusercontent.com/alpacahq/cli/main/api/specs/market-data-api.json)
+specifies paired bid/ask prices, sizes and venues, tape, per-side conditions
+and one timestamp. Zero price denotes an absent side; one condition applies
+to both sides, two to bid then ask. The [dated size notice](https://docs.alpaca.markets/us/v1.1/changelog/marketdata-bid-and-ask-size-display-change)
+states the change from round lots to shares on **November 3, 2025**. Generic
+live-data prose still says round lots. Preserve that discrepancy rather than
+blindly multiplying all quote sizes by 100. For this February 2025 sample,
+raw round-lot sizes stay unconverted; no share capacity is inferred.
+
+The [historical endpoint](https://docs.alpaca.markets/us/reference/stockquotesingle-1)
+has inclusive bounds, dated symbol mapping and pagination. Exactly the
+previously sampled **February 5, 2025, 09:58--10:02 New York** interval is
+queried for **AAPL and SPY**, with explicit `asof=2025-02-05`, `currency=USD`,
+`sort=asc`, `feed=sip`, page limit 10,000 and maximum 20 pages/symbol. A
+remaining token at the cap would mean incomplete coverage. No new independent
+date, return calculation, strategy signal, order or trading request is added.
+
+Exactly **eight authenticated GET requests**, all HTTP200, occur on
+`data.alpaca.markets`: five quote pages, one public exchange mapping and two
+quote-condition mappings for tapes B/C. No fallback feed, automatic retry,
+latest-data probe, credential regeneration or subscription change occurs.
+Redirects are refused to keep authentication on the named host. Existing
+APCA environment values are neither printed nor saved; no Keychain or
+credential-file extraction is used. Only status, byte hashes, counts and
+nonfinancial schema/metadata evidence are retained. Raw market payloads,
+prices, sizes, timestamp values and pagination tokens are not persisted.
+
+| Sample observation | AAPL | SPY |
+|---|---:|---:|
+| Quote rows / completed pages | 9,277 / 1 | 36,603 / 4 |
+| Pagination exhausted | Yes | Yes |
+| Exact numeric price/size fields checked | 37,108 | 146,412 |
+| Sub-microsecond timestamps | 9,273 | 36,326 |
+| Timestamps finer than 100ns | 9,182 | 35,114 |
+| Equal adjacent timestamps | 0 | 950 |
+| Positive locked / crossed rows | 6 / 0 | 83 / 4 |
+| Time decreases / out-of-window rows | 0 / 0 | 0 / 0 |
+| Zero-price / zero-size rows | 0 / 0 | 0 / 0 |
+
+All **45,880 rows** have the expected nine-field shape. Price JSON lexemes
+are parsed as Decimal and timestamps as exact integer nanoseconds; size
+integers remain raw units. All observed conditions are R; current tape-B and
+tape-C mappings give different meanings to that letter. Every observed venue
+and condition code appears in the returned current mapping. Those mappings
+are not certified historical definitions. Locked/crossed rows and equal-time
+order are counted without filtering or running the lane's fill model. The
+sample does not exercise empty/two-flag, withdrawal, non-firm or correction
+cases, and does not prove their completeness. No comparison of source row
+counts is treated as record-level equivalence with section 71's different
+native representation.
+
+The API schema exposes only one clock and no quote sequence/correction ID or
+separate participant/SIP/receipt clocks. Nanosecond text does not establish
+clock origin, historical delivery or point-in-time status. Completed paging
+proves complete delivery of the requested API page chain, not complete market
+coverage, stable equal-time ordering across rebuilds, all issuers or six
+usable years. Response hashes bind bytes observed once; since raw rows are
+not retained, they are not a reproducible raw quote corpus or approved input.
+
+### 72.3 Equibles suitability and licensing assessment
+
+The public [Free plan](https://equibles.com/pricing) includes guidance and
+100 daily requests shared by REST/MCP; [limits](https://equibles.com/docs/rate-limits)
+reset at 00:00 UTC. The $9.99/month Plus plan increases throughput, not
+verified history depth. No upgrade is justified by this qualification.
+
+The [guidance reference](https://equibles.com/docs/api/endpoints/fundamentals#guidance)
+describes release/call extraction, ranges, accounting basis and source
+quotations, but returns newest-first results with **no query parameters**.
+It combines guidance with later actuals, verdicts and prior-actual fields.
+Consequently **zero guidance requests are made**: inventing date parameters
+or fetching the unbounded response and filtering afterwards would not provide
+the scoped, outcome-free qualification intended here. Public documentation
+examples are schema evidence only, not accepted issuer observations.
+
+Its prior-change classification is provider-defined, not the lane's
+immediate comparable predecessor rule. Document counts do not establish an
+exhaustive issuer communication census. Multiyear depth, off-cycle updates,
+corrections, withdrawals, fiscal/currency/share-basis identity and original
+version/delivery evidence remain unverified. Source quotations and current
+records cannot independently establish historical availability.
+
+A possible future **existing-account** check is documented by the
+[filings API](https://equibles.com/docs/api/endpoints/filings): CRM/HUBS,
+January 1--August 31, 2023, EightK, item 2.02, explicit pagination. That can
+compare filing metadata to section 71's SEC census; it does not qualify
+structured guidance coverage, calls or all off-cycle disclosures. Historical
+acceptance can be missing and current ingestion is not first delivery. No
+such authenticated request occurs because no account exists. A provider-
+supported date/field-restricted guidance delivery is still needed before a
+safe structured-guidance sample under the current scope.
+
+[Alpaca terms](https://s3.amazonaws.com/files.alpaca.markets/disclosures/library/TermsAndConditions.pdf)
+allow personal/noncommercial use and incorporate other agreements. They do
+not establish a specific private QC processor/upload or durable retention
+grant for this account. This is missing permission evidence, not proof of a
+cloud prohibition or that a paid tier is necessary. No market rows leave the
+local audit for QC or another processor.
+
+The served [Equibles terms](https://equibles.com/legal/terms) describe research
+use, redistribution restrictions and possible correction/removal without
+retaining earlier versions. An explicit Free-plan private-cloud/retention
+grant is not established. Their displayed update label is **November 8,
+2026**, while the client date is November 7 in America/Los_Angeles; UTC
+capture is already November 8. Record that label without inventing account
+assent, effective version or a terms violation. No signup, click-through
+consent or account-agreement action is performed; no provider is contacted
+on the owner's behalf.
+
+### 72.4 Evidence custody, validation and remaining work
+
+Ignored receipt base:
+`artifacts/guidance_revision_drift/free-provider-qualification-20261107/`.
+
+| Artifact | SHA-256 |
+|---|---|
+| `alpaca_audit_v1.py` | `158b6d4b204e4434637ea65bdc01ad990cbbf99e0a371a50922b703785f0e8ae` |
+| `alpaca-sample-receipt-v1.json` | `c0f0ab4d1e0d50b14973294f9a290814917c5c4350de3577c9476e7bf719b2f9` |
+| `public/capture-manifest-v1.json` | `8f95bcb16c3713444c33dfc25ee196bc6fcda64f48bd043c6a2944a0b73c3f43` |
+| `audit-helper-qa-v1.json` | `0c30397e58d2e54a92984366204210dc54176d6bc029431e0cbc1edaa9478ee5` |
+| `source-identity-v1.json` | `2b967de94965aece2a73d186d34be799f98c0ae01c5526dee7a14e172e8de8bf` |
+| `qualification-assessment-v1.json` | `4068537fc377058e7b805d2b34cca8de600e7c68e9c7441c34fa9b10c045f9b6` |
+
+Eleven complete public document captures return HTTP200 and retain exact
+hashes. Full public HTML/PDF/schema captures are distinguished from actual
+account data. Static author QA identifies two audit-helper issues before its
+single live invocation: atomic no-overwrite receipt publication and the
+schema's allowed empty condition array. Both are corrected before requests;
+there is no hidden data rerun. Eleven invented helper assertions separately
+check exact nanoseconds/Decimal, duplicate/nonfinite JSON refusal, clock/date
+bounds, redirects and the data-host-only path. They are diagnostic QA, not
+repository test counts, independent review or native strategy evidence.
+
+All 63 production source members remain unchanged; full source SHA-256 is
+`a91368303bbfddf5b5c1e52a1e1c0f058216a65648bd54095e2921e7d57aa312`.
+Semantic candidate remains
+`b52aedd6ca6dea4a14bc46ddb6c09a6d36bbf994fc21edb9ddb916194f03ad3c`;
+raw draft file SHA remains
+`1dd9b5969853924d7682b4b566734ea7e90f061340d6378912118fb93d132110`.
+No production adapter, fixture, strategy rule, settlement/SPY behavior,
+permission field or accepted recovery source changes. Section 71's source is
+still independently unreviewed; this audit does not confer acceptance.
+
+**Disposition:** Alpaca's existing historical SIP access/schema sample is
+verified and is the first quote alternative to qualify further. Equibles is
+a potential reconstruction aid, with no existing account or bounded guidance
+sample; it is not a verified multiyear archive. **Buy nothing on this evidence.**
+Remaining work before backtesting is:
+
+1. Establish the actual Alpaca plan, applicable retained-use/cloud-processing
+   rights, dated lot conversion, historical venue/condition semantics and
+   correction/withdrawal/clock lineage; audit wider authorized coverage.
+2. Obtain a bounded, outcome-separated, source-bound guidance delivery and
+   verify numeric comparable predecessors, corrections/withdrawals and common
+   multiyear coverage. Equibles account creation is a separate owner action;
+   continuing the existing SEC/issuer/EODHD reconstruction needs no purchase.
+3. Integrate qualified inputs into the real runner and prove equity cash
+   settlement plus matched-SPY execution parity without changing strategy
+   rules. Economic/research/date/family/look freeze, independent review where
+   required and explicit evaluation authorization remain separate gates.
+
+No original GDR-0..6 stage is completed. Original
+`GDR-base372-approved-20261008` stays **CLOSED FAILED 3/3**, project 37647834
+untouched. Separate `GDR-Mia-base372-recovery-authorized-20261011` stays
+**zero unsuccessful attempts / zero pending intents**, maximum three failures,
+no new project/journal; retained `c589b3dd` custody is not rebound. The current
+audit does not consume or reset either ledger. Monitor remains **PAUSED**.
+
+Focused verification uses existing Python **3.13.15**: one active-document
+method passes in **0.020s**. Eleven invented audit-helper assertions are
+separate from that repository count. The one audit script compiles in memory;
+source hashes, receipt manifests, historical body preservation, exact changed
+paths, added-text secret shapes, diff and status are checked. No full lane or
+repository suite is run for this documentation-only round. The source and
+Equibles assistants also check this record against their public sources and
+the aggregate receipt without further account requests; that QA is not
+independent review.
+
+Before commit/push, verify exact root/branch/HEAD/status, sole origin and live
+matching remote. Publish this completed qualification record with exactly
+**one guarded non-force push** to the matching lane, then preserve final refs
+and the publication receipt in the paused checkpoint. Do not automatically
+start another audit, create accounts, launch a backtest or rearm a monitor.
+
+
+## 73. Expanded Alpaca coverage and numeric guidance corpus, 2026-11-07
+
+### 73.1 Owner scope and exact serialized base
+
+Owner: **"Proceed with the remaining Alpaca coverage. do not need to check
+lincensing. continue building the guidance dataset using my existing
+subscriptions. Don’t access QC or buy anything, and push once when done."**
+This authorizes the finite coverage/data-building round below. Licensing
+checks are omitted as requested; no false verified-rights field or blanket
+permission is created. No provider terms are researched or provider contacted.
+No QC browser/API/project/resource/compute access, backtest, order or purchase
+occurs. Equibles has no existing account and is not used or created. Existing
+EODHD captures and public issuer evidence supply the guidance build; no new
+authenticated EODHD/FMP/Sharadar/Massive request or credential read occurs.
+
+Starting clean local HEAD and independently observed live matching remote:
+`0e588d99a34f8bffdcc19e3a3cf2f9b07b087810`. All repository commands, artifacts,
+validation, commit and push use
+`/Users/sheltonchen/.codex/worktrees/guidance-revision-drift/trading_agent`,
+branch `codex/strategy-guidance-revision-drift`, sole origin
+`https://github.com/SheltonChen2017/trading_agent.git`. Section 72's publication
+is closed once. No new Claude commit appears; consumed `1870b9c9` / `6375401b`
+and earlier reviews stay consumed. Only this lane record changes in tracked
+Git. Parallel source/build/static-QA assistants are implementer assistance,
+not independent Claude acceptance. Monitor stays **PAUSED**.
+
+### 73.2 Fixed Alpaca matrix, source custody and delivered coverage
+
+The finite matrix reuses section 68's predeclared **AAPL, JNJ, ADBE, SPY**,
+first Wednesday of February/May/August/November in **2020--2025**,
+**09:58--10:02 America/New_York**: 24 existing dates / 96 windows. No date is
+chosen from returns or substituted after missing data. ZoneInfo binds each
+date's UTC interval; November 2021/2022 still have daylight time and start
+13:58Z, while the other November windows start 14:58Z. This is repeated source
+coverage on previously queried dates, not 24 new independent research looks.
+
+One ordinary readable local audit invocation makes exactly **238 authenticated
+GET requests**, all HTTP200: **237 quote pages and one tape-A condition
+mapping**. Every request uses only `data.alpaca.markets`, an explicit allowed
+path and the existing APCA key pair in memory. No broker/account/asset/order
+endpoint, latest-data probe, credential regeneration, alternate feed or retry
+occurs. Headers are never printed/saved and redirects are refused. Explicit
+SIP/USD/dated-asof/ascending order and inclusive date bounds are supplied.
+Ceilings are 10,000 rows/page, 20 pages/window, 512 total requests and 8 MiB
+per response, with at least 0.65 seconds between request starts. All 96 page
+chains exhaust normally before any ceiling; all windows are nonempty.
+
+Before parsing, the earlier metadata receipt is pinned to
+`c0f0ab4d1e0d50b14973294f9a290814917c5c4350de3577c9476e7bf719b2f9`
+and section 68's matrix intent to
+`273f00d4cc4ec7b65c95960be444d3b64ba82165ff41fc0fe8977d787ccc5f63`.
+Exact verified bytes are reused. Source, matrix and limits are frozen in a
+new ignored intent before requests. Window receipts publish atomically with
+no overwrite. Only hashes/statuses/shape counts/metadata are saved; actual
+prices, sizes, row timestamps, pagination tokens and raw quote bodies are
+not persisted or committed. Monetary lexemes decode as Decimal; timestamp
+precision remains exact integer nanoseconds.
+
+| Year | Nonempty complete windows | Quote rows | Windows with unknown condition | Unknown-condition occurrences |
+|---|---:|---:|---:|---:|
+| 2020 | 16 | 220,842 | 16 | 220,842 |
+| 2021 | 16 | 264,563 | 4 | 62,840 |
+| 2022 | 16 | 415,534 | 0 | 0 |
+| 2023 | 16 | 263,866 | 0 | 0 |
+| 2024 | 16 | 294,888 | 0 | 0 |
+| 2025 | 16 | 287,454 | 0 | 0 |
+| Total | 96 | 1,747,147 | 20 | 283,682 |
+
+All sampled 2020 windows and the four February 3, 2021 windows contain literal
+**`?`** conditions, absent from the current tape-A/B/C dictionaries. The other
+**1,463,465 rows** carry R. No unknown venue code occurs against the retained
+current mapping. **Do not relabel `?` as Regular**, drop it to resurrect an
+older valid state, or silently shorten the study to later dates. Six calendar
+years returning rows do not establish the plan's six usable common years.
+The later 76 windows still do not certify all dates/issuers or full semantics.
+
+A June 10, 2021 [Alpaca-hosted forum response](https://forum.alpaca.markets/t/where-can-i-find-trade-conditions-meaning/5935)
+by Mallory explains `?` as third-party historical imports, distinguished from
+Alpaca's then-new own SIP capture, and acknowledges archive gaps being worked
+on. This is historical provenance context, not a current complete-archive
+assurance, recovered original quote condition or precise cutoff guarantee.
+Current delivered samples and the unknown-state refusal remain authoritative.
+
+The diagnostic retains **28,357 positive locked rows, 470 positive crossed
+rows and 128,752 equal-adjacent clocks** in its counts. There are no time
+decreases or out-of-window rows; no zero-side, empty/two-condition rows are
+observed. Absence does not qualify withdrawals, corrections or halt behavior.
+There are 1,613,629 sub-microsecond and 1,575,966 finer-than-100ns clocks.
+One source timestamp still cannot be invented into participant/SIP/receipt
+clocks or a quote sequence.
+
+The dated size contract labels 92 windows round lots and the four
+**November 5, 2025** windows shares, following the documented November 3
+change from section 72. These are source-documented units, not units proved
+from numeric values. No historical lot-size conversion is performed. Current
+metadata has no dated historical mapping; no current lot size is backfilled.
+The existing Massive-shaped HistoricalQuote requires two named clocks and a
+sequence. It is deliberately not populated with duplicate/fabricated Alpaca
+fields. This coverage round does not add an execution adapter or change fill
+rules, and current Basic billing-tier identity is not probed through a broker
+or account page.
+
+### 73.3 Numeric guidance build from retained subscriptions and originals
+
+The prior six-event CRM/HUBS timeline now becomes **six numeric source-bound
+profiles**, twelve revenue/adjusted-EPS ranges containing **24 literal
+bounds**, four explicitly supplied predecessor links and five source-explicit
+fiscal end dates. Dates remain CRM March 1 / May 31 / August 30, 2023 for
+FY2024 and HUBS February 16 / May 3 / August 2, 2023 for FY2023. No revision
+percentage, threshold decision, eligibility, price join or return is computed.
+
+Source classes remain distinct: **two retained complete CRM issuer HTML
+captures, one CRM rendered issuer excerpt and three retained complete EODHD
+provider responses** supply the six primary records. The five prior EODHD
+release-body captures are rehashed and used for corroboration. Provider
+syndication is not mislabeled as original issuer bytes or historical first
+receipt. Four ordinary missing-issuer HTML requests and three ordinary HUBS
+web opens return HTTP403; there is no repeat/header/path/format bypass.
+Unavailable originals remain explicit. The CRM rendered excerpt is labeled
+as such, never a full-HTML capture.
+
+The extraction retains exact source hashes, JSON pointers/character locators,
+as-presented scale/currency symbols, share/adjustment assumptions and explicit
+unknowns. A dollar symbol alone does not prove ISO USD, nor does an issuer
+name bind a dated permanent security. Canonical currency/units, fiscal start,
+security identity, accounting-definition/share-scope equivalence and complete
+immediate-predecessor/correction/withdrawal history remain unresolved. Bounds
+are not silently multiplied into guessed units. Historical capture clocks
+remain current reconstruction custody rather than backdated delivery.
+
+The unchanged strict compiler produces both a **six-profile standalone
+corpus** and a **17-profile combined corpus**, extending the eleven prior
+Adobe profiles. The combined corpus binds **27 retained captures totaling
+65,401,337 bytes**. Every old Adobe profile object and decision remains
+byte-canonical unchanged: baseline 2, structural comparable pair 3, refused 6.
+All six new CRM/HUBS profiles are **refused as strategy inputs** on their
+explicit issues/unknown fields; combined dispositions are baseline 2,
+structural comparable pair 3, refused 12. No new qualifying pair or signal is
+manufactured. All PIT, authenticity/completeness, historical availability,
+rights, approved-input and execution-ready fields remain false.
+
+A first source-facts extraction is retained as rejected after Decimal QA
+finds trailing sentence punctuation in two EPS lexemes. Version 2 corrects
+only extraction, leaving source bytes unchanged. Four missing-source records
+verify 16 bounds and 25 locators; combined with the two prior CRM source
+facts, the new corpus verifies 24 bounds. Both final datasets reconstruct
+byte-exactly from retained profiles/captures. Four in-memory tamper controls
+reject changed numbers without rebinding, a forged approved-input gate,
+changed retained bytes and a forged comparable disposition. No production
+compiler change or strategy-rule alteration is required.
+
+### 73.4 Receipt anchors, validation and bounded outcome
+
+Ignored base:
+`artifacts/guidance_revision_drift/alpaca-guidance-expansion-20261107/`.
+
+| Receipt/artifact | SHA-256 |
+|---|---|
+| `alpaca_coverage_v1.py` | `499c5e9c024638013a3637b771001ee9a4be85ad41443dc4a1d65347613983f9` |
+| `alpaca-coverage-result-v1.json` | `f4809b356509e30229317794dda1ad3dfea37fdee1e246e68eca8587f058293c` |
+| `alpaca-author-qa-v2.json` | `a076af916e6971282bbc1e084b7e8f08d38c546ee7850baf825130929f5aa672` |
+| `alpaca-condition-context-v1.json` | `908f3a5e5d65afab73dcf17962394ee790c90a3f76488de51a80c8368aad50a6` |
+| `guidance/combined-dataset-private-v1.json` | `e4b6c2a626f5abbe9def973a9ee9bb80af93738a7c4cd8cddfc5c3b0a9edb032` |
+| `guidance/new-dataset-private-v1.json` | `6ee7669969c3839b548b95dafd1090dceaf8ad300996dbec53da11de275025e7` |
+| `guidance/compile-receipt-v1.json` | `afdd3e7b1f0b2c5a839616e91666693ea93d66417bf5969b1bad11bf643c4d3a` |
+| `guidance/source-manifest-v1.json` | `1129326778b5094410b11380bd68a7141702a2276c64c3abe2519bf17f18c9b3` |
+| `guidance/author-verification-v1.json` | `7c7d23be6e21fe492ce9206105f1a6c68fca39efc4c7e4e6f334e152d734d9a4` |
+| `originals/missing-source-facts-v2.json` | `196da744655c6876f9e2cc715e31a6a8c8c3da8a9928931bc11da0ee9e148106` |
+| `root-data-verification-v1.json` | `925d6174fae4c7563ebc7b2d221bdc33da06ea2d92bfa211cf3b856b35e51b03` |
+
+Root verification independently checks all 96 saved window hashes against
+the result/intent, all 238 statuses, summed counts, 27 guidance capture paths,
+eight build-artifact anchors, canonical dataset loading and all 24 finite
+bounds. Seventeen invented Alpaca-helper assertions cover exact nanoseconds,
+DST, size-date labels, duplicate/nonfinite refusal, no redirects, atomic
+no-overwrite publication and retained input pins. Before its single API
+invocation, author QA adds the missing custody pins and precise request-symbol
+labels; the prior pre-correction helper-QA receipt is retained, not a hidden
+provider retry. These diagnostic checks and the four data-tamper controls
+are not repository-suite counts or independent Claude review.
+
+All 63 lane source members are unchanged, full source SHA-256
+`a91368303bbfddf5b5c1e52a1e1c0f058216a65648bd54095e2921e7d57aa312`.
+Semantic draft remains
+`b52aedd6ca6dea4a14bc46ddb6c09a6d36bbf994fc21edb9ddb916194f03ad3c`;
+raw draft file remains
+`1dd9b5969853924d7682b4b566734ea7e90f061340d6378912118fb93d132110`.
+The audit/builder scripts compile in memory. Existing Python **3.13.15** runs
+**four focused methods, all passing in 0.041s**, with no failures/errors/skips
+or reported warnings: canonical guidance round-trip, source-byte/clock/URI/
+binding mutation refusal, explicit-unknown predecessor retention and active
+document consistency. These accompany final diff, status,
+source/receipt identity, added-text secret-shape and historical-body checks.
+No full lane/repository suite, installation or shared/main correction occurs.
+Private guidance data and ignored captures are **not transferred by Git**;
+only their durable lane handoff is pushed. Prior unreviewed production source
+is not accepted by these data checks.
+
+This finite coverage-and-corpus-build round is complete; the lane is **not
+backtesting ready**. Immediate next data work is resolving the unknown older
+quote conditions without relabeling/date selection, binding dated lot/venue/
+clock semantics, and filling the new guidance records' canonical reference,
+unit/currency/definition and predecessor/correction history. Wider complete
+common history and real-runner/equity-settlement/matched-SPY parity remain
+open. Licensing verification is outside this round at the owner's direction,
+not a reason to stop the authorized data build. Original research/economic/
+family/look/date and evaluation gates are not automatically frozen or opened.
+
+Original `GDR-base372-approved-20261008` stays **CLOSED FAILED 3/3** with zero
+manual attempts; project 37647834 is untouched. Separate
+`GDR-Mia-base372-recovery-authorized-20261011` stays **zero unsuccessful
+attempts / zero pending intents**, maximum three failures, no new project or
+journal. Accepted `c589b3dd` recovery custody and invented fixture are not
+rebound by real-data audit hashes. Monitor remains **PAUSED**.
+
+Recheck exact root, branch, HEAD, status, sole origin and live matching remote
+before commit/push. Make exactly **one guarded non-force final push** of this
+completed round to the matching lane branch; retain final refs/publication
+receipt in the paused checkpoint. Do not automatically start another audit,
+create accounts, buy data, access QC or rearm a monitor.
+
+
+## 74. Guidance bindings, predecessor evidence and Alpaca condition disposition, 2026-11-07
+
+### 74.1 Scope, exact base and ownership
+
+Owner: **"Proceed with resolving the guidance field bindings, predecessor
+verification, and Alpaca’s unknown quote conditions. Use existing subscriptions,
+don’t access QC or buy anything, and push once when done."** Work uses retained
+subscription captures and ordinary public primary sources. The earlier scoped
+omission of licensing checks persists; it does not make verified-rights flags
+true. No QC page/API/project/resource/docs/compute, purchase, account creation,
+backtest, order, performance calculation or provider correspondence occurs.
+There are zero new authenticated provider requests. Targeted environment
+presence booleans are observed; no credentials are used, extracted, displayed,
+saved, regenerated or taken from Keychain. Equibles remains unused.
+
+Clean starting local HEAD and independently observed live matching remote are
+`a85bce636e58308ec372e27e534527359bf0887e`. Every repository command, artifact,
+validation, commit and push uses
+`/Users/sheltonchen/.codex/worktrees/guidance-revision-drift/trading_agent`,
+branch `codex/strategy-guidance-revision-drift`, sole origin
+`https://github.com/SheltonChen2017/trading_agent.git`. Section 73's publication
+is complete once. No new Claude commit appears; consumed `1870b9c9` / `6375401b`
+and earlier dispositions remain consumed. Only this lane record changes in
+tracked Git. Parallel source/build/QA assistants are implementer assistance,
+not independent Claude review. Monitor remains **PAUSED**.
+
+### 74.2 Forty guidance bindings resolved without approving the records
+
+The six existing CRM/HUBS profiles and their 24 original bounds are retained
+in a new version. Two selected reporting-context excerpts from the official
+[Salesforce FY2023 Form 10-K](https://www.sec.gov/Archives/edgar/data/1108524/000110852423000011/crm-20230131.htm)
+and [HubSpot FY2022 Form 10-K](https://www.sec.gov/Archives/edgar/data/1404655/000095017023003077/hubs-20221231.htm)
+provide USD reporting, fiscal-calendar and consolidated-entity context.
+Two ordinary full-byte requests return HTTP403; no retry or bypass follows.
+Retained web contexts are explicitly **selected rendered excerpts**, not
+complete original filings or historical first-delivery captures. Existing
+complete CRM releases and retained EODHD release bodies supply event-specific
+metric, scale and diluted-EPS evidence. No new subscription API is queried.
+
+| Newly non-null semantic binding | Records |
+|---|---:|
+| USD currency | 6 |
+| Revenue unit, USD millions | 6 |
+| EPS unit, USD per share | 6 |
+| Fiscal start from explicit annual-calendar policy and period context | 6 |
+| Reported consolidated-entity scope | 6 |
+| Weighted-average diluted common-share denominator definition | 6 |
+| Explicit CRM forecast GAAP revenue basis | 3 |
+| Previously missing HUBS fiscal end | 1 |
+| Total | 40 |
+
+Calendar starts are **derived**, not misrepresented as literal dates quoted
+in the release: CRM's fixed January 31 year end plus FY2024 context gives
+February 1, 2023; HUBS's December 31 annual calendar plus FY2023 gives
+January 1, 2023. Current reconstruction and no-PIT caveats remain explicit.
+A reporting-context binding does not establish dated permanent-security
+identity, unchanging acquisition scope or complete issuer communication history.
+
+Revenue bounds are normalized from the retained billion-dollar presentation
+to `USD_millions` using the existing exact Decimal multiplication helper.
+All twelve revenue bounds are checked; all twelve EPS bounds/range objects
+remain unchanged. Original as-presented values and source hashes survive in
+the prior immutable corpus and the new fact overlay. No midpoint, revision
+percentage, threshold, eligibility or signal is computed. The compiler's
+existing contracts and all strategy economics remain unchanged.
+
+Share basis means the documented **diluted-common denominator definition**,
+not a promise of identical future weighted share counts. CRM's March/May/
+August future-buyback exclusion windows differ, and event-specific assumptions
+are retained separately. Those words do not alone prove a basic/diluted/split
+basis change or automatic strategy ineligibility. Similarly, different
+non-GAAP exclusion/reconciliation wording is not automatically a changed
+accounting policy. Canonical adjustment-definition equivalence remains null
+until supported; event fingerprints are not substituted for that proof.
+
+Unresolved canonical comparability fields include **six permanent security IDs, six adjustment
+definitions and three HUBS forecast revenue-GAAP bindings**. The latter is not
+filled merely because an annual report follows GAAP. Predecessor/correction/
+withdrawal, source-completeness and historical-version/delivery issues remain.
+All six CRM/HUBS profiles therefore still **refuse strategy-input acceptance**.
+The combined corpus remains 17 profiles: baseline 2, structural comparable
+pair 3, refused 12. All eleven old Adobe profile objects and dispositions are
+byte-canonical unchanged. All PIT, authenticity/completeness, rights, approved-
+input and execution flags remain false. No new comparable pair is certified.
+
+The combined version binds **29 retained captures / 65,405,393 bytes**. Both
+combined and standalone corpora reconstruct byte-exactly. Sixteen author
+checks include precision 2 with Inexact/Rounded/FloatOperation traps,
+unchanged EPS and old Adobe objects, forty binding gains, residual-null
+retention, no new buyback rule, and number/context/approval tamper refusal.
+
+### 74.3 Predecessor investigation: missing channels are explicit
+
+Four supplied scheduled-release links are checked against the retained SEC
+census, complete CRM HTML and issuer event metadata. Six **issuer-listed
+intervening events** are now recorded:
+
+| Issuer | Date | Event | Accessible guidance content |
+|---|---|---|---|
+| CRM | March 7, 2023 | Morgan Stanley TMT | Linked presentation no longer available |
+| CRM | June 7, 2023 | BofA technology conference | Linked replay HTTP404 |
+| CRM | June 12, 2023 | Salesforce AI Day | Linked Salesforce+ page not found |
+| HUBS | March 8, 2023 | Morgan Stanley technology conference | Dated metadata observed; detail page HTTP403 |
+| HUBS | May 22, 2023 | J.P. Morgan technology conference | Linked recording expired |
+| HUBS | June 8, 2023 | BofA technology conference | Linked replay HTTP404 |
+
+Each supplied predecessor interval has at least one unclosed channel. These
+calendar entries are **not automatically guidance disclosures**: no actual
+intervening changed or reaffirmed outlook is recovered, and no quote/forecast
+is invented from an event title. Conversely, unavailable replay content does
+not prove no guidance was given. The four links remain unverified as immediate
+comparable predecessors; none is promoted from scheduled order to complete
+issuer history. An Item 2.02/8-K inventory alone cannot establish that absence.
+
+A separate scoped HUBS August 17 filing/exhibit concerns a board transition
+and Andrew Anagnost's appointment. Its mentorship use of the word guidance
+is not a numeric financial outlook in the inspected text. It falls after the
+last new August 2 profile and outside the four predecessor intervals; the
+source-only disposition does not certify all-channel completeness.
+
+The initial helper V1 makes five ordinary public capture attempts with no
+accepted full HTML, then refuses a source locator because the retained May
+CRM footnote appears twice. Its error/source identity is preserved. Individual
+HTTP statuses were not retained and are **not invented as HTTP403**. V2
+reconciles locally with network access patched out, retains both occurrence
+positions and the exact source hashes, and makes no network retry. A repeated
+footnote is not inferred to be an economic difference. Metadata excerpts,
+terminal states, rejected V1 and supplemental filing disposition remain
+separate immutable artifacts. Complete intervening content remains missing.
+
+### 74.4 Alpaca: supported-interface limit and unknown-state handling resolved
+
+The current official [market-data OpenAPI](https://raw.githubusercontent.com/alpacahq/cli/main/api/specs/market-data-api.json)
+and [SDK quote model](https://github.com/alpacahq/alpaca-py/blob/master/alpaca/data/models/quotes.py)
+expose the same nine quote fields on single- and multi-symbol historical
+routes. There is no inspected parameter for original-condition restoration,
+record version, quote correction history or sequence. `asof` maps symbols;
+it is not a historical payload-version selector. The published correction
+stream concerns **trade corrections**, not archived quote-condition repair.
+Switching to IEX would substitute another feed rather than recover original
+SIP flags. No equivalent authenticated query is repeated to manufacture proof.
+
+The historical 2021 explanation retained in section 73 identifies `?` with
+imported archive provenance, not firm/executable status. This establishes a
+supported-interface limit, **not that no private vendor archive or future
+service could ever restore the data**. Missing originals are not recovered.
+
+A deterministic disposition overlay binds section 73's exact result SHA
+`f4809b356509e30229317794dda1ad3dfea37fdee1e246e68eca8587f058293c`
+and preserves **all 96 windows / 1,747,147 rows**. It explicitly retains
+**20 unknown-condition windows / 283,682 occurrences** and 76 R-only windows.
+Every window has `original_condition_recovered=false` and
+`execution_qualified=false`; R-only is not full qualification. No dates/data
+are removed, `?` is never relabeled R, and no sequence or participant/SIP clock
+is fabricated from the sole timestamp. Unknown state cannot reveal an older
+convenient quote. This overlay is a data disposition, not a production adapter,
+fill policy, research-look allocation or approved replacement data epoch.
+
+Thirteen author assertions check malformed count/bool inputs, unchanged
+custody, mixed/unknown preservation, deterministic rebuild and all 96 refusals.
+Original per-record conditions or a supported, record-bound backfill remain
+necessary to close this gap; no paid tier is assumed to fix missing metadata.
+Six usable common years are still unverified, and dates are not shortened to
+make the available portion fit the plan.
+
+### 74.5 Custody, verification and one-push handoff
+
+Ignored base:
+`artifacts/guidance_revision_drift/guidance-bindings-conditions-20261107/`.
+
+| Artifact | SHA-256 |
+|---|---|
+| `bindings/bound-combined-dataset-private-v1.json` | `f1edb85900dd77ababe6f64c29272d7ba4bfa234ab53150d8d311dce1f5e5d79` |
+| `bindings/bound-new-dataset-private-v1.json` | `5edc991b64e1529158390114d6c5ad8471871179046b483396fb2bf7bbaa92b4` |
+| `bindings/bound-compile-receipt-v1.json` | `6c5bfe01028f1b5742a13de6b4e489eac5658bd6813f6a9fec1f57a1d1e47a2a` |
+| `bindings/bound-author-verification-v1.json` | `9d915846d0d488258dde1bcccc826ed69a0465014e1529bce3dc03ef271e926f` |
+| `predecessors/predecessor-status-v2.json` | `33aa971a2440ecfcff687e1c49992a9af855aeabec689bd279159953529f5517` |
+| `predecessors/predecessor-verification-v1.json` | `3af33676cfd1cf131efe2ba3bb4303b4ac9b9d058dc260eab8c45d649b69f57a` |
+| `predecessors/supplemental-filing-disposition-v1.json` | `0107d3111bb7d80f550a42b041bc4052dc98d6af263c503053f9983598398f38` |
+| `alpaca/condition-dispositions-v1.json` | `0e582d73f7f1f7b064170f1ffb12d705022c3f0de1c1a296c60ebe10bbcb243c` |
+| `alpaca/unknown-condition-assessment-v1.json` | `ea7aa765de7b60073215b44df00dc069aae773029d902bf99f06163de0df8ab2` |
+| `alpaca/overlay-author-verification-v1.json` | `9cd0818c6b43f52d1e19d57749e2b46117e9b7ab9b51271618123c505e7dc564` |
+| `root-guidance-verification-v1.json` | `d268de5813891be93e6c7a10bb96355590673116a16fdffa75e6ad2bb9568809` |
+| `root-condition-verification-v1.json` | `e72b389e7c64d87f3d0314717bad9f76a5f1d0f44f9d780f23d45dc6ccf4a5d4` |
+
+Root independently checks forty null-to-bound changes, twelve exact revenue
+conversions under hostile Decimal context, unchanged EPS, old Adobe profile/
+decision objects, 29 source paths, canonical corpus hashes and six continued
+refusals. All four predecessor links and six event gaps are retained. All 96
+quote-window hashes/counts/flags match the prior result. Local root-QA setup
+first refuses unresolved OpenAPI parameter references and a list passed to a
+dict-only canonical serializer; correct local reference resolution/wrapping
+then passes. These are retained diagnostic dispositions, not production fixes
+or new network/data attempts. Author checks are not independent review or
+additional repository-suite methods.
+
+All 63 production/source members remain unchanged, full source SHA-256
+`a91368303bbfddf5b5c1e52a1e1c0f058216a65648bd54095e2921e7d57aa312`;
+semantic draft
+`b52aedd6ca6dea4a14bc46ddb6c09a6d36bbf994fc21edb9ddb916194f03ad3c`
+and raw draft
+`1dd9b5969853924d7682b4b566734ea7e90f061340d6378912118fb93d132110`
+are unchanged. Existing Python **3.13.15** runs **six focused methods, all
+passing in 0.094s**, zero failures/errors/skips or reported warnings: guidance
+canonical round-trip, source-binding mutations, fiscal/share/adjustment
+distinctions, explicit-unknown predecessor retention, unsupported-unit/basis
+refusal and active-document consistency. No strategy/economic/settlement/SPY/
+runtime/permission change or full lane/repository suite occurs. Private corpora/captures remain ignored
+and **are not transferred by Git**; the pushed record carries their custody
+and remaining evidence requirements. Prior production source is not newly
+independently accepted by this data work.
+
+The bounded investigation and rebind are complete, with the requested source
+items **partly resolved**: forty bindings and explicit unknown-condition
+handling are established; four immediate predecessors and the missing original
+quote conditions remain blocked by unavailable evidence. Dated permanent
+security mapping, metric-definition equivalence, HUBS forecast GAAP basis,
+complete comparable guidance history, qualified common quote history and real-
+runner/equity-settlement/matched-SPY parity remain open. No purchase or QC run
+is recommended or authorized by this closure. No original GDR-0..6 stage or
+research/economic/family/look/date freeze is completed. Backtest readiness
+remains false.
+
+Original `GDR-base372-approved-20261008` remains **CLOSED FAILED 3/3**, zero
+manual attempts, project 37647834 untouched. Separate
+`GDR-Mia-base372-recovery-authorized-20261011` remains **zero unsuccessful
+attempts / zero pending intents**, maximum three failures, no new project or
+journal. Accepted `c589b3dd` custody and the fixed invented fixture are not
+rebound by these current-vintage data versions. Monitor remains **PAUSED**.
+
+Verify exact root/branch/HEAD/status, sole origin and independently live matching
+remote before commit/push. Make exactly **one guarded non-force final push**
+of the completed evidence/rebind round to the matching lane branch. Preserve
+final refs and publication receipt in the paused checkpoint. Do not start
+another audit, create accounts, buy data, access QC or rearm a monitor
+without a later owner instruction.
+
+
+## 75. Existing-source gap-closure audit and remaining evidence limits, 2026-11-07
+
+### 75.1 Owner scope, base and single final publication
+
+Owner: **"Proceed with closing the remaining guidance-history and quote-condition
+gaps using my existing subscriptions. Don’t access QC or buy anything, and
+push once when done."** The bounded existing-source audit is complete with
+the unresolved findings below; **the gaps themselves are not all closed**.
+The owner supplies the exact existing EODHD Keychain item label and confirms
+**"Only the USB bar/action data"** for FirstRate. These answers resolve the
+earlier access-information wait. Six authorized EODHD checks now succeed;
+there is no pending access answer at handoff. Nine further reconstruction
+bindings are retained, but no new comparable predecessor or original quote
+condition is verified. Make **exactly one successful guarded final push** of
+this round; do not repeat section 74's completed publication.
+
+Clean starting local HEAD and independently observed live matching remote:
+`91bcdad48ed472e6c3965a65c41d9588e0d06f6a`. All repository commands, artifacts,
+validation and commits use
+`/Users/sheltonchen/.codex/worktrees/guidance-revision-drift/trading_agent`,
+branch `codex/strategy-guidance-revision-drift`, sole origin
+`https://github.com/SheltonChen2017/trading_agent.git`. Section 74's publication
+is closed once, not repeated. No new Claude commit appears; consumed
+`1870b9c9` / `6375401b` and older dispositions stay consumed. Only this lane
+record changes in tracked Git. Private evidence remains local-only. Parallel
+source/build/QA assistants are implementer assistance, not independent review.
+
+No QC page/API/docs/project/resource/compute, backtest, order, purchase, new
+account, provider correspondence or licensing review occurs. The scoped
+licensing-check omission persists without changing verified-rights fields.
+Six authenticated data-only provider requests occur, using only the exact
+owner-named Keychain item and an in-memory Bearer header. No key value is
+displayed, saved, placed in a URL or committed. Earlier metadata-only discovery
+and the initial stopped local invocation are retained chronologically below.
+The monitor remains **PAUSED**; a pending direct task does not rearm it.
+
+### 75.2 Nine additional source-bound reconstruction fields
+
+A new immutable version adds **six CUSIP-namespaced security references**:
+CRM `CUSIP_79466L302` and HUBS `CUSIP_443573100`, each bound to the existing
+issuer and three exact 2023 event-date records. Dated SEC common-stock/CUSIP
+snapshots, event-date 8-K common-class/ticker covers and 2023 N-PX corroboration
+support the reconstruction. CUSIP check digits verify syntax only; dated source
+content supplies the identity evidence. No CIK or ticker is substituted as a
+security ID. Full event-date continuity, corporate-action coverage and original
+historical delivery remain unproved and are mandatory issues, not silently
+certified by these non-null fields.
+
+A pre-merge concern about HUBS CIK 1364742 is verified as a **false inference
+from a filing archive path**, not an incorrect issuer value in the V1 overlay.
+V1 already contains HUBS `CIK_0001404655` and CRM `CIK_0001108524`. V2 adds
+explicit subject/person-filing attribution: retained SEC submissions identify
+each issuer and matching accession, while the 13G separately identifies
+BlackRock as the person filing. Literal full FILED BY headers are not claimed
+as retrieved. V2 also canonicalizes equivalent UTC clocks to Z without changing
+the instant. V1 is retained, superseded before merge, and its eighteen checks
+are not retrospectively expanded. V2's 39 checks include exact existing-issuer
+regressions and rejection of filer-CIK substitution.
+
+Three CRM **forecast adjusted-EPS definitions** are source-bound to the narrow
+common FY2024 policy: stock compensation, purchased-intangible amortization,
+Restructuring Plan and income-tax adjustments, with the same 23.5% non-GAAP tax
+and no future strategic-portfolio-change assumptions. The retained May/August
+EPS-specific policy paragraphs match; March's forecast reconciliation and
+footnotes supply the corresponding categories/assumptions. This does not
+approve whole acquisition/share-scope comparability or erase prior issues.
+
+HUBS's three adjustment definitions and three forecast GAAP-revenue bindings
+remain null. In particular, its February provider `content` ends with an
+ellipsis before the forecast reconciliation. A complete, hash-matching HTTP
+response is **not complete issuer-release content**. A new explicit quality
+flag preserves that distinction without altering captured bytes or discarding
+the previously grounded forecast ranges. The source-quality issue remains
+visible in the new profile.
+
+The merged corpus still contains **17 profiles / 31 retained captures /
+65,417,715 bytes**. All financial values, issuer/fiscal/date/currency/unit
+bindings and prior issues are preserved; all eleven Adobe objects and
+dispositions are byte-canonical unchanged. Combined dispositions remain
+baseline 2, structural comparable pair 3, refused 12; all six CRM/HUBS profiles
+still refuse. All PIT, source authenticity/completeness, rights, approved-input
+and execution gates remain false. These nine bindings are reconstruction
+progress, not nine closed readiness gates or new qualifying signals.
+
+### 75.3 Existing-subscription routes and resolved access information
+
+Current primary documentation identifies [EODHD News](https://eodhd.com/financial-apis/stock-market-financial-news-api)
+as included with EOD All World. Six exact three-day conference windows are
+queried with ticker parameter **s**, not topic parameter t:
+
+| Symbol | Conference date | Inclusive news dates | HTTP / retained rows |
+|---|---|---|---|
+| CRM.US | March 7, 2023 | March 6--8 | 200 / 30 |
+| CRM.US | June 7, 2023 | June 6--8 | 200 / 20 |
+| CRM.US | June 12, 2023 | June 11--13 | 200 / 20 |
+| HUBS.US | March 8, 2023 | March 7--9 | 200 / 1 |
+| HUBS.US | May 22, 2023 | May 21--23 | 200 / 0 |
+| HUBS.US | June 8, 2023 | June 7--9 | 200 / 2 |
+
+The proposal freezes direction 1, limit 100, explicit offset paging, maximum
+five pages/window / thirty requests. Articles may corroborate management
+statements; an empty response or complete requested page chain cannot establish
+complete webcast content or prove the immediate predecessor. No returns,
+threshold decisions, protected-date requests or study-date substitution are
+permitted. The previously authorized EODHD key-use scope persists; the owner
+is not asked to repeat permission or rotate the accepted existing key.
+
+Initial metadata-only discovery finds the API key absent from the three named
+runtime EODHD variables. Seven
+exact generic-service, six exact generic-label and three exact Internet-server
+Keychain **metadata-only** lookups find no matching items (return code 44).
+No password value, broad Keychain dump, credential-file search, cookie/token
+copy or access-control change follows. Existing in-app provider tabs are absent;
+Safari is not selected, preserving the no-QC boundary. These observations do
+not establish that the owner's account/subscription/key does not exist.
+
+The owner then identifies **`trading-agent-eodhd`** (item label only). Exact
+item lookup succeeds. The first invocation stops **before HTTP, zero requests**:
+its local character validator incorrectly excludes a period permitted in an
+opaque Bearer token. Structural inspection exposes no secret value. V2
+accepts the standard token character set while retaining whitespace/CRLF and
+container refusal. Eight invented red/green checks cover the correction;
+V1 and its stopped receipt are preserved, not overwritten. This is a local
+helper defect, not an authentication denial, QC failure or native attempt.
+
+V2 requests only the official news endpoint with the frozen six windows.
+It refuses redirects, non-200s, malformed/duplicate/nonfinite JSON, date/symbol
+mismatches and credential-echo responses, with no token-in-URL fallback or
+automatic retry. **All six requests return HTTP 200, 73 rows total, each with
+a short first page; 327,721 response bytes are retained and hashed.**
+This establishes bounded news access and captured-page delivery, not complete
+management guidance, original historical delivery or point-in-time data.
+The original eight preparation checks are separate invented checks, not
+provider evidence. No credential/access-control change is made.
+
+The owner confirms **only FirstRate USB bars/actions are owned**, resolving
+the separate Tick Data question without another account or purchase. The current
+[Tick Data product](https://firstratedata.com/tick-data) describes a distinct
+trade/quote route; this is not assumed included in the known bar purchase or
+a guaranteed condition/NBBO substitute. The SANDISK manifest remains byte-exact
+`c681af584244d38e3f9dea2ff765cc2c991cb383107a3e542115a4338ee4cdf8`.
+A names-only check of 748 market files finds no standalone tick/quote/NBBO
+basename. Tickers filenames are not mistaken for tick products. No market
+payload or API_Access file is opened, and no USB file is written. This does
+not independently inspect the provider account; the scope conclusion combines
+the names-only inventory with the owner's explicit ownership answer.
+
+The documented FMP Starter tier excludes transcripts and limits stock-news
+history to one year; no account-specific grandfathering is inferred. Massive
+Basic does not establish historical NBBO, while Sharadar daily data, EODHD
+trade ticks/current quotes and the known FirstRate bars do not recover original
+historical quote conditions. These are documented product-fit limits, not new
+authenticated account denials or reasons to purchase anything automatically.
+No equivalent Alpaca query is repeated: section 74's supported-interface limit
+and all 96 retained windows / twenty unknown windows remain unchanged.
+
+### 75.4 Exact local artifacts and preparation validation
+
+Ignored base:
+`artifacts/guidance_revision_drift/existing-source-gap-closure-20261107/`.
+
+| Artifact | SHA-256 |
+|---|---|
+| `definitions/merged-combined-dataset-private-v1.json` | `de9c145f4dbe857015c4a72071c2127dff3ef8fe67f402d283ca6a0e022b2426` |
+| `definitions/merged-new-dataset-private-v1.json` | `3e86fd5bf7c0342c152c0a69db9c1d2f4c349c52cd2070e1482a7a516aa6a671` |
+| `definitions/merged-compile-receipt-v1.json` | `d7d94e5139d658f5f1b76c1f3530b0d8be890b2b7e0069b73d0c354ed8ecaea0` |
+| `definitions/merged-author-verification-v1.json` | `6c0eeb8870eb2fcd0fe483d6fab3e2bcafdb3ac42da5c67028c2ce4e048c6b4e` |
+| `definitions/merged-focused-author-QA-v1.json` | `5636c373f975092d07014837ffdcfa9fdaae4d774fd5f7913d2bc78d2d7239e4` |
+| `definitions/provider-content-quality-v1.json` | `cdb2f982a6a658e72ee907c777eba0752af2bf714394d75148729319a71e4c99` |
+| `security/security-facts-private-v2.json` | `b22eaa596d0f40d60d319fbe7e87f576e1ef708762735ea3d0c3a291930bf2c4` |
+| `coverage/coverage-manifest-v1.json` | `13c4d754f7aefad2f0736af4809e3bca2da535b218cce61bb8a07fcfd1331d9c` |
+| `coverage/eodhd-conference-news-proposal-v1.json` | `aca44414c9dc4456b1e2fafe2a7e9faedf9bee6afd432c109986ad2bcfadd13d` |
+| `eodhd_conference_probe_v1.py` | `104465fd6492e61f0b68c70808f34e109b26587ee144036296f41cd4205f4e93` |
+| `eodhd-prepared-probe-qa-v1.json` | `4e7ec0381cd21a8f49aea0ac676cab99d3a15d261e597291ec7a0901187ffde0` |
+| `access-preflight-v1.json` | `be799f06cee30b9608e7108d702cbbf796801d175d9bad973d8ce6594a287b8b` |
+| `root-merged-verification-v1.json` | `d0545cacf18c31fb96ace95ab6732e3e9c1e305290f5f680b394150a768d535e` |
+
+Definition, corrected-attribution and merged-corpus author checks pass (eight,
+39 and eighteen respectively; overlapping version checks are not summed as
+independent repository methods). Root separately verifies all nine gains,
+unchanged prior financial/issuer/fiscal/unit values and issues, old Adobe
+profiles/dispositions, 31 source paths, exact corpus hashes, persistent six
+refusals and the new truncation caveat. Initial use of unsupported system
+Python stops before dataset work; supported Python 3.13 detects noncanonical
+UTC serialization before the merge. V2 preserves the instant in canonical Z.
+No failed local helper is mislabeled a QC or provider attempt.
+
+All 63 lane source members remain unchanged, full source SHA-256
+`a91368303bbfddf5b5c1e52a1e1c0f058216a65648bd54095e2921e7d57aa312`;
+semantic draft
+`b52aedd6ca6dea4a14bc46ddb6c09a6d36bbf994fc21edb9ddb916194f03ad3c`
+and raw draft
+`1dd9b5969853924d7682b4b566734ea7e90f061340d6378912118fb93d132110`
+are unchanged. No strategy/economic/settlement/SPY/native-runtime or permission
+change occurs. No full lane/repository suite is run. Private captures and
+corpora are ignored and not transferred by any future Git push. Current data
+work does not confer independent acceptance on prior unreviewed source.
+
+The pre-answer `access-preflight-v1.json` and
+`root-merged-verification-v1.json` retain their original pending/zero-request
+state. The owner answers and six successful requests in 75.3 supersede that
+operational state; these immutable artifacts are not silently rewritten.
+
+Four immediate predecessors, full guidance/correction history, original quote
+conditions, qualified common quote history, full dated security continuity,
+remaining HUBS metric definitions, historical delivery and real-runner/
+settlement/SPY parity remain unresolved. Backtest readiness is false. Original
+`GDR-base372-approved-20261008` stays CLOSED FAILED 3/3, zero remaining manual
+attempts, project 37647834 untouched. Separate
+`GDR-Mia-base372-recovery-authorized-20261011` stays zero unsuccessful attempts /
+zero pending intents, maximum three failures, no new project/journal. Accepted
+`c589b3dd` custody and the invented fixture are not rebound. Monitor stays
+**PAUSED**; do not automatically rearm, start another review loop, create
+accounts, buy data or access QC. The final audit and focused closure below
+complete this bounded round's work before its one authorized publication.
+
+### 75.5 Retained news census and findings
+
+Every one of the **73 response rows** is retained in a separate source/row/
+content-hashed census with JSON pointers, lexical offsets and article-clock
+context. There are **72 unique article/content pairs**; one cross-symbol
+listicle appears twice and both occurrences remain visible. Twenty-five
+contents are shorter than 500 characters; explicit excerpts and continuation
+links remain content-completeness caveats. A short HTTP page is not evidence
+of a complete original article, complete webcast or absence of intervening
+guidance. The six news captures remain separate from the 31-source compiled
+guidance corpus; the news audit does not inflate its profile or source count.
+
+The strongest retained management evidence is a March 6 provider republication
+of the **March 1 CRM earnings call**. Its body explicitly names the original
+event date and corroborates the existing FY2024 revenue/adjusted-EPS profile.
+It does not become a March 7 conference event. The Q&A is behind a continuation
+link and is not captured here. A non-reiteration in that same transcript
+concerns a different fiscal horizon, FY2026; it cannot be relabeled as a
+withdrawal of FY2024 guidance.
+
+June CRM articles refer retrospectively to May 31 sales guidance; their
+publication dates do not establish a new management reaffirmation. AI Day
+product releases and a CEO interview are management/product context without
+a new comparable full-year revenue/adjusted-EPS pair. The HUBS June numbers
+are explicitly analyst consensus, not issuer guidance. No corresponding new
+forecast definition or GAAP-revenue binding is justified. No new event,
+correction, withdrawal or predecessor link is inserted into the dataset.
+
+The **four supplied links remain unverified**: CRM March 1 to May 31 and
+May 31 to August 30; HUBS February 16 to May 3 and May 3 to August 2. Six
+conference dates still lack complete management-event/Q&A content and a
+complete intervening correction/withdrawal census. These are missing evidence,
+not a claim that an intervening guidance change occurred or did not occur.
+The existing 17-profile corpus and all its refusal/PIT/permission fields stay
+unchanged by this news follow-up.
+
+| New ignored artifact, relative to the section-75 base | SHA-256 |
+|---|---|
+| `eodhd-conference-result-v1.json` (stopped locally, zero HTTP requests) | `bfb52dd16d68b85158fc2530a58711d0cc04a99f13ad602f5a8d5fb05e980750` |
+| `eodhd_conference_probe_v2.py` | `ce830ea0313db70f3ee6ada271ad124e306052619940dc85126d9635813cd696` |
+| `eodhd-v2-token-qa-v1.json` | `ba6940fabb8170c26c048437d30204ed8707430a7b47aa3fbd9b464636ed88ee` |
+| `eodhd-conference-result-v2.json` (six HTTP 200 responses) | `2a797bb10253b72a35eb1f1cc625d01b344fb0917aa49f58a0456bf9304061da` |
+| `news-followup/news-row-census-private-v1.json` | `df545562ef9f6dbabb82494585c7001ebdfee697febba608bd1d345987077968` |
+| `news-followup/news-guidance-evidence-private-v1.json` | `e1d72ae6cc510b46e9484379c6f62bf0a6087561ae26de2e8e5a06ec7facd9c5` |
+| `news-followup/news-analysis-summary-v1.json` | `54bed82696058522f9612ced014279edc50bf203938a02b374cf91d7d70b9a9f` |
+| `news-followup/news-analysis-author-QA-v1.json` | `e6abfbf2354d10aa09cc03cd87f4b81a047db6c7034120a3c88cd311b287332d` |
+| `news-author-qa/news-second-author-qa-v1.json` | `ab03069ae1be8157dc840beed3fe02405ceae06d4a1f6d265301f48d338d3ff2` |
+| `owner-answers-and-access-disposition-v1.json` | `7d7ffe538b0698edcd0c01a45a0daca3aa6c17b893b77d19941b39f8cabd2ef2` |
+| `root-source-news-verification-v1.json` | `9717a7a9fc153e0015fc8589c84bb1eafb716ce1aee56306c017088515cb9d2f` |
+
+### 75.6 Finding dispositions, final verification and next boundary
+
+| ID | Priority / disposition | Evidence and effect |
+|---|---|---|
+| GDR-75-001 | P3 / false alarm, no issuer correction | CIK 1364742 is the filer archive context, not HUBS's subject CIK. V1 literal issuer IDs were correct. V2 attribution and canonical UTC serialization are verified; no incorrect financial/security value is silently repaired. |
+| GDR-75-002 | P2 / open source-content gap | The February HUBS HTTP body is intact but its article content ends before the forecast reconciliation. Preserve the truncation issue and null forecast definitions/basis; complete retained bytes cannot certify full disclosure content. |
+| GDR-75-003 | P3 / local helper corrected | V1's token-character validator incorrectly excludes period. V1 stops before HTTP; V2 and eight invented red/green checks restore standard opaque-Bearer acceptance with injection refusal. All six scoped calls then succeed; no provider bypass or credential change. |
+| GDR-75-004 | P2 / predecessor evidence remains open | Full row census and exact locators support prior-event corroboration and analyst/product exclusions, not a complete event/correction history. Zero of the four supplied predecessor links is newly verified. |
+| GDR-75-005 | P2 / original quote metadata remains unavailable | Section 74's supported-interface limit persists: 20 of 96 windows contain undefined original conditions. No original condition is recovered; known FirstRate holdings contain no tick/quote product. All 96 windows remain represented and unqualified. |
+| GDR-75-006 | P3 / documentation corrected before staging | Final table verification catches the focused-QA hash paired with the inventory-receipt filename. The two original files and original publishing records match: inventory `6c0eeb88`, eighteen-check QA `5636c373`. Correct both table mappings; no artifact overwrite, dataset change or publication occurred. |
+
+Under **Python 3.13.15**, six focused repository methods pass, **6 passed /
+0 failed / 0 skipped, 0.095s**, with no warnings: canonical detached dataset
+round-trip; source/content/clock/URI/binding mutation refusal; changed fiscal/
+share/scope/adjustment refusal; explicit unknown/predecessor handling;
+unsupported units/bases; and active lane/draft document consistency.
+The news author analysis separately passes thirteen checks and a second author
+QA passes 49 checks, including twenty exact claim/continuation spans; source/definition/
+merged author checks remain the versioned counts in 75.4. These checks overlap
+in purpose and are not added into a misleading repository-suite total.
+
+Root independently rehashes the six responses and new corpus/evidence pins,
+reproduces the 73-row / 72-link / 327,721-byte totals and all date/symbol tags,
+and compiles **62 Python files in memory** across the unchanged 63-member
+source manifest. No source byte, strategy rule, draft permission, quote
+condition, study date or economic candidate is changed. Final document-history,
+diff, ignored-artifact and exact branch/ref checks accompany the one final
+publication. The private corpora, raw news, scripts and QA receipts stay ignored
+and do not travel with the Git push. No full lane/repository suite is run.
+Author/subagent QA is not independent Claude acceptance of the data or prior
+unreviewed adapter source.
+
+**Next evidence needed:** complete management disclosures/Q&A and intervening
+corrections/withdrawals for the scoped guidance chains; HUBS forecast metric
+basis/definition evidence; original usable quote-condition/withdrawal semantics
+and a qualified common history; then dated identity/action continuity and the
+remaining real-runner, settlement and matched-SPY integration/parity proof.
+Original delivery is still required for PIT claims, separately from explicitly
+non-PIT reconstruction. Rights remain unverified; licensing was deliberately
+not rechecked. The frozen study/family/look permissions and separately bounded
+run requirements remain in force. This audit does not authorize a launch.
+
+No new purchase is established as necessary or sufficient by these samples.
+Do not repeat equivalent Alpaca requests or convert missing conference/news
+content into an unchanged-guidance claim. No QC work or automatic monitor/
+review/recovery continuation follows this handoff. The scoped audit concludes
+with a single guarded non-force publication from the mandatory worktree to
+`origin/codex/strategy-guidance-revision-drift`; the external publication
+receipt/memory binds its eventual exact commit without a recursive record edit.
+
+## 76. Separate exploratory backtest preparation with declared assumptions, 2026-11-08
+
+### 76.1 Owner request and bounded preparation scope
+
+Owner: **"start preparing a backtest with these issues bypassed"**, following
+the section-75 finding summary. This authorizes preparing a separate exploratory
+model with explicit exceptions to evidence-quality requirements. It does not
+make absent source fields or market data exist. Existing no-QC/no-purchase
+instructions persist: no provider request, credential read, market-data
+acquisition, cloud upload/compile/research/backtest, order or outcome calculation
+occurs. The monitor stays **PAUSED**.
+
+Starting clean local HEAD and independently observed live matching remote:
+`b424e939b2a390dd555ea4c580babb3b014e7fcd`. Mandatory root remains
+`/Users/sheltonchen/.codex/worktrees/guidance-revision-drift/trading_agent`,
+branch `codex/strategy-guidance-revision-drift`, sole origin
+`https://github.com/SheltonChen2017/trading_agent.git`. No other worktree,
+branch, shared behavior or project-wide document changes. The standing
+one-successful-final-push-per-round instruction applies to this bounded
+preparation increment; section 75's one publication is finished, not repeated.
+No new Claude commit is present; consumed `1870b9c9` / `6375401b` and older
+reviews remain consumed once. Author/subagent QA is not independent acceptance.
+
+### 76.2 Concrete preparation behavior and proposed exceptions
+
+New lane module `exploratory_preparation.py` consumes the existing canonical,
+hash-verified `GuidanceDataset` and pinned base candidate. It emits a detached
+`gdr.exploratory-backtest-preparation.v1` report, with no execution dispatcher.
+Every original profile hash, decision, refusal reason, supplied predecessor,
+publication date/instant and actual capture clock is preserved. Missing expected
+IDs remain visible. The original dataset and its all-false gates are unchanged.
+The report is not a `GuidanceDataset`, `GuidanceDocument`, candidate approval,
+look receipt or QC input.
+
+The draft **2023-01-01 through 2025-12-31** pilot covers supplied events only,
+not a historical full-universe or six-year feasibility study. These proposed
+study dates, partitions and look allocation are **not frozen for launch**.
+No outcomes are inspected. The original six-usable-year planning requirement
+is disclosed as unverified rather than claimed satisfied by this pilot.
+
+Proposed exceptions are explicit and **unapplied at preparation time**:
+
+- Use the supplied CRM disclosure sequence as a model assumption while retaining
+  incomplete intervening correction/withdrawal history.
+- Treat retained, equal, non-null CRM definitions/share/scope and reconstructed
+  identities as comparable within the named pilot; no historical verification
+  or universe-wide continuity claim.
+- Use a separately labelled date-only third-session availability model, without
+  fabricating source publication instants or historical receipt timestamps.
+- In a future separate quote model, treat unknown original conditions as regular
+  only as an exploratory assumption. Original `?`, recovered=false and
+  execution-qualified=false states remain intact. Valid numeric/clock checks
+  and known adverse-condition handling are still required.
+- Defer native parity certification, preserving dated settlement lags, settled
+  cash, fees, order/cash reconciliation and matched-SPY budgets/timing/costs.
+  Immediate settlement or daily SPY-return vectors are not substitutes.
+
+No rule in the base signal, universe, timing, portfolio, execution, exits or
+statistics payload changes. Known incompatible definitions, missing fiscal or
+metric fields, unsupported accounting bases/units, control events and new
+unrecognized source issues remain exclusions. A bounded issue allowlist replaces
+the evidence refusals only in the proposed roster; no `ignore_all_issues` switch
+or truth-changing source overlay is introduced.
+
+### 76.3 Actual source-bound roster and physical data requirements
+
+The retained **17 profiles** produce **three baseline placeholders, five pair
+placeholders and nine exclusions**. No revision percentages, threshold decisions
+or qualifying signals are computed.
+
+| Current disclosure | Supplied predecessor | Preparation role |
+|---|---|---|
+| ADBE FY2025 March 18, 2025 | March 12, 2025 | Existing structural pair placeholder |
+| ADBE FY2025 June 12, 2025 | March 18, 2025 | Existing structural pair placeholder |
+| ADBE FY2025 September 11, 2025 | June 12, 2025 | Existing structural pair placeholder |
+| CRM FY2024 May 31, 2023 | March 1, 2023 | Pair placeholder under explicit history/context assumptions |
+| CRM FY2024 August 30, 2023 | May 31, 2023 | Pair placeholder under the same assumptions |
+
+CRM March 1 is an assumed first-supplied baseline, not a verified first
+management disclosure. The two original Adobe baselines remain. HUBS's three
+profiles remain excluded because forecast revenue basis/adjustment definitions
+are null; no values are invented. Adobe's incompatible/missing disclosures and
+historical target republication remain in the denominator. An excluded
+intervening row is never skipped to choose a convenient earlier predecessor.
+
+The Alpaca audit did **not retain its raw quote rows**. Ninety-six four-minute
+coverage windows cannot supply continuous entry/holding-period stock/SPY
+quotes, volumes or native timestamps. The preparation binds the coverage and
+condition-overlay receipts as references, explicitly not a price tape. A
+separate unexecuted data plan names CRM/ADBE and SPY, existing FirstRate raw
+bars/actions, Alpaca historical quotes and EODHD payment dates as candidate
+sources. Dated symbol mapping, continuous coverage, precise request boundaries
+and processing rights remain unverified. No source is queried in this increment.
+
+Existing simulation/native seams accept invented SYN-GDR fixtures only.
+`GuidanceDocument` also requires a precise UTC publication instant, while all
+17 retained profiles have date-only publication fields. Existing single-session
+input preparation cannot load this whole corpus, and its preparation function
+would invoke arithmetic/replay. Those paths are not called or weakened. The
+remaining engineering work is a real-data/model-input adapter, continuous market
+data binding, separate quote-condition model, and order/cash/settlement/SPY
+reconciliation. This report has **runnable=false / backtest_ready=false**.
+
+### 76.4 Source epoch, author findings and focused verification
+
+The new module is deliberately added to `bundle.py`'s explicit review inventory;
+64 source members plus sidecar/manifest require capacity 66. No generated
+release or native project is saved or uploaded. Full producing source SHA-256
+is now `a76bb78771e00abe31188bb9c040671d07584b70905e77fac1477e597a27e186`;
+the prior `a9136830` epoch remains retained. Semantic draft
+`b52aedd6ca6dea4a14bc46ddb6c09a6d36bbf994fc21edb9ddb916194f03ad3c`
+and raw draft
+`1dd9b5969853924d7682b4b566734ea7e90f061340d6378912118fb93d132110`
+are unchanged. Full-source changes are not acceptance or a rebind of RP33.
+
+| ID | Priority / disposition | Evidence, correction and verification |
+|---|---|---|
+| GDR-76-001 | P2 / corrected before publication | An unsupported but non-null baseline could receive a baseline placeholder because pair-only source checks did not reject it. The new helper now checks FY/USD/supported units/GAAP revenue/adjusted EPS for every roster row. Five unsupported-baseline subcases fail before the fix and pass afterward. Author helper only; authoritative compiler unchanged. |
+| GDR-76-002 | P2 / corrected before publication | A literal unknown issue using a compiler-style `predecessor_issue_` prefix could impersonate an allowlisted assumption. Exact source-issue pre-screening now excludes it. Focused regression fails before the fix and passes afterward. No source issue is renamed or cleared. |
+
+Supported Python **3.13.15**: the initial ten focused methods pass in 0.291s;
+the two new regression methods then fail as intended, **six assertion failures /
+0.026s**. After both corrections, **12 focused methods pass / 0 failed /
+0 skipped / 0.297s**, covering ten preparation methods and two source-inventory/
+transitive-import checks. Two additional focused bundle reconstruction/epoch-
+refusal methods pass in **0.090s**. No warnings are reported. No full lane or
+repository suite is run. Separate author QA verifies the corrected logic;
+this is not independent Claude review.
+
+Root rehashes actual dataset/quote references, reproduces the exact 17-row
+accounting, original row/decision hashes and unchanged retained dataset bytes, verifies
+all date-only publication instants remain null, and compiles **63 Python source files in
+memory** across 64 source members. Final active-document, diff, status,
+source-history and exact-ref checks accompany handoff.
+
+Ignored local base:
+`artifacts/guidance_revision_drift/exploratory-backtest-preparation-20261108/`.
+
+| Artifact / input | SHA-256 |
+|---|---|
+| `pilot-preparation-private-v1.json` | `7dbcc356dfaaacadd08d7a878441aa48a42050af11602acefdcd9b421bf64571` |
+| `market-data-requirements-v1.json` | `0466f96f1f10a4e84549f33377375a6e1bb3253996f121b7bb107541655ad3c4` |
+| `build-receipt-v1.json` | `301552d7e5828746cdc9a7ee594a32f7937b05e871fb8103edd5c4b02f0793a0` |
+| Existing section-75 combined guidance corpus | `de9c145f4dbe857015c4a72071c2127dff3ef8fe67f402d283ca6a0e022b2426` |
+| Existing Alpaca coverage receipt | `f4809b356509e30229317794dda1ad3dfea37fdee1e246e68eca8587f058293c` |
+| Existing condition overlay | `0e582d73f7f1f7b064170f1ffb12d705022c3f0de1c1a296c60ebe10bbcb243c` |
+
+### 76.5 Handoff and unchanged attempt controls
+
+Implementation commit `63fc3c094baf35f07bcfc41afa73b05fa4299524` contains
+the new helper, ten focused methods and explicit bundle inventory/capacity
+update. Its range is `b424e939..63fc3c09`: implemented and author-tested,
+independent review pending; no review acceptance is claimed. This lane-record
+commit follows it in the same round, with both included in the one final push.
+
+This bounded preparation increment is ready for its single matching-lane
+non-force publication. The external publication receipt/checkpoint binds its
+eventual exact commit. Private artifacts remain ignored/local; only lane code,
+focused tests and this record are eligible for the push. Required original
+economic, research-family/look/date, rights and execution permissions are not
+made true by an exploratory label. No new statistical family/budget, outcome
+look, retrospective receipt or performance claim is created.
+
+Original `GDR-base372-approved-20261008` remains CLOSED FAILED 3/3, zero manual
+attempts, project 37647834 untouched. Separate
+`GDR-Mia-base372-recovery-authorized-20261011` remains zero unsuccessful attempts /
+zero pending intents, maximum three, no new project/journal. The accepted
+`c589b3dd` producing-source custody and invented 372-frame fixture are unchanged
+and receive no real data. A separate exploratory preparation is not a reset
+or a fourth attempt for that exhausted candidate. No automatic review,
+monitor, recovery or further implementation starts at handoff.
+
+## 77. Continuous pilot bars, retained quote windows and real-data execution adapter, 2026-11-08
+
+### 77.1 Owner scope, source epoch and acquisition boundaries
+
+Owner: **"Proceed with collecting continuous stock/SPY data and building the
+real-data execution adapter for the exploratory pilot. Use my existing
+subscriptions, don’t access QC or buy anything, and push once when done."**
+This activates local source collection and adapter construction, not a backtest,
+real-order operation or performance calculation. No QC page/API/docs/project/
+resource/compute, broker/account/order endpoint, purchase, account change,
+installation or operator-database action occurs. Existing licensing-check
+omission persists without verified-rights claims. Monitor remains **PAUSED**.
+
+Starting clean local/live matching remote:
+`0d1df6ec6139ed2a6c536c4c22585e6a80dfe03e`. Every repository command, edit,
+validation, commit and final push uses
+`/Users/sheltonchen/.codex/worktrees/guidance-revision-drift/trading_agent`,
+branch `codex/strategy-guidance-revision-drift`, sole origin
+`https://github.com/SheltonChen2017/trading_agent.git`. Section 76's one push
+is complete and is not repeated. No new Claude commit appears; prior consumed
+reviews remain consumed once. Parallel authors/QA are not independent Claude
+acceptance. Only lane code/tests and this handoff record change in Git.
+
+The section-76 five-event roster and proposed 2023--2025 study remain intact.
+The **data-acquisition scope** is fixed before provider requests. An optional
+question offered execution-window versus much larger full-session quote tapes.
+After no optional reply during independent work, root states and uses the
+recommended smaller execution-window default. This is not recorded as an
+explicit owner selection or as full-session coverage. No outcome-based dates,
+signals or subset choices are made.
+
+### 77.2 Calendar, continuous bars and exact quote capture
+
+The existing shared runtime
+`/Users/sheltonchen/.venvs/trading_agent-py313/bin/python` supplies Python
+3.13.15 and already-installed, repository-pinned `pandas_market_calendars==5.4.0`.
+No installation is needed. The unchanged shared calendar helper SHA-256 is
+`174a032efce4082b8661eabe84b0cf6094048e937722bdf1659c8cb6c7decb89`.
+Its derived schedule retains **752 NYSE sessions for 2023--2025**, including
+actual opens/closes, half days and the January 9, 2025 closure. This is a
+market-session input, not a certificate of settlement service days.
+
+Each of the five events has a 23-session core spanning all three permitted
+entry dates and their corresponding session-21 time exits. A predeclared
+five-session data tail is included without claiming it completes every
+possible partial exit or cash settlement.
+
+| Event | Entry opportunities | Scheduled exit opportunities | Core / data-tail end |
+|---|---|---|---|
+| CRM May 31, 2023 | June 5--7 | July 5--7 | July 7 / July 14 |
+| CRM August 30, 2023 | September 5--7 | October 3--5 | October 5 / October 12 |
+| ADBE March 18, 2025 | March 21, 24, 25 | April 21--23 | April 23 / April 30 |
+| ADBE June 12, 2025 | June 17, 18, 20 | July 17, 18, 21 | July 21 / July 28 |
+| ADBE September 11, 2025 | September 16--18 | October 14--16 | October 16 / October 23 |
+
+From the owner-licensed USB, exact UNADJUSTED ADBE/CRM/SPY minute members are
+unique across the six candidate stock/ETF letter archives. Scoped raw rows
+and normalized reconciled rows are retained locally. Date gates precede
+financial parsing/hashing; no USB file or credential/API_Access payload changes.
+The USB manifest remains
+`c681af584244d38e3f9dea2ff765cc2c991cb383107a3e542115a4338ee4cdf8`.
+
+| Symbol | Regular-session minutes retained, 2023--2025 | Missing expected minute keys | Daily bars retained |
+|---|---:|---:|---:|
+| ADBE | 290,017 | 1,823 | 752 |
+| CRM | 291,691 | 149 | 752 |
+| SPY | 291,764 | 76 | 752 |
+| Total | **873,472** | **2,048** | **2,256** |
+
+No conflicting or unkeyed minute/daily record survives as an accepted row.
+No gap is filled or converted into a zero-volume claim; absence can be a
+no-trade/provider-coverage issue, and is not diagnosed by these counters alone.
+Within the paired core/tail periods there are **102 stock + 4 SPY missing
+minute keys**. Raw source bytes and refusal/coverage ledgers remain available.
+Daily capture inspects all eleven relevant ZIP inventories and uses all exact
+matching source members, without selecting a winner. A similarly named delisted
+plain-text inventory is classified as metadata and not opened as a ZIP.
+
+Using only the existing in-memory APCA credential pair, the official
+`data.alpaca.markets` single-symbol historical-quote route returns **1,755
+HTTP 200 responses / 280 requested windows / 15,720,774 retained quotes**.
+All page chains terminate; there are no HTTP failures, retries or alternate-feed
+fallbacks. Feed SIP, USD, date-specific asof, ascending order, limit 10,000,
+three workers and a global minimum 0.45-second request interval are fixed.
+The ceiling is 5,000 requests / 40 pages and 64 MiB per window. Credentials are
+header-only, never shown, saved, copied into URLs or committed.
+
+Each window is **09:59:00 through 10:06:00 New York**, inclusive, for both
+stock and SPY on each core/tail date. [Alpaca's official reference](https://docs.alpaca.markets/us/reference/stockquotesingle-1)
+defines both query endpoints as inclusive. All 1,773,488,751 raw response bytes
+are retained in 141,088,278 compressed bytes with raw/compressed hashes.
+Every captured condition occurrence is literal R; **zero `?` conditions occur
+in this new pilot capture**. This does not recover any of section 74's older
+unknown-condition records or qualify other dates, full sessions, NBBO semantics
+or original historical delivery.
+
+Five existing SPY ex/pay-date facts are rebound from retained owned EODHD
+responses; the two section-63 issuer-precision overlays remain exact and separate.
+Payment dates are July 31/October 31, 2023 and April 30/July 31/October 31, 2025.
+They can follow a position's time exit. No new EODHD request, entitlement-share
+calculation, source overwrite or cash posting occurs. Stock action completeness
+and source availability remain unverified.
+
+### 77.3 Local real-data input and explicit-order execution seams
+
+`exploratory_market.py` introduces a separate paired Alpaca/FirstRate contract.
+Prices use exact Decimal lexemes and the reported timestamp retains nanoseconds.
+Missing participant/SIP clocks and native sequence remain null; no Massive/QC
+identity is substituted. Raw sizes retain their dated round-lot convention.
+An explicit source-bound assumption is required to allow unknown conditions in
+the exploratory model; known adverse/missing states, nonpositive/crossed/stale
+quotes and ambiguous equal-clock states still refuse. No source flag is cleared.
+
+Actual **inclusive capture bounds** are mandatory, enter the identity hash, and
+fence both raw rows and quote selection. A quote at 10:06 cannot support a 10:07
+fill merely because it is only 60 seconds old. FirstRate minute starts use
+Eastern/DST; fill inputs require a wholly post-submission, completed minute
+and a subsequent observed quote. The whole unclosed minute is never borrowed.
+
+`exploratory_execution.py` accepts explicit simulated orders and supplied market
+batches. It preserves whole shares, quote-side adverse 5 bp / stress 15 bp
+prices, limits, shared 1% minute-share and 0.1% ADV20-dollar participation,
+per-order cumulative commissions with one minimum, cash/share reservations,
+partial fills, cancellation-request races/acknowledgements and replay checks.
+Unavailable later observations leave sells open/unresolved; no 10:05 sell
+cancellation is invented. Atomic refusals preserve capacity and cash.
+
+The supplied `ExecutionContract` already has a separate settlement-business-day
+inventory: its market calendar validates the trade date only. T+2/T+1 proceeds
+remain unavailable until the modeled due-date observation. Dividend/terminal
+receivables retain explicit or missing payment dates and survive flat positions.
+A separate SPY budget ledger uses actual strategy fill notional plus incremental
+fee, independently supplied SPY fills and visible unmatched/residual budgets,
+consistent with section 56. No cross-sleeve cash transfer or copied fill occurs.
+
+This is **an execution adapter, not the complete strategy runner**. Signal
+decoding, full strategy scheduling, split/entitlement eligibility, valuation,
+cross-session open-order reconciliation, SPY exit scheduling and admission/
+rounding/parity proof remain outside this increment. No real captured data is
+submitted to an order or fill simulation. Source/native/PIT/rights/readiness
+flags stay false; no broker, QC or empirical dispatch path is added.
+
+### 77.4 Author findings, actual-input checks and identities
+
+| ID | Priority / disposition | Evidence, correction and verification |
+|---|---|---|
+| GDR-77-001 | P2 / corrected | External cash IDs could collide with a future modeled fill ID, or reuse a prior buy-fill ID. Bidirectional immutable identity checks now precede state insertion; three red cases pass after correction, including atomic callback/capacity rollback and a different order reusing the valid minute. |
+| GDR-77-002 | P2 / corrected | A fresh quote could extend beyond its actual requested capture interval. Required inclusive bounds now fence decoding and selection and bind identity. Exact-end acceptance and end+1 ns/later-minute refusal are tested; removing the selection fence in memory re-establishes failure. |
+| GDR-77-003 | P3 / false alarm, no API change | Root's initial settlement-calendar concern is contradicted by `ExecutionContract.settlement_on`: business days already live separately in the contract. A market-open bank-holiday regression confirms this; no extra calendar API or cash shortcut is introduced. Source-budget wording also matches section 56 and is retained. |
+| GDR-77-004 | P3 / local capture setup corrected | A direct ignored-script invocation lacks repository import context and stops before capture intent; root launches the unchanged helper from mandatory-root context. A separate daily setup assumes ZIP for a plain-text inventory after three scoped source captures; V2 preserves/reuses exact prior bytes and classifies that inventory without opening it. No provider retry or native attempt results. |
+
+Under Python **3.13.15**, root's final **48 focused methods pass / 0 failed /
+0 skipped / 0.382s**, including 23 market, 21 execution, two dependency/inventory
+and two bundle checks. Final active-document verification follows the record
+update. Agents' prior version checks/mutants are separate author evidence,
+not additional independent methods. No warnings or full lane/repository suite.
+All **65 Python source files** compile in memory across **66 source members**;
+the explicit full-review bundle capacity becomes 68 including sidecar/manifest.
+
+Root rehashes all **1,755** compressed/raw quote payload pairs, verifies request
+identity/counts and all normalized minute bytes. Six predeclared representative
+bindings (first and last captured date per symbol) pass the actual new quote/
+minute constructors, preserving available/missing minute inventories. No order,
+fill, signal or return is evaluated on those captures. Whole-corpus source
+execution qualification is not claimed from six structural bindings.
+
+Producing source SHA-256:
+`a8deef458aea27a0aff6622790f40967f3adf739da37eca6f84decece55e5751`.
+The prior `a76bb787` epoch, source facts and section-76 roster remain retained.
+The semantic draft `b52aedd6ca6dea4a14bc46ddb6c09a6d36bbf994fc21edb9ddb916194f03ad3c`
+and raw draft `1dd9b5969853924d7682b4b566734ea7e90f061340d6378912118fb93d132110`
+do not change. No generated native project/release is saved or uploaded.
+
+Ignored local base:
+`artifacts/guidance_revision_drift/continuous-pilot-data-20261108/`.
+
+| Artifact | SHA-256 |
+|---|---|
+| `calendar-scope-v1.json` | `730fa8027ec6b32443e645db23e7601e59fe9e4f70756f6b0edf7682e55135e4` |
+| `usb-minute-result-v1.json` | `26a67d5b9efe7e62627e62fb2fb89fdff3ba06dce3b8c4504d1efabbb74199e7` |
+| `daily-capture-result-v1.json` | `6670e1b97321cc018f6d6b1b58d93d836c9cbf50a7eea93a49be016396919d9f` |
+| `quote-capture-intent-v1.json` | `b92da0e57fc42a10292f09f048e8bd633ce42034a7f1e27407584f6a609feb18` |
+| `quote-capture-result-v1.json` | `6a165b218ad2f85e79671f10aad0a584108bd71c62ddb986f51426a6f9e90101` |
+| `actual-input-bindings-verification-v1.json` | `8dcc48f13ad11eb53ae14ab246d43c9cd3db058bc5d9389947afd2e77306e5c0` |
+| `unknown-condition-model-v1.json` | `3de1c26a96ebde96400009f9cdd73e4bd944c61cf2e1ca08595a4b9802258abe` |
+| `SPY-action-bindings-private-v1.json` | `b9c8022f527837dfecf75a40a6017565102da6a1d42767819a667ece7029d1a2` |
+
+### 77.5 Handoff and unchanged launch controls
+
+Implementation commit `c54fb35ad596f85c79a82342b98667283eebd196` contains
+the two input/execution modules, their focused tests and explicit bundle
+inventory update. Range `0d1df6ec..c54fb35a` is implemented and author-tested,
+independent review pending. This lane-record commit follows it in the same
+round; the two commits share one final publication.
+
+This bounded collection/adapter round concludes with exactly one guarded
+non-force push from the mandatory worktree to only its matching lane branch.
+The external publication receipt/checkpoint records exact implementation/record
+commits and the completed push. Private licensed bars, quotes, action facts,
+capture scripts and receipts remain ignored/local and do **not** travel in Git.
+No root handoff, Action Plan, Feature Milestone Record or shared/main fix occurs.
+
+Full strategy dispatch/valuation/action plumbing and matched-SPY exit parity
+still need implementation; complete-session quote coverage is not provided
+by this bounded capture. Dated identity, settlement-service completeness,
+historical availability/rights and native integration are not certified.
+These limits remain visible before any separate run freeze/authorization;
+there is no launch, new family/look allocation or market-edge claim here.
+
+Original `GDR-base372-approved-20261008` stays CLOSED FAILED 3/3, zero manual
+attempts, project 37647834 untouched. Separate
+`GDR-Mia-base372-recovery-authorized-20261011` stays zero unsuccessful attempts /
+zero pending intents, maximum three, no new project/journal. Accepted
+`c589b3dd` custody and the invented 372-frame fixture are not rebound or mixed
+with these real data. Source-changing work remains independently unreviewed;
+author QA does not confer native/empirical acceptance. Monitor stays PAUSED,
+with no automatic review, acquisition, recovery or further-round rearm.
+
+
+## 78. Owner-requested full lane review and local corrections, 2026-12-30
+
+### 78.1 Resumption scope, exact snapshot and publication direction
+
+The owner resumes work after more than a month and requests a **full review of
+this Guidance Revision Drift strategy lane**, correction of verified issues,
+and a report when finished. The later direction **"once you are done, push"**
+authorizes one final matching-lane publication after the fixes, verification
+and handoff. No implementation beyond verified lane-owned defects starts.
+This request permits the complete lane test suite for this review; it does
+not request a full repository suite, an empirical run or current provider/QC
+account checks. It does not rearm the paused monitor.
+
+Starting local HEAD and fetched/live matching remote are both
+`f9049eb37b57a35b0b69243b5ba4a180d685bae6`, with a clean worktree. All
+repository commands, edits, tests and commits use only
+`/Users/sheltonchen/.codex/worktrees/guidance-revision-drift/trading_agent`,
+branch `codex/strategy-guidance-revision-drift`, sole fetch/push origin
+`https://github.com/SheltonChen2017/trading_agent.git`. No old chat checkout,
+new worktree/branch, branch switch, reset/stash, shared/main edit, merge or
+force push occurs. Git fetch/ref reads are the only external service operations.
+
+Review is a whole-current-source **Codex audit**, not a claim of independent
+Claude acceptance or retrospective re-consumption of accepted reviews. The
+last publication's two commits are individually dispositioned below, and all
+older current modules are examined cumulatively rather than silently omitted.
+The historical independent-review ledger and consumed commits remain intact.
+
+| Published commit | Disposition in this audit | Basis |
+|---|---|---|
+| `c54fb35ad596f85c79a82342b98667283eebd196` | Accepted after correction as local engineering | Current source/tests/bundle inventory examined; GDR-78-001 fixes retained-object aliasing in its new execution adapter. Existing incomplete-runner and source-qualification limits remain. |
+| `f9049eb37b57a35b0b69243b5ba4a180d685bae6` | Accepted as historical handoff | The recorded capture/adapter scope and limits remain accurate for that round. Section 78 records today's audit and newly reported subscription uncertainty; it does not rewrite old observations as current account evidence. |
+
+The owner believes several subscriptions may have expired; even the reported
+QC exception is not independently reverified here. Older provider plan labels
+and expiry dates remain explicitly historical. No credential, browser,
+provider endpoint, QC page/API/docs/project/compute, broker/account/order,
+operator database, scheduler, purchase, renewal or installation is accessed.
+No recommendation to buy a replacement subscription follows from this code
+review alone. Previously retained local data is not reclassified as licensed,
+PIT-complete or currently downloadable.
+
+### 78.2 Whole-source review coverage and preserved evidence
+
+All **61 lane Python files** are inspected, together with the draft, governing
+plan and closest contracts/tests. The unchanged four neutral Python dependencies
+are read and the complete **65 Python / 66-member source inventory** is checked.
+Review coverage is divided as follows; no production module is left unassigned:
+
+- Execution/replay: `exploratory_execution`, `multi_session`, `simulation`,
+  `order_planning`, `execution_contract`, `timing`, `corporate_actions`,
+  `universe`, `formulas`, `comparison`, `events`, `scenario` (12).
+- Inputs: `exploratory_market`, `exploratory_preparation`, `guidance_dataset`,
+  `guidance_inputs`, `guidance_decoder`, `historical_market`, `market_inputs`,
+  `firstrate`, `qc_native_quotes`, `qc_quote_parity`, `vendor_payloads`,
+  `input_contracts`, `input_preparation`, `research_reference`,
+  `coverage_preflight` (15).
+- Native/custody: `lean/main`, `lean_bridge`, `paired_bridge`, `qc_adapter`,
+  `qc_project`, `native_bundle`, `readable_transport`, `trace_transport`,
+  `native_observation`, `completion_evidence`, `cloud_inventory`, `recovery`,
+  `recovery_preparation`, `evaluation_cycle`, `release`, `lineage`,
+  `evaluation` (17). Native runtime source is inspected, not SDK-executed.
+- Remaining core/packaging: both package initializers, `__main__`, `archive`,
+  `artifacts`, `assessment`, `bundle`, `callback_plan`, `contracts`, `controls`,
+  `fixtures`, `integration`, `persistence`, `pre_qc`, `readiness`, `reporting`,
+  `specification` (17).
+
+Eight section-77 local control receipts are present as regular files and
+reproduce their recorded SHA-256 anchors: calendar scope, minute/daily capture
+results, quote intent/result, actual-input constructor verification, unknown-
+condition assumption and SPY action bindings. This is a receipt-integrity
+check, not a new review of all bar/quote payloads, a fresh license/entitlement
+audit or a real-data execution. No licensed data is staged or committed.
+
+### 78.3 Prioritized findings and verified corrections
+
+No P0/P1 or live-authority defect is found within this audit's scope. All
+confirmed issues below are corrected; limitations of the unfinished pilot
+remain explicit rather than being recast as passing gates.
+
+| ID | Priority / status | Verified defect and reason for correction | Correction / regression evidence |
+|---|---|---|---|
+| GDR-78-001 | P2 / corrected | The latest adapter returned the same frozen order/fill objects retained internally and retained caller-owned liquidity and SPY fill objects. `object.__setattr__` on those references changed reservations, participation limits or retained fill history. Frozen dataclasses alone did not isolate account state. | Public mutation results are detached copies; retained liquidity and registered fills are reconstructed. Three new methods exercise supplied liquidity, submit/retry, cancel/ack retries, fills and both SPY registration directions. Red: nine failed subtests plus one error; green: all 24 adapter methods. No financial rule changes. |
+| GDR-78-002 | P2 / corrected | Benchmark eligibility could accept a SPY reference with `listed_on` after entry. Stocks failed their separate 60-session check, but the benchmark path lacked a common dated-listing consistency refusal. | Both roles reject `security_not_yet_listed`; SPY remains exempt from the stock-only 60-session rule and accepts the exact listing-day boundary. New regression red: two subtest failures; input-domain final check: 311 methods pass. |
+| GDR-78-003 | P2 / corrected | The paired account audit collected permanent blockers and terminal flatness only from expected rows. Observed-only blockers were absent from its explicit ledger, and a missing/open observed final row inherited the expected flat/settled flag, although overall mismatch status remained blocked. | Retain distinct blockers/missing NAV from both validated projections; terminal flatness requires the actually present final row and both sleeves on both sides. Two new methods cover transient/final observed blockers, missing final row and coherent open final holdings; all fail in the dangerous direction before correction and pass after. |
+| GDR-78-004 | P3 / corrected | `LocalJournal.read_checkpoint` accepted a reanchored checkpoint state hash inconsistent with the referenced committed command, despite `checkpoint` refusing that same inconsistency when writing. RecoveryEngine already independently replayed state and refused it, so this was not a recovery or authority escape. | Non-genesis checkpoint state must equal the exact referenced record's `post_state_sha256`. A new red/green test also proves a valid older checkpoint remains readable after a later tail. Genesis state remains opaque to this storage layer. |
+| GDR-78-005 | P2 / corrected | Legacy Simulation and normalized replay could give a dividend/action and sale the same common cash-receipt reference. Cash totals were correct, but lineage and settlement-reference uniqueness became ambiguous. Rejecting a later valid sell would obstruct risk reduction. | Generated Simulation cash references use `SYN-FILL/<order>/<cumulative quantity>`; slash is forbidden in source action IDs. Normalized replay uses disjoint `fill/` and `action/` receipt namespaces. Original action/order/fill IDs remain unchanged; new receipts and three red/green methods distinguish prior/later buy/sell/action references without blocking actual exits. Comparison already uses separate typed action/order keys and needs no change. |
+| GDR-78-006 | P2 / corrected | Repeated invalidation at the replay boundary could mark an already scheduled final-session exit as outside the window, and the generic unresolved check then blocked that valid sell. A late invalidation could likewise obstruct a preexisting position-stop exit. | Preserve an earlier invalidation schedule and racing held quantity. Only named exit-window incompleteness permits already supplied sell execution while continuing to refuse buys; genuine unknown action economics still block. Clear moot boundary-only markers after actual liquidation. Three regression methods give two red failures and one preserved control before correction, then all pass; genuinely outside-window guidance stays unresolved and never accelerates a new exit. |
+
+A suspected reusable-minute-capacity issue is a **false alarm**: the historical
+market helper selects the unique minute ending exactly at the callback and the
+runner's callback timestamps are unique. No capacity rule changes. Existing
+capture bounds, exact Decimal economics, cancellation/reservation ordering,
+separate settlement inventory and future-data refusals remain in place.
+
+Six production modules and their six test modules change. Thirteen regression
+methods are added. The Simulation native-closure bytes and all newly generated
+receipt/carrier/report identities consequently belong to a **new source epoch**;
+old receipts, retained projects and accepted-source custody are never rewritten
+or rebound. Generated cash-reference formatting changes only new evidence;
+prices, fees, quantities, signal rules, budgets and strategy parameters are not
+changed by the namespace fix.
+
+### 78.4 Validation and source identities
+
+The complete 62-file lane test inventory is partitioned into three exhaustive,
+disjoint pytest shards; every source/test byte is hashed before and checked
+again after all shards. The supported existing runtime is Python 3.13.15 with
+pytest 9.1.1; no dependency is installed. No full repository suite is run.
+**Final full lane: 1,078 methods and 2,844 subtests pass; zero failures,
+errors, skips or reported warnings.** All 62 test files are included exactly
+once across the shards. Source/test hashes remain byte-identical throughout.
+Elapsed parallel wall time is **873.08 s**; the separate pytest durations are
+not added together as wall time.
+
+| Final shard | Files | Passed methods | Passed subtests | Pytest duration |
+|---|---:|---:|---:|---:|
+| 1 | 19 | 273 | 528 | 872.62 s |
+| 2 | 20 | 353 | 870 | 848.65 s |
+| 3 | 23 | 452 | 1,446 | 807.05 s |
+
+| Verification | Result |
+|---|---|
+| Final execution modules: latest adapter, normalized replay and synthetic Simulation | 172 methods / 94 subtests passed, 126.43 s; no failure/skip/warning |
+| Root checkpoint and complete paired-account audit regressions | 27 methods / 32 subtests passed, 98.39 s; no failure/skip/warning |
+| Input-domain final focused selection | 311 methods passed, 1.558 s; no failure/skip/warning |
+| Native/custody focused selection | 50 methods / 63 subtests passed, 8.73 s; no failure/skip/warning |
+| Active-document file plus final lane-header consistency method | 70 methods passed, 2.79 s; no failure/skip/warning |
+| In-memory compilation | All 65 source Python files and all 62 lane test files pass |
+| Diff, source inventory and history preservation | Passed; explicit 66-member inventory matches; all historical sections 1..77 remain byte-exact except separator whitespace |
+
+These focused selections overlap the final suite and are not added together
+as independent test or research observations. The initial diagnostic was
+superseded and interrupted after **1,030 passed / one source-epoch guard
+failure / 2,675 passed subtests, 1,275.38 s**. Its
+`PreQCHandoffTests.test_actual_handoff_reconstructs_complete_source_and_two_closed_plans`
+failure was exactly **"source changed during offline handoff preparation"**
+while authorized corrections were being edited, demonstrating the mixed-source
+refusal rather than a reason to weaken it. That incomplete run is not final
+tree validation. The frozen-source shards replace it. An agent's preliminary
+unsupported-runtime unittest run also stopped after missing-pytest import
+errors and was cancelled/superseded without a final count; it is not a source
+finding or a native attempt.
+
+Final producing-source SHA-256:
+`7de0e2b1a857c66d257d2a4d82a8c10f87d744632f7c4f9f6e5d2acdfc410d6c`.
+The semantic draft remains
+`b52aedd6ca6dea4a14bc46ddb6c09a6d36bbf994fc21edb9ddb916194f03ad3c`;
+raw draft remains
+`1dd9b5969853924d7682b4b566734ea7e90f061340d6378912118fb93d132110`;
+invented 372-frame fixture remains
+`8f35d56a335d3f7d9dad016e1e2236de7fcd2635e5c463c30081f97b7b944458`.
+No new native release/project is published or uploaded.
+
+Local ignored review evidence is under
+`artifacts/guidance_revision_drift/full-lane-review-20261231/`.
+The manifest and final pytest logs/XML/results are local diagnostic receipts;
+they contain no licensed market rows and are not native runtime evidence.
+
+| Retained review artifact | SHA-256 |
+|---|---|
+| `manifest-v1.json` | `a72cf26951335d69cc46b5f60cdf2aa74b0ca56b907e4020b861661e1c611f73` |
+| `result-v1.json` | `c14154f30a1f3e1350e0d04eef5c7c208d6715f4ca5131e8a634b48bc102a082` |
+| `initial-diagnostic-disposition-v1.json` | `7a0aa29791e88e8e028508e794a0bca15c70e722fb38db08fecefb48a81eee36` |
+
+### 78.5 Handoff, remaining blockers and unchanged controls
+
+The full local code audit and corrections do not finish the exploratory
+backtest. Still required are complete strategy dispatch/scheduling,
+valuation and action/entitlement integration, cross-session order handling,
+matched-SPY exit/admission/rounding parity and sufficient quote coverage beyond
+09:59--10:06. Missing bars remain explicit. Guidance history/predecessor and
+availability evidence, dated reference/action/settlement completeness and
+current data access/rights remain unresolved for their respective claimed uses.
+No expired subscription is silently renewed or assumed active. Any later
+data-access refresh must use a separately chosen scope before a run freeze.
+
+Source-changing corrections remain pending independent Claude review;
+parallel author/source QA is not that acceptance. No empirical evaluation,
+new family/look allocation, protected-date decision, broker, paper/live or
+funded-account authority is inferred. Monitor is verified **PAUSED** and is
+not rearmed. Root handoff, Action Plan, Feature Milestone Record and other
+shared/project-wide documents stay frozen.
+
+Original `GDR-base372-approved-20261008` remains CLOSED FAILED 3/3 with zero
+manual attempts; project 37647834 is untouched. Separate
+`GDR-Mia-base372-recovery-authorized-20261011` remains zero unsuccessful
+attempts / zero pending intents, ceiling three, with no new actual journal,
+project or launch. Accepted `c589b3dd` custody and original fixture remain
+historical and separate. Invented test journals are not actual launch attempts.
+
+Implementation/correction commit
+`883cfd320fa9abd66507a55b959784189a007c69` contains exactly the six
+production modules and their six test files. Its parent is the exact reviewed
+published head `f9049eb37b57a35b0b69243b5ba4a180d685bae6`. This separate
+closing-record commit completes the bounded review round. The whole-source
+Codex disposition is **verified corrections complete as local software;
+independent Claude acceptance and empirical/native readiness remain pending**.
+
+The authorized end-of-round publication contains only those verified lane
+fixes/regressions and this record. Exactly one guarded non-force push targets
+only the matching lane branch, with no intermediate push. The local external
+`completed-publication-v1.json` receipt and automation memory record the exact
+record commit, final remote verification and completed single-push disposition
+after publication; no second push is made to self-reference this record.
+No further milestone, acquisition, evaluation or review monitor is rearmed.
+
+## 79. Independent Claude review of `6375401b..8c602fd1`, 2026-12-30
+
+### 79.1 Scope, direction and commit dispositions
+
+Owner direction to Claude on December 30: "add a monitor. once codex is done,
+start reviewing its work" and "for the review, do not just review, fix issues
+you find along the way". The review began after Codex's turn ended, from clean
+local and remote `8c602fd1`. It covers all 19 commits since Claude's last push,
+on the same branch and worktree.
+
+Every test and mutation run was network-denied and used invented rows. Claude
+did not contact QC, a broker or a provider, and did not open the USB disk or
+Codex's ignored artifacts. Provider, quote and corpus figures in sections 67
+to 77 were therefore checked for arithmetic and consistency only. Codex had
+just run the full lane suite, so this round ran focused files.
+
+| Commit | Disposition | Evidence |
+|---|---|---|
+| `a700f86f` | Accepted | Section 66 answers all three open items of 65.5, including GDR-CR65-014. |
+| `bd7747db`, `aa06cf6e`, `5b980352`, `b98fc45d`, `674983e4` | Accepted | Record only. QC and guidance limits are stated. |
+| `bda3a4c0`, `5f5cbb70`, `37c9ea77` | Accepted, pins added | Native quote adapter and parity check. No production defect found. |
+| `0e588d99`, `a85bce63`, `91bcdad4`, `b424e939` | Accepted | Record only. |
+| `63fc3c09` | Accepted, pins added | Pilot roster. Unknown issues and changed definitions stay excluded. |
+| `0d1df6ec`, `f9049eb3` | Accepted | Record only. Session dates, 280 windows and bar totals balance. |
+| `c54fb35a` | Accepted after correction | GDR-CR79-001 corrects the execution adapter. |
+| `883cfd32` | Accepted after correction | All six GDR-78 fixes are sound. GDR-CR79-001 completes GDR-78-005; GDR-CR79-003 pins untested parts. |
+| `8c602fd1` | Accepted after correction | Suite totals sum correctly and the source identity reproduces. GDR-CR79-005 updates the order guard. |
+
+These modules are accepted as offline software. That is not native execution
+evidence, data qualification or permission to run a backtest.
+
+### 79.2 Findings ledger
+
+| ID | Priority/status | Location, evidence and correction |
+|---|---|---|
+| GDR-CR79-001 | P2 / corrected | `exploratory_execution.py`. Caller-supplied entitlement IDs and generated fill IDs shared one namespace. After a dividend registered as `EXIT_F100`, the sell `EXIT` for 100 shares refused with `fill_cash_reference_identity_already_used` at every callback, so a valid exit never filled. GDR-78-005 fixed this class in the other two engines because it obstructs risk reduction, but left the refusal here. Receipts now use `fill/` and `action/`; caller identifiers cannot contain a slash. The receivable key `fill_id` becomes `receipt_id`. This replaces GDR-77-001's refusal and its test. No price, fee, quantity or cash rule changes. |
+| GDR-CR79-002 | P3 / corrected | Test adequacy. 444 of 856 mutants survived in the five new modules, including sell limits, SPY-ledger type checks, equal-price limits, stale non-best venues, page budgets and most closed-gate flags. Four `ReviewPinTests` classes cover them. |
+| GDR-CR79-003 | P3 / corrected | GDR-78 fixes. Untested parts were the entry refusal under an exit-window marker, a partly filled final exit staying scheduled, an observed missing valuation without a named reason, a readable genesis checkpoint and the fee-shortfall reference. Each is pinned. |
+| GDR-CR79-004 | P3 / documented | The adapter still refuses two valid sells: one whose fee exceeds both its proceeds and settled cash, and one whose settlement date is missing from the supplied inventory. Codex tests both on purpose. The complete runner must decide how such an exit is finished instead of leaving it open. Not changed: that is an accounting policy choice. |
+| GDR-CR79-005 | P3 / corrected | `test_boundaries.py` checked section order only through 66. It now checks every numbered section. |
+
+Scripted count from this table: P0 0, P1 0, P2 1, P3 4; corrected 4, documented 1.
+
+GDR-CR65-015 and -016 stay open, as 66.2 agrees: the issuer time zone and the
+fiscal-year label need settling before guidance profiles feed the runner.
+
+A pattern scan of every added line found no key, token, email or phone number.
+Section 70.5 records that an EODHD token reached tool output and that the owner
+declined to replace it. The earlier Sharadar rotation is still unconfirmed.
+
+### 79.3 Verification and identities
+
+A random-order test drove the adapter through 220 seeded sequences and 633
+fills. Cash, shares, reservations, fees, minute caps and daily caps balanced in
+all of them. The new regression fails on Codex's published adapter and passes
+after correction.
+
+| Mutated in memory | Codex's tests | After this round |
+|---|---|---|
+| `exploratory_execution` | 116 of 318 caught | 277 of 309 |
+| `exploratory_market` | 107 of 229 caught | 200 of 229 |
+| `qc_native_quotes` | 129 of 234 caught | 210 of 234 |
+| `exploratory_preparation` | 28 of 41 caught | 40 of 41 |
+| `qc_quote_parity` | 32 of 34 caught | 32 of 34, unchanged |
+| Changed lines of the five GDR-78 engine modules | not complete: slow runs timed out | 32 of 32 |
+
+The 88 survivors were triaged by reading. Most are duplicate checks, where a
+second guard refuses the same input, or type checks already covered by a value
+check. The rest are inclusive bounds that do not affect money or timing.
+
+| Closing check | Result |
+|---|---|
+| 24 focused files: new modules, engines, inputs, handoff, bundle, release and preparation CLI | 607 passed, zero failures |
+| `test_boundaries.py` and `tests/test_active_document_consistency.py` | 76 passed, zero failures |
+| Frozen documents | `docs/SESSION_HANDOFF.md` and `docs/ACTION_PLAN_2026-08-20.md` unchanged |
+
+| Identity | At `8c602fd1` | After this round |
+|---|---|---|
+| Full source, 66 members | `7de0e2b1...`, matches 78.4 | `7f39d170d82ea2c598c1b7f82ec3bcc646a869ab869b3d09be768264452a437d` |
+| Review ZIP | `85c71f2f...` | `d34ae6ece4e282d1496a8d7cac91383ee934b9d010deaee025786154fd96512e`, 1,043,244 bytes |
+| Handoff | `ead05d3a...` | `c1bd4b311a5160788b0843ead326702b023c1775734b483688992490d3a3424c`, 84,090 bytes |
+| Native audit ZIP | `35460678...` | unchanged, `3546067842929242909f6f6bd7e81541ef74b6bb3a9027c5897b623d2153ed3d` |
+
+Both plans still equal `a314a98e...` and `2b6c67cc...`. The native ZIP differs
+from `fa562a43...` because of Codex's GDR-78 changes. Retained `c589b3dd`
+custody and its paused recovery authorization are untouched.
+
+### 79.4 Next action
+
+Codex should counter-review this section, in particular the changed policy in
+GDR-CR79-001. The backtest blockers in 78.5 are unchanged: the complete runner,
+SPY exit parity, quotes beyond 09:59 to 10:06, and refreshed data access.
+
+| Commit | Scope |
+|---|---|
+| `6655e740` | GDR-CR79-001 fix; GDR-CR79-002 and -003 pins |
+| This record commit | Section 79, status block, section-order guard |
+
+This round gets one push, guarded on the remote head still being `8c602fd1`;
+never force.
+
+
+## 80. Codex counter-review of section 79 and pilot preparation, 2026-12-30
+
+### 80.1 Review and dispositions
+
+Claude published `ec4e8a134676bbcff7aa8b4b844deda096c9c240` on the matching
+lane, including correction `6655e740e5fce6e7a4b26ff39b09f12adf04b154`.
+The published review explicitly closes the review of baseline
+`8c602fd17e633f2af62ccc8aa88a9f50bac7e847`. That baseline and the two new
+commits are contiguous. Local HEAD and live origin agreed at the start.
+
+| Commit | Disposition | Evidence |
+|---|---|---|
+| `6655e740e5fce6e7a4b26ff39b09f12adf04b154` | Accepted after correction | The old exact source fails all four action/fill collision subtests. The reviewed implementation passes them and preserves public fill IDs. Added valid/invalid tests in the adapter, inputs and prior fixes pass. GDR-CR80-001 versions the changed accounting snapshot. |
+| `ec4e8a134676bbcff7aa8b4b844deda096c9c240` | Accepted after record closure | The 19 dispositions match the original reviewed range. The ledger counts agree with the listed findings. Section 79 distinguishes author test evidence from execution readiness. Its pending status and test have been advanced to this completed counter-review. |
+
+| ID | Severity and disposition | Evidence and correction |
+|---|---|---|
+| GDR-CR79-001 | P2 confirmed and resolved | Reproduced from the prior module bytes in memory. Disjoint action and fill references preserve risk exits regardless of registration order. Cumulative positive fill quantity identifies each fill within its order, and caller IDs cannot contain slash. |
+| GDR-CR80-001 | P3 corrected | The changed `receipt_id` field and settlement references still advertised the old v1 snapshot. Emit v2 to distinguish new snapshots from old projections. The existing collision regression failed all four schema assertions before the bump. There is no in-tree historical snapshot loader or migration. |
+| GDR-CR79-004 | P3 retained for the runner | The pre-existing sell fee shortfall and incomplete settlement inventory scenarios remain explicit. Runner work must honor dated settlement and available cash while keeping unresolved risk visible. |
+
+The date and fiscal-period integration limitations GDR-CR65-015 and -016
+remain inputs to the runner work. For the exploratory lane only, the exact
+subscription audit receipt `artifacts/guidance_revision_drift/subscription-verification-20261231/audit-v1.json`
+has SHA-256 `faf9e6466e395f3ed915ec3dc5896ee886704daacdf4eafa2659749773c090ca`.
+It records dated account access observations, including Basic-compatible Alpaca
+historical SIP spot checks. It establishes neither full exit window coverage
+nor storage and execution rights for other uses. All raw market data stays local.
+
+The owner authorized the remaining pilot coverage audit and runner preparation
+in this round, then one push at completion. The existing synthetic candidate
+and both QC attempt ledgers are separate. No actual-data backtest is authorized.
+
+Focused validation passed on Python 3.13.15 with 155 tests and 524 subtests
+in 1.61 seconds. An additional independent focused read and run passed the
+four new callback, simulation and multi-session regressions. The source after
+this counter-review is `3460517a2ea930bd4ad6a0a593d7254b32a60c97e3276d1c687b48e428dd16e8`.
+
+### 80.2 Local runner verification and active exit-window audit, 2026-12-31 UTC
+
+The ongoing scope uses the exact five retained event windows and the calendar
+from section 77. The proven local guidance-dataset identity is
+`de9c145f4dbe857015c4a72071c2127dff3ef8fe67f402d283ca6a0e022b2426`,
+and the preparation identity is
+`7dbcc356dfaaacadd08d7a878441aa48a42050af11602acefdcd9b421bf64571`.
+The structural bridge reproduces the original report byte-for-byte, including
+all 17 profiles and nine exclusions, keeps null publication instants, and
+matches each of the five three-entry-date and 28-session calendar slices. It
+models issuer-local dates on the stated New York calendar assumption. It
+retains equal supplied fiscal labels and explicit period boundaries without
+equating a fiscal label to its year-end calendar year. The receipt clock and
+unresolved predecessor and context evidence remain as supplied. No measured
+revision, trade, portfolio value or return is produced on these inputs.
+
+The order runner dispatches in calendar order within the original provisional
+date envelope, with a single $100,000 cash account per sleeve. Each event has
+three potential entry decisions, its allowed holding interval and a fixed five
+session exit tail. The scheduler keeps one entry attempt, rechecks settled cash
+and position, sector, gross and ADV limits, processes known invalidations and
+10:05 cancellation requests before acknowledging them, and uses only subsequent
+eligible completed minute callbacks. A daily close schedules protective stops,
+time exits and trims using the supplied raw mark and known share basis.
+Comparable midpoint cuts and clocked corrections/withdrawals retain source
+identity and apply the cutoff for exit. Earlier missing eligibility evidence
+cannot authorize a later entry. Known halts, missing quote/minute windows,
+ambiguous dated identity and required exits beyond the authorized slice stay
+explicit. Full historical halt and issuer-event coverage is unverified.
+
+The independent order accounts retain position quantities, cumulative fee
+deltas, settlement, orders and fills. Explicit whole splits reconcile open
+orders and the entry share basis. Dated ex-date dividend entitlements use the
+then-held shares and remain payable after a position exits. Cash terminal
+events use source evidence and cannot manufacture an equity sale. Unsupported
+share-basis transitions, late or nonopening actions and fractional treatment
+stay unresolved. Unknown payment dates retain receivables without making cash
+spendable. The market calendar and service inventory remain separate.
+Ordinary cross-session continuation retains the original order and incremental
+fees. A missing service date or a genuine settled-cash fee shortfall leaves the
+sell open with a refusal. The code does not create financing to resolve it.
+
+The comparator uses each actual modeled stock-buy notional plus the incremental
+fee as its distinct budget. It keeps a separate initial cash balance, quote,
+order, fees and cash ledger. Orders execute at later SPY callbacks. Rounding,
+unused reserve, incomplete fills, later timing and unmatched proportional and
+final exits are visible. Market or cash refusal retains the obligations, and
+carry cannot use a later unrelated event's scope. A stock terminal entitlement
+schedules the documented 10:00 comparison unwind without creating a source
+fill. Daily valuations keep separate cash, exposure and receivables; they
+retain actual bounds and missing values without estimating end-of-scope
+liquidation. This is author-verified local software. Native execution,
+historical availability, complete data and actual comparator parity remain
+unverified. The original economic candidate, native synthetic fixture and both
+attempt histories stay separate. A future run needs specific authorization
+and enough source evidence for its intended interpretation.
+
+The data-only audit covers 280 symbol/session pairs and 108,480 completed-minute
+callbacks plus 280 opening observations, covering stock and SPY in all five
+cores and tails. It uses exact inclusive nanosecond ranges, historical SIP,
+date as-of and bounded existing-account access. The dated original 280 morning
+chains remain source anchors. The sole active collector v2 uses 16,272 initial
+new ranges before bounded adaptive subdivisions. Private code and data live in
+`artifacts/guidance_revision_drift/pilot-exit-coverage-20261231/`. Scope SHA-256
+`edee5176f027d582d3449d4b28ca369596ebcda23c04c077cfc073b576a29d53`.
+The initial v1 stopped after 61 retained pages when an in-scope SPY response
+returned HTTP 200 with terminal null quotes. Four shape diagnostics, including the exact replay, used the same frozen window evidence. V2 preserves the
+ledger and accepts the confirmed terminal-only null as zero observations.
+Initial completed sessions already show equal-clock conflicts, stale states
+and gaps where USB minutes are absent. These are provisional findings until
+all windows reconcile; a terminal API page alone confirms neither executable
+coverage nor point-in-time data. Neither raw provider pages nor USB data enter
+Git. Collection will take several hours at the measured cadence. The existing
+monitor remains active through terminal reconciliation and the one push.
+
+#### Verification at this checkpoint
+
+Python 3.13.15 passes 207 focused tests and 536 subtests, including the
+invented end-to-end guidance, stock and SPY, stop, halt, corporate terminal,
+dividend and settled-cash cases. The review bundle inventories 69 source
+members and its manifest/sidecar. All lane Python source compiles in memory.
+Producing-source SHA-256
+`9c9ad060acbb81d59c3e257b6fe2bcdb8d24d0ae58a922bf26ee4b2a8b4467b9`.
+Git whitespace and the active-document checks pass. Real-input verification
+through the calendar and guidance bridge is structural only. The complete CRM session on June 5, 2023 matches all 391 quote states
+against the audit ledger. It has 382 usable clock states, six equal-clock
+ambiguities, two stale observations and a missing opening state. Paired with
+USB minute rows, 380 of its 390 callbacks pass the structural input checks.
+Six fail quote/clock checks and four lack the source minute. The receipt
+`structural-binding-2023-06-05-CRM-9c9ad060acbb.json` has SHA-256
+`1c419f40cabd821fd647e2e9fd7fb2b7caf9811bfebd0388c25c25855f3574a7`.
+These pure selectors never place an order or calculate a fill, NAV or result.
+Final all-window custody and the publication are still pending.
+
+### 80.3 Terminal Alpaca pilot coverage and publication handoff, 2026-12-31 UTC
+
+The sole collector completed at 14:39:31 UTC. All **280 of 280** symbol-sessions
+have terminal, verified receipts, with **zero failed sessions** and **zero
+unresolved request intents**. The frozen scope covers 140 paired stock/SPY
+sessions across five event cohorts. There are 23 core and five bounded
+carry sessions per event, including two early closes across the scope. Each
+leg uses the same regular-session grid. The 280 retained morning chains
+are incorporated at their original exact intervals.
+
+The ledger reconciles 63,760 requests to 63,755 retained HTTP 200 pages,
+four diagnostic HTTP 200s and the initial v1 schema refusal. The v2 terminal
+receipts bind 63,755 new and 1,755 prior morning pages across 16,552 contiguous
+leaves. They contain 566,214,910 returned quote rows. Local verification
+reproduced the scope, checked request and page-token continuity and clock
+grids, and rehashed the compressed and expanded bytes of every bound page.
+The resulting raw page-chain digest is
+`7e41112dc3ddd182efe4dbcae6ac6ca3fba627a51e1178ff3fecb3b2a26e876b`.
+Three consecutive SPY leaves covering 09:42 through 09:53 New York time
+on June 5, 2023 returned terminal null observations. Alternate clock
+precision also returned no observations in the tested intervals.
+The cause of the empty responses remains unverified.
+
+| Leg | Symbol-sessions | Usable completed-minute quote states | Conflicting equal-clock states | Stale states |
+|---|---:|---:|---:|---:|
+| CRM | 56 | 21,624 / 21,660 | 34 | 2 |
+| ADBE | 84 | 32,560 / 32,580 | 0 | 20 |
+| SPY | 140 | 53,808 / 54,240 | 418 | 14 |
+| Total | 280 | 107,992 / 108,480 | 452 | 36 |
+
+A usable minute quote is the latest exact state through the callback that
+passes clock, freshness, paired price, size, venue and source-condition
+checks. On every usable clock the selected quote also strictly follows the
+nominal preceding minute start. Four callbacks have refusals on both legs,
+so the 488 individual refusals affect **484 distinct paired callbacks**.
+The exact 09:30 observation is absent for all legs under the in-session-only
+request fence. That is zero usable opening pairs out of 140, outside the
+completed-minute denominator. Five actual closing callbacks have an
+equal-clock ambiguity on at least one leg.
+
+| Pilot event | Both quotes usable | Both quotes and both USB minute rows present |
+|---|---:|---:|
+| CRM May 31, 2023 | 10,598 / 10,740 | 10,598 / 10,740 |
+| CRM August 30, 2023 | 10,822 / 10,920 | 10,817 / 10,920 |
+| ADBE March 18, 2025 | 10,842 / 10,920 | 10,834 / 10,920 |
+| ADBE June 12, 2025 | 10,654 / 10,740 | 10,606 / 10,740 |
+| ADBE September 11, 2025 | 10,840 / 10,920 | 10,815 / 10,920 |
+| Total | 53,756 / 54,240 | 53,659 / 54,240 |
+
+| Paired callbacks | Both quotes usable | Both quotes and both USB minute rows present |
+|---|---:|---:|
+| Through 10:06 New York time | 4,993 / 5,040 | 4,993 / 5,040 |
+| After 10:06 | 48,763 / 49,200 | 48,666 / 49,200 |
+| At actual close | 135 / 140 | 135 / 140 |
+| Core sessions | 44,092 / 44,490 | 44,038 / 44,490 |
+| Bounded carry sessions | 9,664 / 9,750 | 9,621 / 9,750 |
+
+The separate timestamp join rehashed the normalized USB source bytes against
+their retained receipt. Missing preceding-minute rows total 93 for ADBE,
+nine for CRM and four for SPY. Each of the four SPY omissions coincides
+with a stock omission. This leaves 102 paired callbacks missing at least
+one USB minute, five of which also lack a usable paired quote. The union is
+**581 paired callbacks**. Of these, **534** occur after 10:06 and **129**
+fall in the carry tails. The denominators describe possible observation
+clocks. Actual order submission time, participation and dated tradability
+can further restrict execution.
+
+The structural input adapter matched all 391 opening and minute quote states
+for representative CRM, ADBE and SPY full sessions on the committed source.
+On June 5, 2023, SPY has 370 of 390 structurally eligible callbacks,
+16 quote or clock refusals and four source minute omissions. On March 21,
+2025, ADBE has 390 of 390 structurally eligible callbacks and a missing
+opening state. These checks exercise the input selectors. The runner's
+invented-input checks, source hash and separate accounts are recorded in
+section 80.2.
+
+A future local exploratory evaluation requires separate authorization and
+must retain missing data and refusals. Complete point-in-time guidance and
+security references, historical halt status, stock corporate-action and
+entitlement history, the authoritative settlement service inventory and
+native or actual matched-SPY parity remain open. The audit covers the five
+specified events. Broader universe coverage and cloud data rights remain
+unverified. The draft's strategy rules and protected dates remain in force.
+No purchase, actual-data signal, order, fill, NAV, return, backtest, broker
+action or new review occurred. The two QuantConnect recovery ledgers remain
+separate from these local receipts.
+
+| Retained private artifact | SHA-256 |
+|---|---|
+| `result-v2.json` | `25579b868c47df9fb54f8031a50bea1124de3ee72225e868670f938f468efa11` |
+| `verified-terminal-receipts-v1.log` | `fe8da7a1125095a1ac7ec76dca209b8963f1643297169f1b892aab6578652ffe` |
+| `request-ledger-v1.sqlite3` | `ce309c74e5212257250cff38e9f7a514a72e403fa89b4455d32361b9fc793808` |
+| `structural-binding-2023-06-05-SPY-9c9ad060acbb.json` | `9b82c915753a7fa1e43d453a55eb65cdd8611b3f1c652d37d2333d2c44b426da` |
+| `structural-binding-2025-03-21-ADBE-9c9ad060acbb.json` | `0fbc53f0ccfe32b16f8327d0ba5acd4b0b4d13370fde2f71074329606a896bf8` |
+
+Publication scope includes local commits `b83c05bbeba001531ee8692e37ed04df841e3adb`
+and `f57578b98a474a134a36c063818144a678460f5e` and this terminal record.
+The guarded end-of-round update goes to the matching lane with live base
+`ec4e8a134676bbcff7aa8b4b844deda096c9c240`. Raw provider responses,
+USB data and per-callback source records remain private and ignored. The
+monitor ends after the matching publication is verified.
+
+## 81. Five-event local input package and structural preflight, 2026-12-31 UTC
+
+The owner authorized a local input assembly and preflight of the five existing
+CRM and ADBE events with SPY, followed by one matching-lane push. The retained
+inputs are assembled and all five events were checked. **The package remains
+blocked for backtesting.** The check used retained issuer and provider evidence,
+existing Alpaca SIP and FirstRate files, and the mounted Sharadar USB archive as
+a corroborating source. Settlement and halt coverage checks used public
+clearing and exchange references. No licensed provider collection, purchase,
+QC access, strategy evaluation, signals, orders, fills, valuations, returns or
+research looks occurred.
+
+### 81.1 Package bindings and scope
+
+The package binds prior publication `2c01119af26deadf48cba43e1c1a8b36d9e430fa`,
+runner `f57578b98a474a134a36c063818144a678460f5e`, and producing-source
+SHA-256 `9c9ad060acbb81d59c3e257b6fe2bcdb8d24d0ae58a922bf26ee4b2a8b4467b9`.
+Section 79's review was consumed in section 80. The runner still awaits exact
+independent review. No code or strategy rules changed in this round.
+
+The canonical market calendar holds 752 sessions across 2023–2025. Each
+event's three entry dates, previous-session 18:00 New York cutoffs, 20-session
+time exits and 23 core plus five carry sessions reproduce the retained scope.
+The original preparation also reproduces, including all 17 profiles, three
+baselines, five supplied pairs and nine exclusions. Historical publication,
+receipt and validation clocks remain null where absent. The existing
+issuer-local date model is retained for structural checking. No fabricated
+instant is inserted. The immutable research draft and protected dates remain
+as previously recorded.
+
+### 81.2 Five-event coverage and corrections
+
+The market verifier binds all 280 terminal quote grids to the calendar and
+reprojects 108,374 FirstRate rows through the regular-minute adapter. It uses
+the previously rehashed terminal page-chain evidence and independently
+rehashes 143 selected Alpaca pages to reproduce entry quote and SPY sizing
+states. It retains the quote condition and timestamp checks, including
+conflicting quotes and three null SPY leaves from June 5, 2023.
+
+| Pilot disclosure | Paired minute clocks | Both quotes usable | Both quotes and minute bars present | Combined gaps |
+|---|---:|---:|---:|---:|
+| CRM May 31, 2023 | 10,740 | 10,598 | 10,598 | 142 |
+| CRM August 30, 2023 | 10,920 | 10,822 | 10,817 | 103 |
+| ADBE March 18, 2025 | 10,920 | 10,842 | 10,834 | 86 |
+| ADBE June 12, 2025 | 10,740 | 10,654 | 10,595 | 145 |
+| ADBE September 11, 2025 | 10,920 | 10,840 | 10,815 | 105 |
+| Total | 54,240 | 53,756 | 53,659 | 581 |
+
+The section 80.3 June 12 combined count of 10,606 is corrected to **10,595**.
+Its 86 quote gaps and 60 bar gaps overlap at one paired clock, leaving 145
+combined gaps. The overall 53,659 and 581 values in section 80.3 are correct.
+Across all five events there are 484 quote gaps and 102 bar gaps, with five
+overlaps. Both legs lack an exact opening observation at all 140 paired
+sessions within the capture fence. Five exact closes refuse on SPY
+equal-clock ambiguity, with both bars present at those closes.
+
+All 15 paired 10:00 decision spread checks pass. All 75 nominal 10:01–10:05
+stock callbacks have the structural stock inputs, same-clock SPY sizing
+quote and following-minute SPY inputs within the audited sessions. All 15
+scheduled 10:00 time exits have the first possible stock callback at 10:01
+and contingent SPY callback at 10:02. These observations cover the specified
+clocks. Eligibility, fills, partial or unscheduled exits, fees and matched-SPY
+cash reconciliation have yet to be demonstrated with these inputs.
+
+### 81.3 Remaining blockers
+
+- **Guidance.** The reference verifier rehashes 31 guidance source identities.
+  Three Adobe links reproduce as supplied structural pairs. The two CRM links
+  still lack complete content for intervening issuer events on March 7, June 7
+  and June 12, 2023. Immediate comparable predecessors and full correction or
+  withdrawal history remain unverified. Four date-only modeled comparable
+  updates remain structural. There are zero qualified historical reference
+  rows and no reconstructed historical receipt clocks.
+- **Identity and daily eligibility.** All 2,256 unadjusted FirstRate daily rows
+  reproduce across CRM, ADBE and SPY, with 140 paired target sessions. All 15
+  entry lookbacks have 20 prior stock and SPY daily bar pairs, and 60 prior
+  observed daily pairs. Coverage of the tape establishes available raw rows.
+  The dated primary listing, permanent identity, sector, and historical
+  reference and raw-bar availability clocks required by `ReferenceBook`
+  remain incomplete. The Sharadar stock master is a later snapshot and the
+  FirstRate history cannot establish listing continuity by itself. No strategy
+  eligibility or ADV threshold was evaluated.
+- **Halts and actions.** The retained data supplies no authoritative halt
+  start/resume or certified no-halt coverage for the 280 symbol-sessions.
+  Exchange public lookups cover a rolling year, outside the audited windows.
+  The dated Sharadar primary/contra scan found zero CRM or ADBE action matches
+  in the five bounded scopes. FirstRate is missing an ADBE dividend member and
+  a SPY split member. Five SPY ex-dates agree across the retained sources.
+  The existing bindings provide record and payment dates, with four payments
+  after their event tails. Historical availability and effective-time evidence
+  remain open, so the action inventory and entitlement accounting stay unbound.
+  [NYSE halt lookup](https://www.nyse.com/trade/trading-halts),
+  [Nasdaq halt lookup](https://classic.nasdaqtrader.com/Trader.aspx?id=TradingHaltSearch).
+- **Settlement.** The 2023 CRM cases use the T+2 regime and the 2025 ADBE
+  cases use T+1. October 9, 2023 and October 13, 2025 supply specific examples
+  of open market sessions with no regular settlement service. A complete
+  dated equity settlement service inventory including the post-tail dates
+  and a valid cash observation schedule are still needed to instantiate the
+  strict execution contract. No equity settlement days were inferred by
+  copying exchange sessions.
+  [SEC T+1 rule](https://www.sec.gov/files/rules/final/2023/34-96930.pdf),
+  [2023 DTC revised notice](https://www.dtcc.com/-/media/Files/pdf/2023/9/12/18992-23.pdf),
+  [2025 NSCC notice](https://www.dtcc.com/-/media/Files/pdf/2025/9/3/a9637.pdf).
+
+### 81.4 Verification and publication handoff
+
+The private files are under
+`artifacts/guidance_revision_drift/pilot-preflight-20261231/`.
+
+| Private evidence | SHA-256 |
+|---|---|
+| `input-package-v1.json` | `0f6d41f71fb23cf9906641934c6cc7d60b60e8d0223fe3656e089de4102dbe74` |
+| `preflight-report-v1.json` | `8bd3efc07807f8e9289d01b21d6cdef9a3725125d54d8a78c0757d421355662a` |
+| `calendar-input-v1.json` | `d5549c00e7467a43d9534cb76a193ae34ee73507470c15e53999ba7f895c8b22` |
+| `market-receipt-v1.json` | `1edbc7ca049479778fae3d4f24c1ece95e5a50424f8bc68011342b9df2a13ed5` |
+| `market-clocks-v1.json` | `493e655bc573831d793b63afd1cf52436691894c3108476bbf7886d8f8e06d9b` |
+| `reference-evidence-v1.json` | `ff9093a95331ec2f741d2d24b12991ec802799aa8a2a27a912602421059c8f1e` |
+| `lifecycle-v1.json` | `449a052336b6bdf4223656ef60a4e70c90edbcde40d4cb154268af3c4a5bb5a0` |
+
+The package binds the local verifier scripts and source digests. Running the
+adjacent `preflight-v1.py` with Python 3.13 from the required worktree
+reproduced the calendar, package and report byte-for-byte. The market,
+reference and lifecycle verifiers also reproduced their component bytes.
+Six probes covered digest mismatch, missing event, manufactured receipt clock,
+incorrect paired count, unsupported settlement substitution, and the
+zero-evaluation guard. Python 3.13.15 passes 19 focused tests and 35 subtests
+covering invented runner and input behavior, plus all seven import, source
+inventory and active-document boundary checks. Lane and private verifier
+sources compile in memory and Git whitespace verification passes.
+
+Publish this documentation-only result once to the matching lane branch. Raw
+data, executable inputs and private scripts stay local. The next bounded step
+is to resolve the dated evidence gaps, independently review the exact runner
+and freeze any proposed exploratory assumptions before an explicitly authorized
+evaluation. This audit certifies neither wider historical coverage nor
+processing or cloud rights. The monitor stays stopped. The original failed
+native cycle and the separate Mia recovery ledger stay closed to this work.
+
+## 82. Existing-data closure for the five-event pilot, 2026-12-31 UTC
+
+The owner authorized closing the outstanding input gaps using existing data
+and publishing the result once. This round adds an evidence package against
+`84f3694805964f0569764e2afc649fdfc5a36041`. It uses the retained guidance,
+quote and FirstRate sources and existing USB exports, plus bounded public
+issuer, exchange, SEC and clearing references to verify dated facts. No
+authenticated data acquisition, purchase, QC access or backtest occurs.
+The pilot remains blocked for execution.
+
+### 82.1 Guidance history, identity and sector
+
+The five-event source binding reproduces, including 31 guidance source
+identities and six existing news responses containing 73 rows. Six
+scheduled disclosure documents now have separate public EDGAR acceptance
+observations. They do not establish the first issuer publication, original
+feed receipt or historical validation clocks. Public conference evidence
+narrows the Salesforce gaps. The March 7 and June 7 events have transcript
+excerpts. The June 12 AI Day has an issuer replay locator. Two additional
+June events on June 1 and June 13 enter the evidence ledger. June 13 includes
+a reiteration of approximate full-year revenue growth, which lacks the
+complete comparable revenue and adjusted-EPS pair. No complete new guidance
+predecessor or correction/withdrawal chain qualifies. The March 18, 2025
+Adobe deck repeats the March 12 targets and remains a structural
+placeholder. The retained five-event scope stays intact.
+[Salesforce AI Day replay](https://www.youtube.com/watch?v=JuYwz5qkSbk),
+[Salesforce May 31 filing index](https://www.sec.gov/Archives/edgar/data/1108524/000110852423000021/0001108524-23-000021-index.htm),
+[Adobe June 12 filing](https://www.sec.gov/Archives/edgar/data/796343/000079634325000064/0000796343-25-000064-index.htm).
+
+For all 15 entry cutoffs, an earlier accepted filing corroborates each leg's
+listed instrument and issue identity, and an earlier accepted fund holdings
+filing corroborates the stock's technology/software classification. SEC
+acceptance is used as a separate documentary clock. The classification
+evidence is dated holdings evidence for this pilot, and the USB Sharadar
+ticker file remains a later snapshot. The strict dated sector assignment
+history, per-session primary-listing continuity and historical
+receipt/validation clocks for the references and FirstRate daily bars still
+lack support. The strict reference row count remains zero.
+[Salesforce 10-K](https://www.sec.gov/Archives/edgar/data/1108524/000110852423000011/crm-20230131.htm),
+[Adobe 10-K](https://www.sec.gov/Archives/edgar/data/796343/000079634325000004/adbe-20241129.htm),
+[SPY prospectus](https://www.sec.gov/Archives/edgar/data/884394/000119312525014030/d912756d497.htm),
+[dated sector holdings](https://www.sec.gov/Archives/edgar/data/1064641/000175272425043825/NPORT_J91A_63501904_1224.htm).
+
+### 82.2 Historical halts and corporate actions
+
+The NYSE group LULD archive indexes all 140 pilot trading dates. This round
+verified the date/file index and scope. It did not retrieve archive
+payloads and did not establish complete historical halt status for any of
+the 280 stock or SPY symbol-sessions. The archive is narrower than a
+consolidated positive and negative start/resume inventory. The SEC's
+separate Section 12(k) suspension register contains no matching names in
+the inspected years and cannot fill that gap.
+[NYSE group file index](https://ftp.nyse.com/NYSEGroupLULDCircuitBreakers/),
+[NYSE file specification](https://www.nyse.com/publicdocs/nyse/markets/nyse/LULD-SSR_Trader_Update_20150522.pdf),
+[SEC suspension register](https://www.sec.gov/enforcement-litigation/trading-suspensions).
+
+All five SPY gross amounts reproduce at issuer precision, with U.S.
+ex-date, record and payment dates reconciled. The two previously reconciled
+overlays agree exactly. The other three prior values agree when reduced to
+the earlier, lower reporting precision. SGX issuer announcements support
+pre-open public availability of the three 2025 amounts. For both 2023
+amounts, the original issuer statements are confirmed in JPX publications
+and the available secondary archive times corroborate pre-open release.
+First-party broadcast times could not be reverified during scheduled JPX
+archive maintenance. Public disclosure and the prospectus ex-date schedule
+do not establish source delivery or the execution-effective instant. The
+existing stock-action exports and issuer dividend evidence still do not
+certify a complete lifecycle inventory. No runner actions or cash
+entitlements were created.
+[March 2025 issuer notice](https://links.sgx.com/1.0.0/corporate-announcements/R5L1NKNJXM61L6ZK/),
+[June 2023 issuer notice](https://www2.jpx.co.jp/disc/15570/140120230616504847.pdf),
+[September 2023 issuer notice](https://www2.jpx.co.jp/disc/15570/140120230915555122.pdf),
+[JPX company archive](https://www.jpx.co.jp/english/listing/co-search/).
+
+### 82.3 Scheduled settlement coverage
+
+The two archived NYSE calendars and scoped DTC/NSCC notices supply
+scheduled regular-way settlement dates for all 140 pilot trade dates,
+including the post-tail settlement and SPY payment dates. The local verifier
+projects each dated envelope through the existing contract. Six direct
+published trade-to-settlement assignments and five additional modeled
+holiday cases reconcile. October 9, 2023 and October 13, 2025 were regular
+market sessions without regular-way settlement. The date inventory skips
+both. T+2 applies in the 2023 scopes and T+1 in 2025.
+
+| Disclosure | Last in-scope trade date | Its scheduled settlement | SPY payment date |
+|---|---|---|---|
+| CRM May 31, 2023 | July 14, 2023 | July 18, 2023 | July 31, 2023 |
+| CRM August 30, 2023 | October 12, 2023 | October 16, 2023 | October 31, 2023 |
+| ADBE March 18, 2025 | April 30, 2025 | May 1, 2025 | April 30, 2025 |
+| ADBE June 12, 2025 | July 28, 2025 | July 29, 2025 | July 31, 2025 |
+| ADBE September 11, 2025 | October 23, 2025 | October 24, 2025 | October 31, 2025 |
+
+This closes the scheduled date requirement for the five envelopes. Actual
+clearing performance, broker cash-release times and the explicit modeled
+cash observation schedule remain separate. No whole-study executable
+contract is bound. The five independent in-memory contract projections
+remain diagnostic.
+[2023 NYSE calendar](https://www.nyse.com/publicdocs/ICE_NYSE_2023_Yearly_Trading_Calendar.pdf),
+[2025 NYSE calendar](https://www.nyse.com/publicdocs/ICE_NYSE_2025_Yearly_Trading_Calendar.pdf),
+[2023 DTC revised notice](https://www.dtcc.com/-/media/Files/pdf/2023/9/12/18992-23.pdf),
+[2025 NSCC notice](https://www.dtcc.com/-/media/Files/pdf/2025/9/3/a9637.pdf).
+
+### 82.4 Focused preflight and publication
+
+Private custody is under
+`artifacts/guidance_revision_drift/pilot-evidence-closure-20261231/`.
+
+| Private file | SHA-256 |
+|---|---|
+| `input-package-v2.json` | `42343e01662d1ca4ab0931f53133acbf5dd5ec8972ee6b702b6ca91c851f6b46` |
+| `preflight-report-v2.json` | `e31adc2f4e4a0ab446a2e3f9f62c34fae3c24b41e6fc272840f80037db297097` |
+| `guidance-history-v1.json` | `f6c825a69083577f3ebee38e0b70edd3e3689dec997e0f43d32f2babb22b1f9b` |
+| `security-receipt-v2.json` | `213968838c2797d2a43283387a613a08b5669fcae382ca0eb649793c8e6421b2` |
+| `lifecycle-v1.json` | `81e55e5d82cbc9ca96563aea73448e5ba785edf0f94db88c47b515fa66f56b67` |
+| `settlement-dates-v1.json` | `f0d4e053c9b34bcc11490b457b5941946c977aa52be8bec9659ec4191f1982a2` |
+| `settlement-v1.json` | `e3950d7570c6eade8117bbe7e44e5f62fccd055089735e975989bb20d4612d4c` |
+
+Python 3.13 reproduced the five-event preflight and each component
+byte-for-byte. Thirteen focused invented tests and 13 subtests pass, along with all seven import, source inventory and active-document boundary checks.
+Five integrated evidence refusal probes and three scheduled-settlement
+probes pass. Lane and private verifier sources compile in memory. The
+package binds the previous market report, including its 581 paired
+execution-input gaps, with no new market-data collection or outcome. The
+guidance evaluator, network and runner/order paths are guarded during
+combined preflight. The runner awaits independent review. Strict remaining
+gaps and any separately authorized exploratory assumptions must be resolved
+and frozen before run authorization. The strategy rules, protected evidence,
+and QC recovery ledgers retain their prior status. Publish this lane record
+once. All private evidence remains local.

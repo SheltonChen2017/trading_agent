@@ -325,4 +325,6 @@ class LocalJournal:
         if (sequence > len(view.records) or (view.records[sequence - 1].sha256 if sequence else self.genesis_sha256)
                 != body["head_sha256"]):
             raise JournalError("checkpoint sequence does not identify its head")
+        if sequence and view.records[sequence - 1].to_dict()["post_state_sha256"] != body["state_sha256"]:
+            raise JournalError("checkpoint state disagrees with committed command")
         return body

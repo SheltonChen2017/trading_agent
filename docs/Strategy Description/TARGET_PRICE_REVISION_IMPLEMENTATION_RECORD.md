@@ -1,9 +1,17 @@
 # Target-Price Revision ETF Strategy - implementation and session record
 
-**Current section 154 — Target Price Revision lane review and corrections**
+**Current section 155 — Claude review after the lane review**
+
+Claude reviewed all 44 commits since section 119 and accepted them after
+correction. The corrections are in `9add6b6dc04b831c20fc996e8259bc0d045295c3`. OFF attempt 2 stopped
+because a held stock had no trade on the session being valued. The owner must
+choose how such days are valued (155.6) before another financial run. All five
+arms still have no accepted full-window metrics.
+
+**Previous section 154 — Target Price Revision lane review and corrections**
 
 The owner resumed this lane with an offline review and correction pass. The
-corrections are committed locally at `4002121357648437d5cc950e1c150a3ae96983ac`. Section 154
+corrections are in `4002121357648437d5cc950e1c150a3ae96983ac`. Section 154
 records the reviewed scope, fixes, verification and unresolved evidence.
 
 The last verified QuantConnect state is in sections 152–153. OFF attempt 2
@@ -11,7 +19,7 @@ ended in a mark-clock refusal, the heartbeat was paused, and all five arms
 still have no accepted full-window metrics. The other four variant arms have
 no new financial jobs. The exact one-stock cash allocation and the quarantine
 of the 20 REMX rows still apply. Provider entitlements are unverified in this
-round. The last verified published lane commit is `15c165a3`.
+round. The published lane commit received by section 155 is `f261e9ca`.
 
 **Current section153 owner-directed push / OFF attempt2 Runtime Error; heartbeat PAUSED:**
 The sole fresh exact-job status request accepted Runtime Error, completedTRUE
@@ -1307,6 +1315,7 @@ known.
 | 2026-10-29 | Claude review | `cf5157d8433d870dc24376d20a6e5c320e0503f7..a7f83bb4f711cbb187a3bdde4de476f137eb243f` reviewed; this correction and record commit on this same lane branch | Owner-requested independent review of sections 106-107 (Mia005-007, five isolated QC projects, cleanup, 009/010 diagnostics); no feature milestone | Reviewed all eight Codex commits individually with three read-only reviewer passes, each finding re-verified. Fixed the API client's unpinned compile/launch path (P1) and caller-asserted write target, the map probe's reversible ticker digest, the cleanup test gaps, the document guard red since `49d0e144`, and Windows checkout bytes for the QC package and this record. No executed artifact, receipt or frozen economics changed. | Seven new modules: 468 passed, 136 Mac-only skips, 0 failed (before the map-probe fix; that module then gives 72 passed). Lane guard: 600 passed. `compileall` exit 0; `git diff --check` clean. No full lane or repository suite, at the owner's direction. Provider requests **0**; QC requests **0**; Mia **0**; private archives not read (on the Mac); authorized/spent looks **0**. | No P0. `TPR-CR33-001` (P1), `-002`, `-003`, `-005`, `-006` (P2) and `-004` (P3) closed by correction; `-007` and `-008` (P2) open for Codex; `-009` to `-011` (P3) documented. `TPR-CR23-001` and the other open register items unchanged. | None. No canonical, QuantConnect, broker, paper, live, capital or trading authority is added. | Make this round's one push. Codex next counter-reviews section 108 and this round's Claude commits, then continues the five frozen arms under the section106/107 owner continuation; the retrospective receipt-chain check of `TPR-CR33-007` runs on the Mac. |
 | 2026-11-03 | Claude review | `e2dac57607cf4ae068051a85dd2f0fa5f2f35a57..432205ad90741db3840abdedf016f4c17fabbf88` reviewed; correction commit `dc9c67ad` and this record/guard commit on this same lane branch | Independent review of sections 109 to 116 (counter-review of section 108, terminal TPR100 handoff, USB assessment, offline build and hold, REMX repair and follow-up, prebacktest capsule, owner-released QC preflight); no feature milestone | Dispositioned all fifteen Codex commits: eleven accepted, four accepted after correction. Verified every section-116 hash and private safe receipt by name, size and digest, the section-112 to 115 digests through the guard, and the absence of any QC-named receipt during the owner's hold window. Fixed, not only documented: the prepare and prebacktest entry points swallowed operator interrupts; two spent-action tests accepted any exception; the REMX repair partition invariant was untested; the zero-quantity boundary was undocumented. Three P2 design points documented: deny-list hold, unpinned prepare command, float-refusing zero check. No frozen source, executed candidate, receipt, shared document or shared test changed; no provider or QC access by Claude. | Eight changed QC test modules, the four document-guard modules, the whole QC test package, compileall and `git diff --check` on the final tree, designated worktree, network-denied (figures in 117.5); three read-only review-agent passes over the ten modules from sections 109 to 115; no full lane suite, per the owner. Provider requests **0**; QC requests **0**; private rows read **0** (safe receipts only); looks **0** by Claude. | No P0. `TPR-CR34-001`, `TPR-CR34-002`, `TPR-CR34-003` (P2) documented; `TPR-CR34-004`, `TPR-CR34-005`, `TPR-CR34-006` (P3) closed by correction; `TPR-CR34-007` through `TPR-CR34-010` (P3) documented. `TPR-OFF98-010` (P1), `TPR-CR32-001` (P1, held-mark policy), `TPR-CR30-005`, `TPR-CCR28-003`, `TPR-CR26-003`, `TPR-CR25-003`, `TPR-CR23-001`, `TPR-CR23-002`, `TPR-CR22-001`, `TPR-MATCHED-002`, `TPR-MATCHED-006`, the six canonical findings and `TPR-OOL-011` through `TPR-OOL-018` unchanged. | None. No canonical, QuantConnect, broker, paper, live, capital or trading authority is added; QuantConnect access stays forbidden for Claude. | Make this round's one push. Codex counter-reviews section 117 and continues the owner-released preflight recovery; the owner reads 117.7. |
 | 2026-11-05 | Claude review | `3cf9636ee523833d6dc7eacd866c37e5157ec258..166550931afc241bf528be3a2d80df75e6c3f39f` reviewed; this correction and record commit on this same lane branch | Owner-requested code review of section 118's fifteen commits; no feature milestone | Reviewed every commit with two read-only reviewer passes, each finding re-verified. Fixed lost job identity after a launch, a failed receipt reporting completed, an active-job gate ignoring its count, wrong v5 completion labels and stage attribution, missing verdict and sole-guard tests, and the missing Mac-only test split. No frozen economics or receipt changed. | Seven new modules: 615 passed, 477 Mac-only skips, 1 failed then corrected (a stale literal hash). Whole document guard green. Action clients under a verification-only shim: 593 passed, 3 FIFO failures (no `mkfifo` here), 1 stale literal since corrected. QC, provider and Mia requests **0**; looks **0**. No full lane or repository suite, at the owner's direction. | No P0 or P1. `TPR-CR35-001`, `-002`, `-004` (P2) and `-003`, `-005`, `-006`, `-007` (P3) closed by correction; `-008` (P3) has an exact proposed patch and blocker. | None. | Make this round's one push. Codex verifies the corrected clients on the Mac before any later native use. |
+| 2026-12-30 | Claude review | `d127746e92fd7051a08b6efa66a12ede0ade568e..f261e9ca90905aafc78be315c43a03785bb14472` reviewed; correction commit `9add6b6d` and this record/guard commit on this same lane branch | Owner-requested review of all 44 commits after section 119; no feature milestone | Fixed the accounting reader, launch claims and receipts, and the delivery audit; decoded the retained OFF attempt 2 refusal. Section 155 holds every disposition. | Focused modules and record guards; no full lane suite. No QC, provider or outcome access; looks unchanged. | `TPR-CR36-001` to `-007` closed; `-008` to `-011` documented; `TPR-CR32-001` open with the owner | none | Owner decides 155.6, then Codex counter-reviews and builds one new source epoch |
 | YYYY-MM-DD | Role | `<start>` -> `<end>` | TPR-N | Concise durable change | Exact tests, artifacts, evidence epoch, and look count | Open/resolved P0-P3 items and blockers | Exact authority added or `none` | Exact next bounded step |
 | 2026-10-05 | Codex counter-review and TPR-D0 implementation | Reviewed `9958a459f5cd56c29cb9a0de13d38737e2c3412d..c0bfb21393180d44c16c10be1e667ea741098531`; corrections/decisions `cf11788f39a2148d7bc3b801e88807bd2caca5ea`; D0 implementation `8dcfb71851ff22db6f0727395e18292c19f080ef`; this record-only handoff follows | Four-commit Claude counter-review, five bounded owner selections, strict D0 plan and one retained structural audit | Accepted the cumulative Claude range after three record/encoding corrections; selected explicit native/host test variants without changing production trust policy. Implemented the separate standard-library D0 package and immutable aggregate artifacts; retained-source inventory/hashes and all canonical freezes match. Sections 46/47 contain exact dispositions, scope, evidence and remaining limitations. | Cumulative focused suite 491 passed, 5 symlink-permission skips; final routing/artifact guards 107 passed. Standard suite blocked by 110 Analyst `fcntl` collection errors, with zero tests executed. Optional continuation diagnostics capped and incomplete, not reported as totals. Compileall exit 0; diff hygiene clean; Python 3.13.14 / pytest 9.1.1. | CCR16-001/002/003 closed; no new in-lane P0/P1/P2. Six canonical findings remain open and parked. TPR-OOL-017 opened for Windows Analyst collection, documented only. | Exact local retained-structure scope only, expiring 2026-10-12; 587,046 retained rows audited. Provider/outcome/QC/development-look/trading counts zero. No vendor-rights attestation or canonical admission. | One matching-branch non-force push of this Codex round, then independent Claude review of every commit after `c0bfb213` through the exact pushed tip. No automatic D1; later action/source scope must be selected after review and counter-review. |
 
@@ -39191,3 +39200,192 @@ under their existing gates. The next research step, outside this review, is
 bounded native diagnosis of the OFF refusal before any further financial run.
 The heartbeat remains at its last verified paused state. This review is
 local-only.
+
+## 155. Claude review of the delivery, cash-variant and lane-review round - 2026-12-30
+
+**Cumulative disposition: accepted after correction.** The owner asked for the
+lane to be reviewed after Codex's own review, with problems fixed rather than
+only listed. All 44 commits since section 119 were reviewed. No P0 was found.
+One P1 in the accounting reader is fixed. The older P1 owner decision
+`TPR-CR32-001` is still open, and the evidence for it is now stronger.
+
+### 155.1 Exact reviewed snapshot
+
+| Item | Value |
+|---|---|
+| Branch and worktree | `codex/strategy-target-price-revisions`; the lane worktree resolved from `git worktree list` |
+| Reviewed range | `d127746e92fd7051a08b6efa66a12ede0ade568e..f261e9ca90905aafc78be315c43a03785bb14472` |
+| Codex commit 1 | `29abd2030c4c31f1f8082d97bb9525a6f6471ef5` - Record QC access recovery and verified Mac preflight |
+| Codex commit 2 | `5abfdb2c3f9ddce0f4842a71da53f37a12579870` - Retain verified Mia submission and shared UI contention |
+| Codex commit 3 | `d3e9441123288429c10fa06348f171afbe7311fc` - Add bounded native delivery census for OFF input diagnosis |
+| Codex commit 4 | `e805d413bcbc00f1221275d8db28a1dc3cf8a89a` - Use readable split source for bounded OFF delivery probe |
+| Codex commit 5 | `6b5dab769a614068b66880d83a3fe75f60e13742` - Recover fixed OFF diagnostic logs with guarded readonly export |
+| Codex commit 6 | `8f2a0dc53edf23e8b9b9250c590d4e65acf68407` - Preserve complete native diagnostic reports in bounded raw chunks |
+| Codex commit 7 | `041a54dbd53d54ba02a42f8740580eba7be3f298` - Record complete OFF delivery evidence and exact blocked readiness |
+| Codex commit 8 | `21172cec69afcdf6d542dc65aae2f8121aacd7f1` - Retain genuine Mia read results and no-push OFF continuation |
+| Codex commit 9 | `09a82c16b31caa0884ca80f57e1e8fc8ebded7c6` - Build fixed SID-to-cash variant with native accounting checks |
+| Codex commit 10 | `b834af1576e7619848ee89388d32c00425a550ed` - Record OFF startup failure and Mia delivery handoff |
+| Codex commit 11 | `5f47205aad43015f1c64981cf15200ae7482919e` - Render QC cash variant with a single inheritance chain |
+| Codex commit 12 | `3b19c33787c5ed2760dd2ba2edd9cb078f30510a` - Record corrected OFF launch and exact-job monitoring |
+| Codex commit 13 | `8c412146639f7620d7e58000e99ca92249a7cc8a` - Record OFF in-progress metadata and quiet monitoring |
+| Codex commit 14 | `5900885031a4ca4278d8a7cd2763b670bae0957f` - Record unchanged OFF status observation |
+| Codex commit 15 | `bcc37db8e2c730bcafa274226f85eed4ca1cabfc` - Retain fresh OFF in-progress status receipt |
+| Codex commit 16 | `719dd3d276c0e4d86dfeac0feb9acbaac6133c25` - Retain serialized OFF status observation |
+| Codex commit 17 | `6cd85573f56867f52055bda22b583569a608b721` - Retain bounded OFF monitoring receipt |
+| Codex commit 18 | `4d9dec19c4c43460b5bed552945eb9ca5d396141` - Record fresh nonterminal OFF observation |
+| Codex commit 19 | `6844e9823b7d88bd48f48b32b8938ae381f748be` - Retain exact OFF nonterminal status receipt |
+| Codex commit 20 | `0c6fd21856efa356cfa3c60953ce47993323398b` - Preserve OFF in-progress observation and lineage |
+| Codex commit 21 | `dcb71a41c3bcd8667d1abc880c993f27cc01096b` - Retain current OFF metadata and monitoring state |
+| Codex commit 22 | `f35d4bd79ec3a73cced3e85f0178c33f9cabf61c` - Retain serialized OFF monitoring evidence |
+| Codex commit 23 | `d661cd0580b3671a5cc2c07252cc29425c39b65f` - Retain exact OFF in-progress monitoring snapshot |
+| Codex commit 24 | `c260c866311d8218a9376009b6c6eab70c1c0945` - Retain fresh OFF metadata without changing job |
+| Codex commit 25 | `b18fff2d87e50101662b701fd2fb8172d2eed86a` - Retain bounded OFF in-progress observation |
+| Codex commit 26 | `aafd9cdfa0841ea5870067ee5867e4d36d204d06` - Retain fresh serialized OFF status receipt |
+| Codex commit 27 | `c97bb3798b9d9aac2fae18267e6c247240e7d0b7` - Retain OFF status observation with unchanged source |
+| Codex commit 28 | `9172f6674386b30d7075f05fc113a89b0abd8235` - Retain exact OFF metadata for next wake |
+| Codex commit 29 | `4278d000796c8be8624f0baecf7ef5b73da08d83` - Retain current exact-job OFF monitoring receipt |
+| Codex commit 30 | `ecee795751c64fbbe10873666afad968341a75de` - Retain fresh OFF status and exact source lineage |
+| Codex commit 31 | `f75074900297e611a436dfeeab5127d0416c0661` - Retain OFF exact-job nonterminal observation |
+| Codex commit 32 | `8719d5acbdb523b543bdd0026e52f634ed3a842a` - Retain fresh OFF monitoring receipt and limits |
+| Codex commit 33 | `d14d7335f6caa7cdbcb533be1821158cb15b305a` - Retain unchanged OFF native status evidence |
+| Codex commit 34 | `009c2578383012ad1cb28c606e722b516ec74999` - Retain fresh OFF in-progress status evidence |
+| Codex commit 35 | `cf5bb099619f635e8500855f2c4f58101024c9e8` - Retain latest exact-job OFF status receipt |
+| Codex commit 36 | `3be19de19e0dd3c341a96186c3d07beff6bc1b62` - Retain OFF status receipt with source unchanged |
+| Codex commit 37 | `1bb27ec059bd432aa9b0c2bbc7a0eaf889eb77a0` - Retain bounded OFF status observation without source changes |
+| Codex commit 38 | `52a4291a32400c07044b3d6ab6d0180d69094e99` - Retain OFF metadata receipt and financial source provenance |
+| Codex commit 39 | `77d6eb30f559b50024436143b19b16e1da23d82d` - Retain exact OFF status receipt without financial acceptance |
+| Codex commit 40 | `a5b3cb0ff20fa9b80f845c9b53ecb63c66656880` - Retain exact OFF observation and source provenance |
+| Codex commit 41 | `1e5e60619928f2c36a33e9b8d29e9edc105e7e22` - Retain OFF runtime failure and paused Mia access handoff |
+| Codex commit 42 | `15c165a370bca7fac6d9eba5ecff3411678d52fb` - Record owner-directed Target lane publication |
+| Codex commit 43 | `4002121357648437d5cc950e1c150a3ae96983ac` - Correct Target Price lane validation and QC evidence checks |
+| Codex commit 44 | `f261e9ca90905aafc78be315c43a03785bb14472` - Record Target Price lane review and offline verification |
+| Correction commit | `9add6b6dc04b831c20fc996e8259bc0d045295c3` |
+| Host | macOS, Python 3.13.15, network denied for every test; no QC, provider, broker or Mia request |
+
+### 155.2 Commit-by-commit dispositions
+
+| Codex commit | Disposition | Basis |
+|---|---|---|
+| `29abd2030c4c31f1f8082d97bb9525a6f6471ef5` | **Accepted** | Record only; no code, no financial acceptance and no new authority. |
+| `5abfdb2c3f9ddce0f4842a71da53f37a12579870` | **Accepted** | Record only; no code, no financial acceptance and no new authority. |
+| `d3e9441123288429c10fa06348f171afbe7311fc` | **Accepted after correction** | The bounded census and its claims are sound. A refused launch answer lost its status and size (`TPR-CR36-005`). |
+| `e805d413bcbc00f1221275d8db28a1dc3cf8a89a` | **Accepted after correction** | Readable split source is sound. Same launch-answer defect (`TPR-CR36-005`). |
+| `6b5dab769a614068b66880d83a3fe75f60e13742` | **Accepted** | The read-only log export screens the whole wire and refuses the clipped report. |
+| `8f2a0dc53edf23e8b9b9250c590d4e65acf68407` | **Accepted after correction** | Chunk order, hashes and lineage are checked. Same launch-answer defect (`TPR-CR36-005`). |
+| `041a54dbd53d54ba02a42f8740580eba7be3f298` | **Accepted** | Record only; no code, no financial acceptance and no new authority. |
+| `21172cec69afcdf6d542dc65aae2f8121aacd7f1` | **Accepted** | Record only; no code, no financial acceptance and no new authority. |
+| `09a82c16b31caa0884ca80f57e1e8fc8ebded7c6` | **Accepted** | The mask runs after construction, removes one security and leaves the other weights alone. Its launch client is superseded and never used again, so its copy of `TPR-CR36-005` is documented only (`TPR-CR36-011`). |
+| `b834af1576e7619848ee89388d32c00425a550ed` | **Accepted** | Record only; no code, no financial acceptance and no new authority. |
+| `5f47205aad43015f1c64981cf15200ae7482919e` | **Accepted after correction** | All five arms render one inheritance chain with no dropped or doubled method. Reader and launch defects corrected (`TPR-CR36-001` to `-005`); bundle changes wait for the next epoch (`-008` to `-010`). |
+| `3b19c33787c5ed2760dd2ba2edd9cb078f30510a` | **Accepted** | Record only; no code, no financial acceptance and no new authority. |
+| `8c412146639f7620d7e58000e99ca92249a7cc8a` | **Accepted** | Record only; no code, no financial acceptance and no new authority. |
+| `5900885031a4ca4278d8a7cd2763b670bae0957f` | **Accepted** | Record only; no code, no financial acceptance and no new authority. |
+| `bcc37db8e2c730bcafa274226f85eed4ca1cabfc` | **Accepted** | Record only; no code, no financial acceptance and no new authority. |
+| `719dd3d276c0e4d86dfeac0feb9acbaac6133c25` | **Accepted** | Record only; no code, no financial acceptance and no new authority. |
+| `6cd85573f56867f52055bda22b583569a608b721` | **Accepted** | Record only; no code, no financial acceptance and no new authority. |
+| `4d9dec19c4c43460b5bed552945eb9ca5d396141` | **Accepted** | Record only; no code, no financial acceptance and no new authority. |
+| `6844e9823b7d88bd48f48b32b8938ae381f748be` | **Accepted** | Record only; no code, no financial acceptance and no new authority. |
+| `0c6fd21856efa356cfa3c60953ce47993323398b` | **Accepted** | Record only; no code, no financial acceptance and no new authority. |
+| `dcb71a41c3bcd8667d1abc880c993f27cc01096b` | **Accepted** | Record only; no code, no financial acceptance and no new authority. |
+| `f35d4bd79ec3a73cced3e85f0178c33f9cabf61c` | **Accepted** | Record only; no code, no financial acceptance and no new authority. |
+| `d661cd0580b3671a5cc2c07252cc29425c39b65f` | **Accepted** | Record only; no code, no financial acceptance and no new authority. |
+| `c260c866311d8218a9376009b6c6eab70c1c0945` | **Accepted** | Record only; no code, no financial acceptance and no new authority. |
+| `b18fff2d87e50101662b701fd2fb8172d2eed86a` | **Accepted** | Record only; no code, no financial acceptance and no new authority. |
+| `aafd9cdfa0841ea5870067ee5867e4d36d204d06` | **Accepted** | Record only; no code, no financial acceptance and no new authority. |
+| `c97bb3798b9d9aac2fae18267e6c247240e7d0b7` | **Accepted** | Record only; no code, no financial acceptance and no new authority. |
+| `9172f6674386b30d7075f05fc113a89b0abd8235` | **Accepted** | Record only; no code, no financial acceptance and no new authority. |
+| `4278d000796c8be8624f0baecf7ef5b73da08d83` | **Accepted** | Record only; no code, no financial acceptance and no new authority. |
+| `ecee795751c64fbbe10873666afad968341a75de` | **Accepted** | Record only; no code, no financial acceptance and no new authority. |
+| `f75074900297e611a436dfeeab5127d0416c0661` | **Accepted** | Record only; no code, no financial acceptance and no new authority. |
+| `8719d5acbdb523b543bdd0026e52f634ed3a842a` | **Accepted** | Record only; no code, no financial acceptance and no new authority. |
+| `d14d7335f6caa7cdbcb533be1821158cb15b305a` | **Accepted** | Record only; no code, no financial acceptance and no new authority. |
+| `009c2578383012ad1cb28c606e722b516ec74999` | **Accepted** | Record only; no code, no financial acceptance and no new authority. |
+| `cf5bb099619f635e8500855f2c4f58101024c9e8` | **Accepted** | Record only; no code, no financial acceptance and no new authority. |
+| `3be19de19e0dd3c341a96186c3d07beff6bc1b62` | **Accepted** | Record only; no code, no financial acceptance and no new authority. |
+| `1bb27ec059bd432aa9b0c2bbc7a0eaf889eb77a0` | **Accepted** | Record only; no code, no financial acceptance and no new authority. |
+| `52a4291a32400c07044b3d6ab6d0180d69094e99` | **Accepted** | Record only; no code, no financial acceptance and no new authority. |
+| `77d6eb30f559b50024436143b19b16e1da23d82d` | **Accepted** | Record only; no code, no financial acceptance and no new authority. |
+| `a5b3cb0ff20fa9b80f845c9b53ecb63c66656880` | **Accepted** | Record only; no code, no financial acceptance and no new authority. |
+| `1e5e60619928f2c36a33e9b8d29e9edc105e7e22` | **Accepted after correction** | The receipts are sound, but the retained error says more than the section concluded (`TPR-CR36-007`). |
+| `15c165a370bca7fac6d9eba5ecff3411678d52fb` | **Accepted** | Record only; no code, no financial acceptance and no new authority. |
+| `4002121357648437d5cc950e1c150a3ae96983ac` | **Accepted after correction** | All eight section 154 corrections were re-read against the producer and hold. The new audit and the accounting reader needed more checks (`TPR-CR36-001` to `-003`, `-006`). |
+| `f261e9ca90905aafc78be315c43a03785bb14472` | **Accepted after correction** | Record only. Two statements are corrected in 155.4: that the A2 clock predicate is unproved, and that the review is local-only. |
+
+### 155.3 P0-P3 ledger
+
+| ID | Priority | Status | Location | Issue and impact | Correction or proposed patch |
+|---|---|---|---|---|---|
+| `TPR-CR36-001` | P1 | **Closed by correction** | `comparison_20261107_sid_cash_single_base_results.py` `_native_history` | The reader required every order to keep its original intent tag. LEAN's `HandleCancelOrderRequest` replaces the order tag with the cancel request's tag, and the strategy cancels open orders at 09:35 with a fixed text. One order canceled that way would have made the reader refuse a whole finished run. | The exact cancel text is accepted only on an order whose status is `Canceled`. ID, security, quantity and time are still checked. |
+| `TPR-CR36-002` | P2 | **Closed by correction** | same file, `_audit_accounting` | The summary's reason counts were never compared with the journal, and a missing weekly order plan was not noticed. Those counts decide whether a run is called useful. | Plan, cancel and invalid counts must equal the journal. Every decision that was not refused needs one plan on a decision day. |
+| `TPR-CR36-003` | P2 | **Closed by correction** | same file, `_audit_accounting` | Daily-close proofs were counted but not matched to the price they support, so an early closing price could pass with an unrelated proof or none. | Each proof must match its security, session, price and bar time. An early price without a proof fails the NAV check. |
+| `TPR-CR36-004` | P2 | **Closed by correction** | `comparison_20261107_sid_cash_single_base_actions.py` | The launch claim depended on the operation ID. The same arm and attempt number could launch twice under two operation IDs, so the three-attempt limit did not limit launches. | One claim per study, project and attempt, taken just before the launch request so a refused preflight does not use it up. The job list is also checked for the planned name, which covers runs older than the claim. |
+| `TPR-CR36-005` | P2 | **Closed by correction** | the three delivery clients, the financial client and the reader client | An unreadable launch answer was recorded with no status and no size, as if nothing had come back. In the financial and reader clients, a returned job ID was also dropped when the answer listed errors. | Status and size are recorded before the body is checked. The two clients keep a well-formed job ID while still reporting failure. |
+| `TPR-CR36-006` | P2 | **Closed by correction** | `native_cache_delivery_audit.py` | The audit accepted reports whose two sensors contradicted each other, and a measured zero said nothing about how much of the day was watched. | Contradictions refuse. Each day reports the least number of regular-hours callbacks. The saved diagnostic still passes: zero target bars on 2021-02-10 with at least 388 of 390 minutes watched. |
+| `TPR-CR36-007` | P2 | **Closed by correction** | new `mark_refusal_notice.py`; sections 152 and 154 | Both sections say the failed clock check behind A2 is unproven. The retained error states it. | A local decoder reads the retained error and returns only the refusal class and clocks. See 155.4. |
+| `TPR-CR36-008` | P2 | **Documented with exact proposed patch** | `extended_core.py` split handling; the reader's `_actions` | An ordinary split that leaves a fractional share pays cash the journal never prices. The reader then drops its cash replay, so such a run can never reconcile. | Journal the price used for the fraction and replay it. This changes the pinned strategy source. |
+| `TPR-CR36-009` | P3 | **Documented with exact proposed patch** | `sid_cash_exclusion_20261107.py` `on_end_of_algorithm` | The order census runs before the journal export. If the census refuses, the whole run's journal is lost. | Log the refusal, export, then raise it again. Same pinned source. |
+| `TPR-CR36-010` | P3 | **Documented with exact proposed patch** | same file, `_sid_cash_guard` | Every call hashes every portfolio identity again. A synthetic estimate is over an hour for a full run; it was not measured on QC. | Cache the digest by security. Same pinned source. |
+| `TPR-CR36-011` | P3 | **Documented** | superseded clients; receipt order; clock bound | Superseded clients keep the old launch-answer order. The first of two receipts can say completed when the second failed, but launch proof reads only the second. Clocks at or after midnight following the last session refuse, which the saved diagnostic did not reach. | No change needed now. |
+
+`TPR-CR36-008` to `-010` change source that A2 already ran, so each needs a
+new source epoch. They belong in the same epoch as the owner's decision in
+155.6, not in a separate one.
+
+### 155.4 What stopped OFF attempt 2
+
+The retained A2 error was decoded locally. The refusal reason is
+`minute_or_native_close_wrong_day_or_future`. The last bar of one held stock
+was not from the session being valued; it was from an earlier day. The engine
+clock was 2023-09-26 16:01 and the refusal witness was read back and verified.
+This replaces the statements in sections 152 and 154 that the clock predicate
+is unproved. The reason that bar is missing remains unknown, and the
+decoder does not name the stock.
+
+The original 100% and 200% arms stopped at the same clock. OFF and 50%
+stopped on 2021-02-10 and pure on 2022-08-30. Moving one stock to cash
+therefore cleared the first of at least three such dates. The remaining arms
+would probably stop too if launched unchanged. That is an inference: the
+stocks behind the later dates have not been compared.
+
+### 155.5 Verification
+
+- **As received:** every QC test module changed in the reviewed range passed at
+  `f261e9ca`: 2,319 passed, 19 skipped, 0 failed.
+- **After correction:** the eight test modules that use a changed file gave
+  1,161 passed, 0 failed. The record, handoff and import guards gave
+  954 passed, 1 skipped. `compileall` and `git diff --check` are clean.
+- **Red without the fix:** with the received source restored in a scratch copy,
+  every new regression test failed; the control cases still passed. Removing
+  only the canceled-status condition, or only the attempt claim, is also red.
+- **Pins:** the reader's `RUNTIME_AST_SHA256`, then `RESULTS_SHA256` and
+  `FINANCIAL_ACTIONS_SHA256`, were updated in that order. Reader epoch v3 has
+  never run on QC, so it keeps its name. The mask replay moved to the
+  primitives helper: the generated replay is 52,876 bytes and the primitives
+  32,618, under the 60,000-byte limit.
+- **Outside source:** LEAN's public `BrokerageTransactionHandler.cs` was read
+  for the tag and split behavior. No QC account was used.
+- **Not run:** the full lane suite, at the owner's direction. No native run
+  has exercised these corrections.
+
+### 155.6 Owner decision still needed
+
+`TPR-CR32-001` asks what the strategy should do when a stock it holds has no
+trade on a day it must be valued. Three choices exist: carry the last price
+and flag the day; move the stock to cash; or keep stopping the run. The
+reviewer recommends carrying the last price and flagging it, with a limit on
+consecutive days, because halts and quiet days are ordinary for small
+companies. This changes valuation policy, so nothing was changed here.
+
+### 155.7 Authority
+
+This review grants nothing: 0/5 accepted full-window results stand and all
+financial metrics stay NULL. Canonical admission is not authorized, no
+unchanged financial relaunch is authorized by this review, and no broker,
+paper, live or capital authority is added. No frozen economics, receipt or
+financial source epoch changed. The 20 REMX rows stay quarantined.
+
+### 155.8 Recommendation
+
+Codex should counter-review `9add6b6d` and this record. After the owner
+decides 155.6, Codex should build one new source epoch that carries that rule
+and `TPR-CR36-008` to `-010`, then run OFF first.

@@ -7516,3 +7516,61 @@ def test_section_119_guard_refuses_contradictory_authority(monkeypatch, added_gr
         lambda heading: mutated if heading.startswith("## 119.") else original_section(heading))
     with pytest.raises(AssertionError, match="contradictory section 119 authority"):
         test_section_119_review_records_every_commit_and_grants_nothing()
+
+
+SECTION155_HEADING = "## 155. Claude review of the delivery, cash-variant and lane-review round"
+SECTION155_RANGE = "d127746e92fd7051a08b6efa66a12ede0ade568e..f261e9ca90905aafc78be315c43a03785bb14472"
+SECTION155_CORRECTED = frozenset((
+    "d3e9441123288429c10fa06348f171afbe7311fc",
+    "e805d413bcbc00f1221275d8db28a1dc3cf8a89a",
+    "8f2a0dc53edf23e8b9b9250c590d4e65acf68407",
+    "5f47205aad43015f1c64981cf15200ae7482919e",
+    "1e5e60619928f2c36a33e9b8d29e9edc105e7e22",
+    "4002121357648437d5cc950e1c150a3ae96983ac",
+    "f261e9ca90905aafc78be315c43a03785bb14472",
+))
+
+
+def test_section_155_review_records_every_commit_and_grants_nothing() -> None:
+    section = _record_section(SECTION155_HEADING)
+    commits = tuple(_git_lines("rev-list", "--reverse", SECTION155_RANGE))
+    assert len(commits) == 44 and SECTION155_RANGE in section
+    ordered = tuple(re.search(r"`([0-9a-f]{40})`", line).group(1) for line in section.splitlines()
+        if re.match(r"[|] Codex commit [0-9]+ [|]", line))
+    assert ordered == commits
+    block = _bounded(section, "### 155.2 Commit-by-commit dispositions", "### 155.3 P0-P3 ledger", "section 155 dispositions")
+    rows = tuple((m.group(1), m.group(2).lower()) for line in block.splitlines()
+        if (m := re.match(r"\| `([0-9a-f]{40})` \| \*\*([A-Za-z ]+)\*\* \|", line)))
+    assert rows == tuple((commit, "accepted after correction" if commit in SECTION155_CORRECTED else "accepted")
+        for commit in commits), "exact section 155 dispositions"
+    ledger = _bounded(section, "### 155.3 P0-P3 ledger", "### 155.4 What stopped OFF attempt 2", "section 155 ledger")
+    statuses = dict(re.findall(r"^\| `(TPR-CR36-[0-9]{3})` \| P[0-3] \| \*\*([^*]+)\*\*", ledger, re.M))
+    assert statuses == {**{f"TPR-CR36-{i:03d}": "Closed by correction" for i in range(1, 8)},
+        **{f"TPR-CR36-{i:03d}": "Documented with exact proposed patch" for i in range(8, 11)},
+        "TPR-CR36-011": "Documented"}, "exact section 155 ledger"
+    authority = " ".join(_bounded(section, "### 155.7 Authority", "### 155.8 Recommendation", "section 155 authority").split())
+    for required in ("0/5 accepted full-window results", "Canonical admission is not authorized",
+            "no unchanged financial relaunch is authorized by this review", "20 REMX rows stay quarantined"):
+        assert required in authority, required
+    assert re.search(SECTION119_GRANT, authority, re.I) is None, "contradictory section 155 authority"
+
+
+@pytest.mark.parametrize("old,new,message", (
+    ("| `4002121357648437d5cc950e1c150a3ae96983ac` | **Accepted after correction** |",
+     "| `4002121357648437d5cc950e1c150a3ae96983ac` | **Accepted** |", "exact section 155 dispositions"),
+    ("| `TPR-CR36-008` | P2 | **Documented with exact proposed patch** |",
+     "| `TPR-CR36-008` | P2 | **Closed by correction** |", "exact section 155 ledger"),
+    ("### 155.8 Recommendation", "Financial acceptance is authorized.\n\n### 155.8 Recommendation",
+     "contradictory section 155 authority"),
+    ("### 155.8 Recommendation", "QuantConnect launch is authorized.\n\n### 155.8 Recommendation",
+     "contradictory section 155 authority"),
+))
+def test_section_155_guard_refuses_drift_and_contradictory_authority(monkeypatch, old, new, message) -> None:
+    test_section_155_review_records_every_commit_and_grants_nothing()
+    original_section = _record_section
+    section = original_section("## 155.")
+    assert section.count(old) == 1
+    monkeypatch.setitem(globals(), "_record_section",
+        lambda heading: section.replace(old, new, 1) if heading.startswith("## 155.") else original_section(heading))
+    with pytest.raises(AssertionError, match=message):
+        test_section_155_review_records_every_commit_and_grants_nothing()

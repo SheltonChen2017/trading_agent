@@ -47290,3 +47290,128 @@ Only this validation tail is appended after the final checks; it introduces
 no production/test behavior, historical evidence, authority or data access.
 The separate handoff commit and one matching-lane publication follow the
 fresh root/branch/exactHEAD/status and unchanged-origin verification above.
+
+## 388. Insider Buying lane review on resumption
+
+The owner requested a full review of the Insider Buying lane and correction
+of verified issues. The review started from clean local and fetched origin
+`28354a3c0328e501201a68c70a6f6f304a05d769` on
+`codex/strategy-insider-buying` in the designated worktree. There were zero
+incoming or local-only commits. Subscription status is owner-reported and
+unverified. The review used source, Git metadata and invented test fixtures.
+It consumed zero research looks and opened zero provider accounts, private
+receipts, licensed inputs or QuantConnect sessions. No activation, acquisition,
+purchase, deployment or trade was part of this review.
+
+### 388.1 Review coverage and latest commit dispositions
+
+Reviewed the current lane across SEC ingestion and custody, Form 4 and
+amendment handling, availability and security identity, lot and event
+construction, pre-entry control selection, registered and earnings
+diagnostics, evidence/attempt accounting, and canonical QC configuration,
+native export and order handling. Review of the prior eight-commit delivery
+is recorded below. Earlier reviewed history remains attributed to its
+original reviewers. This round is a Codex review with delegated source
+inspection and root-observed tests, not an independent Claude acceptance.
+
+| Commit | Disposition |
+|---|---|
+| `d2f16ead220dab86aa2f4a06c7ddde2615c832e0` | Accepted after the committed compatibility corrections in the delivery and IBRESUME-READBACK-01 below. |
+| `2ca0c46fe66031cd4cec6de6928343303bff546e` | Accepted for empty source images, fixed environment bootstrap and the Git-only discard sink. |
+| `975dee3a7dde0c7fbe5bf59a41cc2e6a746b07fb` | Accepted for the two exact optional directory traversal permissions on the supported host. |
+| `2060371e1d37aac77e397173f88a6d67b9e6500a` | Accepted for exact fingerprinted framework relaunch normalization. |
+| `0dd3f6d66d2096ff6ad0ba3821a1d574e72f1b07` | Accepted for bounded failure classification. The recorded refusal remains a failure. |
+| `1189457ef50d4deef83dc49b30db3167507b114d` | Accepted for the captured workflow's conservative source closure. |
+| `4fe8c8207b883afb0b3cb4802c249a39624d1649` | Accepted at the recorded native execution scope. The observed health/readback belongs to this exact commit. |
+| `28354a3c0328e501201a68c70a6f6f304a05d769` | Accepted as the historical handoff. No new incoming Claude review was present. |
+
+### 388.2 Findings and corrections
+
+| ID | Priority and disposition | Location, evidence, impact and correction |
+|---|---|---|
+| IBRESUME-PIT-01 | P2, fixed | `insider_buying_pilot_event_composition._reference` dropped a mapping first known exactly at the opening from the active cohort. An invented, consistently reanchored reference then passed with that security missing. Expected refusal failed before correction. Membership now comes from the mapping interval, and every active mapping must be known strictly before the opening. Tests preserve the inclusive 09:28 order cutoff and whole-window refusal for 09:28:01 knowledge. |
+| IBRESUME-QC-01 | P2, fixed | `backtest_qc_canonical_candidate._canonical_order_fills` accepted native orders +10/-5 and +5/-10 for two signals on one SID because the total was flat. A genuine fixture export was sealed despite either round trip being invalid, before completion downstream could refuse it. The parser now requires equal and opposite fills for each signal before sealing. Both the fixture and configured path share this parser. The end-to-end invented export regression failed red and the exactly paired native control passed. |
+| IBRESUME-READBACK-01 | P2, fixed | `insider_buying_pilot_saved_dossier_readback_runner_v2.snapshot` treated every current source present in the original Git tree as a historical input. A changed but valid, committed reader-only image was refused. The current snapshot now verifies current Git bytes; the externally anchored receipt and separate final source verifier still require every original bound source, and its historical Git and current working bytes, to match. Contradictory current bytes and missing/mismatched original sources still refuse. Red produced one expected failure and one passing negative. |
+| IBRESUME-ANALYSIS-01 | P2, open under original source binding | `backtest_registered_analysis._derive_registered_date` checks the eligible SID list but trusts the supplied control issuer for incidence and matching. In an invented reanchored panel, changing the event SID's control issuer let the event select its own security. Before any future analysis use, bind each eligible SID's dated issuer and reference features to independently authenticated evidence and reject contradictions, including an event SID in its own controls. |
+| IBRESUME-ANALYSIS-02 | P2, open under original source binding | `backtest_registered_analysis.build_negative_control_schedules` rotates event rows. Two invented same-SID events yielded two security-placebo rows with the original SID and session. A versioned implementation needs a deterministic cyclic shift with a changed target key for every row, plus explicit unavailable accounting for groups with no valid shift. Apply the same invariant to repeated dates in the standalone date shuffle. |
+| IBRESUME-ANALYSIS-03 | P2, open under original source binding | `backtest_registered_analysis._verify_registered_analysis_manifest` reports verified event clock for two separately timed intervals sharing one date in an invented, consistently reanchored calendar. The detached verifier does not establish a unique regular trading session per day even though later indexing assumes it. Require unique dates and the established exchange-clock contract in any successor. The authenticated source producer has separate checks. |
+| IBRESUME-FORM4-01 | P2, open under original source binding | `form4_xml._first` and transaction extraction accept a unique purchase code from an arbitrary descendant. Moving the fixture's `P` into an unrelated wrapper still produced a provisionally eligible row. Duplicate-field and transaction-row guards do not catch this. A successor needs exact field paths and explicit refusal/accounting of misplaced values. Prevalence in real filings was not measured. |
+| IBRESUME-ATTEMPT-01 | P2, open under original source binding | `backtest_study_package.finish_attempt` validates the terminal package/source and the pending attempt ID and package hash, but does not compare its recorded source hash. A structurally valid invented ledger with a different pending source still accepted completion. Root confirmed the temporary refusal regression failed. A successor must bind the pending source to that same exact package before recording any terminal result. No actual ledger write or corruption was observed. |
+
+The 177-image digest
+`226cf2c05005b659faa3b0c4130c39c53dddd49fd5b0dc0db9822f35a556ee25`
+was reproduced from the original identity builders' source-path union and
+current working source bytes. This independently identifies the three
+byte-bound production files containing the five open findings. None of the
+seven corrected paths is in that original inventory. No saved receipt was
+opened and no claimed successful readback was repeated. Preserve the original
+source files so the saved dossier remains verifiable. A successor should
+qualify the open fixes without reinterpreting prior evidence or enabling the
+affected historical candidate. The standalone mapping representation's
+ticker/SID reuse constraint and independently scoped implementation hash are
+future contract questions. This review has not established a production
+failure at either seam.
+
+No new P0 or P1. The 15 carried P2s keep their 371.4 scopes. Section 386's
+successor-only isolation resolution and restrictions on frozen legacy
+constructors continue to apply. The five additional verified P2s above
+remain open. Historical availability and as-of issuer/share-class/listing
+evidence, full population, rights, parity and readiness gates remain open.
+All historic claims, failed runs, frozen windows, custody counts and
+incident classifications retain their recorded scope.
+
+### 388.3 Validation and handoff
+
+Correction commit `077a99a333ee6071e9be523eeb15c2ee7ae23601` contains
+three production changes and four test changes. This record is the separate
+handoff. The full offline run selected all 227 Insider test modules plus the
+active-document and ML import checks. The initial combined profile collected
+15,265 cases. It reported 15,193 passed, 5 skipped, 23 failed, 44 setup errors
+and 20 warnings in 813.58 seconds. The failures belong to three incompatible
+test-runner requirements, which were addressed without changing production or
+historical fixtures:
+
+- The two ordinary-startup refusal tests require Python site initialization.
+  They both passed with that initialization enabled and the native fences
+  maintained.
+- The two strict custody modules require actual process-fork denial. All 170
+  tests passed under that fence, including the 21 failed nodes from the
+  initial run that belonged to those files. The 21 fork-probe deprecation
+  warnings are retained.
+- The two SDK metadata test modules create invented fixture roots with a
+  dedicated hard-coded temporary prefix. All 44 passed with an allowance for
+  that prefix. The first attempted allowance was rejected by the Seatbelt
+  parser before test collection. The corrected test-only profile scoped
+  writes to that prefix and the runner's own temporary directory.
+
+The union of the initial run and these targeted reruns accounts for all cases
+collected in that run. The broad run began before the last corrections were
+complete, so its result is broad coverage. The corrected-tree affected
+modules and boundary checks were rerun separately. All runs enforced native
+network denial, sensitive helper and private/source-data root denial, bounded
+test-only writes and Darwin VM/RSS monitoring. The full repository suite was
+outside this lane request.
+
+The affected implementation/tests plus the lane record, active documents,
+import checks and exact Insider package guard passed 391 tests in 36.57
+seconds, with no skips or warnings. All 433 tracked Insider Python images
+compile. The separately reconstructed 177 original source images match
+their original Git objects and none is changed in the correction. The 17
+frozen test images and four v3 custody files also match their recorded
+SHA-256 pins. Diff whitespace checks pass.
+
+Disposition is conditional acceptance of this review's fixed paths, with the
+five bound-source defects and previously documented evidence gates open.
+Engineering assessment 8/10 for this bounded repair, based on behavioral
+regressions and the offline suite coverage. This is not a strategy quality or
+backtest readiness rating. The next engineering scope is a versioned path
+for the open bound-source defects. Genuine historical availability and
+dated identity evidence remain necessary for pre-QC readiness.
+
+Owner separately directed one publication upon completion. The final
+correction and handoff are local until that matching-lane push and explicit
+remote verification. No shared document changed. No new milestone began.
+
+Final related event-manifest, collection, earnings, analysis and platform
+validation passed 412 tests in 189.98 seconds, with no skips or warnings.
+The record and active-document rerun passed 72 tests in 3.27 seconds.

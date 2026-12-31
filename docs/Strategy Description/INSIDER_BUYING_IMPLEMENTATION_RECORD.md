@@ -1,11 +1,10 @@
 # Insider Buying ETF Strategy — implementation and session record
 
-Status: **392 COUNTER-REVIEWS ALL SEVEN CLAUDE COMMITS IN
-6ff255da..eb8c468d. ORIGINAL SAVED-DOSSIER SOURCE EQUALITY IS RESTORED, AND
-THE GENERATED QC CANDIDATE RESERVES A FULL SLOT BEFORE SUBMISSION.
-CURRENT SAVED READBACK REMAINS BLOCKED BY SIX SOURCE DIFFERENCES. LATE-FILING
-POLICY AND HISTORICAL AVAILABILITY/PIT REMAIN OPEN. THIS WAS COUNTER-REVIEW
-ONLY. NO NEW MILESTONE, QC ACCESS OR RESEARCH LOOK.**
+Status: **393 IMPLEMENTS THE OWNER-APPROVED 30-TRADING-SESSION PURCHASE
+REPORTING LIMIT. EXACTLY 30 CAN QUALIFY; 31 OR MORE ARE EXCLUDED AND COUNTED
+SEPARATELY IN ALL FOUR PATHS. THE REGISTERED POPULATION AND PILOT POLICY
+PINS ADVANCE. THE HISTORICAL AVAILABILITY/PIT, SAVED-READBACK AND BACKTEST
+GATES REMAIN OPEN. NO QC ACCESS OR RESEARCH LOOK.**
 
 Branch: `codex/strategy-insider-buying`
 
@@ -82,6 +81,8 @@ Section 391 excludes and counts purchases dated before the source window; it
 changes no gate.
 Section 392 is Codex's counter-review of sections 389–391 and the separate
 durable handoff for its scoped corrections.
+Section 393 implements the owner's prospective exclusion for purchases
+reported more than 30 trading sessions after the transaction.
 
 ## 1. Canonical V1 contract
 
@@ -116,6 +117,8 @@ primary return does not project a stock's fitted past alpha, which is reported
 only as a variant.
 Section 391 adds a fourth: a purchase traded before the loaded source window is
 excluded and counted.
+Section 393 excludes purchases reported more than 30 trading sessions late.
+Provable lateness has its own count even if the trade predates loaded source.
 
 Sales, gifts, awards, derivatives, options, Form 5, indirect ownership, price
 ranges, joint owners, and amendments are explicit exclusions or quarantines;
@@ -359,6 +362,7 @@ Append one row before every push. Never rewrite earlier rows.
 | 2026-12-31 | Claude implementation of owner decisions (macOS session) | `638514cc` -> `cd6ec672` -> this record | Owner accepted all three 389.5 recommendations: amendment block length, QC slots, past alpha | 30-session amendment block in all four aggregation paths, with a refusal for source windows that do not cover it; 18 QC slots and no cut-down entries; intercept fitted but not projected, with the projected version reported beside it. Policy, population name and pins updated. | 2,510 affected and guard tests: 2,508 passed plus the 2 known SEP-2 failures; 17 of 17 mutants caught; prepared readback 60 passed; network and Keychain exec denied. No complete suite. No backtest; looks 0. | IBAMEND-OBS38905, IBQC-CASH-OBS38906, IBFACTOR-OBS38907 closed | Codex counter-reviews 389 and 390 |
 | 2026-12-31 | Claude implementation of an owner decision (macOS session) | `bc740a29` -> `24b69f6a` -> this record | Owner accepted the recommendation on IBDEC-141-06: exclude and count purchases dated before the loaded source | One named exclusion in all four aggregation paths. It replaces a refusal in the full study, stream pipeline and pilot, and fixes the older score pipeline, which counted such purchases without a check. Population name, pilot relevance policy and policy hash updated. | 2,516 affected and guard tests: 2,514 passed plus the 2 known SEP-2 failures; prepared readback 60 passed; 10 of 10 mutants caught; reader health passed; network and Keychain exec denied. No complete suite. No backtest; looks 0. | IBDEC-141-06 decided; IBSCORE-CR39101 fixed; P3 IBLATE-OBS39102 open | Codex counter-reviews 389, 390 and 391 |
 | 2026-12-31 | Codex counter-review and lane cleanup only | `6ff255da..eb8c468d`, seven incoming commits; correction `da7b40ae`; separate §392 handoff | Restored all-177 receipt equality and fixed full-slot reservation in the generated QC callback | Accepted at §392 scopes. Current saved readback remains blocked by six source differences. No DATA, outcome, look or QC access. | 287 reader/boundary, 772 strategy, 189 QC fixtures, 4 checkout and 2 pin checks passed in isolated runs; document checks in §392 | Scoped fixes and open evidence/policy issues in §392.3 | One final matching-lane push. No next milestone. Late-filing recommendation remains pending. |
+| 2026-12-31 | Codex bounded owner-approved filing-delay policy | Clean `9b170ff1`, no incoming; implementation `e42e6c2d`; separate §393 handoff | All four paths exclude and account for candidates reported after 30 trading sessions, with a new policy pin | 30 retained subject to other rules, 31 excluded; stable classification across quarter starts when lateness is proved. Existing pre-window audit and original custody checks preserved | Four boundary regressions red before the correction; 324 focused passes and dependent/document checks below | IBLATE-OBS39102 implemented, pending independent review; factual source/history/rights and backtest gates unchanged | One final matching-lane push. No real data, QC or automatically scheduled follow-up. |
 
 ## 6. Claude review - shared remediation synchronization (2026-08-28)
 
@@ -47793,3 +47797,102 @@ matching-lane remote check, with independent remote-tip verification.
 No change to shared docs, SESSION_HANDOFF.md or the Action Plan. No new
 monitor. A future round can take up the recorded evidence and policy
 questions under the applicable authorization.
+
+## 393. Owner-approved purchase reporting delay limit
+
+### 393.1 Authority and exact scope
+
+The owner approved the §392 recommendation: exclude purchases reported more
+than 30 trading sessions late, count them separately, test the 30/31 cutoff,
+document the change and push once. The owner renewed the QC hold. The clean
+local and fetched origin baseline was
+`9b170ff140f8dcd656d94ecb7fbcbbdffdd8b7b0` on
+`codex/strategy-insider-buying`, in the designated lane worktree. The
+matching-only fetch found no incoming commits. Implementation commit
+`e42e6c2d12581976843ca9cee3a894c0cb5d78fe` predates this separate handoff.
+
+### 393.2 Rule and accounting
+
+Count supplied regular-session dates strictly after the transaction date
+and through the SEC acceptance date in America/New_York, inclusive if
+that is a regular session. Non-session dates add zero. The Eastern civil
+date controls reporting delay even after a session closes; the exact
+acceptance instant still controls availability and entry. Exactly 30
+can qualify under the other rules. At 31 or more, the reason is
+`purchase_reported_more_than_30_trading_sessions_late`. The rule governs
+potentially eligible purchase rows before security mapping, lot value
+aggregation and scoring. It has no effect on the separate amendment and
+score-freshness clocks.
+
+A known lower bound above 30 is sufficient for the late reason, including
+before the loaded source-window start. This makes the reason stable across
+source-window changes when both calendars establish the delay. The older
+pre-window reason remains the fallback for pre-source purchases whose
+lateness is not established. Inside the source window, incomplete end
+coverage that could hide late sessions causes refusal; same-day reporting
+has zero elapsed dates. A future-dated purchase still refuses. The bound
+calendar must be externally complete; this rule does not infer missing
+holidays, session history, public availability or authenticity.
+
+The one-quarter score pipeline, stream score pipeline, full-study
+causal manifest and 2021–2025 pilot use the same date rule. The pilot
+counts it in its provisional and canonical views and preserves the
+outside-target pre-source projection and its digest. That projection is
+an audit dimension and may coexist with a late exclusion; it is not a
+second disposition. The collection carries per-child counts without
+summing overlapping source inventory into a unique filing census. No
+new source access, omitted input assumption or hidden favorable outcome
+selection is part of the rule.
+
+Both registered analysis policy profiles bind the limit and clock. The
+population identifier ends in `prewindow-and-late30-excluded-v4`; the
+new pilot parent-policy SHA-256 is
+`63663c04758b8caf242b8970ae13a23eeb6439bb30c6ac8e7a95578b2e11ca44`.
+New fixture plans and population hashes use that policy. Existing saved
+receipts, FirstRate registration and required21 consumption chain retain
+their historical pins. The strict 177-image saved-reader guard from §392
+remains installed; this versioned strategy change does not qualify new
+saved readback or relax current-byte equality.
+
+### 393.3 Validation and handoff
+
+Before implementation, the four independent 31-session fixture cases
+failed because the named exclusion was absent. All four 30-session
+controls passed, for 4 expected failures and 4 passes in 2.85 seconds.
+After implementation, 324 tests in the four consumers and pilot plan
+passed in 23.87 seconds. That selection includes both boundaries in each
+consumer, weekend filing, Eastern-date rollover, incomplete calendar
+refusal and a cross-quarter control. The latter reuses the purchase and
+calendar convention on two permissible requested windows and preserves
+the other rows that each window supplies. Pre-window fixtures now
+assert unique exclusion reasons and retained pilot audit digests.
+
+Dependent collection, registered analysis, pilot production composition,
+study package, saved-reader, frozen-test pin, exact Insider package and
+ML import selection passed 534 tests in 100.36 seconds. Active-document
+and exact package recheck passed 6 in 1.88 seconds. The first five-module
+run passed 313 cases and identified 9 former expectations that treated
+provably late rows as pre-window or eligible; assertions now verify the
+new named reason, unchanged other lots and conserved pilot projections.
+The cross-quarter fixture was then aligned with the factory's required
+contiguous scope and its additional genuine fixture purchase.
+
+Ten changed Python images compile in memory. All four frozen v3 source
+hashes match. Git whitespace and exact lane scope checks pass. Synthetic
+validation uses Python 3.13.15, native process-tree network denial,
+private-data and credential-helper fences, scratch-only writes, and VM
+and sampled RSS controls on the Python process. No full suite was run.
+
+IBLATE-OBS39102 is implemented for the approved candidate and awaits
+independent review. Frequency on real filings remains unmeasured.
+All earlier open findings retain their §392 scopes. No new historical
+archive, source rights, PIT identity, order-engine parity, outcome
+access or readiness evidence is claimed. No provider, credential,
+private evidence, QuantConnect, Safari, SDK, research-look or backtest
+activity occurred. No shared documents, frozen custody images or original
+receipts changed.
+
+The scope is local at handoff preparation. The owner authorized one
+final matching-lane push after exact remote recheck and verification.
+The next workflow step is review of the exact published implementation
+and handoff. No other milestone or automation was started.

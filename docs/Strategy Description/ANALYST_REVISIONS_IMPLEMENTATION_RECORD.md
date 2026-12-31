@@ -1,7 +1,7 @@
 # Analyst Revisions ETF Strategy V2 — implementation and session record
 
 Status: **Analyst Revisions V2 remains a research lane, not a live-trading
-strategy. Sections 1–352 retain the milestone, review, preregistration, QC
+strategy. Sections 1–353 retain the milestone, review, preregistration, QC
 run, finding, and correction history; the active cross-project look ledger
 is `docs/research/alpha-result.md`. R-117/R-118 have authenticated but
 preliminary bounded-tilt results. R-119 through R-168 include sequential
@@ -916,6 +916,9 @@ unused QC runner safeguards. The stronger result validator is prospective.
 The one-shot recovery monitor is paused and live access was not checked.
 Section 352 implements prospective scoring and ingestion corrections and
 records the isolated full-lane test run.
+Section 353 is Claude's review of the ten Codex commits of sections 350–352:
+all accepted, no P0 or P1, and two P2 corrections to the unused remaining-six
+runner, which would have lost every attempt on QC's default notebook.
 
 Branch: `codex/strategy-analyst-revisions-v2`
 
@@ -1322,8 +1325,8 @@ claims. Neither category is permitted to overwrite the other.
 
 ## 4. Exact next step
 
-Claude should review section 352 at the exact published correction and
-handoff snapshot. The owner kept QuantConnect recovery paused. A4's
+The immediate next step is that Codex counter-reviews section 353 at the
+exact published correction and record. The owner kept QuantConnect recovery paused. A4's
 runtime cause remains unverified and no AR100 result was accepted. The
 new research entry points operate on supplied inputs. A future operation
 requires an independently verified authorization and receipt transition.
@@ -2602,7 +2605,7 @@ execution, corrected coverage comparison and the retained input/clock plumbing.
 During development and QC diagnosis, Codex uses only relevant focused checks.
 Claude runs the complete Analyst V2 lane suite during independent review;
 Codex runs it only if the owner explicitly requests it. Claude has reviewed
-the pushed range through section 348 (sections 328, 330, 340, 342, 344 and 349,
+the pushed range through section 352 (sections 328, 330, 340, 342, 344, 349 and 353,
 and the snapshots R333 and R337); for section 250 the owner
 directed focused checks without the complete suite. Section 182 records the owner's exact
 exception: the bounded R-185 stronger-tilt backtest was completed before
@@ -2646,7 +2649,7 @@ blocked by the project-running flag and the current fresh-project contract.
 That narrow interim waiver does not cancel Claude's
 independent review after the final single push. Earlier milestone decisions,
 authorities, provider limitations, profile hashes, physical run identities,
-findings, outcomes, and per-run accounting remain in numbered sections 1–352
+findings, outcomes, and per-run accounting remain in numbered sections 1–353
 and `docs/research/alpha-result.md`; this section is only the current
 navigation and handoff state.
 
@@ -4480,6 +4483,7 @@ Append one row before every push. Never rewrite earlier rows.
 | 2026-11-07 PST /08 UTC | Claude independent review of the seventeen Codex commits `12889740..30b7d161` (sections 345–348), after the fact | `30b7d161` -> `fd266692` (tests) -> this record commit | All seventeen accepted; section 349 | New guards: a marker scan over the R345–R348 callers and engines, with the spent D1 reader and the v3 notebook deletion held as strict expected failures; fake-versus-real and response-cap requirements documented | 24 range test files 1,323 passed; new file 11 passed, 2 expected failures; final selection 350 passed, 2 expected failures; 3/3 flip proofs; no full suite, no QC/Safari/Mia/provider access; 0 looks, 344/260/59/699 unchanged | 0 P0, 0 P1, 4 P2 (two held by strict expected failures, two documented requirements), 5 P3 | Codex counter-reviews section 349; meet `ARV2R349-003` and `-004` before any further one-use QC operation |
 | 2026-11-07 PST /08 UTC | Codex counter-review of Claude349, section350 | `29b0aebc` -> counter-review corrections -> final handoff; exactly2Codexcommits | Incoming `30b7d161..29b0aebc` contains exactly2Claudecommits, both accepted after test/doc corrections; every349finding disposed | Broader marker scan, real Store/transport synthetic compositions, UNUSED fact/report/semantic/chunk/own-ID corrections; no used source or plan refresh | Final478passes/2historicalxfails2.61s;7memoryregressions caught;4changedPython compiled;213selectedpins unchanged; initial2recordfailures and intermediate1 retained in350.5; no fullsuite | No P0/P1 identified; prospective corrections do not close actual A4 Runtime Error, response/caller gates or Mia barrier;344/260/59/699 unchanged | ONE final matching-lane push; Claude should review exact350corrections; no next milestone, QC/Mia call, new reader, A5 or remaining-arm run in this round |
 | 2026-12-30 PST /31 UTC | Versioned Analyst Revision scoring and ingestion corrections and isolated full lane execution | `a8b4d48d` through `42ad93ac` and this record commit | Section 352, review pending | Versioned breadth, timestamp and revision-lineage handling, and preliminary host inventory corrected | 38,721 passes, 959 skips, four expected failures, zero unexpected failures after reconciled reruns | ARV2R351-011 and -012 corrected prospectively, ARV2R351-013 open | One final matching-branch push, QuantConnect recovery paused |
+| 2026-12-31 | Claude independent review of the ten Codex commits `29b0aebc..c40d4121` (sections 350–352) | `c40d4121` -> `d602273e` (correction and tests) -> this record commit | All ten accepted; section 353 | Unused remaining-six runner now preserves and rechecks QC's default notebook and applies the stricter result checks to each arm's own result | Affected files 359 passed, 2 expected failures; changed range files 5,603 passed, 585 skipped; scoring and ingestion 229 passed; 8/8 mutations caught; no full suite, no QC/Safari/Mia/provider access; 0 looks, 344/260/59/699 unchanged | 0 P0, 0 P1, 2 P2 corrected, 1 P3 documented; ARV2R351-013 stays open | One matching-branch push, QuantConnect recovery paused |
 
 ## 6. Project-wide `main` synchronization conflict review, 2026-08-31
 
@@ -80285,3 +80289,74 @@ Claude should review this exact published range
 (`a8b4d48d` through the section-352 handoff) under the standing lane
 workflow. Independent review and any future operational receipt
 transition are pending. QuantConnect recovery stays paused.
+
+## 353. Claude review of sections 350–352, 2026-12-31
+
+### 353.1 Scope and dispositions
+
+Reviewed `29b0aebc..c40d4121`, ten Codex commits. No QuantConnect, Safari,
+Mia or provider access occurred, no spent reader was rerun and no private
+capture was opened. All ten commits are accepted.
+
+| Commit | Disposition | Basis |
+|---|---|---|
+| `69f69eb5` | Accepted | Section 349 counter-review; unused continuation hardening and marker guards hold |
+| `c6c8fdde` | Accepted | Section 350 handoff agrees with the code |
+| `60212f6d` | Accepted with corrections ARV2R353-001 and -002 | Cost, holdings, portfolio and legacy-reproduction arithmetic is sound; restored BA/BB bytes match their pins; no edited core file is pinned by an older plan |
+| `a8b4d48d` | Accepted | Section 351 record |
+| `2c885769` | Accepted | An AST comparison of the v1 and v2 modules shows only the described breadth, timestamp and lineage changes, plus one harmless extra refusal when a row supersedes itself |
+| `9bb1122b` | Accepted | Host inventory names the two new modules |
+| `71e5c721` | Accepted | Test isolation only; no other check weakened |
+| `31efb867` | Accepted | Test entry deadline only |
+| `42ad93ac` | Accepted | Test entry deadline only |
+| `c40d4121` | Accepted | Section 352 record; the 38,721-pass full-lane count was not reproduced here |
+
+### 353.2 Findings
+
+| ID | Severity | Finding | State |
+|---|---|---|---|
+| ARV2R353-001 | P2 | The ARV2R351-006 change made the unused remaining-six engine accept only `main.py` as a new project's initial files. QC puts `research.ipynb` in every new project; 89.1 records the same refusal using up a submission, and 326.24 and 326.26 record an untouched notebook beside a compiled project. All six arms would have refused at `initial_source` after creating a project, and the exclusive claim allows no second try. The test double had dropped the notebook, which hid this. | Corrected in `d602273e` |
+| ARV2R353-002 | P2 | The runner still judged each arm's own result with the original validator, so the section 351 fee, calendar and count checks were never applied to it. | Corrected in `d602273e` |
+| ARV2R353-003 | P3 | The section 352 entry points `scoring_v2`, `production_scoring_v2`, `stock_signal_v2` and `ingestion_v2` have no callers. Their corrections affect no existing run or result until a successor selects them. | Documented |
+
+ARV2R353-001: the engine now accepts `main.py` alone or with the one default
+notebook, never writes or deletes the notebook, and rechecks its exact text
+on every source readback. A notebook added, edited or removed later refuses.
+`files/delete` stays denied. The runner's result-time source check applies
+the same rule.
+
+ARV2R353-002: the runner loads `arv2_r348_legacy_result_checks.py` as a
+further pinned source and uses it for the arm's own result. The original
+validator still recomputes the A4 fact under its own D1 contract. A future
+plan therefore has 213 source pins, the 210 inherited pins plus engine,
+checks and A4 fact. No plan exists yet, so no pin was refreshed.
+
+Neither correction changes economics, trading policy or authority.
+`A4_RESULT_FACT_PIN` stays None, so the runner still refuses before contact.
+
+### 353.3 Items still open
+
+ARV2R351-013 (the snapshot reader opens a page before its symlink check)
+stays open because `snapshot.py` is pinned by eight plan or pin files and two
+preparation scripts. ARV2D345-003, I348-001/-003/-004/-005,
+ARV2R340-001/-002 and the ARV2R349 items keep their recorded states. The
+cause of the A4 Runtime Error is still unknown. No new shared-project issue
+was found.
+
+### 353.4 Validation
+
+Every run used a no-network, no-Keychain sandbox with private artifacts
+denied, so tests that need them skipped. The full lane suite was not run, at
+the owner's standing direction.
+
+- Incoming head, focused set: 505 passed, 2 expected failures.
+- 85 changed test files in three parts: 5,603 passed, 585 skipped.
+- Ingestion v2 and import firewall 193 passed; scoring v2 8 passed;
+  production scoring and truth gate 28 passed.
+- With the realistic notebook restored to the test double, Codex's version
+  gave 25 failures and 97 passes, with all six arms refused.
+- After both corrections, the R348–R350 files: 359 passed, 2 expected
+  failures. Eight of eight deliberate mutations were caught.
+
+These counts overlap and are not summed. No look or result cell was added.
+The floor remains 344 / 260 / 59 / 699.

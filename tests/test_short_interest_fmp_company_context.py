@@ -183,6 +183,43 @@ def test_current_lookup_metadata_or_same_issuer_other_alias_cannot_supply_histor
     assert reason in result["bindings"][0]["refusal_reasons"]
 
 
+@pytest.mark.parametrize("equal_target", [True, False], ids=["request-target", "secondary-class"])
+def test_equal_figi_retained_source_cannot_supply_class_binding_or_target_usd(equal_target):
+    target = daily_row(share_class_figi="BBG000000001" if equal_target else "BBG000000002")
+    second = daily_row(ticker="SECOND", composite_figi="BBG000000003",
+                       share_class_figi="BBG000000004" if equal_target else "BBG000000003")
+    cap_report = qualify_cap()
+    report = dated([target, second])
+    original_report = report.to_bytes()
+    original_cap = cap_report.to_bytes()
+    equal_index = 0 if equal_target else 1
+    retained = dict(zip(identity.ROW_FIELDS, report.to_payload()["rows"][equal_index], strict=True))
+    assert retained["composite_figi"] == retained["share_class_figi"]
+    assert retained["refusal_reasons"] == [] and retained["provider_security_id"] is not None
+
+    result = context.bind_dated_issuer_cap(cap_report, report).to_payload()
+
+    assert report.to_bytes() == original_report and cap_report.to_bytes() == original_cap
+    assert result["daily_identity_sha256"] == hash_bytes(original_report)
+    assert result["cap_report_sha256"] == hash_bytes(original_cap)
+    assert result["complete_daily_identity_source_row_count"] == 2
+    first, second = result["bindings"]
+    refused = result["bindings"][equal_index]
+    assert refused["status"] == "refused"
+    assert "daily_native_candidate_unresolved" in refused["refusal_reasons"]
+    assert refused["identity_row_origin"] == [retained["page_ordinal"], retained["row_index"]]
+    assert refused["provider_security_id"] == retained["provider_security_id"]
+    assert refused["share_class_figi"] == retained["share_class_figi"]
+    if equal_target:
+        assert result["currency_source"] is None and second["status"] == "refused"
+        assert "same_date_request_target_USD_not_independently_observed" in second["refusal_reasons"]
+    else:
+        assert result["currency_source"] == "same_date_request_target_row"
+        assert first["status"] == "dated_issuer_USD_cap_source_candidate"
+    assert all(binding["same_class_shares"] is None for binding in result["bindings"])
+    assert result["authority"]["market_cap_admitted"] is False
+
+
 def test_dated_identity_is_never_projected_over_future_or_missing_daily_dates():
     result = context.bind_dated_issuer_cap(qualify_cap(), dated(at="2023-01-31")).to_payload()
     assert "same_date_cap_missing_or_ambiguous" in result["bindings"][0]["refusal_reasons"]

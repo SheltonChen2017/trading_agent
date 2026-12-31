@@ -3224,6 +3224,10 @@ class _CountProductionTTY:
     __slots__=("_anchor",)
     def __init__(self,read_fd,write_fd,observer,clock,*,slave):
         _count_tty_issue(self,read_fd,write_fd,observer,clock,slave)
+        try:
+            # The GUI opens its own slave descriptor through launchd.
+            os.set_blocking(write_fd,False)
+        except BaseException:_count_tty_fail(self);raise
     @property
     def pending(self):return bytes(_count_tty_record(self)[1])
     def check(self):_count_tty_record(self)
@@ -3264,6 +3268,7 @@ class _CountProductionTTY:
                 _count_tty_record(self)
                 # An unread PTY must not block this process past its deadline.
                 if not select.select([],[row[2]],[],min(.25,row[4].check()))[1]:continue
+                require(not os.get_blocking(row[2]),"supervision_original")
                 try:count=os.write(row[2],raw[offset:offset+256])
                 except BlockingIOError:continue
                 require(type(count) is int and count>0,"supervision_original");offset+=count
@@ -3789,6 +3794,10 @@ class _SourceProductionTTY:
     __slots__=("_anchor",)
     def __init__(self,read_fd,write_fd,observer,clock,*,slave):
         _source_tty_issue(self,read_fd,write_fd,observer,clock,slave)
+        try:
+            # The GUI opens its own slave descriptor through launchd.
+            os.set_blocking(write_fd,False)
+        except BaseException:_source_tty_fail(self);raise
     @property
     def pending(self):return bytes(_source_tty_record(self)[1])
     def check(self):_source_tty_record(self)
@@ -3829,6 +3838,7 @@ class _SourceProductionTTY:
                 _source_tty_record(self)
                 # An unread PTY must not block this process past its deadline.
                 if not select.select([],[row[2]],[],min(.25,row[4].check()))[1]:continue
+                require(not os.get_blocking(row[2]),"supervision_original")
                 try:count=os.write(row[2],raw[offset:offset+256])
                 except BlockingIOError:continue
                 require(type(count) is int and count>0,"supervision_original");offset+=count

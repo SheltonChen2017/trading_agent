@@ -326,7 +326,10 @@ An unrelated class's currency or a current lookup's currency is insufficient.
     at = identity["query_date"]
     caps = [row for row in series["rows"] if row.get("date") == at and row["status"] == "issuer_size_series_candidate"]
     records = [dict(zip(daily.ROW_FIELDS, row, strict=True)) for row in identity["rows"]]
+    # The v1 source report may retain an equal FIGI pair. It cannot support
+    # a class binding or supply the request target's USD evidence here.
     valid = [row for row in records if not row["refusal_reasons"] and row["provider_security_id"] is not None
+             and row["composite_figi"] != row["share_class_figi"]
              and row["active"] is True and row["locale"] == "us" and row["market"] == "stocks" and row["type"] == "CS"]
     target = [row for row in valid if row["ticker"] == series["symbol"] and row["cik"] == series["issuer_cik"]
               and row["currency_name"] == "usd"]

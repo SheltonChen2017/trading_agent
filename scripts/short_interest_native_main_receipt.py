@@ -1113,18 +1113,57 @@ class _CountOwnedChild(_Latched):
             self._origin();self.clock.check();require(self.process.poll() is None,"main_exit")
             require(not self.stderr,"main_negative")
         return self._run(action)
-    def _step(self):
-        self._origin();self.clock.check();state=_count_channel_access(self)
-        ready,unused,unused2=select.select(list(state["open"]),[],[],min(.25,self.clock.check()))
+    def _step(self, *, settling=False):
+        _CountOwnedChild._origin(self);state=_count_channel_access(self)
+        if settling:
+            caller=sys._getframe(1)
+            require(caller.f_code is _CountOwnedChild._settle_negative.__code__
+                and caller.f_globals is globals() and caller.f_locals.get("self") is self
+                and state["failed"],"main_factory")
+            timeout=.25
+        else:
+            self.clock.check()
+            timeout=min(.25,self.clock.check())
+        ready,unused,unused2=select.select(list(state["open"]),[],[],timeout)
         for fd in ready:
-            try:block=os.read(fd,_COUNT_LINE_BYTES)
+            role=state["open"][fd]
+            require(len(state[role])<=_COUNT_PIPE_BYTES,"main_negative")
+            # In settlement, keep the original transcript and read at most one
+            # byte beyond its cap to distinguish exact EOF from excess output.
+            size=min(_COUNT_LINE_BYTES,_COUNT_PIPE_BYTES-len(state[role])+1) if settling else _COUNT_LINE_BYTES
+            try:block=os.read(fd,size)
             except BlockingIOError:continue
             if not block:
-                _count_record_EOF(self,fd,state["open"][fd],block);del state["open"][fd];continue
-            role=state["open"][fd];state["blocks"].append((role,block))
+                _count_record_EOF(self,fd,role,block);del state["open"][fd];continue
+            state["blocks"].append((role,block))
             state[role].extend(block)
             if role=="stdout":state["pending"].extend(block)
-            require(len(state[role])<=_COUNT_PIPE_BYTES and not state["stderr"],"main_negative")
+            require(len(state[role])<=_COUNT_PIPE_BYTES and (settling or not state["stderr"]),"main_negative")
+    def _check_output_eof(self):
+        _CountOwnedChild._origin(self);state=_count_channel_access(self);observed=state["EOF"]
+        require(not state["open"] and type(observed) is tuple and len(observed)==2
+            and {entry[0] for entry in observed}=={"stdout","stderr"},"main_factory")
+        for role,fd,frame in observed:
+            require(frame.f_code is _count_record_EOF.__code__ and frame.f_globals is globals()
+                and frame.f_locals.get("child") is self and frame.f_locals.get("role")==role
+                and frame.f_locals.get("fd")==fd and frame.f_locals.get("block")==b"","main_factory")
+    def _settle_negative(self):
+        original=_CountOwnedChild._origin(self);state=_count_channel_access(self)
+        require(self not in _COUNT_WAITS and sys.exc_info()[1] is not None,"main_factory")
+        # This bounded cleanup can run after the positive clock has latched.
+        # It never restores the positive channel or changes its original pins.
+        state["failed"]=True;_COUNT_CHILD_FAILED.add(self);self.failed=True
+        for unused in range(_COUNT_SETTLE_POLLS):
+            if state["open"]:
+                _CountOwnedChild._step(self,settling=True)
+            if not state["open"]:
+                _CountOwnedChild._check_output_eof(self)
+                status=_COUNT_POPEN_TYPE.poll(original[1])
+                if status is not None:
+                    require(_CountOwnedChild._origin(self) is original,"main_factory")
+                    return type(status) is int and status!=0
+                time.sleep(.25)
+        return False
     def read(self):
         def action():
             state=_count_channel_access(self);self._origin()
@@ -1153,12 +1192,7 @@ class _CountOwnedChild(_Latched):
         def action():
             state=_count_channel_access(self);self._origin();require(not state["pending"],"main_wire")
             while state["open"]:self._step();require(not state["pending"],"main_wire")
-            observed=state["EOF"]
-            require(type(observed) is tuple and len(observed)==2 and {entry[0] for entry in observed}=={"stdout","stderr"},"main_factory")
-            for role,fd,frame in observed:
-                require(frame.f_code is _count_record_EOF.__code__ and frame.f_globals is globals()
-                    and frame.f_locals.get("child") is self and frame.f_locals.get("role")==role
-                    and frame.f_locals.get("fd")==fd and frame.f_locals.get("block")==b"","main_factory")
+            self._check_output_eof()
             require(not state["stderr"],"main_negative");status=self.process.wait(timeout=max(.001,self.clock.check()))
             require(type(status) is int and status==0,"main_exit");self.clock.check()
             require(self not in _COUNT_WAITS,"main_factory")
@@ -1212,7 +1246,7 @@ def _count_spawn(argv,clock,owner,role):
         raise
 
 
-_COUNT_NEGATIVES,_COUNT_SETTLE_POLLS={},40
+_COUNT_SETTLE_POLLS=40
 
 
 def production_child_known_negative(child):
@@ -1222,24 +1256,9 @@ def production_child_known_negative(child):
     child, a missing EOF, or a claimed zero exit stays unknown and is held.
     """
     try:
-        if child in _COUNT_WAITS:return False
-        if child in _COUNT_NEGATIVES:return True
-        process=child.origin[1];files={process.stdout.fileno():process.stdout,process.stderr.fileno():process.stderr}
-        total=0
-        for unused in range(_COUNT_SETTLE_POLLS):
-            for fd in tuple(files):
-                while True:
-                    try:block=os.read(fd,_COUNT_LINE_BYTES)
-                    except BlockingIOError:break
-                    if not block:del files[fd];break
-                    total+=len(block)
-                    if total>2*_COUNT_PIPE_BYTES:return False
-            if not files:
-                status=process.poll()
-                if status is not None:
-                    if type(status) is not int or status==0:return False
-                    _COUNT_NEGATIVES[child]=status;return True
-            time.sleep(.25)
+        count_production_main_registered()
+        if type(child) is _CountOwnedChild and child in _COUNT_CHILDREN:
+            return _CountOwnedChild._settle_negative(child)
     except BaseException:pass
     return False
 
@@ -1760,7 +1779,7 @@ def coordinate_count_production_stage_a(head,remote):
     """Main owns ONLY Root Popen; Root/GUI each attest their own child/kernel."""
     count_production_main_registered();require(not _COUNT_INVOCATIONS,"main_latched");p.count_production_registered();p._guard(head,remote)
     clock=p._CountProductionClock();code=p._Code7(head,remote,clock)
-    operation=secrets.token_hex(16);child=audit=None;failure=None
+    operation=secrets.token_hex(16);child=audit=None;failure=None;known_negative=False
     invocation=(head,remote,operation,os.getpid(),clock.begin,clock.deadline,code,clock,sys._getframe(),object())
     _COUNT_INVOCATIONS[id(invocation)]=invocation
     try:
@@ -1785,10 +1804,12 @@ def coordinate_count_production_stage_a(head,remote):
         value._anchor=record;_COUNT_CLOSED[id(value)]=record;return value
     except BaseException as error:
         failure=error
-        if child is not None and child not in _COUNT_WAITS and not production_child_known_negative(child):_count_unknown_hold(invocation,child,audit,code,error)
+        if child is not None and child not in _COUNT_WAITS:
+            known_negative=production_child_known_negative(child)
+            if not known_negative:_count_unknown_hold(invocation,child,audit,code,error)
         raise
     finally:
-        if failure is not None and (child is None or child in _COUNT_WAITS or child in _COUNT_NEGATIVES):
+        if failure is not None and (child is None or child in _COUNT_WAITS or known_negative):
             if audit is not None:
                 try:audit.close()
                 except BaseException:pass
@@ -2461,7 +2482,7 @@ def coordinate_count_production_source_first_chunk(head,remote):
     count_production_source_main_registered();require(not _SOURCE_MAIN_INVOCATIONS,"main_latched")
     p.count_production_source_registered();p._guard(head,remote)
     clock=p._CountProductionClock(profile=p.COUNT_PRODUCTION_SOURCE_FIRST_CHUNK);code=p._Code7(head,remote,clock)
-    nonce=secrets.token_hex(16);child=audit=None;failure=None
+    nonce=secrets.token_hex(16);child=audit=None;failure=None;known_negative=False
     invocation=(head,remote,nonce,os.getpid(),clock.begin,clock.deadline,code,clock,sys._getframe(),object())
     _SOURCE_MAIN_INVOCATIONS[id(invocation)]=invocation
     try:
@@ -2489,10 +2510,12 @@ def coordinate_count_production_source_first_chunk(head,remote):
         value._anchor=record;_SOURCE_MAIN_CLOSED[id(value)]=record;return value
     except BaseException as error:
         failure=error
-        if child is not None and child not in _COUNT_WAITS and not production_child_known_negative(child):_count_unknown_hold(invocation,child,audit,code,error)
+        if child is not None and child not in _COUNT_WAITS:
+            known_negative=production_child_known_negative(child)
+            if not known_negative:_count_unknown_hold(invocation,child,audit,code,error)
         raise
     finally:
-        if failure is not None and (child is None or child in _COUNT_WAITS or child in _COUNT_NEGATIVES):
+        if failure is not None and (child is None or child in _COUNT_WAITS or known_negative):
             if audit is not None:
                 try:audit.close()
                 except BaseException:pass

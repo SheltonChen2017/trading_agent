@@ -1394,7 +1394,7 @@ def test_count_production_terminal_vetoes_preserve_unknown_owner(count_main,faul
         q.coordinate_count_production_stage_a(HEAD,REMOTE)
     assert not q._COUNT_CLOSED
     # A reaped nonzero exit with both EOFs is known, so its owner may report it.
-    if fault=="wait_nonzero":assert "unknown_held" not in h.state.events and len(q._COUNT_NEGATIVES)==1
+    if fault=="wait_nonzero":assert "unknown_held" not in h.state.events
     elif fault!="late_code":assert "unknown_held" in h.state.events
 
 
@@ -1767,22 +1767,77 @@ def test_running_child_is_held_when_its_wrapper_cannot_be_built(monkeypatch,sour
     assert held[0][0] is scope and held[0][1][0] is process and type(held[0][1][1]) is OSError
 
 
-@pytest.mark.parametrize("status,eof,expected",[(2,True,True),(0,True,False),(True,True,False),(None,True,False),(2,False,False)])
-def test_only_a_reaped_nonzero_exit_with_both_EOF_is_a_known_negative(monkeypatch,status,eof,expected):
-    monkeypatch.setattr(m,"_COUNT_SETTLE_POLLS",2);monkeypatch.setattr(m.time,"sleep",lambda value:None)
-    pairs=[os.pipe(),os.pipe()]
-    for read,write in pairs:
-        os.set_blocking(read,False);os.write(write,b"fixed refusal\n")
-        if eof:os.close(write)
-    files=[os.fdopen(read,"rb",buffering=0) for read,unused in pairs]
-    class Child:pass
-    child=Child();child.origin=(child,SimpleNamespace(stdout=files[0],stderr=files[1],poll=lambda:status))
-    try:assert m.production_child_known_negative(child) is expected
-    finally:
-        m._COUNT_NEGATIVES.pop(child,None)
-        for file in files:file.close()
-        if not eof:
-            for unused,write in pairs:os.close(write)
+@pytest.mark.parametrize("status,eof,known",[
+    (2, ("stdout", "stderr"), True), (0, ("stdout", "stderr"), False),
+    (True, ("stdout", "stderr"), False), (None, ("stdout", "stderr"), False),
+    (2, ("stdout",), False), (2, ("stderr",), False),
+])
+def test_only_a_reaped_nonzero_exit_with_both_original_EOF_is_a_known_negative(count_main,status,eof,known):
+    h=count_main;q=h.m;h.state.wait_status=status
+    primary=q.NativeMainReceiptRefusal("REFUSED: main_negative")
+    def fail_with_output():
+        process=h.state.children[0]
+        for role,name in (("stdout","outwrite"),("stderr","errwrite")):
+            fd=getattr(process,name)
+            os.write(fd,role.encode()+b" settlement bytes")
+            if role in eof:
+                os.close(fd)
+                setattr(process,name,None)
+        if len(eof)==1:h.state.poll_failure=True
+        raise primary
+    h.state.on_ack=fail_with_output
+    with pytest.raises(q.NativeMainReceiptRefusal if known else h.UnknownHeld) as caught:
+        q.coordinate_count_production_stage_a(HEAD,REMOTE)
+    if known:assert caught.value is primary
+    child=next(iter(q._COUNT_CHILDREN))
+    assert {entry[0] for entry in q._COUNT_CHILD_EOF[child]}==set(eof)
+    assert child.blocks[-2:]==(("stdout",b"stdout settlement bytes"),("stderr",b"stderr settlement bytes"))
+    assert not q._COUNT_CLOSED
+
+
+def test_replacement_pipe_cannot_settle_the_original_child_as_known_negative(count_main):
+    h=count_main;q=h.m;h.state.wait_status=2
+    fd,writer=os.pipe()
+    os.set_blocking(fd,False)
+    os.close(writer)
+    original=[]
+    with os.fdopen(fd,"rb",buffering=0) as foreign:
+        def replace_stdout():
+            process=h.state.children[0]
+            original.append(process.stdout)
+            process.finish_writes()
+            process.stdout=foreign
+            raise q.NativeMainReceiptRefusal("REFUSED: main_negative")
+        h.state.on_ack=replace_stdout
+        try:
+            with pytest.raises(h.UnknownHeld):
+                q.coordinate_count_production_stage_a(HEAD,REMOTE)
+            assert not q._COUNT_CLOSED
+        finally:
+            if original:h.state.children[0].stdout=original[0]
+
+
+@pytest.mark.parametrize("shadow",["settle","step","origin","EOF","poll"])
+def test_instance_shadow_cannot_manufacture_negative_settlement(count_main,shadow):
+    h=count_main;q=h.m
+    called=[]
+    def forged(*args,**kwargs):
+        called.append(shadow)
+        return 2
+    def fail_with_shadow():
+        child=next(iter(q._COUNT_CHILDREN))
+        if shadow=="poll":
+            child.process.finish_writes()  # The original exit status is zero.
+            child.process.poll=forged
+        else:
+            name={"settle":"_settle_negative","step":"_step","origin":"_origin","EOF":"_check_output_eof"}[shadow]
+            setattr(child,name,forged)
+            if shadow=="EOF":child.process.finish_writes()
+        raise q.NativeMainReceiptRefusal("REFUSED: main_negative")
+    h.state.on_ack=fail_with_shadow
+    with pytest.raises(h.UnknownHeld):
+        q.coordinate_count_production_stage_a(HEAD,REMOTE)
+    assert called==[]
 
 
 def test_main_receipt_imports_without_fcntl():

@@ -2785,13 +2785,25 @@ def _run_worker_stage(operation, slots, worker):
     """Join EVERY accepted task; a failure never starts a new batch/stage."""
     require(type(slots) is tuple and 1 <= len(slots) <= _batch_width()
         and (worker is _receive_worker or worker is _response_worker), "durable_capture_worker_slot_changed")
-    futures, results, errors, executor, finished = [], [], [], None, []
+    futures, results, errors, executor = [], [], [], None
+    worker_failures = []
+    failure_lock = _thread.allocate_lock()
+
+    def run(slot):
+        try:
+            return worker(slot)
+        except BaseException as error:
+            # Record the worker's failure before its Future can be reported
+            # done. A callback attached after completion may run out of order.
+            with failure_lock:
+                worker_failures.append(error)
+            raise
+
     try:
         executor = ThreadPoolExecutor(max_workers=len(slots), thread_name_prefix="si-count")
         for slot in slots:
             try:
-                future = executor.submit(worker, slot); futures.append(future)
-                future.add_done_callback(finished.append)  # Completion order, not slot order.
+                futures.append(executor.submit(run, slot))
             except BaseException as error:
                 transport._latch(operation); errors.append(error); break
         for future in futures:
@@ -2809,10 +2821,11 @@ def _run_worker_stage(operation, slots, worker):
             _WORKER_RETAINED[operation] = executor, tuple(futures), tuple(results), tuple(errors)
             if any(not future.done() for future in futures): _BLOCKED_OPERATIONS.add(operation)
     if errors:
-        # The first failure latches the operation, so later workers fail because
-        # of it. Raise the original cause, not the lowest-numbered consequence.
-        failed = [future.exception() for future in finished if not future.cancelled() and future.exception() is not None]
-        raise failed[0] if any(errors[0] is error for error in failed) else errors[0]
+        # Prefer the first observed worker failure when joining produced the
+        # primary error. Keep submission and coordinator errors primary.
+        with failure_lock:
+            primary = worker_failures[0] if any(errors[0] is error for error in worker_failures) else errors[0]
+        raise primary
     require(len(results) == len(slots), "durable_capture_worker_stage_failed")
     return tuple(results)
 

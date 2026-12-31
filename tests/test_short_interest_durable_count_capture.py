@@ -3412,6 +3412,43 @@ def test_stage_raises_the_first_failure_not_its_lowest_slot_consequence(operatio
     assert len(outer._WORKER_RETAINED[h.op][3]) == 2
 
 
+def test_stage_keeps_first_observed_failure_when_submit_returns_after_both_workers(operation, monkeypatch):
+    h = operation
+    release, callback_finished = threading.Event(), threading.Event()
+    original = OSError(28, "original cause")
+    consequence = RuntimeError("consequence of the latch")
+
+    def worker(slot):
+        if slot == 1:
+            transport._latch(h.op)
+            raise original
+        assert release.wait(timeout=5)
+        raise consequence
+
+    class Pool(ThreadPoolExecutor):
+        def submit(self, function, slot):
+            future = super().submit(function, slot)
+            if slot == 0:
+                self.first_future = future
+            else:
+                self.first_future.add_done_callback(lambda unused: callback_finished.set())
+                try:
+                    assert future.exception(timeout=5) is original
+                finally:
+                    release.set()
+                assert callback_finished.wait(timeout=5)
+                assert self.first_future.exception() is consequence
+            return future
+
+    monkeypatch.setattr(outer, "_receive_worker", worker)
+    monkeypatch.setattr(outer, "ThreadPoolExecutor", Pool)
+    with pytest.raises(OSError) as caught:
+        outer._run_worker_stage(h.op, (0, 1), worker)
+    assert caught.value is original
+    assert h.op in transport._FAILED
+    assert outer._WORKER_RETAINED[h.op][3] == (consequence, original)
+
+
 def test_source_worker_preparation_refuses_at_the_actual_gate_before_any_work(monkeypatch):
     touched = []
     for owner, name in ((outer.native_main, "production_first_chunk_worker_role_binding"),

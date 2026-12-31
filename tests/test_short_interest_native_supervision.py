@@ -3866,3 +3866,62 @@ def test_hold_emits_one_bounded_fixed_line(capfd):
     assert raw.count('\n')==1 and len(raw)<=2048
     value=json.loads(raw)
     assert value['event']=='unknown_held' and value['failure']['contract_code']=='supervision_kernel'
+
+
+@pytest.mark.parametrize("profile", [proof.COUNT_PRODUCTION_STAGE_A, proof.COUNT_PRODUCTION_SOURCE_FIRST_CHUNK])
+@pytest.mark.parametrize("oversized", ["specification", "job"])
+def test_production_configuration_size_is_checked_before_creating_directories(monkeypatch, profile, oversized):
+    observer = {"nonce": "c" * 32, "terminal": [1, 2, 3, 4, 5, 6], "slave_path": "/dev/ttys999"}
+    clock = object()
+    code = SimpleNamespace(manifest={}, close=lambda: None)
+    monkeypatch.setattr(proof, "_registered_for", lambda checked: None)
+    monkeypatch.setattr(proof, "_clock_for", lambda checked: clock)
+    monkeypatch.setattr(proof, "_guard", lambda *args: None)
+    monkeypatch.setattr(proof, "_Code7", lambda *args: code)
+    too_large = "x" * proof.MAX_PRODUCTION_CONFIG
+    monkeypatch.setattr(proof, "_payload", lambda *args, **kwargs: {"value": too_large if oversized == "specification" else "ok"})
+    monkeypatch.setattr(proof, "build_launchd_plist", lambda *args, **kwargs: {"value": too_large if oversized == "job" else "ok"})
+
+    def unexpected_creation(*args, **kwargs):
+        pytest.fail("oversized configuration reached directory creation")
+
+    monkeypatch.setattr(proof, "_prepare_local_container", unexpected_creation)
+    monkeypatch.setattr(proof, "_directory_for", unexpected_creation)
+    with pytest.raises(proof.SupervisionRefusal, match="startup_config"):
+        proof.prepare_bootstrap(HEAD, REMOTE, observer, profile=profile)
+
+
+@pytest.mark.parametrize("source", [False, True])
+def test_production_tty_acquires_nonblocking_writer_before_bootstrap(monkeypatch, source):
+    h = count_stage_a_fixture(monkeypatch, actual_tty=True, source=source)
+    p = h.p
+    original_openpty = os.openpty
+    original_set_blocking = os.set_blocking
+    endpoints = []
+
+    def open_blocking_pair():
+        master, slave = original_openpty()
+        assert os.get_blocking(master)
+        endpoints.append(master)
+        return master, slave
+
+    def skip_root_setup(fd, blocking):
+        if endpoints and fd == endpoints[0] and not blocking and not h.events.count("initial_master_setup"):
+            # Model the independently opened launchd tty, which has no prior
+            # nonblocking setup. The actual channel constructor still runs.
+            h.events.append("initial_master_setup")
+            return
+        original_set_blocking(fd, blocking)
+
+    def stop_before_launch(observer):
+        assert len(endpoints) == 1 and not os.get_blocking(endpoints[0])
+        raise p.SupervisionRefusal("REFUSED: supervision_original")
+
+    monkeypatch.setattr(p.os, "openpty", open_blocking_pair)
+    monkeypatch.setattr(p.os, "set_blocking", skip_root_setup)
+    h.on_bootstrap = stop_before_launch
+    opened = p.open_count_production_source_root if source else p.open_count_production_root
+    with pytest.raises(p.SupervisionRefusal, match="supervision_original"):
+        with opened(HEAD, REMOTE, h.root_role):
+            pytest.fail("fabricated bootstrap must not start a job")
+    assert not h.loaded and not h.started

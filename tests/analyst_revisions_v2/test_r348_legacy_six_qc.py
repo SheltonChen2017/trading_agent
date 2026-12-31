@@ -9,8 +9,7 @@ import pytest
 from scripts import arv2_r348_legacy_six_qc as m
 
 ORG, USER = 'a' * 32, 71
-# QuantConnect puts this file in every new Python project (record 89.1), so the
-# synthetic allocation must contain it. The content here is a stand-in.
+# Section 89.1 observed this path in a fresh project. Its text is synthetic.
 NOTEBOOK = '{"cells":[],"nbformat":4}'
 OWNER = {'uid': USER, 'owner': True, 'name': 'synthetic owner', 'publicId': 'owner-public-id',
     'permission': 'write', 'liveControl': True, 'profileImage': '', 'email': '', 'bio': ''}
@@ -257,11 +256,49 @@ def test_project_without_a_notebook_still_launches(fake):
     assert operation.preserved_notebook is None and fake.files == operation.sources
 
 
-@pytest.mark.parametrize('content', [None, 7, 'x' * 262145])
+@pytest.mark.parametrize('content', [None, 7, 'x' * 262145, '\u00e9' * 131073],
+                         ids=['null', 'number', 'ascii_bytes', 'utf8_bytes'])
 def test_malformed_or_oversized_notebook_refuses_before_the_lock(fake, content):
     fake.files['research.ipynb'] = content
     with pytest.raises(m.Refused, match='initial_source'): runner(fake).begin_once()
     assert fake.source_id is None and not writes(fake)
+
+
+def test_initial_inventory_accepts_matching_outer_project_and_exact_utf8_bound(fake):
+    notebook = '\u00e9' * (m.MAX_INITIAL_FILE_BYTES // 2)
+    fake.files['research.ipynb'] = notebook
+    request = fake.request
+
+    def respond(endpoint, payload):
+        packet = request(endpoint, payload)
+        if endpoint == 'files/read':
+            packet['projectId'] = fake.project_id
+        return packet
+
+    operation = runner(fake, request=respond)
+    assert operation.begin_once()['state'] == 'compiling'
+    assert operation.preserved_notebook == notebook
+    assert fake.files['research.ipynb'] == notebook and not notebook_mutations(fake)
+
+
+@pytest.mark.parametrize('reported', [True, None, 12345678])
+@pytest.mark.parametrize('initial', [True, False])
+def test_source_readback_refuses_contradictory_outer_project(fake, reported, initial):
+    request = fake.request
+
+    def respond(endpoint, payload):
+        packet = request(endpoint, payload)
+        if endpoint == 'files/read' and (('codeSourceId' not in payload) is initial):
+            packet['projectId'] = reported
+        return packet
+
+    reason = 'initial_source' if initial else 'source_inventory'
+    with pytest.raises(m.Refused, match=reason):
+        runner(fake, request=respond).begin_once()
+    if initial:
+        assert fake.source_id is None
+    assert not writes(fake)
+    assert not any(name == 'compile/create' for name, _ in fake.calls)
 
 
 @pytest.mark.parametrize('change', ['added', 'edited', 'removed'])

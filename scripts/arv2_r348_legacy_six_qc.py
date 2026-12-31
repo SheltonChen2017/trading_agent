@@ -30,6 +30,7 @@ PAYLOAD_KEYS = {name: set(keys) for name, keys in base.PAYLOAD_KEYS.items() if n
 PAYLOAD_KEYS['object/properties'] = {'organizationId', 'key'}
 FALSE_FLAGS = dict(plain.FALSE_FLAGS)
 NOTEBOOK = 'research.ipynb'
+MAX_INITIAL_FILE_BYTES = 256 * 1024
 FINITE = base.FINITE | frozenset(('input_objects', 'source_context', 'initial_source'))
 Refused, canonical, sha, require = base.Refused, base.canonical, base.sha, base.require
 access_capacity = base.access_capacity
@@ -160,6 +161,8 @@ class LegacySixQc(base.LegacySixQc):
                 require(marker == 'compile-create' and not self._compile_dispatched, 'compile')
                 self._compile_dispatched = True
             result = super()._call(marker, endpoint, payload)
+            if endpoint == 'files/read':
+                self._check_file_project(result, 'source_inventory')
             if endpoint == 'backtests/create':
                 row = result.get('backtest')
                 if type(row) is dict and row.get('status') in base.PENDING | base.TERMINAL:
@@ -253,28 +256,35 @@ class LegacySixQc(base.LegacySixQc):
         else:
             require(row.get('public') is False, 'private')
 
+    def _check_file_project(self, packet, refusal):
+        require('projectId' not in packet or type(packet['projectId']) is int
+                and packet['projectId'] == self.project_id, refusal)
+
     def _initial_files(self):
         packet = self._call('created-initial-files', 'files/read', {'projectId': self.project_id})
+        self._check_file_project(packet, 'initial_source')
         rows, initial = packet.get('files'), {}
         require(type(rows) is list and 1 <= len(rows) <= 2, 'initial_source')
         for row in rows:
             require(type(row) is dict and type(row.get('projectId')) is int
                 and row['projectId'] == self.project_id and row.get('name') in ('main.py', NOTEBOOK)
                 and row['name'] not in initial and type(row.get('content')) is str
-                and len(row['content']) <= 262144, 'initial_source')
+                and len(row['content']) <= MAX_INITIAL_FILE_BYTES, 'initial_source')
             initial[row['name']] = row['content']
         require(initial.get('main.py') in (plain.previous.DEFAULT_MAIN, '#', '#\n'), 'initial_source')
         try:
             inventory = [{'project_path': name, **pin(raw.encode('utf-8'))} for name, raw in sorted(initial.items())]
         except UnicodeError:
             raise Refused('initial_source') from None
+        require(all(row['byte_count'] <= MAX_INITIAL_FILE_BYTES for row in inventory),
+                'initial_source')
         self._event('new-allocation-initial-inventory', {'files': inventory})
         self.preserved_notebook = initial.pop(NOTEBOOK, None)
         return initial
 
     def _files(self, prefix, expected):
-        # QC adds a notebook to every new project. It is never written or
-        # deleted; every readback must return the text first observed.
+        # A fresh project can include a notebook. Preserve its first observed
+        # text and require each later readback to match.
         if self.preserved_notebook is not None:
             expected = {**expected, NOTEBOOK: self.preserved_notebook}
         return super()._files(prefix, expected)

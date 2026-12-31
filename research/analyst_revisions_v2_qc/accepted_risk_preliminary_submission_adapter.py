@@ -154,6 +154,8 @@ HOST_CODE_PATHS = (
     "data/financial_primitives.py",
     "research/__init__.py",
     "research/quantconnect.py",
+    "scripts/arv2_r298_recovery_evidence.py",
+    "scripts/arv2_r327_available_history_period.py",
     "scripts/build_arv2_historical_preopen_bridge.py",
     "scripts/build_arv2_massive_input_pair.py",
     "scripts/build_arv2_preopen_input.py",

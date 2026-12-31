@@ -15,7 +15,7 @@ STALE = {'observed_equals_expected': False, 'expected_date_equals_algorithm': Tr
 
 def pointer(**changes):
     value = {'schema': 'tpr-cmp28-mark-refusal-pointer-v2', 'status': 'verified',
-        'key': f'tpr-cmp28/evidence/study/operation/{"c"*64}/{PROJECT}/{JOB}/mark-refusal.json',
+        'key': f'tpr-cmp28/evidence/study/operation/{"c"*64}/attempt-2/{PROJECT}/{JOB}/mark-refusal.json',
         'bytes': 1379, 'expected_sha256': 'b'*64, 'verified_sha256': 'b'*64,
         'readback_verified': True, 'data_type': 'trade_bar', 'predicates': dict(STALE),
         'reason_code': m.WRONG_DAY, 'valuation_verification_mode': m.mark_read.V2_MODE}
@@ -54,7 +54,31 @@ def test_only_the_complete_stale_pattern_gets_the_stale_label(changes):
 
 
 def test_unverified_witness_is_reported_as_unverified():
-    assert read(error(pointer(status='publication_failed', readback_verified=False)))['witness_verified'] is False
+    assert read(error(pointer(status='publication_failed', readback_verified=False, verified_sha256=None)))['witness_verified'] is False
+
+
+@pytest.mark.parametrize('changes', [
+    {'bytes': -1}, {'bytes': True}, {'bytes': 4097},
+    {'verified_sha256': 'c'*64}, {'expected_sha256': 'invalid'},
+    {'status': 'unknown'}, {'data_type': 'quote_bar'},
+    {'status': 'readback_mismatch'}, {'readback_verified': False},
+    {'predicates': {**STALE, 'observed_equals_expected': True}},
+    {'key': f'foreign/{PROJECT}/{JOB}/mark-refusal.json'},
+])
+def test_inconsistent_witness_or_clock_metadata_refuses(changes):
+    with pytest.raises(m.NoticeRefusal, match='^mark refusal notice refused$'):
+        read(error(pointer(**changes)))
+
+
+def test_failed_publication_has_no_verified_digest():
+    out = read(error(pointer(status='readback_mismatch', readback_verified=False,
+        verified_sha256=None)))
+    assert out['witness_verified'] is False
+
+
+def test_repeated_notice_requires_matching_exact_json_types():
+    with pytest.raises(m.NoticeRefusal, match='^mark refusal notice refused$'):
+        read(error(pointer()) + error(pointer(readback_verified=1)))
 
 
 @pytest.mark.parametrize('changes', [

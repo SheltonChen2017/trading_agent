@@ -21,10 +21,11 @@ _ROLES = ("control", "target")
 _DAY_MICROSECONDS = 86_400_000_000
 _CLOSE_MICROSECONDS = 57_600_000_000  # Every fixed session closes at 16:00 New York.
 _CHECK_MICROSECONDS = 57_660_000_000  # The cache check, and so the "before" bucket, ends at 16:01.
-# The "before" bucket opens at 04:00, so up to 330 of its callbacks can precede
-# the 09:30 open. Only the excess is evidence about regular trading hours. The
-# bound assumes at most one minute callback per minute.
-_PREOPEN_MINUTES, _REGULAR_MINUTES = 330, 390
+# A conditional bound only. With one callback per minute from 04:00 through
+# 16:01 inclusive there are 330 minutes before the open and two slots at or
+# after the close outside the regular 09:30–16:00 interval.
+_MAX_NONREGULAR_MINUTES, _REGULAR_MINUTES = 332, 390
+_BEFORE_CALLBACK_ASSUMPTION = "at most one callback per minute between 04:00 and 16:01 New York, inclusive"
 _CELL_PREDICATES = (
     "configuration_verified", "cache_present", "typed_trade_bar", "exact_sid",
     "non_fill_forward", "minute_period", "same_session", "end_not_future",
@@ -127,10 +128,10 @@ def audit_report(lines, *, expected_operation_id, expected_head, expected_job_id
 
     This audit checks internal consistency and the fixed study scope. It does
     not establish where the frames came from or confer any financial admission.
-    Zero target events are zero TradeBars at ``on_data``. Read them beside that
-    day's ``regular_session_callbacks_at_least``: a low number means callbacks
-    were missed, not that no bar existed. Quote bars were never counted. The
-    order, History and provider counters are runtime constants, not sensors.
+    Zero target events are zero TradeBars at ``on_data``. The producer counted
+    callbacks without measuring distinct regular-session minutes. The conditional
+    lower bound applies only under the stated callback assumption. Quote bars
+    were never counted. The order, History and provider counters are constants.
     """
     try:
         framed = chunked.reassemble_report(lines, expected_operation_id=expected_operation_id,
@@ -169,8 +170,10 @@ def audit_report(lines, *, expected_operation_id, expected_head, expected_job_id
             _refuse()
         callbacks = [_count(value, 6000, minimum=1) for value in _pair(day_delivery["callbacks"])]
         counted_slices += sum(callbacks)
-        regular = max(0, min(callbacks[0] - _PREOPEN_MINUTES, _REGULAR_MINUTES))
-        result_day = {"callbacks": callbacks, "regular_session_callbacks_at_least": regular}
+        compatible = callbacks[0] <= _MAX_NONREGULAR_MINUTES + _REGULAR_MINUTES
+        conditional_bound = max(0, callbacks[0] - _MAX_NONREGULAR_MINUTES) if compatible else None
+        result_day = {"callbacks": callbacks,
+            "conditional_regular_session_callbacks_lower_bound": conditional_bound}
         for role in _ROLES:
             events, endpoints = _role_events(day_delivery[role], callbacks)
             if day == chunked.SESSIONS[0] and role == "control" and not events[0]:
@@ -186,12 +189,13 @@ def audit_report(lines, *, expected_operation_id, expected_head, expected_job_id
     if (counted_slices != slices or counted_bars != bars or entries != slices + preopen_empty
             or counted_canaries != canaries):
         _refuse()
-    return {"schema": "tpr-cache-delivery-audit-v1", "operation_id": expected_operation_id,
+    return {"schema": "tpr-cache-delivery-audit-v2", "operation_id": expected_operation_id,
         "root_head": expected_head, "actual_job_id": expected_job_id,
         "whole_report_bytes": framed["whole_report_bytes"],
         "whole_report_sha256": framed["whole_report_sha256"],
         "sessions": result_sessions, "delivered_slices": slices, "delivered_bar_rows": bars,
         "target_close_canary_days": canaries, "delivery_counts_reconciled": True,
         "financial_metrics": None, "provider_wide_absence_proven": False,
-        "quote_bar_absence_proven": False,
+        "quote_bar_absence_proven": False, "regular_session_callback_coverage_measured": False,
+        "conditional_regular_session_callback_assumption": _BEFORE_CALLBACK_ASSUMPTION,
         **{flag: False for flag in chunked.ACCEPTANCE_FLAGS}}

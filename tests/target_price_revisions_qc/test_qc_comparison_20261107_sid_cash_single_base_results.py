@@ -132,6 +132,7 @@ def package(sources, arm="cap_off"):
     if arm != "cap_off":
         summary["signal_runtime_access"]["claim_key"] = prefix + "signal-packet-access.json"
     summary["reason_counts"] = {"complete": 1}
+    summary["mark_verification"]["strict_minute_marks"] = len(source["valuation_sessions"])
     detail, audit = construction(arm)
     records = []
     def add(kind, row):
@@ -158,7 +159,9 @@ def package(sources, arm="cap_off"):
             add("FILL", {"order_id": 1, "security_id": SID, "utc": fill_stamp, "status": "Filled",
                 "quantity": Fraction(1), "price": Fraction(10), "fee": Fraction(0), "fee_currency": "USD",
                 "native_final_exception": False, "cash_ledger": Fraction(99990), "quantity_ledger": Fraction(1)})
-        close = datetime.fromisoformat(day).replace(hour=16, tzinfo=r.NY).astimezone(timezone.utc).isoformat()
+        close_hour = 13 if day in r._EARLY_CLOSE_SESSIONS else 16
+        close = datetime.fromisoformat(day).replace(
+            hour=close_hour, tzinfo=r.NY).astimezone(timezone.utc).isoformat()
         add("NAV", {"session": day, "nav": "100000", "cash": "99990", "gross_exposure": "0.0001",
             "risk_within_unlevered_account": True, "max_name_exposure": "0.0001",
             "name_cap_is_prior_close_soft_target": True, "position_ledger_mismatches": 0,
@@ -731,6 +734,7 @@ def with_early_mark(p, proof=True, **changes):
         records.insert(at, {"ordinal": 0, "kind": "NAV", "payload": body})
         marks = p["summary"]["mark_verification"]
         marks.update({key: 1 for key in marks if key.startswith("daily_") and type(marks[key]) is int})
+        marks["strict_minute_marks"] -= 1
     return rebuild(p)
 
 
@@ -742,8 +746,44 @@ def test_early_closing_mark_needs_its_own_matching_daily_proof(sources):
 
 @pytest.mark.parametrize("changes", [{"daily_close": Fraction(11)}, {"security_id": OTHER},
     {"original_minute_end_utc": "2021-01-04T20:58:00+00:00"}, {"daily_end_utc": "2021-01-04T20:59:00+00:00"},
-    {"session": "2021-01-05"}])
+    {"session": "2021-01-05"}, {"daily_end_utc": "2021-01-05T21:00:00+00:00"}])
 def test_daily_proof_that_does_not_match_its_mark_is_not_accepted(sources, changes):
     report = call(with_early_mark(package(sources), **changes), "audit_evidence")
     assert report["daily_nav_replay_within_cent"] is False
+    assert report["supplied_evidence_accounting_reconciled"] is False
+
+
+
+@pytest.mark.parametrize("session,bad_close", [
+    ("2021-01-04", "2021-01-04T18:00:00+00:00"),
+    ("2021-11-26", "2021-11-26T21:00:00+00:00"),
+])
+def test_native_close_mark_must_match_the_frozen_session_hours(sources, session, bad_close):
+    p = package(sources)
+    day = next(item["payload"] for item in p["records"]
+        if item["kind"] == "NAV" and item["payload"]["session"] == session)
+    day["raw_marks"][0]["mark_utc"] = bad_close
+    report = call(rebuild(p), "audit_evidence")
+    assert report["daily_nav_replay_within_cent"] is False
+    assert report["supplied_evidence_accounting_reconciled"] is False
+
+
+def test_unconsumed_close_proof_after_final_nav_refuses_reconciliation(sources):
+    p = with_early_mark(package(sources))
+    proof = next(item for item in p["records"] if "record_type" in item["payload"])
+    p["records"].insert(-1, deepcopy(proof))
+    marks = p["summary"]["mark_verification"]
+    for key in ("daily_requests", "daily_claims_attempted", "daily_claims_verified", "daily_corroborated_marks"):
+        marks[key] += 1
+    report = call(rebuild(p), "audit_evidence")
+    assert report["daily_nav_replay_within_cent"] is False
+    assert report["supplied_evidence_accounting_reconciled"] is False
+
+
+def test_strict_minute_mark_summary_count_must_match_replayed_marks(sources):
+    p = package(sources)
+    p["summary"]["mark_verification"]["strict_minute_marks"] -= 1
+    report = call(rebuild(p), "audit_evidence")
+    assert report["daily_nav_replay_within_cent"] is True
+    assert report["summary_replayed_aggregates_agree"] is False
     assert report["supplied_evidence_accounting_reconciled"] is False

@@ -703,19 +703,25 @@ def test_delivery_audit_refuses_cache_and_delivery_sensors_that_disagree(native,
         _audit_delivery(n, report)
 
 
-def test_delivery_audit_reports_regular_hours_coverage_beside_a_measured_zero(native):
+def test_delivery_audit_only_bounds_regular_hours_under_callback_assumptions(native):
     n = bootstrap(native)
     report = json.loads(canonical(complete(n)))
     sparse = _audit_delivery(n, report)
+    assert sparse["schema"] == "tpr-cache-delivery-audit-v2"
     assert sparse["sessions"]["2021-02-10"]["target_events"] == [0, 0]
-    assert sparse["sessions"]["2021-02-10"]["regular_session_callbacks_at_least"] == 0
+    assert sparse["sessions"]["2021-02-10"]["conditional_regular_session_callbacks_lower_bound"] == 0
+    assert sparse["regular_session_callback_coverage_measured"] is False
     assert sparse["quote_bar_absence_proven"] is False
-    # Same shape with the callback counts of a fully observed session.
-    for day, before in {"2021-02-09": 800, "2021-02-10": 718}.items():
+    # A compatible count permits a bound under the assumption. A higher count
+    # can still come from a valid legacy report, but falsifies the assumption.
+    for day, before in {"2021-02-08": 722, "2021-02-09": 800, "2021-02-10": 718}.items():
         added = before - report["delivery"][day]["callbacks"][0]
         report["delivery"][day]["callbacks"][0] = before
         report["delivered_slices"] += added
         report["on_data_entries"] += added
     dense = _audit_delivery(n, report)["sessions"]
-    assert dense["2021-02-10"]["regular_session_callbacks_at_least"] == 388
-    assert dense["2021-02-09"]["regular_session_callbacks_at_least"] == 390
+    assert dense["2021-02-08"]["conditional_regular_session_callbacks_lower_bound"] == 390
+    assert dense["2021-02-09"]["conditional_regular_session_callbacks_lower_bound"] is None
+    assert dense["2021-02-10"]["conditional_regular_session_callbacks_lower_bound"] == 386
+    assert dense["2021-02-10"]["callbacks"][0] == 718
+    assert dense["2021-02-10"]["target_events"] == [0, 0]

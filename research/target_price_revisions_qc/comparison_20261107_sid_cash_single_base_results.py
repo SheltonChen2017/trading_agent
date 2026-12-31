@@ -10,7 +10,7 @@ from __future__ import annotations
 import ast
 from collections import Counter
 from copy import deepcopy
-from datetime import datetime, time, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Context, Decimal, localcontext
 from fractions import Fraction
 import hashlib
@@ -88,6 +88,10 @@ BAD_REASONS = frozenset(("missing_mark", "missing_action_custody", "unknown_shar
 # LEAN replaces Order.Tag with the producer's 09:35 cancel request tag.
 _CANCEL_TAG = "TPR6 day-only 09:35 cancellation"
 _PLAN_REASONS = ("complete", "volume_cap", "cash_buffer", "volume_and_cash_buffer")
+# NYSE cash-equity early closes on the frozen 2021–2026 valuation axis.
+# XNYS and NYSE calendar versions named by extended_calendar.json agree.
+_EARLY_CLOSE_SESSIONS = frozenset(("2021-11-26", "2022-11-25", "2023-07-03", "2023-11-24",
+    "2024-07-03", "2024-11-29", "2024-12-24", "2025-07-03", "2025-11-28", "2025-12-24"))
 _FALSE_FIELDS = ("source_inputs_admitted", "native_basis_authenticated", "full_evidence_retrieval_verified",
     "strategy_accepted", "canonical_admission")
 
@@ -736,6 +740,7 @@ def _audit_accounting(summary_raw, index_raw, config_raw, calendar_raw, source_c
         requested_shares, submitted_shares = Fraction(0), Fraction(0)
         submitted_orders, order_rows_agree = 0, True
         plan_reasons, statuses, proofs = Counter(), Counter(), {}
+        strict_minute_marks = 0
         decision_days = {item["session"] for item in evidence.parse_json(source_calendar_raw)["decisions"]}
         daily, nav_vector, prior_time, pending = [], [], None, None
         while True:
@@ -834,7 +839,9 @@ def _audit_accounting(summary_raw, index_raw, config_raw, calendar_raw, source_c
                 if prior_time is not None and audit_time < prior_time:
                     _fail()
                 prior_time = audit_time
-                held, marks, closes = {}, {}, set()
+                close = datetime.fromisoformat(day).replace(
+                    hour=13 if day in _EARLY_CLOSE_SESSIONS else 16, tzinfo=NY).astimezone(UTC)
+                held, marks = {}, {}
                 for item in row["holdings"]:
                     _closed(item, ("security_id", "quantity", "value")); sid = account._sid(item["security_id"])
                     q, value = _fraction(item["quantity"]), _fraction(item["value"])
@@ -847,13 +854,13 @@ def _audit_accounting(summary_raw, index_raw, config_raw, calendar_raw, source_c
                     if sid in marks or price <= 0 or stamp > audit_time or stamp.astimezone(NY).date().isoformat() != day:
                         _fail()
                     marks[sid] = price
-                    # An early mark needs its own equal-price daily proof.
                     proof = proofs.pop((day, sid), None)
-                    nav_ok &= proof is None or proof[:2] == (price, stamp) and stamp < proof[2]
-                    closes.add(stamp if proof is None else proof[2])
-                # One close a day: 16:00, or 13:00 on half days.
-                nav_ok &= not proofs and len(closes) <= 1 and all(
-                    stamp.astimezone(NY).time() in (time(13), time(16)) for stamp in closes)
+                    if proof is None:
+                        nav_ok &= stamp == close
+                        strict_minute_marks += int(stamp == close)
+                    else:
+                        nav_ok &= stamp < close and proof == (price, stamp, close)
+                nav_ok &= not proofs
                 if set(marks) != set(held):
                     _fail()
                 replayed = {sid: q for sid, q in quantities.items() if q}
@@ -916,6 +923,7 @@ def _audit_accounting(summary_raw, index_raw, config_raw, calendar_raw, source_c
         if not event_agreement:
             reasons["native_journal_event_multiplicity_mismatch"] += 1
         full_axis = tuple(daily) == sessions
+        nav_ok &= not proofs
         chart_ok = False  # No engine chart is inferred from producer journal NAV.
         counts = {key: _integer(value) for key, value in summary["reason_counts"].items()}
         summary_ok = (order_rows_agree and not outstanding
@@ -924,6 +932,7 @@ def _audit_accounting(summary_raw, index_raw, config_raw, calendar_raw, source_c
             and counts.get("missing_mark", 0) >= plan_reasons["missing_mark"]
             and counts.get("qc_canceled_order", 0) == statuses["Canceled"]
             and counts.get("qc_invalid_order", 0) == statuses["Invalid"]
+            and strict_minute_marks == _integer(summary["mark_verification"]["strict_minute_marks"])
             and submitted_orders == _integer(summary["submitted_orders"])
             and requested_shares == _fraction(summary["requested_shares"])
             and submitted_shares == _fraction(summary["submitted_shares"])
@@ -1175,7 +1184,7 @@ PINS = {**cash_bundle.PINS,
     PREFIX + "extended_metrics.py": "a8cfa235c7a54e8f33366570400dbe1bac0a0e900597e94427e5d0c5b7470414",
     PREFIX + "cap_observer.py": "cad8a3306f6b459bc8bf187c8fd8b8bb980c7b1dc0d85465fba11dd318b70c4d"}
 REQUIRED_SOURCES = frozenset(PINS) | {MODULE}
-RUNTIME_AST_SHA256 = "3dbe3f24e522e54aec056fe5b773aafe5e604469b2b21a5676e1f9be2d5dd19b"
+RUNTIME_AST_SHA256 = "c4fb7475a22028c7a4c5b6f540ca13171f5eb8d64851bd92ca1a4fd624736401"
 _RUNTIME_ROOTS = frozenset(("_validate_completion", "_chunk_replay_plan",
     "_replay_chunks", "_mask_replay", "_audit_accounting", "_identity", "_native_history"))
 _GROUP_PATHS = {"r": MODULE, "e": PREFIX + "extended_evidence.py",

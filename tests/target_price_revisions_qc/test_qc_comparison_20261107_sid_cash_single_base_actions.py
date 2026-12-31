@@ -86,7 +86,8 @@ def raw_sources(files, project):
     return {'success': True, 'projectId': project, 'files': rows}
 
 
-def native_fixture(action, action_root, native_root, files, *, mutate=None, calls=None, clock=lambda: NOW):
+def native_fixture(action, action_root, native_root, files, *, mutate=None, calls=None,
+        clock=lambda: NOW, launch_http_status=200):
     plan = action['api_plan']
     project = plan['project_id']
     binding = json.loads(plan['project_bindings_json'])
@@ -116,7 +117,8 @@ def native_fixture(action, action_root, native_root, files, *, mutate=None, call
         if mutate is not None:
             body = mutate(endpoint, body)
         raw = body if type(body) is bytes else m.api._canonical(body)
-        return raw, 200, 'SYNTHETIC-TOKEN', owner
+        http_status = launch_http_status if endpoint == 'backtests/create' else 200
+        return raw, http_status, 'SYNTHETIC-TOKEN', owner
     return m._dispatch_fixture(action, action_root, native_root,
         public_sources=public_sources(), transport=transport, clock=clock)
 
@@ -596,3 +598,28 @@ def test_refused_launch_answer_still_reports_its_job_identity(tmp_path):
         mutate=lambda endpoint, body: {**body, 'errors': ['warning']} if endpoint == 'backtests/create' else body)
     assert result['status'] == 'failed_or_uncertain' and result['actual_new_backtests'] is None
     assert result['observed_new_backtest_ids'] == [result['requests'][-1]['backtest_id']] == ['1'*32]
+
+
+@pytest.mark.parametrize('location', ('envelope', 'backtest'))
+def test_refused_launch_answer_does_not_attribute_another_projects_job(tmp_path, location):
+    action, _, native_root, _ = native_evidence(tmp_path)
+    _, files, _ = common()
+    def wrong_project(endpoint, body):
+        if endpoint == 'backtests/create':
+            record = body if location == 'envelope' else body['backtest']
+            record['projectId'] += 1
+        return body
+    result = native_fixture(action, tmp_path/'launch-actions', native_root, files, mutate=wrong_project)
+    assert result['status'] == 'failed_or_uncertain' and result['actual_new_backtests'] is None
+    assert result['observed_new_backtest_ids'] == [] and result['requests'][-1]['backtest_id'] is None
+
+
+def test_non_200_launch_answer_keeps_same_project_identity_without_counting_launch(tmp_path):
+    action, _, native_root, _ = native_evidence(tmp_path)
+    _, files, _ = common()
+    result = native_fixture(action, tmp_path/'launch-actions', native_root, files, launch_http_status=503)
+    row = result['requests'][-1]
+    assert row['id'] == 'launch' and row['http_status'] == 503
+    assert row['status'] == 'failed_or_unknown' and result['status'] == 'failed_or_uncertain'
+    assert result['actual_new_backtests'] is None
+    assert result['observed_new_backtest_ids'] == [row['backtest_id']] == ['1'*32]

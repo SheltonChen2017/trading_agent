@@ -24,8 +24,8 @@ from . import comparison_20261030_job_status as status
 api, projects, ops, evidence = financial.api, financial.projects, financial.ops, financial.evidence
 MODULE = 'research/target_price_revisions_qc/comparison_20261107_sid_cash_single_base_native_results.py'
 SOURCE_EPOCH = 'TPR-SID-CASH-SINGLE-BASE-NATIVE-RESULTS-20261107-v3'
-FINANCIAL_ACTIONS_SHA256 = '142172c55dba34dcf77d0f5537ac7a71bb220e93ac3ea0b6fff8a520810923b5'
-RESULTS_SHA256 = '12c2c529e32ec02a8c22fb984a9cd6f8f44728ab836eb52b7490064549def27f'
+FINANCIAL_ACTIONS_SHA256 = '4682bce4579736b8d1f4ab1f53dfbf749eb788a274c8d16ba0074e851fe37610'
+RESULTS_SHA256 = '5e4ec0eef4ef7dc33d027f2e2953eea32bbfcfed5d71cf270cd5ba9323b935ff'
 STATUS_SHA256 = '80fbb43fa13d7fdf2e42b060d679c1010789c2e01d58c2ef86980ad7b16c9a33'
 PRIVATE_ROOT = ops.PRIVATE_PARENT / cash_bundle.STUDY_ID / 'single-base-native-results-actions-20261107-v3'
 NATIVE_ROOT = ops.PRIVATE_PARENT / cash_bundle.STUDY_ID / 'single-base-native-results-receipts-20261107-v3'
@@ -967,10 +967,9 @@ def _dispatch(action, root, native_root, lock_root, parent_root, *, public_sourc
                 evidence.project_wire(raw, credential=credential)
                 row['raw_response'] = publish(native_root, operation+'.'+request['id']+'.response.raw', raw)
                 answer = _parse(raw)
-                if request['id'] == 'launch' and type(answer) is dict and type(answer.get('backtest')) is dict:
-                    # TPR-CR36: keep a returned job identity even when the answer is refused.
-                    job = answer['backtest'].get('backtestId')
-                    if type(job) is str and re.fullmatch('[a-f0-9]{32}', job) is not None:
+                if request['id'] == 'launch':
+                    job = financial._returned_launch_job(answer, plan['project_id'])
+                    if job is not None:
                         row['backtest_id'] = job
                         result['observed_new_backtest_ids'].append(job)
                 row['projection'] = financial._native_projection(answer, request, registry, plan)

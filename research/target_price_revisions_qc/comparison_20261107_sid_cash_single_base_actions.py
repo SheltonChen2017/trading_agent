@@ -830,6 +830,21 @@ def _native_requests(plan):
         _request('jobs', 'backtests/list', {'projectId': project})] + plan['requests']
 
 
+def _returned_launch_job(answer, project):
+    """Identify a job in a screened answer to this project's launch request."""
+    if type(answer) is not dict or type(answer.get('backtest')) is not dict:
+        return None
+    job = answer['backtest']
+    for record in (answer, job):
+        if 'projectId' in record and (
+                type(record['projectId']) is not int or record['projectId'] != project):
+            return None
+    job_id = job.get('backtestId')
+    if type(job_id) is str and re.fullmatch('[a-f0-9]{32}', job_id) is not None:
+        return job_id
+    return None
+
+
 def _native_projection(body, request, registry, plan):
     if type(body) is not dict or body.get('success') is not True or body.get('errors') not in (None, []):
         _fail()
@@ -1084,15 +1099,14 @@ def _dispatch(action, root, native_root, lock_root, *, public_sources, transport
             row['http_status'] = status
             evidence.project_wire(raw, credential=credential)
             row['raw_response'] = publish(native_root, operation+'.'+request['id']+'.response.raw', raw)
-            if status != 200:
-                _fail()
             answer = _parse(raw)
-            if request['id'] == 'launch' and type(answer) is dict and type(answer.get('backtest')) is dict:
-                # TPR-CR36: keep a returned job identity even when the answer is refused.
-                job = answer['backtest'].get('backtestId')
-                if type(job) is str and re.fullmatch('[a-f0-9]{32}', job) is not None:
+            if request['id'] == 'launch':
+                job = _returned_launch_job(answer, plan['project_id'])
+                if job is not None:
                     row['backtest_id'] = job
                     result['observed_new_backtest_ids'].append(job)
+            if status != 200:
+                _fail()
             row['projection'] = _native_projection(answer, request, registry, plan)
             row.update({key: value for key, value in row['projection'].items()
                 if key in ('source_inventory', 'source_inventory_sha256', 'compile_id', 'compile_state', 'backtest_id')})

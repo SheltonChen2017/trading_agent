@@ -353,8 +353,15 @@ def test_original_inherited_FDs_and_persistent_started_file_prevent_bare_or_seco
 
 
 @pytest.mark.parametrize('barrier',('source','credential','provider',None))
-def test_parent_claim_and_source_proof_precede_single_Keychain_handoff(store_scope,monkeypatch,barrier):
+def test_parent_claim_and_source_proof_precede_single_Keychain_handoff(store_scope,monkeypatch,tmp_path,barrier):
     seen=[];good=result()
+    support = tmp_path / 'support'
+    support.mkdir()
+    mkdtemp = m.tempfile.mkdtemp
+    def synthetic_runtime(*, prefix, dir):
+        assert dir == m.ROOT / '.pytest_cache'
+        return mkdtemp(prefix=prefix, dir=support)
+    monkeypatch.setattr(m, 'tempfile', NS(mkdtemp=synthetic_runtime))
     def proof():
         seen.append('proof')
         if barrier=='source':raise m.Refused('source_binding')

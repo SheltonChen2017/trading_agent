@@ -109,11 +109,13 @@ class Candidate:
 
 
 class Store:
-    def __init__(self):self.events=[];self.application_dispatch_count=0;self.evaluated=False
+    def __init__(self):
+        self.events=[];self.application_dispatch_count=0;self.first=None
     def journal(self,marker,value):self.events.append((marker,copy.deepcopy(value)))
-    def look_accounting(self):return {'shared_look_delta':int(self.evaluated),
-        'development_look_delta':int(self.evaluated),'infrastructure_look_delta':0,
-        'accepted_result_cell_delta':0,'physical_request_count_measured':False}
+    def look_accounting(self):return {'shared_look_delta':int(self.first is not None),
+        'development_look_delta':int(self.first is not None),'infrastructure_look_delta':0,
+        'accepted_result_cell_delta':0,'physical_request_count_measured':False,
+        'first_application_dispatch':copy.deepcopy(self.first)}
 
 
 class Operation:
@@ -131,6 +133,7 @@ class Operation:
         self.request('projects/read',{})
         response=self.request('projects/create',{'name':self.name,'language':'Py','organizationId':self.organization})
         self.project_id=response['projects'][0]['projectId']
+        self.request('files/read',{'projectId':self.project_id})
         self.request('projects/collaboration/lock/acquire',{'projectId':self.project_id,'codeSourceId':self.code_source})
         self._lock=True
         extra={'uid':None,'owner':False,'name':self.code_source,'publicId':'opaque-context',
@@ -180,8 +183,11 @@ class API:
         return {'projectId':op.project_id,'compileId':op.compile_id,'backtestId':'synthetic-run',
             'name':op.backtest_name,'status':status}
     def _exchange(self,endpoint,payload):
-        self.calls.append((endpoint,copy.deepcopy(payload)));self.store.application_dispatch_count+=1
-        if endpoint in ('compile/create','backtests/create'):self.store.evaluated=True
+        self.calls.append((endpoint,copy.deepcopy(payload)))
+        if endpoint in ('compile/create','backtests/create') and self.store.first is None:
+            self.store.first={'endpoint':endpoint,'application_dispatch_ordinal':self.store.application_dispatch_count,
+                'candidate_id':'R343-AR080','attempt':1}
+        self.store.application_dispatch_count+=1
         op=self.state.get('operation');packet={'success':True}
         if endpoint=='projects/create':packet['projects']=[{'projectId':39999000}]
         elif endpoint=='projects/read' and not payload:packet['projects']=[]
@@ -413,3 +419,126 @@ def test_wrapper_refuses_reference_project_mutations_before_transport(monkeypatc
     assert caught.value.args==('request',)
     assert not any(name==endpoint and payload.get('projectId')==Engine.REFERENCE_PROJECT
         for name,payload in captured[0].calls)
+
+
+def test_store_only_journals_exact_intent_and_own_evaluation(monkeypatch):
+    candidate = 'R343-AR080'
+    store = m.Store(m.control(candidate), None, candidate=candidate)
+    records = []
+    monkeypatch.setattr(store, 'journal', lambda marker, value: records.append((marker, value)))
+    store.allocated_project_id = 99
+    store.intent('compile/create', 99)
+    with pytest.raises(m.Refused, match='request'):
+        store.intent('backtests/create', 99)
+    with pytest.raises(m.Refused, match='request'):
+        store.attempt('backtests/create', 99)
+    with pytest.raises(m.Refused, match='request'):
+        store.attempt('compile/create', 100)
+    assert [name for name, _ in records] == ['http-intent']
+    assert store.application_dispatch_count == store.look_accounting()['shared_look_delta'] == 0
+    store.attempt('compile/create', 99)
+    with pytest.raises(m.Refused, match='request'):
+        store.attempt('compile/create', 99)
+    assert [name for name, _ in records] == ['http-intent', 'http-dispatch']
+    assert store.application_dispatch_count == store.look_accounting()['shared_look_delta'] == 1
+    store.intent('backtests/create', m.A4_PROJECT)
+    with pytest.raises(m.Refused, match='request'):
+        store.attempt('backtests/create', m.A4_PROJECT)
+    assert [name for name, _ in records] == ['http-intent', 'http-dispatch', 'http-intent']
+
+
+@pytest.mark.parametrize('bad_ordinal', [-1, True, None, 1000])
+def test_rehashed_stdout_rejects_inconsistent_dispatch_ordinal(bad_ordinal):
+    value, _, _, _ = operate()
+    bound = {'schema':m.SCHEMA,'candidate_id':'R343-AR080','attempt':1,
+        'expected_head':'a'*40,'caller_sha256':'b'*64,'plan_sha256':'c'*64,'profile_sha256':'d'*64}
+    first = value['look_accounting']['first_application_dispatch']
+    first['application_dispatch_ordinal'] = bad_ordinal
+    record = {'schema':m.SCHEMA+'-result','binding':bound,'attempt_consumed':True,'result':value}
+    record['report_pin'] = m.pin(m.canonical(record))
+    with pytest.raises(m.Refused, match='output'):
+        m.validate_original_stdout(m.canonical(record)+b'\n', actual_exit=0, expected_binding=bound)
+
+
+def test_store_closes_descriptor_if_native_snapshot_refuses(tmp_path, monkeypatch):
+    root = tmp_path / 'root'
+    root.mkdir(mode=0o755)
+    path = root / 'controls' / 'candidate'
+    monkeypatch.setattr(m, 'ROOT', root)
+    monkeypatch.setattr(m, 'control', lambda candidate: path)
+    captured = []
+    def snapshot(fd):
+        captured.append(fd)
+        raise m.Refused('control')
+    store = m.Store(path, SimpleNamespace(snapshot=snapshot), candidate='R343-AR080')
+    with pytest.raises(m.Refused, match='control'):
+        with store:
+            pytest.fail('snapshot exception must stop the claim')
+    assert len(captured) == 1
+    with pytest.raises(OSError):
+        os.fstat(captured[0])
+
+
+def test_real_caller_store_engine_and_transport_preserve_initial_notebook(tmp_path, monkeypatch):
+    from scripts import arv2_r348_legacy_six_qc as engine
+    from tests.analyst_revisions_v2.test_r345_qc_error_transport_v3 import transport
+    from tests.analyst_revisions_v2.test_r348_legacy_six_qc import Fake, cell
+
+    root = tmp_path / 'root'
+    root.mkdir(mode=0o755)
+    path = root / 'controls' / 'candidate'
+    monkeypatch.setattr(m, 'ROOT', root)
+    monkeypatch.setattr(m, 'control', lambda candidate: path)
+    candidate = 'R343-AR080'
+    api, _, _ = transport(monkeypatch)
+    organization = ORG
+    monkeypatch.setattr(engine, 'ORGANIZATION_SHA256', engine.sha(organization.encode('ascii')))
+    monkeypatch.setattr(engine.base, 'ORGANIZATION_SHA256', engine.ORGANIZATION_SHA256)
+    model = Fake(())
+    original_notebook = '{"cells":[{"metadata":{}}],"nbformat":4}'
+    model.files['research.ipynb'] = original_notebook
+    # Source objects have already passed the pure exact-DATA fixture seam.
+    # Preserve the real engine's metadata checks and complete request protocol.
+    prefix = engine.ACTUAL_ACTIVATION['object_store_key'].rsplit('/', 1)[0] + '/'
+    from scripts import arv2_r345_qc_error_transport_v3 as transport_module
+    uploads = []
+    for index, (role, name) in enumerate(zip(engine.plain.OBJECT_ROLES, engine.plain.OBJECT_NAMES, strict=True)):
+        raw = f'synthetic object {index}\n'.encode('ascii')
+        descriptor = {'schema':'arv2-newrule-plain-upload-object-v1','role':role,
+            'ordinal':0,'relative_path':name,'object_store_key':prefix+name,
+            'byte_count':len(raw),'content_sha256':engine.sha(raw),'record_count':1,
+            'compression':'identity','activation_manifest':index==5}
+        uploads.append((descriptor, raw))
+    model.uploads = tuple(uploads)
+    monkeypatch.setattr(engine, 'ACTUAL_ACTIVATION', {key:uploads[-1][0][key] for key in
+        ('object_store_key','content_sha256','byte_count')})
+    rows = tuple(SimpleNamespace(object_store_key=d['object_store_key'],
+        descriptor_json=m.canonical(d),payload=raw) for d, raw in uploads)
+    submission = SimpleNamespace(candidates=(SimpleNamespace(candidate_id=candidate, cell_record=cell),),
+        uploads=rows)
+    original_request = transport_module.base.http.client.HTTPConnection.request
+
+    def request(connection, method, path, body, headers):
+        original_request(connection, method, path, body, headers)
+        endpoint = path.removeprefix('/api/v2/')
+        connection.body = m.canonical(model.request(endpoint, json.loads(body)))
+
+    monkeypatch.setattr(transport_module.base.http.client.HTTPConnection, 'request', request)
+    monkeypatch.setattr(transport_module.base.http.client.HTTPConnection, 'getresponse',
+        lambda connection: SimpleNamespace(status=200, getheader=lambda _, default=None: default,
+            read=lambda maximum: connection.body[:maximum]))
+    with m.Store(path, SimpleNamespace(snapshot=lambda fd: ()), candidate=candidate) as store:
+        store.write('claim.json', {'synthetic':True})
+        store.write('events.jsonl', b'')
+        api.store = store
+        with pytest.raises(engine.Refused, match='^initial_source$'):
+            m.operate(submission, candidate, engine=engine, validator=None, api=api,
+                secret={'QC_USER_ID':str(USER)}, store=store, deadline=time.monotonic()+89,
+                state={}, sleep=lambda seconds: pytest.fail('unexpected capacity wait'))
+        assert model.calls[-1][0] == 'files/read'
+        assert model.files['research.ipynb'] == original_notebook
+        assert model.source_id is None
+        assert all(endpoint not in {'files/create','files/update','files/delete','compile/create'}
+            for endpoint, _ in model.calls)
+        assert store.application_dispatch_count == store.intents == len(model.calls)
+        assert store.look_accounting()['development_look_delta'] == 0

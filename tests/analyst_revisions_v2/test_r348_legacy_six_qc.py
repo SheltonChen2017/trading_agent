@@ -36,7 +36,7 @@ class Fake:
     def __init__(self, data):
         self.uploads, self.calls, self.events, self.now = data, [], {}, 100.0
         self.project_id, self.name, self.source_id = 39990000, None, None
-        self.files = {'main.py': m.plain.previous.DEFAULT_MAIN, 'research.ipynb': '{"cells":[],"nbformat":4}'}
+        self.files = {'main.py': m.plain.previous.DEFAULT_MAIN}
         self.available, self.override = True, None
         self.compile_state, self.created_status, self.status = 'BuildSuccess', 'In Progress...', 'Completed.'
 
@@ -148,7 +148,7 @@ def test_six_remaining_arms_each_fresh_allocation_exact_eighteen_sources_main_la
     assert len(writes(fake)) == 18 and writes(fake)[-1][1]['name'] == 'main.py'
     assert fake.files == operation.sources and len(operation.source_progress) == 18
     assert sum(name == 'projects/create' for name, _ in fake.calls) == 1
-    assert sum(name == 'files/delete' for name, _ in fake.calls) == 1
+    assert not any(name == 'files/delete' for name, _ in fake.calls)
     assert sum(name == 'compile/create' for name, _ in fake.calls) == 1
     assert all(payload['projectId'] != m.plain.PROJECT for _, payload in fake.calls if 'projectId' in payload)
     assert operation.last_access_observation['field_types']['isLibrary'] == 'absent'
@@ -230,18 +230,23 @@ def test_unknown_or_edited_new_allocation_files_never_overwritten(fake, change):
     assert not writes(fake) and not any(name == 'files/delete' for name, _ in fake.calls)
 
 
-def test_optional_notebook_absent_never_causes_delete(fake):
-    fake.files.pop('research.ipynb'); runner(fake).begin_once()
-    assert not any(name == 'files/delete' for name, _ in fake.calls)
+def test_initial_notebook_refuses_before_the_lock_or_any_source_mutation(fake):
+    notebook = '{"cells":[],"nbformat":4}'
+    fake.files['research.ipynb'] = notebook
+    with pytest.raises(m.Refused, match='initial_source'):
+        runner(fake).begin_once()
+    assert fake.files['research.ipynb'] == notebook
+    assert fake.source_id is None and not writes(fake)
+    assert not any(name in ('files/delete', 'compile/create') for name, _ in fake.calls)
 
 
-def test_notebook_edit_after_lock_is_preserved_not_deleted(fake):
+def test_notebook_added_after_lock_is_preserved_not_deleted(fake):
     reads = 0
     def override(endpoint, payload):
         nonlocal reads
         if endpoint == 'files/read':
             reads += 1
-            if reads == 2: fake.files['research.ipynb'] += ' '
+            if reads == 2: fake.files['research.ipynb'] = '{}'
         return None
     fake.override = override
     with pytest.raises(m.Refused, match='source_changed'): runner(fake).begin_once()
@@ -302,7 +307,7 @@ def test_full_row_or_source_drift_between_writes_stops(fake):
 
 
 @pytest.mark.parametrize('endpoint', ['object/get', 'object/set', 'backtests/read',
-                                    'projects/collaboration/lock/release'])
+                                    'projects/collaboration/lock/release', 'files/delete'])
 def test_forbidden_endpoints_never_reach_transport(fake, endpoint):
     operation = runner(fake)
     with pytest.raises(m.Refused, match='request'): operation._call('bad', endpoint, {})

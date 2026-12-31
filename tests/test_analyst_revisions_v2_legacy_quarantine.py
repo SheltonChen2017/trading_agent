@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 from pathlib import Path
 
 import pytest
@@ -62,12 +63,17 @@ def test_unregistered_reproduction_refuses_before_reading_dataset(tmp_path: Path
         )
 
 
-def test_registered_missing_dataset_uses_named_quarantine_refusal(
-    monkeypatch, tmp_path: Path
+@pytest.mark.parametrize(
+    "script_name",
+    ["run_analyst_target_significance_check", "run_execution_timing_revalidation"],
+)
+def test_registered_runner_refuses_before_touching_dataset(
+    monkeypatch, tmp_path: Path, script_name: str
 ) -> None:
+    module = _load_script(script_name)
     entry = {
         "reproduction_id": "legacy-reproduction-registered",
-        "script_name": "legacy.py",
+        "script_name": f"{script_name}.py",
         "frozen_dataset_sha256": "a" * 64,
         "producing_commit": "b" * 40,
         "classification": "historical_non_new_non_v2",
@@ -75,14 +81,27 @@ def test_registered_missing_dataset_uses_named_quarantine_refusal(
         "may_update_active_findings": False,
         "owner_authorized": True,
     }
-    monkeypatch.setattr(legacy_module, "_load_registry", lambda: (entry,))
-    with pytest.raises(LegacyReproductionBlocked, match="missing or unreadable"):
-        quarantine_legacy_runner(
-            script_name="legacy.py",
-            argv=[
-                "--reproduction-id",
-                "legacy-reproduction-registered",
-                "--frozen-dataset",
-                str(tmp_path / "missing.bin"),
-            ],
-        )
+    registry = tmp_path / "registry.json"
+    registry.write_text(
+        json.dumps({"schema": "arv2-legacy-reproduction-registry-v1", "entries": [entry]}),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(legacy_module, "REGISTRY_PATH", registry)
+    dataset = tmp_path / "requested-outcomes.bin"
+    resolve = Path.resolve
+
+    def checked_resolve(path: Path, *args, **kwargs) -> Path:
+        if path == dataset:
+            pytest.fail("quarantine tried to resolve the requested dataset")
+        return resolve(path, *args, **kwargs)
+
+    def forbidden_fetch(*args, **kwargs):
+        pytest.fail("quarantine reached the legacy historical fetch")
+
+    monkeypatch.setattr(Path, "resolve", checked_resolve)
+    monkeypatch.setattr(module, "fetch_historical", forbidden_fetch)
+    with pytest.raises(LegacyReproductionBlocked, match="no reviewed offline adapter"):
+        module.main([
+            "--reproduction-id", entry["reproduction_id"],
+            "--frozen-dataset", str(dataset),
+        ])

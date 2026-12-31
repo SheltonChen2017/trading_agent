@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Iterable, Mapping
 
-from data.financial_primitives import to_decimal
+from data.financial_primitives import exact_decimal_sum, to_decimal
 
 from research.analyst_revisions_v2.canonical import (
     CanonicalEvidenceError,
@@ -158,15 +158,19 @@ def _validated_exposures(
         if len(ids) != len(set(ids)):
             raise PortfolioConstructionError(f"{name} contains duplicate group IDs")
         if name == "sector_exposures":
-            with analyst_decimal_context():
-                total = sum(
+            try:
+                total = exact_decimal_sum(
                     (_d(row.fraction, "sector fraction") for row in rows),
-                    Decimal("0"),
+                    name="sector fraction sum",
                 )
-                if total != Decimal("1"):
-                    raise PortfolioConstructionError(
-                        "sector look-through must reconcile to one"
-                    )
+            except ValueError as exc:
+                raise PortfolioConstructionError(
+                    "sector look-through cannot be reconciled exactly"
+                ) from exc
+            if total != 1:
+                raise PortfolioConstructionError(
+                    "sector look-through must reconcile to one"
+                )
         elif any(_d(row.fraction, "cluster membership") != 1 for row in rows):
             raise PortfolioConstructionError(
                 "overlap-cluster membership is non-dilutable and must equal one"
@@ -961,15 +965,14 @@ def construct_portfolio(
             continue
         eligible.append(row)
 
-    with analyst_decimal_context():
-        eligible.sort(
-            key=lambda row: (
-                -_d(row.peer_rank, "peer_rank"),
-                0 if row.etf_security_id in incumbent_set else 1,
-                row.etf_security_id,
-            )
+    eligible.sort(
+        key=lambda row: (
+            _d(row.peer_rank, "peer_rank").copy_negate(),
+            0 if row.etf_security_id in incumbent_set else 1,
+            row.etf_security_id,
         )
-        selected = tuple(eligible[: verified_policy.maximum_holdings])
+    )
+    selected = tuple(eligible[: verified_policy.maximum_holdings])
     allocations, cash, reasons = _allocate(selected, verified_policy)
     return PortfolioDecision(
         allocations=allocations,

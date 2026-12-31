@@ -7,7 +7,6 @@ permits one bounded aggregate read and semantic validation. This preparation
 refuses before DATA/contact while the genuine accepted A4 fact is unselected.
 """
 import argparse
-from contextlib import ExitStack
 from datetime import datetime, timezone
 import hashlib
 import importlib
@@ -185,6 +184,7 @@ def profile_record(candidate):
         'object_policy': 'six_exact_prepared_plain_properties_size_and_MD5_metadata_before_mutation_and_launch_no_get_download_upload',
         'object_qualification': 'metadata_MD5_is_not_remote_SHA256_attestation_runtime_reader_checks_all_SHA256',
         'source_policy': 'all_selected_bytes_held_compiled_full_metadata_empty_ACL_all_observed_public_xattrs',
+        'initial_notebook_policy': 'refuse_initial_notebook_before_lock_or_source_mutation',
         'error_observation': 'new_bounded_response_and_context_redacted_error_projection_before_discard_no_raw_retention',
         'failed_HTTP_body': 'new_bounded_identity_encoded_JSON_only_non200_max64KiB_never_arbitrary_download',
         'max_output_bytes': MAX_OUTPUT, 'max_failure_evidence_bytes': 48 * 1024,
@@ -467,6 +467,7 @@ class Store:
         self.fd = self.journal_fd = None
         self.application_dispatch_count = self.intents = self.event_count = 0
         self.first_evaluation_dispatch = None
+        self.pending_intent = None
     def __enter__(self):
         global CLAIM
         try:
@@ -486,10 +487,12 @@ class Store:
                         require(path != self.path, 'claim_spent')
                 before = metadata(os.stat(part, dir_fd=parent, follow_symlinks=False))
                 fd = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=parent)
+                self.chain.append([fd, parent, part, before, None])
                 checked = path == ROOT or ROOT in path.parents
                 require(stat.S_ISDIR(before[2]) and metadata(os.fstat(fd)) == before
                     and (not checked or before[3] == os.getuid() and stat.S_IMODE(before[2]) == (0o755 if path == ROOT else 0o700)), 'control')
-                self.chain.append([fd, parent, part, before, self.security.snapshot(fd) if checked else None])
+                if checked:
+                    self.chain[-1][4] = self.security.snapshot(fd)
                 parent = fd
             self.fd = parent; self.verify(); return self
         except BaseException:
@@ -543,17 +546,23 @@ class Store:
                 and self.allocated_project_id is None,'request')
             self.allocated_project_id=value['project_id']
     def intent(self, endpoint, project_id):
+        require(self.pending_intent is None, 'request')
         self.journal('http-intent', {'endpoint': endpoint, 'project_id': project_id, 'ordinal': self.intents})
+        self.pending_intent = (endpoint, project_id)
         self.intents += 1
     def attempt(self, endpoint, project_id):
-        require(self.application_dispatch_count < self.intents, 'request')
-        self.journal('http-dispatch', {'endpoint': endpoint, 'project_id': project_id, 'ordinal': self.application_dispatch_count})
-        if endpoint in ('compile/create', 'backtests/create') and self.first_evaluation_dispatch is None:
+        require(self.pending_intent == (endpoint, project_id)
+            and self.application_dispatch_count + 1 == self.intents, 'request')
+        evaluation = endpoint in ('compile/create', 'backtests/create')
+        if evaluation:
             require(type(project_id) is int and project_id==self.allocated_project_id
                 and project_id!=A4_PROJECT, 'request')
+        self.journal('http-dispatch', {'endpoint': endpoint, 'project_id': project_id, 'ordinal': self.application_dispatch_count})
+        if evaluation and self.first_evaluation_dispatch is None:
             self.first_evaluation_dispatch = {'endpoint': endpoint,
                 'application_dispatch_ordinal': self.application_dispatch_count,
                 'candidate_id': self.candidate, 'attempt': 1}
+        self.pending_intent = None
         self.application_dispatch_count += 1
     def look_accounting(self):
         spent = int(self.first_evaluation_dispatch is not None)
@@ -673,7 +682,7 @@ def operate(submission, candidate_id, *, engine, validator, api, secret, store, 
     def request(endpoint, payload):
         budget(deadline)
         require(type(endpoint) is str and (endpoint in engine.PAYLOAD_KEYS or endpoint=='backtests/read')
-            and endpoint not in ('projects/collaboration/lock/release','object/get','object/set')
+            and endpoint not in ('projects/collaboration/lock/release','files/delete','object/get','object/set')
             and type(payload) is dict, 'request')
         operation=state.get('operation')
         expected_source=f'Codex R348 {candidate_id} A1'
@@ -700,8 +709,7 @@ def operate(submission, candidate_id, *, engine, validator, api, secret, store, 
             require(payload['codeSourceId']==expected_source,'request')
         if endpoint.startswith('files/') and endpoint!='files/read':
             require(operation is not None and operation._lock and payload['projectId']==operation.project_id,'request')
-            if endpoint=='files/delete':require(payload['name']=='research.ipynb','request')
-            else:require(payload['name'] in operation.sources and payload['content']==operation.sources[payload['name']],'request')
+            require(payload['name'] in operation.sources and payload['content']==operation.sources[payload['name']],'request')
         if endpoint=='projects/collaboration/lock/acquire':
             require(operation is not None and payload['projectId']==operation.project_id
                 and not state.get('lock_dispatch_spent',False),'request')
@@ -923,6 +931,17 @@ def validate_original_stdout(raw,*,actual_exit,expected_binding):
     require(type(accounting) is dict and all(type(accounting.get(key)) is int and accounting[key]==wanted
         for key,wanted in (('shared_look_delta',1),('development_look_delta',1),
             ('infrastructure_look_delta',0),('accepted_result_cell_delta',1))) ,'output')
+    first = accounting.get('first_application_dispatch')
+    dispatch_count = result.get('application_dispatch_count')
+    require(type(dispatch_count) is int and 0 < dispatch_count <= MAX_EVENTS
+        and accounting.get('physical_request_count_measured') is False
+        and type(first) is dict and set(first) == {'endpoint', 'application_dispatch_ordinal',
+            'candidate_id', 'attempt'}
+        and first['endpoint'] == 'compile/create'
+        and first['candidate_id'] == result['candidate_id']
+        and type(first['attempt']) is int and first['attempt'] == 1
+        and type(first['application_dispatch_ordinal']) is int
+        and 0 <= first['application_dispatch_ordinal'] < dispatch_count, 'output')
     return value
 
 

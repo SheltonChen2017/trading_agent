@@ -26,7 +26,7 @@ PLAIN_LOADER_PIN = dict(plain.PLAIN_LOADER_PIN)
 COMPILE_POLLS, COMPILE_INTERVAL = base.COMPILE_POLLS, base.COMPILE_INTERVAL
 CAPACITY_POLLS, CAPACITY_INTERVAL = base.CAPACITY_POLLS, base.CAPACITY_INTERVAL
 STATUS_POLLS, STATUS_INTERVAL = base.STATUS_POLLS, base.STATUS_INTERVAL
-PAYLOAD_KEYS = {name: set(keys) for name, keys in base.PAYLOAD_KEYS.items() if name != 'backtests/read'}
+PAYLOAD_KEYS = {name: set(keys) for name, keys in base.PAYLOAD_KEYS.items() if name not in ('backtests/read', 'files/delete')}
 PAYLOAD_KEYS['object/properties'] = {'organizationId', 'key'}
 FALSE_FLAGS = dict(plain.FALSE_FLAGS)
 FINITE = base.FINITE | frozenset(('input_objects', 'source_context', 'initial_source'))
@@ -138,7 +138,7 @@ class LegacySixQc(base.LegacySixQc):
         self._compile_success = self._acquire_dispatched = self._acquire_ack = False
         self._allocation = self._owner_raw = self._general_pin = None
         self._file_dispatches = set()
-        self._compile_dispatched = self._notebook_deleted = False
+        self._compile_dispatched = False
         self.launch_status = None
         self.last_request = self.last_failure = self.last_access_observation = None
         self.source_progress, self.metadata_admissions = [], []
@@ -152,10 +152,6 @@ class LegacySixQc(base.LegacySixQc):
                 require(type(name) is str and name in self.sources and name not in self._file_dispatches,
                         'source_changed')
                 self._file_dispatches.add(name)
-            if endpoint == 'files/delete':
-                require(marker == 'delete-default-notebook' and not self._notebook_deleted
-                    and payload.get('name') == 'research.ipynb', 'scope')
-                self._notebook_deleted = True
             if endpoint == 'projects/collaboration/lock/acquire':
                 require(self._acquire_dispatched and not self._acquire_ack, 'source_context')
             if endpoint == 'compile/create':
@@ -258,10 +254,10 @@ class LegacySixQc(base.LegacySixQc):
     def _initial_files(self):
         packet = self._call('created-initial-files', 'files/read', {'projectId': self.project_id})
         rows, initial = packet.get('files'), {}
-        require(type(rows) is list and 1 <= len(rows) <= 2, 'initial_source')
+        require(type(rows) is list and len(rows) == 1, 'initial_source')
         for row in rows:
             require(type(row) is dict and type(row.get('projectId')) is int
-                and row['projectId'] == self.project_id and row.get('name') in ('main.py', 'research.ipynb')
+                and row['projectId'] == self.project_id and row.get('name') == 'main.py'
                 and row['name'] not in initial and type(row.get('content')) is str
                 and row['content'].isascii() and 0 < len(row['content']) <= 262144, 'initial_source')
             initial[row['name']] = row['content']
@@ -312,11 +308,6 @@ class LegacySixQc(base.LegacySixQc):
             'general_rows_pin': self._general_pin, 'exclusive_resource_lease': False})
         self._files('locked-initial', initial)
         expected = dict(initial)
-        if 'research.ipynb' in expected:
-            self._access('notebook-preflight'); self._files('notebook-preflight', expected)
-            self._call('delete-default-notebook', 'files/delete', {'projectId': self.project_id,
-                'name': 'research.ipynb', 'codeSourceId': self.code_source})
-            del expected['research.ipynb']
         names = [name for name in sorted(self.sources) if name != 'main.py'] + ['main.py']
         for index, name in enumerate(names):
             self._access(f'write-{index:02d}'); self._files(f'write-{index:02d}', expected)
@@ -357,7 +348,7 @@ def profile_record():
         'maximum_attempts_per_candidate': 3, 'automatic_retry_permitted': False,
         'source_file_count': 18, 'main_last': True, 'lock_release_calls': 0,
         'object_policy': 'fresh_properties_key_size_MD5_only_runtime_SHA256_required_no_GET_or_set',
-        'optional_notebook_delete': 'only_initial_observed_rechecked_new_own_allocation_research.ipynb_once',
+        'initial_notebook_policy': 'refuse_before_lock_or_source_mutation',
         'privacy_policy': 'new_allocation_current_owner_only_empty_history_explicit_contradictions_refuse',
         'source_context_policy': 'own_ACK_one_technical_row_transition_then_exact_full_vector_pin',
         'result_reads': 0, 'compile_polls': COMPILE_POLLS, 'compile_interval': COMPILE_INTERVAL,

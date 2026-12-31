@@ -7,7 +7,7 @@ from decimal import Decimal
 from enum import Enum
 from typing import Iterable
 
-from data.financial_primitives import to_decimal
+from data.financial_primitives import exact_decimal_multiply, exact_decimal_sum, to_decimal
 
 from .canonical import (
     CanonicalEvidenceError,
@@ -430,6 +430,19 @@ def require_trade_cost_evidence(
     return value
 
 
+def _require_full_terminal_exit(
+    delta: Decimal, terminal: VerifiedTerminalExitEvidence
+) -> None:
+    if delta >= 0:
+        raise CostModelError(
+            "terminal evidence applies only to a nonzero risk-reducing exit"
+        )
+    if delta != terminal.current_long_position_dollars.copy_negate():
+        raise CostModelError(
+            "terminal exit delta must exactly liquidate the authenticated long position"
+        )
+
+
 @dataclasses.dataclass(frozen=True)
 class TradeCostInput:
     trade_id: str
@@ -451,14 +464,7 @@ class TradeCostInput:
             terminal = require_terminal_exit_evidence(terminal)
             if terminal.security_id != security:
                 raise CostModelError("terminal evidence belongs to another security")
-            if delta >= 0:
-                raise CostModelError(
-                    "terminal evidence applies only to a nonzero risk-reducing exit"
-                )
-            if delta != terminal.current_long_position_dollars.copy_negate():
-                raise CostModelError(
-                    "terminal exit delta must exactly liquidate the authenticated long position"
-                )
+            _require_full_terminal_exit(delta, terminal)
             if (
                 terminal.decision_at != self.cost_evidence.decision_at
                 or terminal.evidence_epoch_id != self.cost_evidence.evidence_epoch_id
@@ -533,6 +539,7 @@ def portfolio_transaction_cost(
             raise CostModelError(
                 "all trade-cost evidence must share one decision and evidence epoch"
             )
+        delta = _d(trade.delta_dollars, "delta_dollars")
         terminal = trade.terminal_exit_evidence
         if terminal is not None:
             terminal = require_terminal_exit_evidence(terminal)
@@ -543,16 +550,17 @@ def portfolio_transaction_cost(
                 raise CostModelError(
                     "terminal evidence must match security, decision, and evidence epoch"
                 )
-        delta = _d(trade.delta_dollars, "delta_dollars")
+            _require_full_terminal_exit(delta, terminal)
         prior = by_security.get(trade.security_id)
         if prior is None:
             by_security[trade.security_id] = ([delta], evidence, terminal)
         else:
             prior_deltas, prior_evidence, prior_terminal = prior
-            if (
-                prior_evidence.source_sha256 != evidence.source_sha256
-                or prior_terminal != terminal
-            ):
+            if prior_terminal is not None or terminal is not None:
+                raise CostModelError(
+                    "a terminal liquidation requires exactly one row for the security"
+                )
+            if prior_evidence.source_sha256 != evidence.source_sha256:
                 raise CostModelError(
                     "split rows for one security must use identical authenticated assumptions"
                 )
@@ -575,11 +583,24 @@ def portfolio_transaction_cost(
         scenario_rate = scenario / Decimal("10000")
         for security_id in sorted(by_security):
             deltas, evidence, terminal = by_security[security_id]
-            delta_signed = _stable_decimal_sum(deltas)
-            delta = abs(delta_signed)
+            adv = evidence.adv_dollars
+            if adv is not None and terminal is None:
+                try:
+                    exact_delta = exact_decimal_sum(deltas).copy_abs()
+                    cap_dollars = exact_decimal_multiply(
+                        adv, verified_policy.maximum_participation
+                    )
+                except ValueError as exc:
+                    raise CostModelError(
+                        "cannot verify the participation cap exactly"
+                    ) from exc
+                if exact_delta > cap_dollars:
+                    raise CostModelError(
+                        "trade exceeds the verified-policy participation cap"
+                    )
+            delta = abs(_stable_decimal_sum(deltas))
             if delta == 0:
                 continue
-            adv = evidence.adv_dollars
             base_rate = (
                 evidence.commission_rate
                 + evidence.half_spread_rate
@@ -595,13 +616,6 @@ def portfolio_transaction_cost(
                 )
             else:
                 participation = delta / adv
-                if (
-                    participation > verified_policy.maximum_participation
-                    and terminal is None
-                ):
-                    raise CostModelError(
-                        "trade exceeds the verified-policy participation cap"
-                    )
                 variable = delta * (
                     base_rate + evidence.impact_coefficient * participation.sqrt()
                 )

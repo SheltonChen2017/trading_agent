@@ -212,8 +212,13 @@ def test_unbounded_statistic_refuses_without_emitting_any_statistic():
     assert emitted == []
 
 
-@pytest.mark.skipif(not PACKAGE_PATH.is_dir(), reason="local private delta package absent")
 def test_exact_ten_file_projection_and_r267_manifest():
+    try:
+        present = PACKAGE_PATH.is_dir()
+    except PermissionError:
+        pytest.skip("local private delta package denied by test isolation")
+    if not present:
+        pytest.skip("local private delta package absent")
     package = delta.load_accepted_risk_delta_order_package(
         PACKAGE_PATH,
         expected_package_sha256=delta.EXPECTED_DELTA_PACKAGE_SHA256,

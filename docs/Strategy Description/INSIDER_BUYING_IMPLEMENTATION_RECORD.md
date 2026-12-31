@@ -1,11 +1,11 @@
 # Insider Buying ETF Strategy — implementation and session record
 
-Status: **391 APPLIES THE OWNER DECISION ON IBDEC-141-06: PURCHASES DATED BEFORE
-THE LOADED SOURCE WINDOW ARE EXCLUDED AND COUNTED, NOT A REASON TO STOP. 390
-APPLIED A 30-SESSION AMENDMENT BLOCK, AN 18-SLOT QC ACCOUNT AND NO PROJECTED
-PAST ALPHA. THE FROZEN POLICY HASH CHANGED; NO LOOK HAS BEEN SPENT. HISTORICAL
-AVAILABILITY/PIT EVIDENCE IS STILL MISSING; ALL READINESS GATES REMAIN FALSE.
-NO PURCHASES OR QC.**
+Status: **392 COUNTER-REVIEWS ALL SEVEN CLAUDE COMMITS IN
+6ff255da..eb8c468d. ORIGINAL SAVED-DOSSIER SOURCE EQUALITY IS RESTORED, AND
+THE GENERATED QC CANDIDATE RESERVES A FULL SLOT BEFORE SUBMISSION.
+CURRENT SAVED READBACK REMAINS BLOCKED BY SIX SOURCE DIFFERENCES. LATE-FILING
+POLICY AND HISTORICAL AVAILABILITY/PIT REMAIN OPEN. THIS WAS COUNTER-REVIEW
+ONLY. NO NEW MILESTONE, QC ACCESS OR RESEARCH LOOK.**
 
 Branch: `codex/strategy-insider-buying`
 
@@ -80,6 +80,8 @@ changes no gate.
 Section 390 applies three owner decisions to the study rules; it changes no gate.
 Section 391 excludes and counts purchases dated before the source window; it
 changes no gate.
+Section 392 is Codex's counter-review of sections 389–391 and the separate
+durable handoff for its scoped corrections.
 
 ## 1. Canonical V1 contract
 
@@ -356,6 +358,7 @@ Append one row before every push. Never rewrite earlier rows.
 | 2026-12-31 | Claude review (macOS session) and corrections | `6ff255da` -> `c6c10c7f` -> this review record | Review of `6eaffd07..6ff255da`: 12 Codex commits, zero merges (sections 384-388) | All 12 accepted. Fixed: control issuer contradiction, placebo shifts, duplicate-date calendar, Form 4 field paths, attempt source binding, document-level 10b5-1 flag, purchases counted twice, reader lock scope, reader record cap. | 23 of 23 mutants caught; 1,692 of 1,693 affected tests then the one fixture-literal failure corrected and rerun; 699 dependent and guard tests with the 2 known SEP-2 failures; native reader health passed; network and Keychain exec denied. No complete suite. No backtest. | Closed: IBRESUME-ANALYSIS-02/03, IBRESUME-FORM4-01, IBRESUME-ATTEMPT-01, IBFORM4-CR38901, IBLOT-CR38902, IBREAD-CR38903/38904; narrowed: IBRESUME-ANALYSIS-01; open: 389.5 | Owner decides the three rules in 389.5; Codex counter-reviews 389 |
 | 2026-12-31 | Claude implementation of owner decisions (macOS session) | `638514cc` -> `cd6ec672` -> this record | Owner accepted all three 389.5 recommendations: amendment block length, QC slots, past alpha | 30-session amendment block in all four aggregation paths, with a refusal for source windows that do not cover it; 18 QC slots and no cut-down entries; intercept fitted but not projected, with the projected version reported beside it. Policy, population name and pins updated. | 2,510 affected and guard tests: 2,508 passed plus the 2 known SEP-2 failures; 17 of 17 mutants caught; prepared readback 60 passed; network and Keychain exec denied. No complete suite. No backtest; looks 0. | IBAMEND-OBS38905, IBQC-CASH-OBS38906, IBFACTOR-OBS38907 closed | Codex counter-reviews 389 and 390 |
 | 2026-12-31 | Claude implementation of an owner decision (macOS session) | `bc740a29` -> `24b69f6a` -> this record | Owner accepted the recommendation on IBDEC-141-06: exclude and count purchases dated before the loaded source | One named exclusion in all four aggregation paths. It replaces a refusal in the full study, stream pipeline and pilot, and fixes the older score pipeline, which counted such purchases without a check. Population name, pilot relevance policy and policy hash updated. | 2,516 affected and guard tests: 2,514 passed plus the 2 known SEP-2 failures; prepared readback 60 passed; 10 of 10 mutants caught; reader health passed; network and Keychain exec denied. No complete suite. No backtest; looks 0. | IBDEC-141-06 decided; IBSCORE-CR39101 fixed; P3 IBLATE-OBS39102 open | Codex counter-reviews 389, 390 and 391 |
+| 2026-12-31 | Codex counter-review and lane cleanup only | `6ff255da..eb8c468d`, seven incoming commits; correction `da7b40ae`; separate §392 handoff | Restored all-177 receipt equality and fixed full-slot reservation in the generated QC callback | Accepted at §392 scopes. Current saved readback remains blocked by six source differences. No DATA, outcome, look or QC access. | 287 reader/boundary, 772 strategy, 189 QC fixtures, 4 checkout and 2 pin checks passed in isolated runs; document checks in §392 | Scoped fixes and open evidence/policy issues in §392.3 | One final matching-lane push. No next milestone. Late-filing recommendation remains pending. |
 
 ## 6. Claude review - shared remediation synchronization (2026-08-28)
 
@@ -47682,3 +47685,111 @@ left with no events still refuses unless it is a declared zero-event window.
   `--readback` was not run.
 - Network and `/usr/bin/security` exec denied for all tests and mutants. No
   complete lane suite. No backtest, QC, provider or trading action.
+
+## 392. Codex counter-review and lane cleanup — sections 389–391
+
+### 392.1 Snapshot and authority
+
+The owner confirmed Claude had finished and directed counter-review and lane
+cleanup. The prior instruction authorizes documentation and one final push
+for this round. The lane was clean and already at fetched origin
+`eb8c468d22e679bf3123719ddd94fb777c593ba0`; no checkout, merge, rebase,
+reset or fast-forward was needed. The worktree is
+`/Users/sheltonchen/Documents/Codex/2026-09-03/f/trading_agent__insider_buying`
+on `codex/strategy-insider-buying`. The matching-only fetch established seven
+ordered descendants, zero merges, after verified outgoing
+`6ff255dae1867963ae6c7f8351feaa7f717fcf2a`. Claude's 12-commit review
+`6eaffd07..6ff255da` exactly includes both `077a99a3` and `6ff255da`.
+Sections 390 and 391 are subsequent Claude implementation of owner decisions
+as recorded there. They are included in this counter-review. The heartbeat
+was already paused. No monitor rearm or next milestone.
+
+### 392.2 Per-commit dispositions
+
+| Incoming commit | Disposition | Scope and verification |
+|---|---|---|
+| `c6c10c7f02ec84004cc1ea875fdce5ae94531ec8` | Accepted after correction and qualification | The package-prefix exception to current-byte binding is removed. The exact Git-only record size cap and original/current Git checks are retained. The pending attempt source guard, duplicate-date check, and nonidentity cyclic schedule changes hold in their tested scope. The detached calendar still does not authenticate the exchange clock. The same-day security/issuer guard is a partial identity check. Exact XML ownership field selection holds; submission-level plan evidence and refile matching need the qualifications below. |
+| `638514cced2a2503b9180cccc6bcf298dcf5269a` | Accepted after qualification | The prior 12 commits, review scope, and reviewer-attributed runs are correctly identified. §389.3's source release and §389.4's plan and lot closure claims are superseded at the scopes below. The report's carry-forward counts are historical. |
+| `cd6ec6726770512dec79f7a2ce2d3f06079bb415` | Accepted after correction and qualification | The 30-session lower cutoff, 18 slots and primary factor formula without fitted alpha match the recorded decisions. Exact standalone bytes and policy pins are verified by fixtures. The pilot-plan source exception is removed. The generated canonical callback now budgets against the same full-slot cap as its fill handler. Standalone cash behavior, variant veto, and initial full-study coverage are open before use. |
+| `e7c1ac01da4b2e243767374478d816f6bd0ed778` | Accepted after qualification | Owner decisions and comparisons in §390 remain traceable. Cash, variant, lookback and source-pin dispositions have the limits in §392.3. The two shared guard failures and reviewer-cancelled full run remain attributed. |
+| `bc740a2988c0d0c010793a678c08756d08f90798` | Accepted | Record-only, exact `e7c1ac01` source-health lineage. Health passes no original identity to the final source verifier. It cannot substantiate successful saved readback, source-map overlap or retained-data acceptance. Codex did not repeat either CLI. |
+| `24b69f6a39da5bd9dd5744776559dc90200066ca` | Accepted within the recorded pre-window decision | All four paths exclude and account for the targeted purchase before the loaded start. The start day is included. Other purchases in the same filing can remain, while the pilot separately preserves its outside-target projection. Source-window sensitivity for very late reports remains. |
+| `eb8c468d22e679bf3123719ddd94fb777c593ba0` | Accepted | Record-only §391 correctly identifies the rule, pins and counted exclusion; source-health, mutations and tests remain Claude-attributed. The suggested separate late-report policy is pending. |
+
+### 392.3 Findings and limits
+
+| Finding | Disposition and evidence |
+|---|---|
+| IBREAD-CR38903 / IBSAVED-CCR39201, P2 | **Source gate restored.** The incoming prefix plus plan exception accepted changed original source digests even for package initialization and frozen custody modules. `da7b40ae5467751098f8bc716363391aa23d81a3` requires every original source to match current at receipt/summary validation, final source verification and exact worker-result validation. Independent original and current Git authentication, extra reader-only images, and the metadata-only Git record cap remain supported. A source-only reconstruction from `cbd2897ce4fe4e22362587eb68f6f546e919c341` reproduces all 177 names and the original SHA-256 inventory `226cf2c05005b659faa3b0c4130c39c53dddd49fd5b0dc0db9822f35a556ee25`. Six published paths differ from those original blobs: `backtest_evidence_pipeline.py`, `backtest_registered_analysis.py`, `backtest_stream_pipeline.py`, `backtest_study_package.py`, `form4_xml.py` and `insider_buying_pilot_2021_2025.py`. The corrected guard rejects this overlap using the reconstructed Git maps. Those six working paths and all original Git blobs remain preserved in this round. Current saved readback cannot pass its acceptance contract; the historical completed receipt remains valid at its recorded snapshot. This is a source comparison, with no claim about a new CLI refusal phase or run. A later decision can authorize a versioned separation of strategy code and historical custody. |
+| IBQC-CASH-OBS38906 / IBQC-RESERVE-CCR39202, P2 | **Fixed in the generated canonical candidate; open in the pinned standalone candidate.** The rendered and standalone callbacks formerly reserved the price-padded estimated notional for earlier entries while allowing each fill to spend the full slot. Invented $18,500 cash and two entries at $3,000 and $100 allowed both orders before later fill-time refusal. The generated callback now reserves $4,500 for each planned entry. At $18,500 it refuses before either order; at $19,000 both quantities remain 1 and 42. Default-disabled status, standalone image, quantity formula, 18 slots and $10,000 reserve are preserved. Keep the old pinned standalone candidate out of use pending a separately versioned correction. No QC engine result is inferred. |
+| IBFACTOR-OBS38907 / IBFACTOR-CCR39203, P2 | **Open on bound analysis source.** The primary formula omits fitted alpha, but it still refuses if the descriptive variant has nonpositive one-day wealth. A fenced invented fit with intercept −0.5, slope 0.8 and first realized factor −0.9 produced valid primary −0.72 and projected variant −1.22. The existing guard refused both; ordinary-factor control passed. A later authorized change should mark the descriptive comparison unavailable and retain the primary, with paired-coverage accounting. |
+| IBAMEND-OBS38905 / IBAMEND-CCR39204, P2 | **Rule accepted; full-study initial coverage open.** The inclusive 30-session lower bound holds. The older score paths admit parent facts only through their prior-close cutoffs, unlike the causal first-open paths. The full-study loader forbids source starts before 2006-01-01 and the new guard requires 30 prior regular sessions before the first entry window. The first 30 regular sessions of the frozen study cannot currently be declared complete, including as zero-event windows. The 2021 pilot has separately required warm-up. Need genuine prior source context or owner-approved initial-boundary treatment before full-study use. |
+| IBLOT-CR38902 / IBLOT-CCR39205, P2 | **Open, policy and bound source.** In two originals, two $30,000 purchases separated by an equal-share disposal can both end at the same holdings and be mistaken for one purchase. The current match is a heuristic and cannot authenticate a distinct economic trade. The two score paths also keep the first encounter in source inventory order, which may be the later acceptance and change the event's clock or age. The causal study and pilot already sort acceptance. Require evidence or an explicit ambiguity policy before use; preserve both published paths and prior accounting. |
+| IBFORM4-CR38901 / IBFORM4-CCR39206, P2 | **Open on diagnostic attribution; exact document parse accepted.** The root flag says at least one transaction was under a plan. Applying it to every transaction in a mixed filing overstates row evidence and suppresses the independent row footnote label. Preserve distinction between submission-level and row-level evidence in a later version. Eligibility was not changed by this flag. |
+| IBLATE-OBS39102, P3 | **Open.** An exclusion for reports more than 30 trading sessions late is a prospective strategy-rule decision. It would remove quarter-start dependence for rows with authenticated dates and a complete session clock. Use separate exclusion counts and explicit 30/31-session controls. No market-data frequency estimate, new cutoff, or approval is inferred from the owner's relay of Claude's question. |
+
+IBRESUME-ANALYSIS-02 remains closed at the per-row changed-target/cyclic
+schedule and explicit unavailable scope. IBRESUME-ANALYSIS-03 is closed for
+duplicate session dates; exchange-clock authenticity is a distinct gate.
+IBRESUME-FORM4-01 is closed for misplaced selected field paths in the current
+candidate, and IBRESUME-ATTEMPT-01 for pending-source mismatch. The public
+same-day guard narrows IBRESUME-ANALYSIS-01. Historical issuer linkage and
+control PIT evidence remain open. IBREAD-CR38904's exact Git-leaf cap and
+IBSCORE-CR39101's named exclusion are accepted. IBMAP-OBS38908,
+IBROLE-OBS38909, IBCOHORT-OBS38910 and IBSPLIT-OBS38911 retain §389.5 scope.
+All 15 carried §371.4 P2s, the original-path remainder of
+IBPIT-POLICY-CCR38401 and prior scoped P3s remain in their exact scopes.
+IBSH-CR02 and IBQC-SHARED-META01 are shared. No new P0/P1 was found.
+
+### 392.4 Validation, exclusions and handoff
+
+Correction commit `da7b40ae5467751098f8bc716363391aa23d81a3` changes three
+unbound production images and three tests; this document is a separate
+handoff. No receipt-bound input or frozen custody/test image was edited by Codex.
+The named six source differences entered in the incoming series. All four
+frozen v3 current-byte pins match and the production test pin/platform
+guards pass. The historical and current reader source identities retain
+their separate meanings.
+
+- Receipt red before correction: 6 expected failures and 8 passing controls
+  in 1.41 seconds. Final reader, prepared worker, isolation, exact Insider
+  no-provider/outcome/execution/scheduler package guard and ML import
+  selection: 287 passed in 13.07 seconds. An independent native-denied Git
+  source probe reproduced the exact 177-image pin, accepted an extra reader
+  image, then rejected the six changed original images. No saved leaf opened.
+- Generated QC reserve red before correction: 1 expected failure and 1
+  passing control in 1.71 seconds. Final generated, activation and
+  standalone fixture selection: 189 passed in 6.49 seconds. An earlier
+  mixed run yielded 190 passes and 3 fixture-Git failures under fork denial.
+  All four checkout tests passed in 1.81 seconds under the correct
+  fork-permitted profile with the remaining native fences retained.
+- Focused Form 4, registered analysis, manifest, both score pipelines,
+  study-package and pilot composition tests: 772 passed in 84.40 seconds.
+  Frozen test pin and platform-policy guards: 2 passed in 1.00 second.
+  Active-document and exact package recheck: 6 passed in 1.58 seconds.
+  Compilation verified all 30 Python images changed since the outgoing
+  baseline without publishing bytecode. Git whitespace and lane scope checked.
+- Invented tests ran with macOS Seatbelt process-tree network denial, denied
+  actual private DATA/USB/keychain/helper reads or execution as applicable,
+  a clean environment, scratch-only writes, and verified VM growth and
+  sampled RSS controls on the Python test process. Interpreter was
+  Python 3.13.15 with isolated startup. No full suite was run. Earlier Claude
+  pass, mutation, availability and health statements remain attributed.
+
+Disposition is acceptance at the stated counter-review scopes after
+correction, with open findings before affected future use. Engineering
+assessment 7/10 for the incoming reviewed scope after correction. The
+availability, PIT identity, rights, full-population and look/engine-parity
+evidence gates remain open. Existing failed attempts, both incident
+classifications, required21 consumption chain, frozen v1/v3 and strict D23
+evidence stay at their recorded scope. This round opened no private
+inputs, used no provider, credential or subscription, made no purchase,
+ran no QC/Safari/SDK action and consumed no research look. No complete
+lane or repository run and no new implementation milestone.
+
+At handoff preparation the correction is local on the designated branch.
+The owner authorized one final push after this record and a final
+matching-lane remote check, with independent remote-tip verification.
+No change to shared docs, SESSION_HANDOFF.md or the Action Plan. No new
+monitor. A future round can take up the recorded evidence and policy
+questions under the applicable authorization.

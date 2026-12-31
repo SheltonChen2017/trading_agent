@@ -1,7 +1,7 @@
 # Analyst Revisions ETF Strategy V2 — implementation and session record
 
 Status: **Analyst Revisions V2 remains a research lane, not a live-trading
-strategy. Sections 1–350 retain the milestone, review, preregistration, QC
+strategy. Sections 1–351 retain the milestone, review, preregistration, QC
 run, finding, and correction history; the active cross-project look ledger
 is `docs/research/alpha-result.md`. R-117/R-118 have authenticated but
 preliminary bounded-tilt results. R-119 through R-168 include sequential
@@ -910,6 +910,10 @@ result reader that could never succeed and an unchecked notebook deletion.
 Section 350 counter-reviews both349commits, strengthens the public marker
 guards, corrects the UNUSED continuation's evidence/journal gates, and
 qualifies retrospective cause, deletion, source and validation claims.
+Section 351 records the owner's resumed offline lane review. It corrects
+research arithmetic, evidence handling, historical source-pin drift, and
+unused QC runner safeguards. The stronger result validator is prospective.
+The one-shot recovery monitor is paused and live access was not checked.
 
 Branch: `codex/strategy-analyst-revisions-v2`
 
@@ -1316,32 +1320,13 @@ claims. Neither category is permitted to overwrite the other.
 
 ## 4. Exact next step
 
-Claude should review section 350's corrections at the exact final pushed
-snapshot; no session or message to Claude is started automatically.
-Section 350 records Codex's counter-review and acceptance of Claude's exact TWO-commit review push
-30b7d16139d7c5937788a0eb3a23c9088043a11e..
-29b0aebcb999581709235cf0862d7805f779ab21 after test corrections and documentary
-qualifications. This is a counter-review-only round, no next milestone or QC
-operation. The spent D1 marker blocks EVERY result status, not only its error
-category. Unchecked notebook deletion is confirmed; actual A3 deletion is a
-pinned-path/count inference, not proof of the deleted bytes. Both spent
-sources stay frozen. The UNUSED continuation now binds original report/output
-hashes and exact D1 identity, recomputes prerequisites after fresh DATA return
-before credentials, journals bounded reconstructable chunks, and refuses
-reference-project mutation. A4_RESULT_FACT_PIN is STILL None, no plan/fact
-selection or positive authority exists, and D1 could not have produced an
-accepted fact. Any successor needs a separately coherent version/freeze.
-
-ARV2R349-003/004 remain prerequisites for an applicable future one-use API
-operation: test its real caller/Store/transport composition and authenticate
-required models; justify response bounds without inferring actual D2 cause.
-New synthetic compositions improve evidence but do not clear those gates.
-Mia remains diagnosis-only in existing39054561 when an actual coding session
-is available; the owner's reported release was followed by another visible
-QC refusal, with other sessions untouched and only our blocked tab closed.
-No Mia prompt/reply was obtained. No A5 or remaining arm is authorized and
-344/260/59/699 is unchanged. Conclude ONE review push; do not begin a recovery,
-new reader, new contract, result read or strategy run from this review.
+Claude should review section 351 at the exact published correction and
+handoff snapshot. The current owner request covers
+the Analyst Revision V2 code review and corrections. The recovery monitor
+is paused. A4's runtime cause remains unverified and no AR100 result was
+accepted. Consult section 351 before any future decision to resume recovery.
+Access and subscription status were not checked during this offline review.
+The shared look floor remains 344 / 260 / 59 / 699.
 
 Historical section348 scope and results below are context, not renewed use:
 
@@ -80104,3 +80089,95 @@ Final handoff-only record/document repeat102passes1.32s, overlapping the
 478selection and not additive; no failures/skips/warnings. No code changed
 after its final focused selection. Diff clean and designated root/branch/
 69f69eb5 HEAD reverified before this record commit.
+
+## 351. Owner-directed offline Analyst Revision lane review, 2026-12-30 PST
+
+The owner resumed after more than a month and requested a full review of
+the Analyst Revision strategy lane and fixes for findings. The review
+covered the current core contracts, evidence and quarantine paths, portfolio
+and cost arithmetic, QC source and result checks, and the lane's available
+test collection. The exact starting checkout, tracking ref and live Analyst
+branch were clean and equal at
+`c6c8fdde0f905a4e908fc80b80530892eb5859bc` in
+`/Users/sheltonchen/Code/trading_agent__analyst_revisions_v2` on
+`codex/strategy-analyst-revisions-v2`. No incoming commits exist after
+section 350's published endpoint. This is a current-tree audit. Section 350
+retains its per-commit counter-review dispositions. The scope did not reopen
+every historical commit or spent control.
+
+The earlier monitor observed Target Price Revision's push at
+`15c165a370bca7fac6d9eba5ecff3411678d52fb` and the completed chat handoff
+confirming the corresponding push, clean worktree and paused TPR heartbeat.
+The owner then limited this resumption to the Analyst review.
+`target-price-push-analyst-a4-recovery` was changed from ACTIVE to PAUSED
+through the app before further review work. No recovery was started.
+
+The correction commit is `60212f6d20e6adbd5cdeb4b4965e9826d6a49565`.
+The owner explicitly authorized one final push to the matching Analyst
+branch after validation. The correction and this handoff form that push.
+No follow-on review chat was started. This review conditionally accepts the corrected local
+behavior exercised by the focused checks. Broader validation and operational
+acceptance remain open.
+
+| Finding | Severity and disposition | Evidence and correction |
+|---|---|---|
+| ARV2R351-001 | P2 confirmed and corrected | A pair of terminal rows could each cite the same full-position evidence and jointly exceed the authenticated position while receiving the terminal exemption. Revalidate the exact risk-reducing delta on consumption and allow one terminal row per security. |
+| ARV2R351-002 | P2 confirmed and corrected | Rounded single or split deltas could pass a nominally exact ADV cap. Compare the exact split sum against exact ADV times the cap before cost estimation. Exact-cap and above-cap fixtures cover both directions. |
+| ARV2R351-003 | P3 confirmed and corrected | Portfolio sector weights could round to exact unity, and negating the ranking score under a 50-digit context could turn a stronger entrant into a tie. Sector reconciliation uses bounded exact addition and rank comparison preserves the full Decimal score. |
+| ARV2R351-004 | P2 confirmed and corrected | A matching legacy registry entry caused access to the supplied dataset even though no reviewed adapter exists. Both real entrypoints now refuse before resolving or reading the dataset. |
+| ARV2R351-005 | P3 confirmed and corrected | The holdings verifier could return a mutated tolerance inconsistent with the deterministic contract. It now checks the exact Decimal field and fixed value. |
+| ARV2R351-006 | P2 confirmed and corrected in the unused continuation | An unverified initial notebook could be deleted. The injected engine refuses an initial notebook before lock or source changes, and both the caller and engine deny the deletion endpoint. An inventory change after lock also refuses before writing. The v2/v3 historically used programs remain frozen. |
+| ARV2R351-007 | P2 confirmed and corrected in the unused continuation | Dispatch could be recorded before checking the matching intent and allocated project, and rehashed stdout could omit or contradict the first dispatch ordinal. Bind the intent, validate evaluation project ownership before journaling, and require an internally consistent first compile record for accepted stdout. Store also retains each opened descriptor before checking metadata for reliable cleanup on refusal. |
+| ARV2R351-008 | P2 confirmed and corrected prospectively | A new, distinct result validator reconciles 10 bps fees and fills, exact R343 evaluation sessions, annual and sleeve decision counts, overlapping 2026 metrics, coverage and fallback counts, and exposure and tracking extrema. Rehashed synthetic counterexamples passed the historical parser and refuse under the new one. It is callable on supplied statistics and has no provider or file acquisition path. A successor operation must explicitly select and freeze it. |
+| ARV2R351-009 | P2 confirmed and corrected | BA and BB source anchors lost one terminal newline each in `60580c90`, breaking exact byte pins used by downstream crosswalk and query tests. Reinstated the exact pinned Git blobs. No pin value changed. The intentional EOF exception to the diff check applies to those two files only. |
+| ARV2R351-010 | P3 confirmed and corrected | The eight-universe diagnostic suite checked private package presence at import and failed collection under isolation. It checks inside the one private fixture test and reports the unavailable coverage explicitly. An EODHD synthetic orchestration test now creates its temporary support directory under its own test root. |
+| ARV2R351-011 | P2 confirmed, open in the pinned scoring chain | Equal legitimate contributions can exceed the rounded inverse-Herfindahl bound by one unit in the last place and raise a formula error. Scoring and its real consumers are pinned to spent operations. Correct under a separately versioned scorer and call path. |
+| ARV2R351-012 | P2 confirmed, open in pinned ingestion and normalization | Offset conversion at a year boundary can raise OverflowError outside the row-refusal boundary. A non-string revision kind can raise TypeError, and lineage prevalidation admits a sequence-zero correction that the canonical contract refuses. Correct in a separately versioned parser and source closure. |
+| ARV2R351-013 | P3 documented, open in snapshot handling | The reader resolves a page before checking symlink status and reconciles the inventory after reading bodies. Containment and byte hashes still apply, and a persistent link refuses. A successor should establish file type before opening a page. No invalid accepted snapshot was shown. |
+
+No P0 or P1 was demonstrated in the examined scope. Existing source rights,
+identity, funding, broker and paper/live gates remain in effect. No
+subscription, credentials, private artifact, UI, provider, Mia or QC status
+was queried. No job, compile, look, accepted cell, data admission, funded
+account, or trading authority was added. The shared ledger and spent D1/D2
+callers and legacy result parser are byte-identical to the starting tree.
+Both D1/D2 source plans reproduced their 210 and 213 public pins. The current
+A4 prerequisite is still unselected and refers to the failed D1 contract.
+The changes do not diagnose the runtime error, begin A5 or release the
+remaining six arms.
+
+Validation used Python 3.13.15, native network, production-artifact, USB and
+Keychain file/CLI denials, a minimal environment, disabled plugin autoload,
+no shared conftest, in-root temporary support and no pytest cache provider.
+The synthetic QC composition exercised the real remaining-six wrapper,
+engine, Store and transport up to notebook refusal. HTTP, TLS, native
+security, and source/input fixture setup used seams. This does not establish
+current authenticated models, production transport or QC access.
+
+- First full-lane command stopped on one collection error in 23.87 s.
+  After the private-fixture collection fix, a complete collection recorded
+  39,571 test items before the last local test revisions. Full execution
+  was not completed. The broad execution attempt was stopped at 1,536
+  passes, 3 failures and one fork deprecation warning in 275.13 s. The three
+  failures were the two BA/BB pin assertions and the synthetic EODHD
+  support-path refusal, corrected and rechecked in the focused battery.
+- Combined final code selection: 959 passed, 1 private-fixture skip and
+  2 expected historical failures in 152.74 s. It includes the amended
+  cost, portfolio, holdings and quarantine contracts, the original and
+  prospective QC validators, both corrected anchor checks, lane record,
+  and import boundaries. The last record and active-document selection
+  passed 86 checks before the final documentation repeat. Earlier 826,
+  27, 136 and 116 pass selections overlap the combined selection and
+  are not additive. No unexpected failure remained in these selections.
+- Eight runner regressions failed on the original modules loaded in memory.
+  Core and portfolio regressions also showed the intended original failure,
+  and the result regressions assert both historical acceptance and
+  successor refusal. All 17 changed Python files compiled in memory.
+  Ordinary diff checks pass outside the two exact EOF restorations. Those
+  two pass when blank-at-EOF alone is disabled for the check.
+
+Resume from this section for review of the exact published corrections. A later operational round requires current access and source
+rights, new versioned fixes for the relevant frozen defects, verified
+response models and an accepted successor AR100 result before remaining
+arms. The earlier 344 shared / 260 development / 59 infrastructure /
+699 accepted-cell floor has not changed.

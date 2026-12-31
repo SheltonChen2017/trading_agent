@@ -102,6 +102,47 @@ def test_genuine_basis_retains_exact_original_scope_ledger_exposure_and_nine_par
     assert not any(hasattr(value, name) for name in ("dispatch", "release", "refund", "retry", "iter_cells", "iter_records"))
 
 
+def test_recovery_need_from_original_count_basis_keeps_semantics_separate(ledger):
+    value = basis.freeze_conservative_count_basis(ledger)
+    report = basis.remaining_count_transport_recovery(value)
+    assert report["budget_domain"] == "count_only" and report["basis_sha256"] == value.sha256
+    assert report["registered_positions"] == 38 and report["retained_transport_positions"] == 4
+    assert report["missing_transport_positions"] == report["minimum_new_STARTs_for_missing_transport"] == 34
+    assert report["planned_chunks"] == 5 and report["final_chunk_positions"] == 2
+    assert report["maximum_extra_STARTs"] == 72 and report["remaining_START_upper_capacity"] == 106
+    assert report["remaining_byte_capacity"] == 64 * 1024 ** 2 - (
+        ledger.public_summary()["charged_response_bytes"] + 16 * 1024 ** 2)
+    assert report["permanent_unknown_START_upper_debits"] == 8
+    assert report["permanent_unknown_byte_debits"] == 16 * 1024 ** 2
+    assert report["positive_closed_chunks"] == report["USB_transport_credit"] == 0
+    assert report["denominator_qualification"] == "separate_required"
+    assert not any(report[key] for key in ("source_admitted", "denominator_admitted", "dispatch_authority"))
+    assert not any(type(field) in (tuple, list, dict) for field in report.values())
+    report["missing_transport_positions"] = 0
+    assert basis.remaining_count_transport_recovery(value)["missing_transport_positions"] == 34
+
+
+def test_recovery_need_rejects_detached_payload_and_forged_basis(ledger):
+    value = basis.freeze_conservative_count_basis(ledger)
+    fake = object.__new__(basis.ConservativeCountRecoveryBasis)
+    object.__setattr__(fake, "_anchor", value._anchor)
+    object.__setattr__(fake, "_identity", value._identity)
+    for supplied in (value.public_summary(), ledger, fake, {"USB_transport_credit": 34}):
+        with pytest.raises(basis.ConservativeReadmissionRefusal, match="basis_changed"):
+            basis.remaining_count_transport_recovery(supplied)
+
+
+def test_recovery_need_uses_original_ledger_guard_and_latches(ledger):
+    value = basis.freeze_conservative_count_basis(ledger)
+    original = ledger._parts
+    object.__setattr__(ledger, "_parts", (*original[:-1], ()))
+    with pytest.raises(basis.historical.CountEpochLedgerRefusal, match="sealed_epoch_ledger_changed"):
+        basis.remaining_count_transport_recovery(value)
+    object.__setattr__(ledger, "_parts", original)
+    with pytest.raises(basis.ConservativeReadmissionRefusal, match="permanently_stopped"):
+        basis.remaining_count_transport_recovery(value)
+
+
 def test_basis_wire_matches_retained_original_encoding(ledger):
     value = basis.freeze_conservative_count_basis(ledger)
     assert value.sha256 == "bc9cc788a1d3df226f518c1fa7bb2f52cf75d83e60bc5ead060192f7fc9eb42f"

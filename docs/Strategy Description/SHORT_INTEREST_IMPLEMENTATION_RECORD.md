@@ -37887,3 +37887,63 @@ consumed. Count and DAILY remain under the separate limits in 194.2.
 None of this round accessed QuantConnect or Safari. The code
 checkpoint and this appended handoff are the only new commits in the
 one matching-lane publication.
+
+## 195. Offline dated-class coverage and count runtime custody (2026-12-31 UTC)
+
+Codex implementation under the owner's latest direction to bind the USB
+data to dated classes, verify remaining recovery and prove runtime custody.
+The designated lane started clean with HEAD, tracking and actual matching
+origin all at `d48703abcf32c513aec3e8f33180485965952552`. Use only retained
+local evidence, existing budgets and the matching Git ref. Section 194's
+USB v4 proof, original negative evidence and spent claims remain intact.
+
+### 195.1 Registered offline observations
+
+SI-DEC-20261231-03 continues SI-AUTH-20261107-01. The new USB v5 policy
+`e937788b7a0a0a7d5cd8a860b3fd227eb7bacab23c1502464cba93f3b310ce9e`
+pins 47 current code files. It uses the same four registered USB originals,
+112 retained dated identity qualifications and original TICKERS index.
+The worker measures coverage only by exhausting the original private
+candidate stream and matching its independently closed totals. Counts are
+reported separately for the primary full archive and comparison-only year
+archive. A match requires literal label, exact date, unique native owner
+and distinct composite and share-class FIGIs. A projection of those
+matches is a dated share-class candidate result. The USB inputs have
+no independent vendor-to-class key, and the retained thirty-response
+pilot supplies no full-study class-count reference. No historical alias,
+interval, availability date, issuer-share substitution, or count/DAILY
+recovery credit is inferred.
+
+The original full-stamp USB and code holds, runtime checks, source contexts,
+terminal checks, worker wait, both pipe EOFs, and empty stderr are required.
+One fresh read-only v5 invocation is registered under a new private
+receipt name for this reporting question. The existing 7,200-second
+worker and 7,230-second controller bounds remain in force.
+
+The count recovery projection uses the original conservatively charged
+archive, ledger and nine-part plan. It reports transport coverage,
+remaining slots and bytes, and separately marks denominator qualification
+required. No raw position, class, ticker or response is published.
+One bounded current-code offline replay may derive this report from the
+original closed archive factory. It opens no budget, credential or source
+claim. The DAILY scope is checked against the prior closed offline audit
+and its exact original manifest. Its long source replay and old claim
+stay separate.
+
+SI-DEC-20261231-04 records one actual source-blocked Stage A proof under
+the existing SI-DEC-20261107-19 registration. Use only the fixed original
+92-file registered path, canonical Main/Root/GUI/worker entries, and the
+unused Stage A namespace, job label and original preparation volume.
+Require exact current committed code, original role ownership, archive
+and plan, same-mount preservation, clocks, Main opening audit, ACK/drain,
+original exits, both outer pipe EOFs and empty stderr. Keep the original
+3,600-second deadline and fail-closed unknown-process hold. A positive
+Stage A receipt could prove physical preparation custody in that finite
+observation. The separate actual SOURCE dispatch gate remains in force.
+
+Count stays at 84,005 cumulative START and 4,294,967,296 bytes including
+the permanent eight START and 16,777,216-byte charge. DAILY has its own
+36,837 attempts, 3,327,988,047 bytes and 71,468,572 rows of residual
+capacity. No provider calls, budgets or new source claims, protected
+data publication, empirical looks, outcomes, QC/Safari, purchases,
+orders or backtests are authorized by these observations.

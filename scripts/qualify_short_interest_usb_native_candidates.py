@@ -37,13 +37,14 @@ RUNTIME = '/opt/homebrew/Cellar/python@3.13/3.13.15/Frameworks/Python.framework/
 RUNTIME_BYTES, RUNTIME_SHA256 = 34640, 'fdae91cd6e017f2053cd4e10457b6130e545597b12512ee4180c433ab9ba7dab'
 MAX_SECONDS, CONTROLLER_SECONDS, CLEANUP_SECONDS = 7200, 7230, 5
 MAX_CODE, MAX_PACKET, GRAPH_BATCH = 8 * 1024 ** 2, 65536, 1024
-SCHEMA = 'si-usb-native-private-candidates-observation-v4'
-PROTOCOL_SHA256 = '722c122bc8400b85353ae4cc9261db1bbeb4aa5434f40c2e77a36a43c6ae5ef2'
+SCHEMA = 'si-usb-native-private-candidates-observation-v5'
+PROTOCOL_SHA256 = 'e937788b7a0a0a7d5cd8a860b3fd227eb7bacab23c1502464cba93f3b310ce9e'
 CODE_FILES = (
     'data/__init__.py', 'data/exchange_calendar.py', 'data/financial_primitives.py', 'data/hashing.py',
     'ml/__init__.py', 'ml/immutable_io.py', 'research/__init__.py', 'research/short_interest_etf/__init__.py',
     'research/short_interest_etf/availability.py', 'research/short_interest_etf/contracts.py',
     'research/short_interest_etf/finra_source_qualification.py',
+    'research/short_interest_etf/firstrate_dated_class_coverage.py',
     'research/short_interest_etf/firstrate_native_candidates.py',
     'research/short_interest_etf/firstrate_short_interest_inspection.py',
     'research/short_interest_etf/firstrate_short_interest_rows.py',
@@ -126,6 +127,7 @@ def policy():
         'calibration': 'fabricated10000_positive_rows4714ms_native_factories148ms_not_actual_data_runtime_proof',
         'source': 'fresh_original_four_USB_bytes_genuine_canonical_row_factory_live112_native_dates_original_index',
         'class_reference': 'None_no_authenticated_full_study_dated_class_reader_in_this_profile',
+        'dated_class_coverage': 'held_original_candidate_stream_literal_exact_date_distinct_full_and_year_roles_private_no_admission',
         'code': 'held_committed_current_bytes_canonical_imports_original_USB_full10_code_windows',
         'code_window_order': 'validate_all_fixed_commit_blobs_before_first_original_read_compare_bootstrap_stamps_and_bytes_through_postclose',
         'source_closure': 'unchanged_native_context_exits_original_USB_full10_audits_close_postclose',
@@ -138,7 +140,7 @@ def policy():
 
 
 def registered():
-    require(CODE_FILES == tuple(sorted(set(CODE_FILES))) and len(CODE_FILES) == 46
+    require(CODE_FILES == tuple(sorted(set(CODE_FILES))) and len(CODE_FILES) == 47
         and digest(canonical(policy())) == PROTOCOL_SHA256, 'registration')
 
 
@@ -238,6 +240,7 @@ class _Runtime:
             self.reader = importlib.import_module('scripts.inspect_short_interest_usb_archive')
             self.rows = importlib.import_module('research.short_interest_etf.firstrate_short_interest_rows')
             self.candidate = importlib.import_module('research.short_interest_etf.firstrate_native_candidates')
+            self.coverage = importlib.import_module('research.short_interest_etf.firstrate_dated_class_coverage')
             self.native = importlib.import_module('scripts.read_short_interest_native_identity_continuation')
             # Native ZIP/CSV validation loads these standard codecs lazily.
             # Finish those fixed imports before the source-read deny seam.
@@ -686,18 +689,15 @@ def _compose(runtime, head, remote, clock, state, sources):
         state['stage'] = 'binder'; runtime.check()
         original = runtime.rows.build_registered_row_inventory(**blobs)
         candidate = runtime.candidate.bind_first_rate_native_candidates(original, qualified, index, class_reference=None)
-        iterator = candidate.iter_private_candidates(); count = 0
-        try:
-            for raw in iterator:
-                clock.check()
-                if count % GRAPH_BATCH == 0: runtime.check()
-                require(type(raw) is bytes, 'model'); count += 1
-        finally: iterator.close()
-        private = candidate.private_summary(); source = original.private_summary()
-        require(private['source_rows_emitted'] == source['all_lexical_rows_visited'] == count
-            and private['source_row_inventory_sha256'] == original.sha256, 'conservation')
+        def boundary(processed):
+            clock.check()
+            if processed % GRAPH_BATCH == 0: runtime.check()
+        coverage = runtime.coverage.measure_dated_class_coverage(candidate, boundary=boundary)
+        source = original.private_summary()
+        require(coverage['source_rows_emitted'] == source['all_lexical_rows_visited']
+            and coverage['source_row_inventory_sha256'] == original.sha256, 'conservation')
         result = {'candidate_sha256': candidate.sha256, 'row_inventory_sha256': original.sha256,
-            'native_replay_sha256': digest(canonical(replayed.payload()))}
+            'native_replay_sha256': digest(canonical(replayed.payload())), 'dated_class_coverage': coverage}
         runtime.check(); clock.check(); state['stage'] = 'native_close'
     clock.check(); runtime.check()
     return result
@@ -828,13 +828,20 @@ def _packet(raw, head, remote, mapping, runtime):
     if packet.get('status') == 'closed_offline_candidates_only':
         hashes = ('code_mapping_sha256', 'candidate_sha256', 'row_inventory_sha256', 'native_replay_sha256')
         require(set(packet) == {'schema', 'status', 'head', 'remote', 'protocol_sha256', *hashes,
-            'installed_dependencies', 'seam_attempts', 'first_denial', 'all_original_source_contexts_closed', 'all_code_windows_closed', 'authority'}
+            'installed_dependencies', 'seam_attempts', 'first_denial', 'all_original_source_contexts_closed', 'all_code_windows_closed', 'authority', 'dated_class_coverage'}
             and all(type(packet[k]) is str and re.fullmatch('[0-9a-f]{64}', packet[k]) for k in hashes)
             and packet['code_mapping_sha256'] == mapping
             and packet['all_original_source_contexts_closed'] is True and packet['all_code_windows_closed'] is True
             and packet['first_denial'] is None
             and packet['seam_attempts'] == {k: 0 for k in ('network', 'credentials', 'capture', 'publication', 'mutation', 'subprocess', 'unrelated_read')}
             and all(type(v) is int for v in packet['seam_attempts'].values()), 'packet')
+        coverage = packet['dated_class_coverage']
+        try:
+            runtime.coverage.validate_coverage_summary(coverage)
+        except runtime.coverage.FirstRateDatedCoverageRefusal:
+            raise CandidateObservationRefusal('packet') from None
+        require(coverage['candidate_sha256'] == packet['candidate_sha256']
+            and coverage['source_row_inventory_sha256'] == packet['row_inventory_sha256'], 'packet')
         deps = packet['installed_dependencies']
         require(type(deps) is dict and set(deps) == {'pandas', 'pandas_market_calendars'}
             and all(type(v) is dict and set(v) == {'version', 'path'}

@@ -12,6 +12,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from research.short_interest_etf import firstrate_dated_class_coverage as coverage
 from scripts import qualify_short_interest_usb_native_candidates as d
 
 HEAD, REMOTE = 'a' * 40, 'b' * 40
@@ -38,15 +39,26 @@ def catalogues():
     from scripts import inspect_short_interest_usb_archive as reader
     from research.short_interest_etf import firstrate_short_interest_rows as rows, firstrate_native_candidates as candidate
     from scripts.continue_short_interest_native_identity import _GuardedSourcePath
-    return SimpleNamespace(reader=reader, rows=rows, candidate=candidate, counters=dict.fromkeys(SEAMS, 0),
+    return SimpleNamespace(reader=reader, rows=rows, candidate=candidate, coverage=coverage, counters=dict.fromkeys(SEAMS, 0),
         native_codes=frozenset(('native_contract',)), first_denial=None,
         native=SimpleNamespace(capture=SimpleNamespace(_GuardedSourcePath=_GuardedSourcePath)))
+
+
+def coverage_packet(count=2, row_digest='2' * 64):
+    role = {'rows': count, 'exact_dated_class_candidate_rows': count,
+        'distinct_exact_dated_class_candidates': count, 'quarantined_USB_rows': 0,
+        'dated_identity_unobserved_rows': 0, 'dated_identity_ambiguous_rows': 0, 'other_dated_identity_refused_rows': 0}
+    return {'schema': 'si-firstrate-dated-class-coverage-v1',
+        'scope': 'literal_label_exact_date_native_share_class_candidates_only',
+        'role_summaries': {'full': role, 'year': dict.fromkeys(role, 0)},
+        'source_rows_emitted': count, 'source_row_inventory_sha256': row_digest,
+        'candidate_sha256': '1' * 64, 'authority': coverage.coverage_authority()}
 
 
 def packet(mapping='c' * 64):
     return {'schema': d.SCHEMA, 'status': 'closed_offline_candidates_only', 'head': HEAD, 'remote': REMOTE,
         'protocol_sha256': d.PROTOCOL_SHA256, 'code_mapping_sha256': mapping, 'candidate_sha256': '1' * 64,
-        'row_inventory_sha256': '2' * 64, 'native_replay_sha256': '3' * 64,
+        'row_inventory_sha256': '2' * 64, 'native_replay_sha256': '3' * 64, 'dated_class_coverage': coverage_packet(),
         'installed_dependencies': {name: {'version': '1.2.3', 'path': '/fabricated/site-packages/' + name + '/__init__.py'}
             for name in ('pandas', 'pandas_market_calendars')}, 'seam_attempts': dict.fromkeys(SEAMS, 0),
         'first_denial':None,
@@ -55,7 +67,7 @@ def packet(mapping='c' * 64):
 
 def test_fixed_profile_closure_and_offline_authority():
     d.registered()
-    assert len(d.CODE_FILES) == 46 and d.CODE_FILES == tuple(sorted(set(d.CODE_FILES)))
+    assert len(d.CODE_FILES) == 47 and d.CODE_FILES == tuple(sorted(set(d.CODE_FILES)))
     assert all(name in d.CODE_FILES for name in (d.DRIVER, d.PRIMITIVE, 'research/__init__.py', 'ml/__init__.py'))
     assert d.MAX_SECONDS == 7200 and d.CONTROLLER_SECONDS == 7230 and d.GRAPH_BATCH == 1024
     assert d.policy()['class_reference'].startswith('None_')
@@ -116,7 +128,21 @@ def fixture_runtime(events, *, exit_failure=False, summary_failure=False):
             return {'source_rows_emitted': 2, 'source_row_inventory_sha256': source.sha256}
         return SimpleNamespace(iter_private_candidates=lambda: (x for x in (b'FABRICATED_PRIVATE_ROW', b'OTHER_PRIVATE_ROW')),
             private_summary=private, sha256='1' * 64)
-    return SimpleNamespace(usb=SimpleNamespace(INPUTS=(('full', 'fabricated', 10, d.digest(b'FABRICATED')),)),
+    def measure(candidate, *, boundary):
+        iterator = candidate.iter_private_candidates(); count = 0
+        try:
+            for unused in iterator:
+                boundary(count)
+                count += 1
+        finally:
+            iterator.close()
+        private = candidate.private_summary()
+        if private['source_rows_emitted'] != count:
+            raise d.CandidateObservationRefusal('conservation')
+        return coverage_packet(count, private['source_row_inventory_sha256'])
+
+    return SimpleNamespace(coverage=SimpleNamespace(measure_dated_class_coverage=measure),
+        usb=SimpleNamespace(INPUTS=(('full', 'fabricated', 10, d.digest(b'FABRICATED')),)),
         reader=SimpleNamespace(_Read=Read), native=SimpleNamespace(load_batched_for_current_runtime=native),
         rows=SimpleNamespace(build_registered_row_inventory=lambda **blobs: source),
         candidate=SimpleNamespace(bind_first_rate_native_candidates=bind, MAX_IDENTITY_BYTES=100000,
@@ -128,7 +154,7 @@ def test_composition_holds_native_context_through_original_row_and_binder_exhaus
     owned = SimpleNamespace(add=lambda x: x); state = {'stage': 'source'}
     result = d._compose(runtime, HEAD, REMOTE, Clock(), state, owned)
     assert events.index('native_enter') < events.index('binder_api') < events.index('private_summary') < events.index('native_exit')
-    assert set(result) == {'candidate_sha256', 'row_inventory_sha256', 'native_replay_sha256'}
+    assert set(result) == {'candidate_sha256', 'row_inventory_sha256', 'native_replay_sha256', 'dated_class_coverage'}
     assert b'FABRICATED_PRIVATE_ROW' not in d.canonical(result)
     assert state['stage'] == 'native_close'
 
@@ -148,6 +174,11 @@ def test_late_context_or_summary_failure_never_returns_observation(failure):
     lambda p: p['installed_dependencies']['pandas'].__setitem__('version', 'PRIVATE DATA'),
     lambda p: p.__setitem__('all_original_source_contexts_closed', 1),
     lambda p: p.__setitem__('code_mapping_sha256', 'f' * 64),
+    lambda p: p['dated_class_coverage'].__setitem__('candidate_sha256', 'f' * 64),
+    lambda p: p['dated_class_coverage'].__setitem__('source_row_inventory_sha256', 'f' * 64),
+    lambda p: p['dated_class_coverage']['authority'].__setitem__('recovery_reduction_authorized', True),
+    lambda p: p['dated_class_coverage']['role_summaries']['full'].__setitem__('rows', True),
+    lambda p: p['dated_class_coverage'].__setitem__('raw_rows', []),
 ])
 def test_closed_packet_rejects_aliases_unknown_payloads_and_forged_mapping(mutate):
     value = packet(); mutate(value)
@@ -155,7 +186,7 @@ def test_closed_packet_rejects_aliases_unknown_payloads_and_forged_mapping(mutat
         d._packet(d.canonical(value) + b'\n', HEAD, REMOTE, 'c' * 64, catalogues())
 
 
-def test_closed_packet_is_only_hashes_and_fixed_runtime_disclosure():
+def test_closed_packet_carries_only_fixed_operational_fields_and_private_aggregate():
     value = packet()
     assert d._packet(d.canonical(value) + b'\n', HEAD, REMOTE, 'c' * 64, catalogues()) == value
     assert not any(key in value for key in ('counts', 'rows', 'native_matches', 'usability'))
@@ -353,7 +384,8 @@ primitive=ModuleType('_fabricated_native_primitive');exec(compile(bodies[d.PRIMI
 runtime=d._Runtime(bodies,primitive)
 try:
  runtime.check()
- assert len(runtime.modules)==45
+ assert len(runtime.modules)==46
+ assert runtime.coverage.candidates is runtime.candidate
  assert runtime.rows.FirstRateRowInventory is runtime.candidate.rows.FirstRateRowInventory
  assert set(runtime.dependencies)=={'pandas','pandas_market_calendars'}
  assert 'encodings.cp437' in sys.modules and 'encodings.utf_8_sig' in sys.modules
@@ -404,7 +436,8 @@ def worker_harness(monkeypatch, *, late_source=False, late_runtime=False):
     monkeypatch.setattr(d,'_runtime_read',lambda *args:(interpreter,SimpleNamespace(audit=lambda:events.append('interpreter_audit'),
         after_close=lambda:events.append('invocation_after_close'))))
     monkeypatch.setattr(d,'_install_denials',lambda *args:runtime.counters)
-    monkeypatch.setattr(d,'_compose',lambda *args:{'candidate_sha256':'1'*64,'row_inventory_sha256':'2'*64,'native_replay_sha256':'3'*64})
+    monkeypatch.setattr(d, '_compose', lambda *args: {'candidate_sha256': '1' * 64,
+        'row_inventory_sha256': '2' * 64, 'native_replay_sha256': '3' * 64, 'dated_class_coverage': coverage_packet()})
     monkeypatch.setattr(d,'_guard',lambda *args:events.append('Git'))
     return runtime,events
 
@@ -759,7 +792,13 @@ try:
  counters=d._install_denials(runtime,'a'*40,d._Clock(20))
  result=d._compose(runtime,'a'*40,'b'*40,d._Clock(20),{'stage':'source'},owned)
  assert runtime.native._fixture_closed.value is True
- assert len(result)==3 and all(len(v)==64 for v in result.values())
+ assert all(len(result[key])==64 for key in ('candidate_sha256','row_inventory_sha256','native_replay_sha256'))
+ coverage=result['dated_class_coverage']
+ assert coverage['candidate_sha256']==result['candidate_sha256']
+ assert coverage['role_summaries']['full']['rows']==112
+ assert coverage['role_summaries']['full']['exact_dated_class_candidate_rows']==112
+ assert coverage['role_summaries']['year']['rows']==sum(at.startswith('2026-') for at in dates)
+ assert coverage['authority']['recovery_reduction_authorized'] is False
  source=next(iter(runtime.rows._INVENTORIES.values()))[0]
  candidate=next(iter(runtime.candidate._ISSUED.values()))[0]
  summary=candidate.private_summary()

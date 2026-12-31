@@ -204,6 +204,47 @@ def conservative_basis_binding(value):
         raise
 
 
+def remaining_count_transport_recovery(basis):
+    """Project the original count-only plan without granting recovery authority.
+
+    The issued basis authenticates the sealed ledger and its original plan.
+    USB observations cannot contribute to either complete count transport or
+    same-class denominator qualification through this report.
+    """
+    bound = conservative_basis_binding(basis)
+    ledger, plan = bound[2], bound[4]
+    historical_report = json.loads(ledger._parts[3])
+    plan_report = json.loads(plan._parts[5])
+    basis_report = json.loads(bound[5])
+
+    retained = historical_report["retained_transport_observation_positions"]
+    missing = historical_report["missing_transport_observation_positions"]
+    extras = plan_report["maximum_extra_slots"]
+    require(retained == len(ledger._parts[6]) and retained + missing == historical.ORIGINAL_COUNT
+        and missing == len(plan._parts[2]) == plan_report["missing_positions"]
+        and plan_report["chunks"] == len(plan._parts[3])
+        and historical_report["positive_closed_chunk_count"] == plan_report["positive_closed_chunks"] == 0
+        and missing + extras == plan_report["maximum_new_slots"] == basis_report["remaining_START_upper_capacity"]
+        and plan_report["remaining_bytes_after_permanent_unknown_allocation"] == basis_report["remaining_byte_capacity"],
+        "basis_accounting_changed")
+
+    return {"schema": "si-count-transport-recovery-need-v1", "budget_domain": "count_only",
+        "basis_sha256": bound[6], "baseline_ledger_sha256": basis_report["baseline_ledger_sha256"],
+        "nine_part_plan_sha256": basis_report["nine_part_plan_sha256"],
+        "registered_positions": historical.ORIGINAL_COUNT, "retained_transport_positions": retained,
+        "missing_transport_positions": missing, "positive_closed_chunks": 0,
+        "minimum_new_STARTs_for_missing_transport": missing, "maximum_extra_STARTs": extras,
+        "planned_chunks": plan_report["chunks"], "final_chunk_positions": plan_report["final_chunk_positions"],
+        "maximum_cumulative_STARTs": plan_report["maximum_cumulative_STARTs"],
+        "maximum_cumulative_bytes": plans.MAXIMUM_CUMULATIVE_BYTES,
+        "permanent_unknown_START_upper_debits": basis_report["permanent_unknown_START_upper_debits"],
+        "permanent_unknown_byte_debits": basis_report["permanent_unknown_byte_debits"],
+        "remaining_START_upper_capacity": basis_report["remaining_START_upper_capacity"],
+        "remaining_byte_capacity": basis_report["remaining_byte_capacity"],
+        "USB_transport_credit": 0, "denominator_qualification": "separate_required",
+        "source_admitted": False, "denominator_admitted": False, "dispatch_authority": False}
+
+
 def freeze_conservative_count_basis(ledger):
     """One pure attempt; failure never releases allocations or retries a mint."""
     try:

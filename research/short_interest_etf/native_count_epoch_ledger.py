@@ -134,7 +134,7 @@ class CountEpochInventory:
     def __init__(self):
         raise CountEpochLedgerRefusal("REFUSED: epoch_inventory_factory_required")
 
-    def _guard(self):
+    def _sealed_parts(self):
         require(type(self) is CountEpochInventory, "sealed_epoch_inventory_changed")
         try:
             parts = object.__getattribute__(self, "_parts")
@@ -144,11 +144,15 @@ class CountEpochInventory:
         require(parts is identity and type(parts) is tuple and len(parts) == 11 and parts[0] is self,
             "sealed_epoch_inventory_changed")
         require(_MINTED_EPOCHS.get(id(self)) is parts, "sealed_epoch_inventory_changed")
-        unused_self, source, inventory, unused_epoch, unused_proof, unused_started, unused_retained, raw, digest, scope, unused_unknown = parts
+        return parts
+
+    def _guard(self):
+        _check_epoch_validation_functions()
+        parts = CountEpochInventory._sealed_parts(self)
+        source = parts[1]
         source._guard()
-        if inventory is not None: inventory.guard()
-        require(scope == _scope_sha256() and type(raw) is bytes and hash_bytes(raw) == digest,
-            "epoch_scope_or_report_changed")
+        _check_epoch_parts(parts, _scope_sha256())
+        return parts
 
     def private_payload(self):
         self._guard()
@@ -164,6 +168,26 @@ class CountEpochInventory:
     @property
     def sha256(self):
         self._guard(); return self._parts[8]
+
+
+def _check_epoch_parts(parts, scope):
+    inventory, raw, digest = parts[2], parts[7], parts[8]
+    if inventory is not None: inventory.guard()
+    require(parts[9] == scope and type(raw) is bytes and hash_bytes(raw) == digest,
+        "epoch_scope_or_report_changed")
+
+
+def _epoch_validation_functions():
+    return CountEpochInventory._guard, CountEpochInventory._sealed_parts, _check_epoch_parts
+
+
+_EPOCH_VALIDATION_FUNCTIONS = tuple((function, function.__code__) for function in _epoch_validation_functions())
+
+
+def _check_epoch_validation_functions():
+    require(all(function is original and function.__code__ is code
+        for function, (original, code) in zip(_epoch_validation_functions(), _EPOCH_VALIDATION_FUNCTIONS, strict=True)),
+        "sealed_epoch_inventory_changed")
 
 
 def _seal_registered_epoch_inventory(source, inventory, *, epoch_id, proof_lineage):
@@ -290,9 +314,16 @@ class CountEpochLedger:
             "sealed_epoch_ledger_changed")
         require(_MINTED_LEDGERS.get(id(self)) is parts, "sealed_epoch_ledger_changed")
         unused_self, source, epochs, raw, digest, scope, unused_provenance = parts
+        _check_epoch_validation_functions()
         source._guard()
-        for epoch in epochs: epoch._guard()
-        require(scope == _scope_sha256() and hash_bytes(raw) == digest, "ledger_scope_or_report_changed")
+        current_scope = _scope_sha256()
+        for epoch in epochs:
+            require(type(epoch) is CountEpochInventory, "sealed_epoch_inventory_changed")
+            epoch_parts = CountEpochInventory._sealed_parts(epoch)
+            require(epoch_parts[1] is source, "registered_epoch_order_or_source_changed")
+            _check_epoch_parts(epoch_parts, current_scope)
+        require(scope == current_scope and hash_bytes(raw) == digest, "ledger_scope_or_report_changed")
+        return parts
 
     def private_payload(self):
         self._guard(); return json.loads(self._parts[3])

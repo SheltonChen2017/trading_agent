@@ -197,11 +197,14 @@ class _ClosureWitness:
         require(parts is identity and _WITNESS_MINTS.get(self) is parts and type(parts) is tuple
             and len(parts) == 6 and parts[0] is anchor and type(parts[1]) is bytes
             and count.old._digest(parts[2]) and hash_bytes(parts[1]) == parts[2]
-            and count.old._digest(parts[3]) and parts[3] == anchor[0].sha256
+            and count.old._digest(parts[3])
             and type(parts[4]) is str and parts[4] == PROTOCOL_SHA256,
             "epoch_loader_closure_binding_changed")
+        ledger = anchor[0]._guard()
+        require(parts[3] == ledger[4], "epoch_loader_closure_binding_changed")
         value, original = count.old._parse(parts[1]), count.old._parse(anchor[1])
-        expected = anchor[0].public_summary()
+        expected = count.old._parse(ledger[3])
+        del expected["epochs"]
         keys = set(expected) | {"schema", "status", "closed_at", "started_at", "loader_protocol_sha256",
             "head", "remote", "code_identity_sha256", "code_manifest_sha256", "model_ledger_sha256",
             "provisional_ledger_sha256", "authority"}
@@ -219,11 +222,15 @@ class _ClosureWitness:
             and value.get("remote") == original["registration"]["remote"]
             and value.get("code_identity_sha256") == original["registration"]["code_identity_sha256"]
             and value.get("code_manifest_sha256") == original["registration"]["code_manifest_sha256"]
-            and value.get("model_ledger_sha256") == anchor[0].sha256
+            and value.get("model_ledger_sha256") == ledger[4]
             and all(count.old._exact(value.get(key), item) for key, item in expected.items()
                 if key not in {"schema", "authority"})
             and count.old._exact(value.get("authority"), authority()), "epoch_loader_closure_binding_changed")
         return value
+
+
+_ORIGINAL_CLOSURE_PAYLOAD = _ClosureWitness.payload
+_ORIGINAL_CLOSURE_PAYLOAD_CODE = _ORIGINAL_CLOSURE_PAYLOAD.__code__
 
 
 class RegisteredCountEpochLedger:
@@ -256,16 +263,20 @@ class RegisteredCountEpochLedger:
             and state["phase"] in {"LIVE", "CLOSING", "FAILED", "CLOSED"} and type(failed) is bool,
             "epoch_loader_binding_changed")
         require(failed is False and state["phase"] != "FAILED", "epoch_loader_latched_failure")
-        anchor[0]._guard()
         require(closure is original_closure and (closure is None or type(closure) is _ClosureWitness),
             "epoch_loader_closure_binding_changed")
-        if closure is not None: closure.payload(anchor)
         require((state["phase"] == "CLOSED") == (closure is not None), "epoch_loader_closure_binding_changed")
-        return anchor, state
+        if closure is None:
+            anchor[0]._guard()
+            return anchor, state, None
+        require(_ClosureWitness.payload is _ORIGINAL_CLOSURE_PAYLOAD
+            and _ORIGINAL_CLOSURE_PAYLOAD.__code__ is _ORIGINAL_CLOSURE_PAYLOAD_CODE,
+            "epoch_loader_closure_binding_changed")
+        return anchor, state, _ORIGINAL_CLOSURE_PAYLOAD(closure, anchor)
 
     def _live(self):
         try:
-            anchor, state = self._binding()
+            anchor, state, unused_closed = self._binding()
             require(state["phase"] == "LIVE", "epoch_loader_source_not_live")
             anchor[2](); return anchor
         except BaseException:
@@ -283,9 +294,9 @@ class RegisteredCountEpochLedger:
 
     def closed_summary(self):
         try:
-            unused, state = self._binding()
+            unused_anchor, state, closed = self._binding()
             require(state["phase"] == "CLOSED", "epoch_loader_not_closed")
-            return self._closure.payload(self._anchor)
+            return closed
         except BaseException:
             self._latch(); raise
 
@@ -421,7 +432,7 @@ def load_registered_count_epoch_ledger(root, *, runtime_head, actual_remote, com
             finally:
                 if body_error is None:
                     try:
-                        unused_anchor, returned_state = loaded._binding()
+                        unused_anchor, returned_state, unused_closed = loaded._binding()
                         require(returned_state is original_state and returned_state["phase"] == "LIVE",
                             "epoch_loader_source_not_live")
                         original_state["phase"] = "CLOSING"
@@ -434,7 +445,7 @@ def load_registered_count_epoch_ledger(root, *, runtime_head, actual_remote, com
         phase[0] = "terminal_clock"; at = prior._utc_now()
         require(started_clock <= count.old.parallel.clock(at), "epoch_loader_clock_refused"); boundary()
         phase[0] = "closure_sealing"
-        unused_anchor, final_state = loaded._binding()
+        unused_anchor, final_state, unused_closed = loaded._binding()
         require(loaded._failed is False and loaded._state is loaded._state_identity
             and final_state is original_state and final_state["phase"] == "CLOSING",
             "epoch_loader_latched_failure")

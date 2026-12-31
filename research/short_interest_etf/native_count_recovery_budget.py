@@ -113,14 +113,18 @@ class CountRecoveryPlan:
         except AttributeError: parts, identity = None, object()
         require(type(parts) is tuple and len(parts) in (8, 9) and parts is identity and minted is parts
             and parts[0] is self, "sealed_plan_changed")
-        parts[1]._guard()
-        scope = policy()
+        exposed = None
         if len(parts) == 9:
+            # Exposure validates the linked ledger and its own live policy.
             exposed = negative_exposure.exposure_binding(parts[8])
             require(exposed[1] is parts[1] and exposed[2] == parts[2]
                 and len(exposed[5]) == len(parts[3]), "negative_exposure_plan_changed")
             scope = exposure_plan_policy()
+        else:
+            parts[1]._guard()
+            scope = policy()
         require(parts[6] == hash_payload(scope) and hash_bytes(parts[5]) == parts[7], "plan_scope_changed")
+        return parts, exposed
 
     @property
     def sha256(self): self._guard(); return self._parts[7]
@@ -135,19 +139,7 @@ class CountRecoveryPlan:
         return (self._parts[8]._parts[5][chunk_number - 1] if len(self._parts) == 9 else EXTRA_ATTEMPTS_PER_CHUNK)
 
     def budget_profile(self):
-        self._guard()
-        exposed = self._parts[8]._parts if len(self._parts) == 9 else None
-        slots = len(exposed[3]) if exposed is not None else 0
-        extras = exposed[5] if exposed is not None else (EXTRA_ATTEMPTS_PER_CHUNK,) * len(self._parts[3])
-        return {"known_baseline_START_debits": PRIOR_STARTS, "known_baseline_charged_bytes": PRIOR_CHARGED_BYTES,
-            "permanent_unknown_START_upper_debits": slots, "permanent_unknown_byte_debits": slots * MAXIMUM_RESPONSE_BYTES,
-            "initial_START_upper_bound": PRIOR_STARTS + slots,
-            "initial_byte_upper_bound": PRIOR_CHARGED_BYTES + slots * MAXIMUM_RESPONSE_BYTES,
-            "maximum_cumulative_STARTs": MAXIMUM_CUMULATIVE_STARTS,
-            "maximum_cumulative_bytes": MAXIMUM_CUMULATIVE_BYTES, "maximum_response_bytes": MAXIMUM_RESPONSE_BYTES,
-            "maximum_lifetime_tries": MAXIMUM_TOTAL_TRIES_PER_POSITION,
-            "maximum_new_STARTs": MAXIMUM_CUMULATIVE_STARTS - PRIOR_STARTS - slots,
-            "maximum_future_extra_slots": sum(extras), "negative_exposure_sha256": exposed[8] if exposed is not None else None}
+        return _budget_profile(*self._guard())
 
     def chunk_positions(self, chunk_number):
         self._guard()
@@ -159,6 +151,20 @@ class CountRecoveryPlan:
         positions = self.chunk_positions(chunk_number)
         selected = self._parts[1]._parts[1].query_plan.to_payload()["selected_query_ordinals"]
         return tuple(selected[position - 1] for position in positions)
+
+
+def _budget_profile(parts, exposed):
+    slots = len(exposed[3]) if exposed is not None else 0
+    extras = exposed[5] if exposed is not None else (EXTRA_ATTEMPTS_PER_CHUNK,) * len(parts[3])
+    return {"known_baseline_START_debits": PRIOR_STARTS, "known_baseline_charged_bytes": PRIOR_CHARGED_BYTES,
+        "permanent_unknown_START_upper_debits": slots, "permanent_unknown_byte_debits": slots * MAXIMUM_RESPONSE_BYTES,
+        "initial_START_upper_bound": PRIOR_STARTS + slots,
+        "initial_byte_upper_bound": PRIOR_CHARGED_BYTES + slots * MAXIMUM_RESPONSE_BYTES,
+        "maximum_cumulative_STARTs": MAXIMUM_CUMULATIVE_STARTS,
+        "maximum_cumulative_bytes": MAXIMUM_CUMULATIVE_BYTES, "maximum_response_bytes": MAXIMUM_RESPONSE_BYTES,
+        "maximum_lifetime_tries": MAXIMUM_TOTAL_TRIES_PER_POSITION,
+        "maximum_new_STARTs": MAXIMUM_CUMULATIVE_STARTS - PRIOR_STARTS - slots,
+        "maximum_future_extra_slots": sum(extras), "negative_exposure_sha256": exposed[8] if exposed is not None else None}
 
 
 def freeze_count_recovery_plan(ledger):

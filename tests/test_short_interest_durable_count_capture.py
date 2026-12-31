@@ -3474,3 +3474,42 @@ def test_source_permission_is_consumed_once(monkeypatch):
     monkeypatch.setattr(outer, "_SOURCE_OPERATION_CONTEXT_CODE", toy.__code__)
     assert toy(consume, permission) is issued[permission]
     with pytest.raises(outer.DurableCountCaptureRefusal, match="durable_source_spent"): toy(consume, permission)
+
+
+def test_source_permission_reuses_only_the_original_begin_live_validation(monkeypatch):
+    # This is a narrow fabricated getter/issuance seam, never a source grant.
+    # The original joint case separately exercises the actual getters.
+    live, command, opening = object(), object(), object()
+    clock = SimpleNamespace(deadline=3600, check=lambda: None)
+    lookup = []
+    expected_begin = (command, live, opening)
+    result = [expected_begin]
+
+    def get_live(value):
+        assert value is live
+        lookup.append("live")
+        return opening
+
+    def get_begin(value):
+        assert value is command
+        assert get_live(live) is opening
+        lookup.append("begin")
+        return result[0]
+
+    monkeypatch.setattr(outer.native_main, "production_source_live_opening_binding", get_live)
+    monkeypatch.setattr(outer.native_main, "production_source_begin_binding", get_begin)
+    unused_issue, binding, original, unused_consume = outer._source_permission_factory()
+    issued = dict(zip(original.__code__.co_freevars, original.__closure__))["issued"].cell_contents
+    permission = object.__new__(outer.ProductionCountSourcePermission)
+    anchor = (permission, live, opening, command, expected_begin, *(None,) * 6, 3600, threading.RLock())
+    permission._anchor = anchor
+    issued[permission] = (anchor, None, clock)
+    assert binding(permission) is anchor
+    assert lookup == ["live", "begin"]
+
+    result[0] = tuple(list(expected_begin))
+    with pytest.raises(outer.DurableCountCaptureRefusal, match="durable_source_not_live"):
+        binding(permission)
+    result[0] = expected_begin
+    with pytest.raises(outer.DurableCountCaptureRefusal, match="durable_source_changed"):
+        binding(permission)

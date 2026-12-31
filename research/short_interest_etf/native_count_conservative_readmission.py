@@ -87,7 +87,8 @@ def _registered():
 
 def _producers():
     return (historical.CountEpochLedger._guard, exposure.freeze_run13448_exposure,
-        exposure.exposure_binding, plans.freeze_count_recovery_plan_with_exposure, plans.CountRecoveryPlan._guard)
+        exposure.exposure_binding, exposure.Run13448Exposure._guard, plans.freeze_count_recovery_plan_with_exposure,
+        plans.CountRecoveryPlan._guard, plans._budget_profile)
 
 
 _PRODUCERS = tuple((function, function.__code__) for function in _producers())
@@ -112,8 +113,12 @@ def _scope_binding(scope):
     original = _SCOPES.get(id(scope))
     require(type(original) is tuple and len(original) == 4 and original[0] is scope
         and scope is _CURRENT_SCOPE and scope._anchor is scope._identity is original, "basis_scope_changed")
-    _registered(); _check_producers()
-    require(original[1] == canonical_json(policy()).encode() and hash_bytes(original[1]) == original[2]
+    _check_producers()
+    raw = canonical_json(policy()).encode()
+    require(type(POLICY_SHA256) is str and len(POLICY_SHA256) == 64
+        and all(c in "0123456789abcdef" for c in POLICY_SHA256)
+        and hash_bytes(raw) == POLICY_SHA256, "basis_unregistered")
+    require(type(original[1]) is bytes and original[1] == raw and original[2]
         == POLICY_SHA256, "basis_scope_changed")
     return original
 
@@ -131,15 +136,15 @@ def _scope():
 
 
 def _report(ledger, allocated, plan):
-    ledger._guard()
-    require(type(ledger) is historical.CountEpochLedger and ledger.sha256 == plans.BASELINE_LEDGER_SHA256,
-        "basis_baseline_changed")
-    bound = exposure.exposure_binding(allocated)
-    require(bound[1] is ledger, "basis_exact_exposure_required")
-    require(type(plan) is plans.CountRecoveryPlan, "basis_exact_plan_required"); plan._guard()
-    require(len(plan._parts) == 9 and plan._parts[1] is ledger and plan._parts[8] is allocated,
-        "basis_exact_plan_required")
-    profile = plan.budget_profile(); old = ledger.public_summary(); observed = allocated.public_summary()
+    require(type(ledger) is historical.CountEpochLedger, "basis_baseline_changed")
+    ledger_parts = ledger._guard()
+    require(ledger_parts[4] == plans.BASELINE_LEDGER_SHA256, "basis_baseline_changed")
+    require(type(plan) is plans.CountRecoveryPlan, "basis_exact_plan_required")
+    plan_parts, bound = plan._guard()
+    require(bound is not None and bound[0] is allocated and bound[1] is ledger, "basis_exact_exposure_required")
+    require(plan_parts[1] is ledger and plan_parts[8] is allocated, "basis_exact_plan_required")
+    profile = plans._budget_profile(plan_parts, bound)
+    old, observed = json.loads(ledger_parts[3]), json.loads(bound[6])
     slots, page = exposure.EXPOSURE_SLOTS, exposure.PAGE_BYTES
     starts, charged = old["START_debits"] + slots, old["charged_response_bytes"] + slots * page
     require(profile["permanent_unknown_START_upper_debits"] == slots == 8
@@ -147,14 +152,14 @@ def _report(ledger, allocated, plan):
         and profile["initial_START_upper_bound"] == starts and profile["initial_byte_upper_bound"] == charged
         and profile["maximum_cumulative_STARTs"] == plans.MAXIMUM_CUMULATIVE_STARTS
         and profile["maximum_cumulative_bytes"] == plans.MAXIMUM_CUMULATIVE_BYTES
-        and profile["negative_exposure_sha256"] == allocated.sha256
+        and profile["negative_exposure_sha256"] == bound[8]
         and observed["qualified_coverage_contribution"] == observed["positive_closed_chunk_contribution"] == 0
         and all(value is None for value in observed["historical_actual_counts"].values())
         and not observed["allocation_is_operational_resolution"] and not observed["forensic_witness_authenticated"],
         "basis_accounting_changed")
     return {"schema": "si-count-post-restart-conservative-basis-v1", "policy_sha256": POLICY_SHA256,
-        "baseline_ledger_sha256": ledger.sha256, "negative_exposure_sha256": allocated.sha256,
-        "nine_part_plan_sha256": plan.sha256, "known_baseline_START_debits": old["START_debits"],
+        "baseline_ledger_sha256": ledger_parts[4], "negative_exposure_sha256": bound[8],
+        "nine_part_plan_sha256": plan_parts[7], "known_baseline_START_debits": old["START_debits"],
         "known_baseline_charged_bytes": old["charged_response_bytes"],
         "permanent_unknown_START_upper_debits": slots, "permanent_unknown_byte_debits": slots * page,
         "initial_START_upper_bound": starts, "initial_byte_upper_bound": charged,
@@ -188,9 +193,10 @@ def conservative_basis_binding(value):
             and value._anchor is value._identity is original, "basis_changed")
         require(id(value) not in _FAILED, "basis_permanently_stopped")
         _scope_binding(original[1])
+        report = _report(*original[2:5])
         require(_KEYS.get(original[7]) is original and original[7] in _ATTEMPTED
-            and original[7] == (original[2].sha256, POLICY_SHA256), "basis_changed")
-        raw = canonical_json(_report(*original[2:5])).encode()
+            and original[7] == (report["baseline_ledger_sha256"], POLICY_SHA256), "basis_changed")
+        raw = canonical_json(report).encode()
         require(type(original[5]) is bytes and original[5] == raw and hash_bytes(raw) == original[6], "basis_changed")
         return original
     except BaseException:

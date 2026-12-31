@@ -102,6 +102,87 @@ def test_genuine_basis_retains_exact_original_scope_ledger_exposure_and_nine_par
     assert not any(hasattr(value, name) for name in ("dispatch", "release", "refund", "retry", "iter_cells", "iter_records"))
 
 
+def test_basis_wire_matches_retained_original_encoding(ledger):
+    value = basis.freeze_conservative_count_basis(ledger)
+    assert value.sha256 == "bc9cc788a1d3df226f518c1fa7bb2f52cf75d83e60bc5ead060192f7fc9eb42f"
+    assert value._anchor[5] == canonical_json(value.public_summary()).encode()
+
+
+def test_ledger_validates_current_policy_once_without_skipping_epoch_custody(ledger, monkeypatch):
+    historical = basis.historical
+    original_scope = historical._scope_sha256
+    policy_checks = []
+
+    def counted_scope():
+        policy_checks.append(None)
+        return original_scope()
+
+    monkeypatch.setattr(historical, "_scope_sha256", counted_scope)
+    assert ledger.sha256 == ledger._parts[4]
+    assert len(policy_checks) == 1
+    row = basis.conservative_basis_binding(basis.freeze_conservative_count_basis(ledger))
+    epoch = ledger._parts[2][-1]
+    original_epoch = epoch._parts
+    changed = tuple(list(original_epoch))
+    object.__setattr__(epoch, "_parts", changed)
+    object.__setattr__(epoch, "_identity", changed)
+    with pytest.raises(historical.CountEpochLedgerRefusal, match="sealed_epoch_inventory_changed"):
+        basis.conservative_basis_binding(row[0])
+    object.__setattr__(epoch, "_parts", original_epoch)
+    object.__setattr__(epoch, "_identity", original_epoch)
+    with pytest.raises(basis.ConservativeReadmissionRefusal, match="permanently_stopped"):
+        row[0].public_summary()
+
+
+@pytest.mark.parametrize("invocation", ["epoch_binding", "sealed_parts", "epoch_payload", "epoch_payload_code"])
+def test_changed_epoch_validator_refuses_and_cannot_revive_issued_basis(ledger, monkeypatch, invocation):
+    historical = basis.historical
+    value = basis.freeze_conservative_count_basis(ledger)
+    owner, name = {
+        "epoch_binding": (historical.CountEpochInventory, "_guard"),
+        "sealed_parts": (historical.CountEpochInventory, "_sealed_parts"),
+        "epoch_payload": (historical, "_check_epoch_parts"),
+        "epoch_payload_code": (historical._check_epoch_parts, "__code__"),
+    }[invocation]
+
+    def unexpected_validator(*args):
+        pytest.fail("changed helper ran")
+
+    substituted = unexpected_validator
+    if name == "__code__":
+        # Code replacement has the original global namespace.
+        def changed(parts, scope):
+            raise AssertionError("changed helper ran")
+        substituted = changed.__code__
+
+    with monkeypatch.context() as change:
+        change.setattr(owner, name, substituted)
+        with pytest.raises(historical.CountEpochLedgerRefusal, match="sealed_epoch_inventory_changed"):
+            value.public_summary()
+    with pytest.raises(basis.ConservativeReadmissionRefusal, match="permanently_stopped"):
+        value.public_summary()
+
+
+def test_after_prior_validation_current_domain_and_canonicalizer_still_checked(ledger, monkeypatch):
+    historical = basis.historical
+    original = historical._scope_sha256()
+    value = basis.freeze_conservative_count_basis(ledger)
+    from data import hashing
+
+    with monkeypatch.context() as change:
+        change.setattr(historical, "MAXIMUM_CUMULATIVE_STARTS", historical.MAXIMUM_CUMULATIVE_STARTS + 1)
+        assert historical._scope_sha256() != original
+    assert historical._scope_sha256() == original
+    with monkeypatch.context() as change:
+        change.setattr(hashing, "canonical_json", lambda payload: "null")
+        assert historical._scope_sha256() == hashing.hash_bytes(b"null")
+        with pytest.raises(basis.exposure.Run13448ExposureRefusal, match="policy_unregistered"):
+            value.public_summary()
+    assert historical._scope_sha256() == original
+    with pytest.raises(basis.ConservativeReadmissionRefusal, match="permanently_stopped"):
+        value.public_summary()
+
+
 def test_returned_report_is_copy_and_can_never_refund_or_certify_actuals(ledger):
     value = basis.freeze_conservative_count_basis(ledger); report = value.public_summary()
     report["permanent_unknown_START_upper_debits"] = report["permanent_unknown_byte_debits"] = 0

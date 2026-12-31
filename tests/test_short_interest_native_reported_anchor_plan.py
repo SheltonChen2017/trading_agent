@@ -391,3 +391,95 @@ def test_count_iterator_rechecks_seal_after_first_yield(method):
     object.__setattr__(registry, "_records", tuple(altered))
     with pytest.raises(draft.AnchorError, match="sealed_count_registry_changed"):
         next(values)
+
+
+def equal_figi_gap_fixture():
+    dates = ("2023-01-13", "2023-01-31", "2023-02-15")
+    reports = (identity(dates[0]), identity(dates[1], class_id=COMPOSITE), identity(dates[2]))
+    return (matrix([("SYN", at) for at in dates]), reports,
+            actions(("2023-01-31,split,SYN,Source split,2,,\n",)), dictionary())
+
+
+def test_registered_v2_equal_figi_fixture_preserves_all_original_parts_and_tickets():
+    source = draft.build_native_reported_anchor_plan(*equal_figi_gap_fixture())
+    # Captured from the unchanged v2 factory before introducing v3.
+    assert source.sha256 == "bfb823c5f43724215e33deea87a368e27105427e8e903320488b68f0b4d49e44"
+    assert tuple(map(hash_bytes, source.iter_parts())) == (
+        "cebe84a2702ef9df9e7749eeec50590d9f74af989d74dfd55483ac6c69bb1233",
+        "0eccfba53e62def132181b2edaaa2aec4470418be9db6f51df91870de2f0a891",
+        "9d3af9f8f13f5bc6ee5d8f1f74b4c115af0d9fbfcdbba5f6ec4accabdbe206d2",
+        "99b88a39d3e16306cb7123209c9b5bbb6905a33aadad04de55480438825e49fb",
+    )
+    assert source.query_plan.sha256 == "aa15674a950994cb131cc9b59d73bfe7961062adf9dc1a3854ecb8055889cec1"
+    assert source.query_plan.to_payload()["selected_query_ordinals"] == [1, 2, 3]
+
+
+def test_prospective_equal_figi_refuses_class_split_binding_and_carry_but_keeps_original_origins(monkeypatch):
+    matrix_source, reports, action_source, dictionary_source = equal_figi_gap_fixture()
+    original_reports = tuple(report.to_bytes() for report in reports)
+    equal_report = reports[1].to_payload()
+    equal_row = dict(zip(identities.ROW_FIELDS, equal_report["rows"][0], strict=True))
+    assert equal_row["composite_figi"] == equal_row["share_class_figi"] and not equal_row["refusal_reasons"]
+
+    def no_operational_queries(*args, **kwargs):
+        pytest.fail("prospective path created operational query tickets")
+
+    monkeypatch.setattr(references, "freeze_native_class_query_plan", no_operational_queries)
+    source = draft.build_prospective_native_reported_anchor_plan(matrix_source, reports, action_source, dictionary_source)
+
+    header = source.header()
+    assert type(source) is draft.ProspectiveNativeReportedAnchorPlan
+    assert header["schema"] == "si-native-reported-anchor-draft-v3"
+    assert header["policy_sha256"] == hash_payload(draft.prospective_anchor_policy())
+    assert header["policy_sha256"] != hash_payload(draft.anchor_policy())
+    assert header["selected_query_ordinals"] == [1, 3] and source.to_payload()["selected_anchor_count"] == 2
+    assert source.to_payload()["equal_figi_refusal_count"] == 1 and "selected_query_ordinals" not in source.to_payload()
+    assert all(header["authority"][key] is False for key in
+               ("source_admitted", "actual_input_execution_admitted", "query_execution_admitted"))
+
+    first, refused, restored = list(source.iter_cells())
+    assert first["anchor_original_query_ordinal"] == 1 and first["refusal_reasons"] == []
+    assert refused["anchor_index"] == -1 and refused["anchor_original_query_ordinal"] is None
+    assert refused["provider_security_id"] is refused["share_class_figi"] is None
+    assert "matching_composite_and_share_class_figi" in refused["refusal_reasons"]
+    assert refused["source_origin"] == list(matrix_source.iter_queries())[1]["source_origin"]
+    assert restored["anchor_original_query_ordinal"] == 3 and restored["refusal_reasons"] == []
+
+    origin = list(source.iter_identity_refusals())
+    assert origin == [{"query_date": equal_report["query_date"], "identity_source_sha256": hash_bytes(original_reports[1]),
+                      "source_origin": {"page_ordinal": 1, "row_index": 0,
+                                        "source_file_sha256": equal_report["page_origins"][0]["source_file_sha256"]},
+                      "refusal_reasons": ["matching_composite_and_share_class_figi"]}]
+    (fence,) = source.iter_split_fences()
+    assert fence["same_date_native_class"] is None and fence["economic_event_admitted"] is False
+    assert fence["source_origin"]["archive_sha256"] == hash_bytes(action_source.raw)
+    assert "matching_composite_and_share_class_figi" in fence["refusal_reasons"]
+    assert "split_native_class_not_authenticated_on_action_date" in fence["refusal_reasons"]
+    anchor_before, anchor_after = list(source.iter_anchors())
+    assert anchor_before["share_class_figi"] == anchor_after["share_class_figi"] == CLASS
+    assert "first_valid_identity_after_gap" in anchor_after["refresh_reasons"]
+    assert "unresolved_source_split_refresh_fence" in anchor_after["refresh_reasons"]
+    assert tuple(report.to_bytes() for report in reports) == original_reports
+
+
+def test_prospective_all_refused_plan_preserves_origins_outside_the_matrix_and_refuses_legacy_consumers():
+    from scripts import short_interest_reported_anchor_cache as cache
+    from scripts import capture_short_interest_native_reported_counts as capture
+
+    at, following = "2023-01-13", "2023-01-14"
+    reports = (identity(at, class_id=COMPOSITE), identity(following, class_id=COMPOSITE))
+    source = draft.build_prospective_native_reported_anchor_plan(
+        matrix([("SYN", at)]), reports, actions(), dictionary())
+
+    assert source.header()["selected_query_ordinals"] == [] and source.to_payload()["selected_anchor_count"] == 0
+    assert list(source.iter_anchors()) == []
+    assert [row["query_date"] for row in source.iter_identity_refusals()] == [at, following]
+    assert not hasattr(source, "query_plan") and not hasattr(source, "iter_queries")
+    assert len(tuple(source.iter_parts())) == 4
+    with pytest.raises(cache.contract.AnchorCacheRefusal, match="exact_observed_plan_and_runtime_code_required"):
+        cache.prepare_cache(source, runtime_head="a" * 40, cache_code_identity_sha256="b" * 64, completed_at=NOW)
+    with pytest.raises(capture.CountCaptureRefusal, match="exact_sealed_chronological_anchor_plan_required"):
+        capture.freeze_count_protocol(source, completed_source_receipt_sha256="a" * 64, source_completed_at=NOW,
+                                      maximum_total_bytes=10**8)
+    with pytest.raises(draft.AnchorError, match="exact_source_bound_anchor_plan_required"):
+        draft.qualify_native_reported_counts(source, ())

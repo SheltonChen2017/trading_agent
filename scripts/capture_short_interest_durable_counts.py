@@ -239,11 +239,11 @@ def _archive_binding(token):
             and type(model) is epoch_model.CountEpochLedger and original[0] is model,
             "durable_capture_archive_changed")
         summary = wrapper.closed_summary(); raw = canonical_json(summary).encode()
-        model._guard()
+        model_parts = model._guard()
         require(raw == saved[4] and hash_bytes(raw) == saved[5]
             and summary["status"] == "closed_offline_source_only_slice"
-            and summary["model_ledger_sha256"] == model.sha256 == BASELINE_LEDGER_SHA256
-            and model._parts[1].query_plan is saved[6], "durable_capture_archive_baseline")
+            and summary["model_ledger_sha256"] == model_parts[4] == BASELINE_LEDGER_SHA256
+            and model_parts[1].query_plan is saved[6], "durable_capture_archive_baseline")
         return saved
     except BaseException:
         if type(token) is OriginalClosedArchiveToken: _ARCHIVE_FAILED.add(token)
@@ -1860,7 +1860,10 @@ def _source_permission_factory():
             anchor = row[0]
             with anchor[12]:
                 reject(cap._anchor is anchor and cap not in failed, "durable_source_changed")
-                reject(live_get(anchor[1]) is anchor[2] and begin_get(anchor[3]) is anchor[4],
+                # The original Begin getter rechecks the complete original
+                # live opening, then checks its own original source EOF.
+                begin = begin_get(anchor[3])
+                reject(begin is anchor[4] and begin[1] is anchor[1] and begin[2] is anchor[2],
                     "durable_source_not_live")
                 row[2].check()
                 reject(row[2].deadline <= anchor[11], "durable_source_changed")

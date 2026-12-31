@@ -132,8 +132,8 @@ class Run13448Exposure:
             require(type(parts) is tuple and len(parts) == 9 and parts is identity
                 and parts[0] is self and _MINTS.get(id(self)) is parts, "run13448_allocation_changed")
             require(id(self) not in _FAILED, "run13448_allocation_permanently_stopped")
-            parts[1]._guard()
-            require(parts[1].sha256 == BASELINE_LEDGER_SHA256 and parts[7] == registered_sha256()
+            ledger = parts[1]._guard()
+            require(ledger[4] == BASELINE_LEDGER_SHA256 and parts[7] == registered_sha256()
                 and type(parts[6]) is bytes and hash_bytes(parts[6]) == parts[8], "run13448_allocation_changed")
             return parts
         except BaseException:

@@ -24,10 +24,14 @@ import research.short_interest_etf.sharadar_securities_master as master
 import research.short_interest_etf.native_listed_venue_namespace as venues
 
 SCHEMA = "si-native-reported-anchor-draft-v2"
+PROSPECTIVE_SCHEMA = "si-native-reported-anchor-draft-v3"
 MAXIMUM_AGE_DAYS = 95
 _CELL = struct.Struct("<iiI")  # selected-anchor index, class-label index, refusal flags
 _ANCHOR = struct.Struct("<IIIIIII")  # original ordinal,date,class,composite,refresh flags,identity page,row
 _MISSING_IDENTITY, _STALE, _UNQUALIFIED_VENUE, _INACTIVE_LISTING = 1, 2, 4, 8
+_EQUAL_FIGIS = 16
+_EQUAL_FIGI_ORIGIN = struct.Struct("<III")  # dated report index, identity page, identity row
+_EQUAL_FIGI_REFUSAL = "matching_composite_and_share_class_figi"
 _REFRESH = ("quarter_first_or_first_seen_class", "observed_native_class_transition",
             "first_valid_identity_after_gap", "source_split_refresh",
             "unresolved_source_split_refresh_fence")
@@ -65,13 +69,22 @@ def anchor_policy():
             "authority": _authority()}
 
 
+def prospective_anchor_policy():
+    policy = anchor_policy()
+    return {**policy, "schema": PROSPECTIVE_SCHEMA + "-policy", "decision": "SI-DEC-20261231-01",
+            "dated_identity": "distinct_composite_and_share_class_figi_before_anchor_or_split_binding",
+            "queries": "selected_original_matrix_ordinals_only_without_query_tickets",
+            "storage": {**policy["storage"], "equal_figi_origin_width": _EQUAL_FIGI_ORIGIN.size},
+            "authority": {**_authority(), "query_execution_admitted": False}}
+
+
 def reported_anchor_age_ok(anchor_date, settlement_date):
     difference = (date.fromisoformat(settlement_date) - date.fromisoformat(anchor_date)).days
     return 0 <= difference <= MAXIMUM_AGE_DAYS
 
 
-def _packed_digest(header, anchors, cells, events):
-    result = hashlib.sha256(b"si-native-reported-anchor-draft-v2\0")
+def _packed_digest(header, anchors, cells, events, *, schema=SCHEMA):
+    result = hashlib.sha256(schema.encode("ascii") + b"\0")
     for part in (header, anchors, cells):
         result.update(len(part).to_bytes(8, "little"))
         result.update(part)
@@ -81,45 +94,18 @@ def _packed_digest(header, anchors, cells, events):
     return result.hexdigest()
 
 
-@dataclasses.dataclass(frozen=True, slots=True, init=False)
-class NativeReportedAnchorPlan:
-    _matrix: object = dataclasses.field(repr=False)
-    _query_plan: object = dataclasses.field(repr=False)
-    _header: bytes = dataclasses.field(repr=False)
-    _anchors: bytes = dataclasses.field(repr=False)
-    _cells: bytes = dataclasses.field(repr=False)
-    _events: tuple = dataclasses.field(repr=False)
-    _archives: tuple = dataclasses.field(repr=False)
-    _digest: str
-    _anchor: tuple = dataclasses.field(repr=False)
-    _identity: tuple = dataclasses.field(repr=False)
+def _check_archive_bindings(archives):
+    for archive, raw, table, request in archives:
+        _require(archive.raw is raw and archive.table == table and archive.request_sha256 == request,
+                 "original_action_dictionary_changed")
 
-    def __init__(self):
-        raise AnchorError("REFUSED: source_bound_anchor_factory_required")
 
-    def _guard(self):
-        parts = (self._matrix, self._query_plan, self._header, self._anchors,
-                 self._cells, self._events, self._archives, self._digest)
-        _require(type(self) is NativeReportedAnchorPlan and self._anchor is self._identity
-                 and type(self._anchor) is tuple and len(self._anchor) == 8
-                 and all(a is b for a, b in zip(parts, self._anchor)), "sealed_anchor_plan_changed")
-        self._matrix._guard()
-        self._query_plan._guard()
-        for source, raw, table, request in self._archives:
-            _require(source.raw is raw and source.table == table and source.request_sha256 == request,
-                     "original_action_dictionary_changed")
+class _AnchorPlanView:
+    __slots__ = ()
 
     def header(self):
         self._guard()
         return json.loads(self._header)
-
-    def to_payload(self):
-        value = self.header()
-        # Diagnostic summary deliberately omits pooled identifiers and all rows.
-        return {key: value[key] for key in (
-            "schema", "policy_sha256", "source_matrix_sha256", "source_matrix_refusal_count",
-            "exact_request_budget", "cell_count", "class_label_count", "split_fence_count",
-            "packed_cell_bytes", "packed_anchor_bytes", "authority")}
 
     def parts(self):
         self._guard()
@@ -134,11 +120,6 @@ class NativeReportedAnchorPlan:
     def sha256(self):
         self._guard()
         return self._digest
-
-    @property
-    def query_plan(self):
-        self._guard()
-        return self._query_plan
 
     def iter_anchors(self):
         header = self.header()
@@ -170,6 +151,8 @@ class NativeReportedAnchorPlan:
                 reasons.append("source_listing_venue_namespace_unqualified")
             if flags & _INACTIVE_LISTING:
                 reasons.append("dated_source_inactive_or_unobserved_listing_status")
+            if flags & _EQUAL_FIGIS:
+                reasons.append(_EQUAL_FIGI_REFUSAL)
             native_class = (None, None) if label < 0 else header["class_labels"][label]
             anchor_ordinal = None if anchor < 0 else _ANCHOR.unpack_from(self._anchors, anchor * _ANCHOR.size)[0]
             yield {"original_query_ordinal": index + 1, "ticker": source["symbols"][symbol],
@@ -185,6 +168,94 @@ class NativeReportedAnchorPlan:
         for raw in self._events:
             self._guard()
             yield json.loads(raw)
+
+
+@dataclasses.dataclass(frozen=True, slots=True, init=False)
+class NativeReportedAnchorPlan(_AnchorPlanView):
+    _matrix: object = dataclasses.field(repr=False)
+    _query_plan: object = dataclasses.field(repr=False)
+    _header: bytes = dataclasses.field(repr=False)
+    _anchors: bytes = dataclasses.field(repr=False)
+    _cells: bytes = dataclasses.field(repr=False)
+    _events: tuple = dataclasses.field(repr=False)
+    _archives: tuple = dataclasses.field(repr=False)
+    _digest: str
+    _anchor: tuple = dataclasses.field(repr=False)
+    _identity: tuple = dataclasses.field(repr=False)
+
+    def __init__(self):
+        raise AnchorError("REFUSED: source_bound_anchor_factory_required")
+
+    def _guard(self):
+        parts = (self._matrix, self._query_plan, self._header, self._anchors,
+                 self._cells, self._events, self._archives, self._digest)
+        _require(type(self) is NativeReportedAnchorPlan and self._anchor is self._identity
+                 and type(self._anchor) is tuple and len(self._anchor) == 8
+                 and all(a is b for a, b in zip(parts, self._anchor)), "sealed_anchor_plan_changed")
+        self._matrix._guard()
+        self._query_plan._guard()
+        _check_archive_bindings(self._archives)
+
+    def to_payload(self):
+        value = self.header()
+        # Diagnostic summary deliberately omits pooled identifiers and all rows.
+        return {key: value[key] for key in (
+            "schema", "policy_sha256", "source_matrix_sha256", "source_matrix_refusal_count",
+            "exact_request_budget", "cell_count", "class_label_count", "split_fence_count",
+            "packed_cell_bytes", "packed_anchor_bytes", "authority")}
+
+    @property
+    def query_plan(self):
+        self._guard()
+        return self._query_plan
+
+
+@dataclasses.dataclass(frozen=True, slots=True, init=False)
+class ProspectiveNativeReportedAnchorPlan(_AnchorPlanView):
+    _matrix: object = dataclasses.field(repr=False)
+    _header: bytes = dataclasses.field(repr=False)
+    _anchors: bytes = dataclasses.field(repr=False)
+    _cells: bytes = dataclasses.field(repr=False)
+    _events: tuple = dataclasses.field(repr=False)
+    _identity_refusals: bytes = dataclasses.field(repr=False)
+    _archives: tuple = dataclasses.field(repr=False)
+    _digest: str
+    _anchor: tuple = dataclasses.field(repr=False)
+    _identity: tuple = dataclasses.field(repr=False)
+
+    def __init__(self):
+        raise AnchorError("REFUSED: prospective_anchor_factory_required")
+
+    def _guard(self):
+        parts = (self._matrix, self._header, self._anchors, self._cells, self._events,
+                 self._identity_refusals, self._archives, self._digest)
+        _require(type(self) is ProspectiveNativeReportedAnchorPlan and self._anchor is self._identity
+                 and type(self._anchor) is tuple and len(self._anchor) == 8
+                 and all(a is b for a, b in zip(parts, self._anchor)), "sealed_prospective_anchor_plan_changed")
+        self._matrix._guard()
+        _check_archive_bindings(self._archives)
+
+    def to_payload(self):
+        value = self.header()
+        return {key: value[key] for key in (
+            "schema", "policy_sha256", "source_matrix_sha256", "source_matrix_refusal_count",
+            "selected_anchor_count", "cell_count", "class_label_count", "split_fence_count",
+            "packed_cell_bytes", "packed_anchor_bytes", "equal_figi_refusal_count", "authority")}
+
+    def iter_parts(self):
+        yield from super(ProspectiveNativeReportedAnchorPlan, self).iter_parts()
+        self._guard()
+        yield self._identity_refusals
+
+    def iter_identity_refusals(self):
+        pins = self.header()["identity_source_pins"]
+        for date_index, page, row in _EQUAL_FIGI_ORIGIN.iter_unpack(self._identity_refusals):
+            self._guard()
+            pin = pins[date_index]
+            yield {"query_date": pin["query_date"], "identity_source_sha256": pin["source_sha256"],
+                   "source_origin": {"page_ordinal": page, "row_index": row,
+                                     "source_file_sha256": pin["equal_figi_page_pins"][str(page)]},
+                   "refusal_reasons": [_EQUAL_FIGI_REFUSAL]}
 
 
 def _archive_rows(archive, table):
@@ -241,7 +312,7 @@ def _split_fences(actions, dictionary):
     return events, (action_pin, dictionary_pin)
 
 
-def _report(source, previous, master_pin):
+def _report(source, previous, master_pin, *, prospective):
     _require(type(source) is identities.DatedIdentityQualification, "exact_dated_identity_qualification_required")
     raw = source.to_bytes()
     payload = json.loads(raw)
@@ -256,7 +327,7 @@ def _report(source, previous, master_pin):
     current_master = pin["master_archive_sha256"], pin["master_CSV_sha256"]
     _require(master_pin is None or current_master == master_pin,
              "consistent_original_master_identity_sources_required")
-    rows = defaultdict(list)
+    rows, equal_figi_origins, equal_figi_pages = defaultdict(list), [], {}
     for values in payload["rows"]:
         row = dict(zip(identities.ROW_FIELDS, values))
         # Keep the sealed source bytes/origins untouched; this separate
@@ -264,12 +335,29 @@ def _report(source, previous, master_pin):
         row = venues.qualify_venue_namespace(row)
         row["refusal_reasons"] = sorted(set(row["refusal_reasons"] +
             row["venue_namespace_assessment"]["refusal_reasons"]))
+        if prospective and row["composite_figi"] is not None and row["composite_figi"] == row["share_class_figi"]:
+            row["refusal_reasons"].append(_EQUAL_FIGI_REFUSAL)
+            page = row["page_ordinal"]
+            equal_figi_origins.append((page, row["row_index"]))
+            equal_figi_pages[str(page)] = payload["page_origins"][page - 1]["source_file_sha256"]
         if type(row["ticker"]) is str:
             rows[row["ticker"].strip()].append(row)
-    return at, rows, pin, current_master
+    if prospective:
+        pin["equal_figi_page_pins"] = equal_figi_pages
+    return at, rows, pin, current_master, equal_figi_origins
 
 
 def build_native_reported_anchor_plan(matrix, identity_dates, actions, dictionary):
+    """Reproduce the registered v2 plan for its historical consumers."""
+    return _build_anchor_plan(matrix, identity_dates, actions, dictionary, prospective=False)
+
+
+def build_prospective_native_reported_anchor_plan(matrix, identity_dates, actions, dictionary):
+    """Build the separate v3 selection and refusal record from held sources."""
+    return _build_anchor_plan(matrix, identity_dates, actions, dictionary, prospective=True)
+
+
+def _build_anchor_plan(matrix, identity_dates, actions, dictionary, *, prospective):
     _require(type(matrix) is matrices.NativePopulationClassMatrix, "exact_sealed_source_matrix_required")
     source_header, query_bytes = matrix.header(), matrix.parts()[1]
     buckets = defaultdict(lambda: array("I"))
@@ -291,15 +379,20 @@ def build_native_reported_anchor_plan(matrix, identity_dates, actions, dictionar
     negative_fences, positive_fences = defaultdict(set), defaultdict(set)
     consumed_events, seen_quarter, quarter = set(), set(), None
     source_pins, processed_dates, previous, master_pin = [], set(), None, None
+    identity_refusals = bytearray()
     for source in identity_dates:
-        at, rows, pin, master_pin = _report(source, previous, master_pin)
+        at, rows, pin, master_pin, equal_figi_origins = _report(source, previous, master_pin, prospective=prospective)
         previous = at
+        for page, row in equal_figi_origins:
+            identity_refusals.extend(_EQUAL_FIGI_ORIGIN.pack(len(source_pins), page, row))
         source_pins.append(pin)
         # Bind only exact same-source query date; no action-date alias invention.
         for event_index in fence_dates.get(at, ()):
             event = events[event_index]
             peers = rows.get(event["source_ticker"], ())
             positive = [row for row in peers if not row["refusal_reasons"]]
+            if prospective and any(_EQUAL_FIGI_REFUSAL in row["refusal_reasons"] for row in peers):
+                event["refusal_reasons"].append(_EQUAL_FIGI_REFUSAL)
             if len(peers) == len(positive) == 1 and not event["refusal_reasons"]:
                 event["same_date_native_class"] = [positive[0]["provider_security_id"], positive[0]["share_class_figi"]]
                 positive_fences[tuple(event["same_date_native_class"])].add(event_index)
@@ -327,6 +420,8 @@ def build_native_reported_anchor_plan(matrix, identity_dates, actions, dictionar
                     flags |= _UNQUALIFIED_VENUE
                 if any(row["active"] is not True for row in peers):
                     flags |= _INACTIVE_LISTING
+                if prospective and any(_EQUAL_FIGI_REFUSAL in row["refusal_reasons"] for row in peers):
+                    flags |= _EQUAL_FIGIS
                 _CELL.pack_into(cell_bytes, (ordinal - 1) * _CELL.size, -1, -1, flags)
                 had_gap.add(symbol)
                 if symbol in last_identity:
@@ -389,32 +484,42 @@ def build_native_reported_anchor_plan(matrix, identity_dates, actions, dictionar
         # Explicitly release all decoded row maps before advancing source iterator.
         del rows, refreshes, representatives, valid_cells, source
     _require(set(buckets) == processed_dates, "every_valid_query_settlement_identity_required")
-    _require(bool(anchors), "no_source_qualified_anchor_candidates")
+    if not prospective:
+        _require(bool(anchors), "no_source_qualified_anchor_candidates")
     for event in events:
         if event["same_date_native_class"] is None:
             event["refusal_reasons"].append("split_native_class_not_authenticated_on_action_date")
         event["refusal_reasons"] = sorted(set(event["refusal_reasons"]))
-    # Query tickets preserve original matrix ordinals, not chronological storage indices.
-    query_plan = references.freeze_native_class_query_plan(matrix, mode="explicit_anchors",
-                                                          selected_query_ordinals=tuple(sorted(selected_ordinals)))
     anchor_bytes = b"".join(_ANCHOR.pack(*values) for values in anchors)
     cells, event_bytes = bytes(cell_bytes), tuple(canonical_json(event).encode() for event in events)
-    header = {"schema": SCHEMA, "policy_sha256": hash_payload(anchor_policy()),
-              "source_matrix_sha256": matrix.sha256, "source_matrix_refusal_count": source_header["refusal_count"],
+    header = {"source_matrix_sha256": matrix.sha256, "source_matrix_refusal_count": source_header["refusal_count"],
               "identity_source_pins": source_pins, "action_source_pins": list(action_pins),
-              "exact_request_budget": len(anchors), "cell_count": source_header["query_count"],
-              "class_label_count": len(class_labels), "split_fence_count": len(events),
-              "class_labels": class_labels, "composites": composites,
-              "packed_cell_bytes": len(cells), "packed_anchor_bytes": len(anchor_bytes),
-              "underlying_query_plan_sha256": query_plan.sha256, "authority": _authority()}
-    raw = canonical_json(header).encode()
-    for item, original_raw, original_table, original_request in archives:
-        _require(item.raw is original_raw and item.table == original_table
-                 and item.request_sha256 == original_request, "original_action_dictionary_changed")
-    digest = _packed_digest(raw, anchor_bytes, cells, event_bytes)
-    obj = object.__new__(NativeReportedAnchorPlan)
-    parts = matrix, query_plan, raw, anchor_bytes, cells, event_bytes, archives, digest
-    names = ("_matrix", "_query_plan", "_header", "_anchors", "_cells", "_events", "_archives", "_digest")
+              "cell_count": source_header["query_count"], "class_label_count": len(class_labels),
+              "split_fence_count": len(events), "class_labels": class_labels, "composites": composites,
+              "packed_cell_bytes": len(cells), "packed_anchor_bytes": len(anchor_bytes)}
+    _check_archive_bindings(archives)
+    if prospective:
+        policy = prospective_anchor_policy()
+        refused_origins = bytes(identity_refusals)
+        header.update(schema=PROSPECTIVE_SCHEMA, policy_sha256=hash_payload(policy), authority=policy["authority"],
+                      selected_anchor_count=len(anchors), selected_query_ordinals=sorted(selected_ordinals),
+                      equal_figi_refusal_count=len(refused_origins) // _EQUAL_FIGI_ORIGIN.size)
+        raw = canonical_json(header).encode()
+        digest = _packed_digest(raw, anchor_bytes, cells, (*event_bytes, refused_origins), schema=PROSPECTIVE_SCHEMA)
+        obj = object.__new__(ProspectiveNativeReportedAnchorPlan)
+        parts = matrix, raw, anchor_bytes, cells, event_bytes, refused_origins, archives, digest
+        names = ("_matrix", "_header", "_anchors", "_cells", "_events", "_identity_refusals", "_archives", "_digest")
+    else:
+        # V2 tickets retain original matrix ordinals and the registered bytes.
+        query_plan = references.freeze_native_class_query_plan(matrix, mode="explicit_anchors",
+                                                              selected_query_ordinals=tuple(sorted(selected_ordinals)))
+        header.update(schema=SCHEMA, policy_sha256=hash_payload(anchor_policy()), exact_request_budget=len(anchors),
+                      underlying_query_plan_sha256=query_plan.sha256, authority=_authority())
+        raw = canonical_json(header).encode()
+        digest = _packed_digest(raw, anchor_bytes, cells, event_bytes)
+        obj = object.__new__(NativeReportedAnchorPlan)
+        parts = matrix, query_plan, raw, anchor_bytes, cells, event_bytes, archives, digest
+        names = ("_matrix", "_query_plan", "_header", "_anchors", "_cells", "_events", "_archives", "_digest")
     for name, value in zip(names, parts):
         object.__setattr__(obj, name, value)
     object.__setattr__(obj, "_anchor", parts)

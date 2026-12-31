@@ -518,3 +518,49 @@ def test_original_owned_directory_reader_survives_publish_only_and_write_open_de
     assert len(read_opens) == 5 and sum(bool(flags & os.O_DIRECTORY) for flags in read_opens) == 4
     assert all(flags & os.O_ACCMODE == os.O_RDONLY and flags & os.O_NOFOLLOW for flags in read_opens)
     assert (retained.read_bytes(), loader.snapshot._file_stamp(retained.stat()), set(directory.iterdir())) == before
+
+
+def test_closed_loader_validates_the_original_terminal_witness_once_per_access(monkeypatch, tmp_path):
+    h = Harness(monkeypatch, tmp_path)
+    with h.load() as context:
+        context.public_summary()
+
+    import sys
+
+    model_code = loader.model.CountEpochLedger._guard.__code__
+    witness_code = loader._ClosureWitness.payload.__code__
+    calls = dict.fromkeys((model_code, witness_code), 0)
+
+    def observe(frame, event, unused):
+        if event == "call" and frame.f_code in calls:
+            calls[frame.f_code] += 1
+
+    original_profile = sys.getprofile()
+    sys.setprofile(observe)
+    try:
+        first = context.closed_summary()
+    finally:
+        sys.setprofile(original_profile)
+    assert calls == {model_code: 1, witness_code: 1}
+    first["authority"]["actual_input_execution_admitted"] = True
+    assert context.closed_summary()["authority"]["actual_input_execution_admitted"] is False
+
+
+@pytest.mark.parametrize("modify_code", [False, True])
+def test_replaced_terminal_witness_reader_cannot_publish_or_revive(monkeypatch, tmp_path, modify_code):
+    h = Harness(monkeypatch, tmp_path)
+    with h.load() as context:
+        context.public_summary()
+
+    def substitute(self, anchor):
+        return {"status": "closed_offline_source_only_slice"}
+
+    with monkeypatch.context() as patch:
+        if modify_code:
+            patch.setattr(loader._ClosureWitness.payload, "__code__", substitute.__code__)
+        else:
+            patch.setattr(loader._ClosureWitness, "payload", substitute)
+        with pytest.raises(loader.CountEpochLoaderRefusal, match="closure_binding_changed"):
+            context.closed_summary()
+    with pytest.raises(loader.CountEpochLoaderRefusal, match="latched_failure"):
+        context.closed_summary()

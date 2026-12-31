@@ -1,7 +1,7 @@
 # Analyst Revisions ETF Strategy V2 — implementation and session record
 
 Status: **Analyst Revisions V2 remains a research lane, not a live-trading
-strategy. Sections 1–351 retain the milestone, review, preregistration, QC
+strategy. Sections 1–352 retain the milestone, review, preregistration, QC
 run, finding, and correction history; the active cross-project look ledger
 is `docs/research/alpha-result.md`. R-117/R-118 have authenticated but
 preliminary bounded-tilt results. R-119 through R-168 include sequential
@@ -914,6 +914,8 @@ Section 351 records the owner's resumed offline lane review. It corrects
 research arithmetic, evidence handling, historical source-pin drift, and
 unused QC runner safeguards. The stronger result validator is prospective.
 The one-shot recovery monitor is paused and live access was not checked.
+Section 352 implements prospective scoring and ingestion corrections and
+records the isolated full-lane test run.
 
 Branch: `codex/strategy-analyst-revisions-v2`
 
@@ -1320,12 +1322,11 @@ claims. Neither category is permitted to overwrite the other.
 
 ## 4. Exact next step
 
-Claude should review section 351 at the exact published correction and
-handoff snapshot. The current owner request covers
-the Analyst Revision V2 code review and corrections. The recovery monitor
-is paused. A4's runtime cause remains unverified and no AR100 result was
-accepted. Consult section 351 before any future decision to resume recovery.
-Access and subscription status were not checked during this offline review.
+Claude should review section 352 at the exact published correction and
+handoff snapshot. The owner kept QuantConnect recovery paused. A4's
+runtime cause remains unverified and no AR100 result was accepted. The
+new research entry points operate on supplied inputs. A future operation
+requires an independently verified authorization and receipt transition.
 The shared look floor remains 344 / 260 / 59 / 699.
 
 Historical section348 scope and results below are context, not renewed use:
@@ -2645,7 +2646,7 @@ blocked by the project-running flag and the current fresh-project contract.
 That narrow interim waiver does not cancel Claude's
 independent review after the final single push. Earlier milestone decisions,
 authorities, provider limitations, profile hashes, physical run identities,
-findings, outcomes, and per-run accounting remain in numbered sections 1–344
+findings, outcomes, and per-run accounting remain in numbered sections 1–352
 and `docs/research/alpha-result.md`; this section is only the current
 navigation and handoff state.
 
@@ -4478,6 +4479,7 @@ Append one row before every push. Never rewrite earlier rows.
 | 2026-11-07 | Codex A4 terminal validation, failed-job diagnosis and Mia resource barrier; section348 | `4117c1a4` -> `bf8e6064` -> `e55d2175` -> this final result/handoff; exactly3commits | New source/DATA-bound D1 status/result contract; separate D2 error-only observer; unused continuation closure corrected, A4 acceptance remains unselected | D1actual2, known A4Runtime Error/all18sources exact; no selected statistics. D2actual2 unknown/no usable error projection. Mia blocked by occupied coding sessions, other projects untouched | Pre-D1 focused251passes5.90s; supplemental122passes0.77s overlap, not summed; native cold213-source guard/203Python compile and two expected red mutations; no fullsuite | I348001 masked logging category confirmed/spent reader frozen; unused closure fixed; runtime cause and Mia consultation remain OPEN. No new launch/look/cell;344/260/59/699 | ONE final matching-lane push, then coding-session release for diagnosis-only Mia; no A5, remaining-six launch, result acceptance or next milestone |
 | 2026-11-07 PST /08 UTC | Claude independent review of the seventeen Codex commits `12889740..30b7d161` (sections 345–348), after the fact | `30b7d161` -> `fd266692` (tests) -> this record commit | All seventeen accepted; section 349 | New guards: a marker scan over the R345–R348 callers and engines, with the spent D1 reader and the v3 notebook deletion held as strict expected failures; fake-versus-real and response-cap requirements documented | 24 range test files 1,323 passed; new file 11 passed, 2 expected failures; final selection 350 passed, 2 expected failures; 3/3 flip proofs; no full suite, no QC/Safari/Mia/provider access; 0 looks, 344/260/59/699 unchanged | 0 P0, 0 P1, 4 P2 (two held by strict expected failures, two documented requirements), 5 P3 | Codex counter-reviews section 349; meet `ARV2R349-003` and `-004` before any further one-use QC operation |
 | 2026-11-07 PST /08 UTC | Codex counter-review of Claude349, section350 | `29b0aebc` -> counter-review corrections -> final handoff; exactly2Codexcommits | Incoming `30b7d161..29b0aebc` contains exactly2Claudecommits, both accepted after test/doc corrections; every349finding disposed | Broader marker scan, real Store/transport synthetic compositions, UNUSED fact/report/semantic/chunk/own-ID corrections; no used source or plan refresh | Final478passes/2historicalxfails2.61s;7memoryregressions caught;4changedPython compiled;213selectedpins unchanged; initial2recordfailures and intermediate1 retained in350.5; no fullsuite | No P0/P1 identified; prospective corrections do not close actual A4 Runtime Error, response/caller gates or Mia barrier;344/260/59/699 unchanged | ONE final matching-lane push; Claude should review exact350corrections; no next milestone, QC/Mia call, new reader, A5 or remaining-arm run in this round |
+| 2026-12-30 PST /31 UTC | Versioned Analyst Revision scoring and ingestion corrections and isolated full lane execution | `a8b4d48d` through `42ad93ac` and this record commit | Section 352, review pending | Versioned breadth, timestamp and revision-lineage handling, and preliminary host inventory corrected | 38,721 passes, 959 skips, four expected failures, zero unexpected failures after reconciled reruns | ARV2R351-011 and -012 corrected prospectively, ARV2R351-013 open | One final matching-branch push, QuantConnect recovery paused |
 
 ## 6. Project-wide `main` synchronization conflict review, 2026-08-31
 
@@ -80181,3 +80183,105 @@ rights, new versioned fixes for the relevant frozen defects, verified
 response models and an accepted successor AR100 result before remaining
 arms. The earlier 344 shared / 260 development / 59 infrastructure /
 699 accepted-cell floor has not changed.
+
+## 352. Versioned Analyst Revision scoring and ingestion corrections, 2026-12-30 PST
+
+The owner requested fixes for the remaining scoring and ingestion findings
+in section 351, full Analyst Revision lane testing, and a single final push.
+The designated worktree and matching local, tracking and remote branch
+started clean at `a8b4d48dd4854ae0d5df90d6741f086ecf5932df`. The code
+correction is `2c885769d80c8f4f98332a4d0ce5d62ecef347b7`. The full
+suite also reproduced a host-inventory failure in the preliminary QC
+adapter. The correction `9bb1122baee07081fdcf520c893a3bd095707322`
+binds two reachable helpers outside the inventoried research directories,
+`arv2_r298_recovery_evidence.py` and `arv2_r327_available_history_period.py`.
+The existing closure comparison verifies both dependencies. Fresh
+preliminary plans bind the expanded inventory, so old signatures cannot
+authorize the expanded closure.
+
+| Finding | Disposition | Correction |
+|---|---|---|
+| ARV2R351-011 | P2 corrected in prospective scoring | `scoring_v2` bounds the rounded positive inverse-Herfindahl ratio by its proven one-to-count interval. The existing 50-digit policy, near-zero threshold, and separate institution and catalyst groups still determine breadth. `stock_signal_v2` exposes structural scoring and diagnostics. `production_scoring_v2` exposes the paired precontrol scorer with exact authenticated input authority, complete two-arm census and typed, source-derived revalidation. Both use context-free absolute values so ambient Decimal precision cannot round the input masses first. |
+| ARV2R351-012 | P2 corrected in prospective ingestion | `ingestion_v2` exposes Benzinga snapshot audit, normalization-refusal census and production input batch builders with versioned, revalidatable outputs. UTC conversion outside the representable range becomes a row refusal. Explicit revision metadata requires a string kind, an exact nonnegative integer sequence, and consistent predecessor identity. Sequence zero is original without a predecessor. A positive sequence is a correction or withdrawal with a valid non-self predecessor. Unrelated parsing failures propagate. |
+| ARV2R351-013 | P3 remains open | Snapshot page file-type checking is separately scoped from the scoring and ingestion cases addressed here. |
+
+The new functions are explicit entry points. Previously pinned callers and
+their source remain frozen. The paired scorer consumes existing authenticated
+production inputs and emits versioned precontrol research evidence. Paired
+scoring of a new ingestion batch requires a reviewed receipt transition.
+The normalization census still grants zero canonical events. No new source
+rights, semantic contract, fit, deployment or trading authorization was
+issued. Both spent A4 source plans still match all 210 and 213 pins.
+
+The recovery automation was confirmed paused. No QuantConnect, Mia, live
+provider, subscription, credential, production artifact, run, look or
+accepted result cell was accessed or added. A4 remains unaccepted. The shared
+look floor is 344 shared / 260 development / 59 infrastructure / 699 accepted
+cells. The previously recorded admissions and formal, paper and live gates
+remain in effect.
+
+The lane run included every `tests/analyst_revisions_v2/test_*.py` module,
+the four top-level Analyst Revision modules, the active-document suite,
+and the ML import-boundary suite. Python 3.13.15 used an empty environment
+with explicit local paths, `-B --noconftest --ignore=artifacts`, disabled
+plugin autoload, and `-p no:cacheprovider`. The native policy denied remote
+network access, production artifacts, USB volumes, and Keychain files and
+the credential CLI. Temporary, log, cache and pycache paths lived inside
+the designated checkout. The HTTP transport module used a separate
+loopback-only profile. The all-routes native-channel cases ran under an
+actual source-derived worker policy with additive suite denials.
+A harmless in-sandbox probe checked the worker's network and write scope.
+
+Test changes keep synthetic receipt pairs and child runtime directories
+inside isolated scratch. Private fixture guards check only the exact
+optional historical package before a loader runs. A macOS probe identifies
+the precise native sandbox application refusal before skipping the
+affected nested-policy integration cases. Synthetic child, journal,
+descriptor and exit assertions still run in their applicable cases.
+Cold-import test bounds were adjusted for the real nonoperational help
+and inherited-descriptor checks. Operational profiles and time budgets
+are unaffected by those test edits. Those changes are committed as
+`71e5c7215f9a4d8275a2425d4f6669bd099c665f`. Two isolated
+receipt-validator tests use synthetic typed receipts, each with a positive
+control, while their separate original-descriptor tests still exercise
+the native metadata checks. The Plain Readiness test recognizes the already
+recorded section 330 source-byte correction through the existing test
+manifest. The operational source pin remains historical. The later
+test-only commit `31efb867a47317cfd7afa2baa4609b11173a6552` gives the R336
+CLI alarm test the same fresh entry deadline a new process would receive.
+All 94 tests in that module passed in 0.57 s on rerun. Commit
+`42ad93ac11f9807a4eb95240449acfde9fd0d439` makes the analogous
+test-only change for the R329 launcher. All 79 tests in that module
+passed in 6.86 s on rerun.
+
+Focused results overlap the full lane census. The final successor and
+import-firewall batch passed 201 tests in 255.24 s. The preliminary adapter
+passed 351 tests with one profile skip in 651.57 s. Its three direct
+consumer modules passed 284 tests in 261.43 s. The paired production and
+physical scoring, truth and evidence-composition replay passed 65 tests
+in 2,496.36 s. The loopback transport module passed 73 tests in 14.32 s
+and the separately isolated native worker passed 10 in 87.76 s.
+All 95 added or modified Python files compiled in memory and ordinary
+diff checks passed.
+
+The complete collected lane census was 39,684 tests across 585 test modules
+in 102.57 s. The initial 19-shard execution covered 39,656 cases and
+counted 38,455 passes, 555 skips, four expected historical failures,
+234 failures, 408 setup errors and 32 warning reports, including fork
+deprecation warnings. The initial suite command exited 1. The affected
+code and fixture reruns yielded 4,311 distinct dispositions, with 4,283
+overlapping the initial shards and 28 new cases. Each final disposition
+was counted once. The full reconciled result was **38,721 passed,
+959 skipped, four expected failures, zero unexpected failures or errors**.
+Every collected case received a disposition. The slowest initial shard
+took 3,544.72 s including process startup. Skips cover inaccessible
+optional historical packages, unsupported nested native sandbox application,
+Windows-only junction checks and one profile-specific case. The four
+strict expected failures retain the historical R340 and R349 guards.
+No native synthetic pass authenticates a provider connection or proves
+production custody, QC access or strategy readiness.
+
+Claude should review this exact published range
+(`a8b4d48d` through the section-352 handoff) under the standing lane
+workflow. Independent review and any future operational receipt
+transition are pending. QuantConnect recovery stays paused.

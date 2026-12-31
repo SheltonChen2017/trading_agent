@@ -306,7 +306,26 @@ def audit_benzinga_snapshot(snapshot: VerifiedSnapshot) -> BenzingaIngestAuditV2
     )
 
 def revalidate_benzinga_ingest_audit(audit: BenzingaIngestAuditV2) -> BenzingaIngestAuditV2:
-    if type(audit) is not BenzingaIngestAuditV2 or audit_benzinga_snapshot(audit.snapshot) != audit:
+    if (
+        type(audit) is not BenzingaIngestAuditV2
+        or type(audit.audit_sha256) is not str
+        or type(audit.records) is not tuple
+        or type(audit.refusals) is not tuple
+    ):
+        raise RatingsIngestError("V2 ingest audit is not source-derived")
+    # A string-valued enum and its raw string compare equal. Check the typed
+    # terminals before comparing the candidate census with the rebuilt source.
+    for record in audit.records:
+        if type(record) is not BenzingaRatingRecord:
+            raise RatingsIngestError("V2 ingest audit is not source-derived")
+        record.__post_init__()
+        record.source_locator.__post_init__()
+    for refusal in audit.refusals:
+        if type(refusal) is not RatingsIngestRefusal:
+            raise RatingsIngestError("V2 ingest audit is not source-derived")
+        refusal.__post_init__()
+        refusal.source_locator.__post_init__()
+    if audit_benzinga_snapshot(audit.snapshot) != audit:
         raise RatingsIngestError("V2 ingest audit is not source-derived")
     return audit
 
@@ -363,6 +382,16 @@ def revalidate_normalization_refusal_census(
 ) -> NormalizationRefusalCensusV2:
     if type(result) is not NormalizationRefusalCensusV2:
         raise NormalizationContractError("normalization requires its exact V2 result type")
+    if type(result.census_sha256) is not str or type(result.refusals) is not tuple:
+        raise NormalizationContractError("V2 normalization census is not source-derived")
+    for refusal in result.refusals:
+        if (
+            type(refusal) is not NormalizationRefusal
+            or type(refusal.reason) is not RefusalReason
+            or type(refusal.source_locator) is not SourceRowLocator
+        ):
+            raise NormalizationContractError("V2 normalization census is not source-derived")
+        refusal.source_locator.__post_init__()
     rebuilt = build_normalization_refusal_census(result.snapshot, provenance=result.provenance)
     if rebuilt != result:
         raise NormalizationContractError("V2 normalization census is not source-derived")
@@ -631,14 +660,18 @@ def build_production_input_batch(
 def revalidate_production_input_batch(batch: ProductionInputBatchV2) -> ProductionInputBatchV2:
     if type(batch) is not ProductionInputBatchV2:
         raise ProductionInputError("input batch requires the exact V2 type")
+    if type(batch.batch_sha256) is not str:
+        raise ProductionInputError("V2 production input batch is not source-derived")
     if type(batch.admissions) is not tuple or any(
         type(row) is not RowAdmission for row in batch.admissions
     ):
         raise ProductionInputError("V2 batch requires an exact tuple of row admissions")
     for row in batch.admissions:
         row.__post_init__()
+        row.source_locator.__post_init__()
         if row.normalized_row is not None:
             row.normalized_row.__post_init__()
+            row.normalized_row.source_locator.__post_init__()
     rebuilt = build_production_input_batch(batch.evidence_authority, signal_arm=batch.signal_arm)
     if rebuilt != batch:
         raise ProductionInputError("V2 production input batch is not source-derived")

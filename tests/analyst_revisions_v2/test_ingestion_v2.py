@@ -43,6 +43,30 @@ def test_benzinga_snapshot_versions_refuse_one_utc_overflow_without_losing_valid
         legacy_ingest.revalidate_benzinga_ingest_audit(audit)
 
 
+def test_benzinga_revalidation_rejects_equal_untyped_rating_action(tmp_path):
+    snapshot = _benzinga_snapshot(tmp_path / "snapshot", [benzinga_row("valid")])
+    audit = v2.audit_benzinga_snapshot(snapshot)
+    record = dataclasses.replace(audit.records[0])
+    object.__setattr__(record, "action", record.action.value)
+    tampered = dataclasses.replace(audit, records=(record,))
+    assert tampered == audit
+    with pytest.raises(legacy_ingest.RatingsIngestError, match="must be a RatingAction"):
+        v2.revalidate_benzinga_ingest_audit(tampered)
+
+
+def test_benzinga_revalidation_rejects_equal_untyped_refusal_reason(tmp_path):
+    snapshot = _benzinga_snapshot(tmp_path / "snapshot", [
+        benzinga_row("invalid", last_updated="invalid"),
+    ])
+    audit = v2.audit_benzinga_snapshot(snapshot)
+    refusal = dataclasses.replace(audit.refusals[0])
+    object.__setattr__(refusal, "reason", refusal.reason.value)
+    tampered = dataclasses.replace(audit, refusals=(refusal,))
+    assert tampered == audit
+    with pytest.raises(legacy_ingest.RatingsIngestError, match="refusal reason has the wrong type"):
+        v2.revalidate_benzinga_ingest_audit(tampered)
+
+
 def test_benzinga_refusal_precedence_matches_audit_contract(tmp_path):
     rows = [
         benzinga_row("dup", last_updated="9999-12-31T23:59:59-01:00"),
@@ -134,6 +158,34 @@ def test_normalization_keeps_precedence_and_canonical_event_access_closed(tmp_pa
     snapshot, provenance = _normalization_census(tmp_path / "canonical", [legal])
     with pytest.raises(legacy_normalization.NormalizationContractError, match="zero-access"):
         v2.build_normalization_refusal_census(snapshot, provenance=provenance)
+
+
+def test_normalization_revalidation_rejects_equal_untyped_refusal_reason(tmp_path):
+    row = raw_row(2020, "missing-event")
+    row.pop("provider_event_id")
+    snapshot, provenance = _normalization_census(tmp_path / "snapshot", [row])
+    result = v2.build_normalization_refusal_census(snapshot, provenance=provenance)
+    refusal = legacy_normalization.NormalizationRefusal.from_record(
+        result.refusals[0].to_record()
+    )
+    object.__setattr__(refusal, "reason", refusal.reason.value)
+    tampered = dataclasses.replace(result, refusals=(refusal,))
+    assert tampered == result
+    with pytest.raises(legacy_normalization.NormalizationContractError, match="not source-derived"):
+        v2.revalidate_normalization_refusal_census(tampered)
+
+
+def test_positive_sequence_tombstone_uses_normal_refusal_precedence(tmp_path):
+    row = raw_row(2020, "tombstone")
+    row.update(
+        revision_kind="tombstone",
+        revision_sequence=2,
+        supersedes_event_version_id="previous-1",
+        identity_mapping_status="ambiguous",
+    )
+    snapshot, provenance = _normalization_census(tmp_path / "snapshot", [row])
+    result = v2.build_normalization_refusal_census(snapshot, provenance=provenance)
+    assert result.refusals[0].reason is legacy_normalization.RefusalReason.AMBIGUOUS_IDENTITY_MAPPING
 
 
 @pytest.mark.parametrize("arm", list(legacy_production.SignalArm))

@@ -127,7 +127,7 @@ def _candidate(raw, arm):
     return report
 
 
-def _scope(plan, arm, operation=None, git_head=None):
+def _scope(plan, arm):
     project = _project(arm)
     _match(plan, {"mode": "production", "project_id": project, "arm": arm,
         "project_registration_key": api.PROJECT_KEYS[arm],
@@ -135,9 +135,6 @@ def _scope(plan, arm, operation=None, git_head=None):
         "project_bindings_sha256": job_status.REGISTRY_SHA256})
     actual_head = _hex(plan["git_head"], 40)
     actual_operation = _identity(plan["operation_id"])
-    if (git_head is not None and actual_head != git_head or
-            operation is not None and actual_operation != operation):
-        _fail()
     return actual_operation, actual_head
 
 
@@ -159,7 +156,7 @@ def _successful_rows(result, operation, names):
     return dict(zip(names, rows))
 
 
-def _launch(evidence, candidate, raw, source_head):
+def _launch(evidence, candidate, raw):
     if type(evidence) is not tuple or len(evidence) != 2:
         _fail()
     action, result = evidence
@@ -171,7 +168,7 @@ def _launch(evidence, candidate, raw, source_head):
     _match(action["financial_spec"], {key: candidate[key] for key in ("arm", "attempt",
         "operation_id", "latest_owner_instruction_sha256", "prior_attempts_looks_sha256")})
     plan = action["api_plan"]
-    operation, actual_head = _scope(plan, arm, git_head=source_head)
+    operation, actual_head = _scope(plan, arm)
     _match(plan, {"candidate_config_sha256": candidate["config_sha256"], "candidate_attempt": attempt})
     requests = plan["requests"]
     if type(requests) is not list or len(requests) != 3:
@@ -383,19 +380,20 @@ def _live_inventory(inventories, launches, terminal, carrier_child):
     return active
 
 
-def next_arm(*, source_head, candidate_reports, launch_receipts, terminal_observations,
+def next_arm(*, candidate_reports, launch_receipts, terminal_observations,
         inventories, off_accounting=None):
     """Return the next arm in sequence, or None while work is active or complete.
 
-    `source_head` names the fixed financial source at launch. The later native
-    observer and status reads may have a distinct actual HEAD and are compared
-    to their own plans and receipts. Inventories must be current, complete,
+    Each launch, observer and status read is compared to its own plan and
+    receipts at its own actual HEAD: a record or review commit between two arms
+    must not strand the study. The financial source stays fixed because every
+    earlier launch must carry the candidate report, source hashes and sizes that
+    are regenerated here from the current source. Inventories must be current, complete,
     claimed safe projections for the five registered projects. A failed OFF
     terminal or accounting replay refuses any signal arm. Later arms may follow
     a known terminal failure of a preceding signal arm, without resetting it.
     """
     try:
-        _hex(source_head, 40)
         _closed(candidate_reports, ARM_ORDER)
         if type(launch_receipts) is not dict or type(terminal_observations) is not dict:
             _fail()
@@ -405,8 +403,8 @@ def next_arm(*, source_head, candidate_reports, launch_receipts, terminal_observ
         candidates = {arm: _candidate(candidate_reports[arm], arm) for arm in ARM_ORDER}
         if len({row["config_sha256"] for row in candidates.values()}) != len(ARM_ORDER):
             _fail()
-        launches = {arm: _launch(launch_receipts[arm], candidates[arm], candidate_reports[arm],
-            source_head) for arm in prior}
+        launches = {arm: _launch(launch_receipts[arm], candidates[arm], candidate_reports[arm])
+            for arm in prior}
         jobs = {job for job, _ in launches.values()}
         if len(jobs) != len(launches):
             _fail()

@@ -1,7 +1,10 @@
 """Synthetic native execution hooks and one-session carry regression tests."""
 
+import ast
 from datetime import date, datetime, time, timedelta, timezone
 from fractions import Fraction
+import hashlib
+import json
 from pathlib import Path
 from types import ModuleType, SimpleNamespace as NS
 from zoneinfo import ZoneInfo
@@ -197,6 +200,28 @@ def test_carry_rechecks_nav_and_late_same_session_event_custody(layer):
         layer._log_audit("ACTION", {"security_id": SID, "utc": clock(DAY, 17).isoformat()})
 
 
+def test_split_rounding_dust_in_engine_cash_does_not_stop_a_later_carry(layer):
+    held, security, bar = source(layer)
+    layer.at(DAY)
+    assert layer._carry_capture(held, security, bar, clock(DAY, 16), layer.utc_time)
+    row = nav(DAY, bar.end_time, cash_residual="0.0000000000000000000000004")
+    row["nav_ledger_residual"] = row["cash_ledger_residual"]
+    layer._log_audit("NAV", row)
+    assert layer._mark_verification_summary()["valuation_only_carry_count"] == 1
+
+
+def test_split_action_journals_the_ledger_cash_in_lieu_price_once(layer):
+    split = {"action": "split", "security_id": SID, "utc": clock(DAY, 0).isoformat(),
+        "value": Fraction(2, 3), "occurred": True}
+    layer._carry_split_prices[SID] = Fraction(10)
+    layer._log_audit("ACTION", split)
+    layer._log_audit("ACTION", {**split, "occurred": False})
+    layer._log_audit("ACTION", {**split, "action": "dividend"})
+    first, second, dividend = (payload for _, payload in layer.records[-3:])
+    assert first == {**split, "cash_in_lieu_price": Fraction(10)}
+    assert second["cash_in_lieu_price"] is None and "cash_in_lieu_price" not in dividend
+
+
 def test_repeated_close_read_must_match_exact_fresh_capture(layer):
     layer.at(PREVIOUS)
     symbol = NS(id=SID)
@@ -293,7 +318,7 @@ def test_static_carry_overlays_exist_in_all_five_frozen_outputs(arm):
     sources = {name: (ROOT / name).read_bytes() for name in old_bundle.REQUIRED_SOURCES}
     files, _ = old_tests.build(sources, arm)
     result = render.render(files, arm=arm, runtime_raw=RUNTIME.read_bytes())
-    changed = {"main.py", "extended_algorithm_successor.py", "comparison_20261028_algorithm.py"}
+    changed = {"main.py", "extended_core.py", "extended_algorithm_successor.py", "comparison_20261028_algorithm.py"}
     if arm != "cap_off":
         changed.add("comparison_20261028_multi_algorithm.py")
     assert set(result) == set(files)
@@ -315,3 +340,83 @@ def test_static_carry_overlays_exist_in_all_five_frozen_outputs(arm):
     for name in changed:
         assert 0 < len(result[name]) <= 60000
         compile(result[name], name, "exec")
+    assert (b"self._cash_ledger += remainder * price\n"
+        b"                    self._carry_split_prices[key[0]] = price\n") in result["extended_core.py"]
+
+
+@pytest.fixture(scope="module")
+def rendered_mixin():
+    """The exact fixed-SID guard class of the rendered cloud main, with stub globals."""
+    sources = {name: (ROOT / name).read_bytes() for name in old_bundle.REQUIRED_SOURCES}
+    files, _ = old_tests.build(sources, "cap_off")
+    text = render.render(files, arm="cap_off", runtime_raw=RUNTIME.read_bytes())["main.py"].decode()
+    tree = ast.parse(text)
+    # QC flattens this class into the final algorithm, so locate it by its methods.
+    node = next(item for item in tree.body if isinstance(item, ast.ClassDef)
+        and any(getattr(part, "name", "") == "_sid_cash_native_history" for part in item.body))
+    wanted = {"_sid_cash_digest_id", "_sid_cash_digest_symbol", "_sid_cash_retain_refused_journal",
+        "on_end_of_algorithm"}
+    node.body = [part for part in node.body if getattr(part, "name", "") in wanted]
+    assert {part.name for part in node.body} == wanted
+    node.name, node.bases, node.keywords, node.decorator_list = "Guard", [ast.Name("Parent", ast.Load())], [], []
+    ended = []
+
+    class Parent:
+        def on_end_of_algorithm(self):
+            ended.append(self)
+
+    scope = {"Parent": Parent, "hashlib": hashlib, "_sid_cash_id": lambda value: value,
+        "_carry_core": NS(exact_json=lambda value: json.dumps(value, sort_keys=True)),
+        "_sid_cash_text_digest": lambda sid: hashlib.sha256(sid.encode()).hexdigest(),
+        "_sid_cash_fail": lambda: (_ for _ in ()).throw(ValueError("refused"))}
+    exec(compile(ast.fix_missing_locations(ast.Module([node], [])), "main.py", "exec"), scope)
+    return scope["Guard"], ended
+
+
+def test_rendered_guard_parses_and_hashes_each_identity_once(rendered_mixin):
+    parsed = []
+
+    class Identifier(str):
+        @staticmethod
+        def parse(value):
+            parsed.append(value)
+            return Identifier(value)
+
+    class Symbol:
+        def __init__(self, sid):
+            self.id = Identifier(sid)
+
+    guard = rendered_mixin[0]()
+    guard._sid_cash_digests = {}
+    native = NS(SecurityIdentifier=Identifier, Symbol=Symbol)
+    for _ in range(3):
+        for sid in ("A", "B"):
+            expected = hashlib.sha256(sid.encode()).hexdigest()
+            assert guard._sid_cash_digest_symbol(Symbol(sid), native) == expected
+            assert guard._sid_cash_digest_id(sid, native) == expected
+    assert sorted(parsed) == ["A", "A", "B", "B"]
+    with pytest.raises(ValueError, match="refused"):
+        guard._sid_cash_digest_symbol(NS(id=Identifier("A")), native)  # Untyped input is never cached past.
+
+
+@pytest.mark.parametrize("export_fails", (False, True))
+def test_refused_terminal_census_exports_the_journal_and_still_fails(rendered_mixin, export_fails):
+    kind, ended = rendered_mixin
+    guard, logs, rows = kind(), [], []
+
+    def export(store):
+        assert store == "store" and rows
+        if export_fails:
+            raise ValueError("store refused")
+        return {"index_key": "private"}
+
+    def refuse():
+        raise RuntimeError("terminal census refused")
+
+    guard._sid_cash_native_history = refuse
+    guard._log_audit = lambda name, payload: rows.append((name, payload))
+    guard._evidence, guard.object_store, guard.log = NS(export=export), "store", logs.append
+    with pytest.raises(RuntimeError, match="terminal census refused"):
+        guard.on_end_of_algorithm()
+    assert rows == [("COVERAGE", {"kind": "sid_cash_native_history_refused"})] and not ended
+    assert logs == ([] if export_fails else ['CMP28_REFUSED_EVIDENCE_INDEX {"index_key": "private"}'])

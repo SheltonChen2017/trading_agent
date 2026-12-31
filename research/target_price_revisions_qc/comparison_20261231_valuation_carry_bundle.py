@@ -42,8 +42,8 @@ OWNER_SHA256 = _sha(OWNER_INSTRUCTION.encode("utf-8"))
 PINS = {
     **predecessor.PINS,
     PREDECESSOR_MODULE: PREDECESSOR_SHA256,
-    RENDER_PATH: "f260a4b26b6695eaf2720b62d43c8d5da8411a51c7a0f165bc244d5cfde4f9d0",
-    RUNTIME_PATH: "fb0352fa06f22f7b96d45867a71c07b61521aa0d23686f13029dd2efb8c92a6f",
+    RENDER_PATH: "24be80309a6e0172dac445e609191bc24a8a38a36da414c923469164460049a9",
+    RUNTIME_PATH: "e7d3c2b3f43c2653260a8bb9cde2b8fe3a3771fc5a89f5acad7cfbb741419f9f",
 }
 REQUIRED_SOURCES = frozenset(PINS)
 
@@ -117,9 +117,10 @@ def build_cash_candidate(*, public_sources, project_bindings_raw,
             _fail()
         changed = {name for name in files if files[name] != prior_files[name]}
         # The carry transform may change these algorithm files and the rendered
-        # main only. The existing policy, inputs, calendar and accounting
-        # journal storage modules are pinned byte for byte.
-        permitted = {"main.py", "extended_algorithm_successor.py", "comparison_20261028_config.py",
+        # main, plus the one line of the cash ledger that keeps a split's
+        # cash-in-lieu price. Policy, inputs, calendar and journal storage
+        # modules are pinned byte for byte.
+        permitted = {"main.py", "extended_core.py", "extended_algorithm_successor.py", "comparison_20261028_config.py",
             "comparison_20261028_algorithm.py", "comparison_20261028_multi_algorithm.py"}
         if (not {"main.py", driver, "comparison_20261028_config.py"} <= changed
                 or not changed <= permitted):

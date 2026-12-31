@@ -591,7 +591,8 @@ def test_corrections_leave_other_reviewed_runtime_functions_unchanged():
         if isinstance(node, (ast.FunctionDef, ast.ClassDef))}
     current = {node.name: ast.dump(node, include_attributes=False) for node in ast.parse(Path(r.__file__).read_bytes()).body
         if isinstance(node, (ast.FunctionDef, ast.ClassDef))}
-    added = {"_assemble_runtime", "_carry_actions_clean", "_carry_note", "_carry_plan_valid"}
+    added = {"_assemble_runtime", "_carry_actions_clean", "_carry_note", "_carry_plan_valid",
+        "_split_cash", "_split_prices"}
     changed = {"_audit_accounting", "_expected", "_identity", "_mask_replay", "_native_history",
         "_render_runtime", "_replay_chunks", "_validate", "build_runtime_helpers"}
     assert set(current) == set(old) | added

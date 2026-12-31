@@ -243,7 +243,7 @@ def row(identity, name, state):
 
 def case(*states, include_accounting=False):
     inputs = {
-        "source_head": HEAD, "candidate_reports": {arm: candidate_raw(arm) for arm in gate.ARM_ORDER},
+        "candidate_reports": {arm: candidate_raw(arm) for arm in gate.ARM_ORDER},
         "launch_receipts": {}, "terminal_observations": {}, "inventories": {
             arm: {"project_id": gate._project(arm), "jobs": []} for arm in gate.ARM_ORDER},
     }
@@ -341,12 +341,26 @@ def test_inventory_has_to_include_exact_terminal_child():
         gate.next_arm(**scope)
 
 
-def test_launch_source_head_and_receipt_integrity_stay_bound():
-    scope = case("Completed", include_accounting=True)
-    scope["source_head"] = STATUS_HEAD
+def test_a_record_commit_between_arms_keeps_the_study_but_changed_source_does_not():
+    scope = case("Completed", "Completed", include_accounting=True)
+    action, result = scope["launch_receipts"]["cap_tilt_50"]
+    action["api_plan"]["git_head"] = result["git_head"] = "9" * 40  # OFF launched from HEAD.
+    result.update(action_sha256=digest(wire(action)), plan_sha256=digest(wire(action["api_plan"])))
+    seal(result)
+    assert gate.next_arm(**scope) == "cap_tilt_100"
+    result["git_head"] = HEAD  # The receipt must still name its own launch commit.
+    seal(result)
     with pytest.raises(gate.ProgressionRefusal):
         gate.next_arm(**scope)
-    scope["source_head"] = HEAD
+    scope = case("Completed", include_accounting=True)
+    changed = {**candidate("cap_off"), "source_template_closure_sha256": "8" * 64}
+    scope["candidate_reports"]["cap_off"] = wire(changed) + b"\n"
+    with pytest.raises(gate.ProgressionRefusal):
+        gate.next_arm(**scope)
+
+
+def test_launch_receipt_integrity_stays_bound():
+    scope = case("Completed", include_accounting=True)
     scope["launch_receipts"]["cap_off"][1]["receipt"]["sha256"] = "a" * 64
     with pytest.raises(gate.ProgressionRefusal):
         gate.next_arm(**scope)

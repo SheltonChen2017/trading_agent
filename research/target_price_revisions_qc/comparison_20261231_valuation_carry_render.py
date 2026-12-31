@@ -7,6 +7,7 @@ _MAIN = "main.py"
 _OFF = "comparison_20261028_algorithm.py"
 _MULTI = "comparison_20261028_multi_algorithm.py"
 _EXECUTION = "extended_algorithm_successor.py"
+_CORE = "extended_core.py"
 
 
 class CarryRenderRefusal(ValueError):
@@ -31,6 +32,59 @@ def _data(text):
     return raw
 
 
+def _without_comment_lines(text):
+    """Drop whole-line comments only; the parsed program must stay identical."""
+    slim = "\n".join(line for line in text.split("\n") if not line.lstrip().startswith("#"))
+    if ast.dump(ast.parse(slim)) != ast.dump(ast.parse(text)):
+        _fail()
+    return slim
+
+
+_SPLIT_CASH = "                    self._cash_ledger += remainder * price\n"
+_DIGEST_STATE = '        self._sid_cash_state = {"guard_calls": 0, "masked_decisions": 0,\n'
+_DIGEST_ID = """        sid = _sid_cash_id(sid)
+        try:
+"""
+_DIGEST_SYMBOL = """        sid = _sid_cash_id(str(symbol.id))
+        try:
+"""
+_KNOWN_DIGEST = """        if sid in self._sid_cash_digests:
+            return self._sid_cash_digests[sid]
+        try:
+"""
+_DIGEST_RESULT = "        return _sid_cash_text_digest(sid)\n"
+_NEW_DIGEST_RESULT = """        self._sid_cash_digests[sid] = _sid_cash_text_digest(sid)
+        return self._sid_cash_digests[sid]
+"""
+_END = """    def on_end_of_algorithm(self):
+        self._sid_cash_native_history()
+"""
+_NEW_END = """    def _sid_cash_retain_refused_journal(self):
+        try:
+            self._log_audit("COVERAGE", {"kind": "sid_cash_native_history_refused"})
+            pointer = self._evidence.export(self.object_store)
+            self.log("CMP28_REFUSED_EVIDENCE_INDEX " + _carry_core.exact_json(pointer))
+        except Exception:
+            pass
+
+    def on_end_of_algorithm(self):
+        try:
+            self._sid_cash_native_history()
+        except Exception:
+            self._sid_cash_retain_refused_journal()
+            raise
+"""
+
+
+def _terminal_and_digest_hooks(text):
+    """Keep a refused run's journal, and hash each fixed native identity once."""
+    text = _replace(text, _DIGEST_STATE, "        self._sid_cash_digests = {}\n" + _DIGEST_STATE)
+    for old in (_DIGEST_ID, _DIGEST_SYMBOL):
+        text = _replace(text, old, old.replace("        try:\n", _KNOWN_DIGEST))
+    text = _replace(text, _DIGEST_RESULT, _NEW_DIGEST_RESULT)
+    return _replace(text, _END, _NEW_END)
+
+
 def _main(raw, runtime, *, arm):
     module, cls = ("comparison_20261028_algorithm", "ComparisonOffAlgorithm") if arm == "cap_off" else (
         "comparison_20261028_multi_algorithm", "ComparisonMultiAlgorithm")
@@ -43,7 +97,8 @@ def _main(raw, runtime, *, arm):
     replacement = f"import {module} as candidate\n\n" + runtime.rstrip() + (
         "\n\n\nclass _ResourceRecoveryLayer(_ValuationCarryLayer):")
     text = _replace(text, anchor, replacement)
-    return _replace(text, "\ndel _ResourceRecoveryLayer\n", "\ndel _ResourceRecoveryLayer, _ValuationCarryLayer\n")
+    text = _replace(text, "\ndel _ResourceRecoveryLayer\n", "\ndel _ResourceRecoveryLayer, _ValuationCarryLayer\n")
+    return _without_comment_lines(_terminal_and_digest_hooks(text))
 
 
 _OLD_DAILY = '''                    last = security.get_last_data()
@@ -158,6 +213,8 @@ def render(files, *, arm, runtime_raw):
             "self.add_security(symbol, Resolution.MINUTE, fill_forward=symbol == clock,")
         execution = _replace(execution, _OLD_PRIOR, _NEW_PRIOR)
         result[_EXECUTION] = _data(_replace(execution, _OLD_HOLDINGS, _NEW_HOLDINGS))
+        result[_CORE] = _data(_replace(files[_CORE].decode("ascii"), _SPLIT_CASH,
+            _SPLIT_CASH + "                    self._carry_split_prices[key[0]] = price\n"))
         if arm != "cap_off":
             multi = _without_stock_fill_forward(files[_MULTI].decode("ascii"), label="sleeve")
             result[_MULTI] = _data(_replace(multi, _OLD_HOLDINGS, _NEW_HOLDINGS))

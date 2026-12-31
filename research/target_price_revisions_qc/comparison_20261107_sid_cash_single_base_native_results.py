@@ -25,7 +25,7 @@ api, projects, ops, evidence = financial.api, financial.projects, financial.ops,
 MODULE = 'research/target_price_revisions_qc/comparison_20261107_sid_cash_single_base_native_results.py'
 SOURCE_EPOCH = 'TPR-SID-CASH-SINGLE-BASE-NATIVE-RESULTS-20261107-v3'
 FINANCIAL_ACTIONS_SHA256 = 'ab7717f86a3e3061ed50bb06adb56f2733b19b313d90dbd1edb9a09a52502eec'
-RESULTS_SHA256 = 'b788c088aef79e6f896a988a08cdc48acc4dd9f32339bba998e6427815eb0cc8'
+RESULTS_SHA256 = '8c3fa795d594c71c04cd7c4b64df928596a5a997ba0a4334e8e0ada2b3083263'
 STATUS_SHA256 = '80fbb43fa13d7fdf2e42b060d679c1010789c2e01d58c2ef86980ad7b16c9a33'
 PRIVATE_ROOT = ops.PRIVATE_PARENT / cash_bundle.STUDY_ID / 'single-base-native-results-actions-20261107-v3'
 NATIVE_ROOT = ops.PRIVATE_PARENT / cash_bundle.STUDY_ID / 'single-base-native-results-receipts-20261107-v3'
@@ -331,7 +331,7 @@ class Main(QCAlgorithm):
 
 CARRY_MODULE = 'research/target_price_revisions_qc/comparison_20261231_valuation_carry_native_results.py'
 CARRY_SOURCE_EPOCH = 'TPR-SID-CASH-VALUATION-CARRY-NATIVE-RESULTS-20261231-v1'
-CARRY_RESULTS_SHA256 = 'eebcd78264d50b4d1ece76264423e80f58467106b9499ef2943b43a9993e4513'
+CARRY_RESULTS_SHA256 = 'b8a872b211d71698e55ca3ac0fe71b02c26064976238aa83d6de8c1cc698efd4'
 
 
 def _variant(carry):

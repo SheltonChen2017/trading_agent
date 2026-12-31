@@ -90,6 +90,8 @@ _CARRY_KEYS = frozenset(("record_type", "schema", "session", "security_id",
     "config_sha256", "policy_sha256", "calendar_sha256", "source_template_closure_sha256"))
 _CARRY_COUNTS = frozenset(("valuation_only_carry_count", "valuation_only_carry_sessions", "deferred_stale_trades"))
 _CARRY_DEFERRED = "valuation_carry_deferred"
+# Decimal engine cash after a fractional split differs from exact cash by rounding dust.
+_CARRY_DUST = Fraction(1, 10**6)
 BAD_REASONS = frozenset(("missing_mark", "missing_action_custody", "unknown_share_basis",
     "basis_native_action_mismatch", "unpriced_held_nav", "missing_prior_close_nav", "qc_invalid_order",
     "qc_canceled_order"))
@@ -538,12 +540,52 @@ def _carry_plan_valid(row, target_spec, holdings, cash, prior_nav, *, multi):
     if multi:
         fields.add("zero_weight_selected_count")
     _closed(row, fields)
-    if (row["marks"] != {} or cash is None or _fraction(row["settled_cash"]) != cash
+    if (row["marks"] != {} or cash is None or abs(_fraction(row["settled_cash"]) - cash) > _CARRY_DUST
             or _fraction(row["prior_nav"]) != prior_nav
             or multi and _integer(row["zero_weight_selected_count"]) != zero_count):
         return False
     expected = sorted(targets | {sid for sid, quantity in holdings.items() if quantity > 0})
     return [order["security_id"] for order in row["planned"]] == expected
+
+
+def _split_prices(group):
+    """Take the journaled cash-in-lieu price off each split row of the carry variant."""
+    prices, rows = {}, []
+    for item in group:
+        if item.get("action") == "split":
+            item = dict(item)
+            if "cash_in_lieu_price" not in item:
+                _fail()
+            price = item.pop("cash_in_lieu_price")
+            if price is not None:
+                price, sid = _fraction(price), item["security_id"]
+                if price <= 0 or sid in prices or item.get("occurred") is not True:
+                    _fail()
+                prices[sid] = price
+        rows.append(item)
+    return rows, prices
+
+
+def _split_cash(group, prices, before, cash, sessions):
+    """Ledger cash after this instant: dividends on the old shares, then priced fractions."""
+    fractions = {}
+    for item in group:
+        if item["action"] == "delisting" or item["occurred"] is not True:
+            continue
+        sid, value = item["security_id"], _fraction(item["value"])
+        held = before.get(sid, Fraction(0))
+        if account._clock(item["utc"], warmup=True).astimezone(NY).date().isoformat() < sessions[0]:
+            continue
+        if item["action"] == "dividend":
+            cash = None if cash is None else cash + held * value
+        elif (held / value).denominator != 1:
+            fractions[sid] = held / value - int(held / value)
+    if set(prices) - set(fractions):
+        _fail()
+    unpriced = len(set(fractions) - set(prices))
+    if cash is None or unpriced:
+        return None, unpriced
+    return cash + sum((part * prices[sid] for sid, part in fractions.items()), Fraction(0)), 0
 
 
 def _carry_actions_clean(carried, risk_instants, delisted, live_windows):
@@ -854,8 +896,13 @@ def _audit_accounting(summary_raw, index_raw, config_raw, calendar_raw, source_c
                     if candidate["kind"] != "ACTION" or account._clock(candidate["payload"].get("utc"), warmup=True) != instant:
                         pending = candidate; break
                     group.append(candidate["payload"])
+                if carry_enabled:
+                    group, prices = _split_prices(group)
+                    before, ledger = dict(quantities), cash
                 cash, missing = account._actions(group, quantities, cash, seen_actions, sessions)
                 if carry_enabled:
+                    if missing or prices:
+                        cash, missing = _split_cash(group, prices, before, ledger, sessions)
                     day = instant.astimezone(NY).date().isoformat()
                     for item in group:
                         sid = item["security_id"]
@@ -1021,7 +1068,8 @@ def _audit_accounting(summary_raw, index_raw, config_raw, calendar_raw, source_c
                 native_nav, native_cash = _fraction(row["nav"], text=True), _fraction(row["cash"], text=True)
                 previous_nav = native_nav
                 if has_carry:
-                    carry_ok &= (cash is not None and native_cash == cash and native_nav == cash + independent
+                    carry_ok &= (cash is not None and abs(native_cash - cash) <= _CARRY_DUST
+                        and abs(native_nav - cash - independent) <= _CARRY_DUST
                         and row["risk_within_unlevered_account"] is True and mismatches == 0
                         and _fraction(row["cash_ledger"]) == cash
                         and all(value == quantities.get(sid, Fraction(0)) * marks[sid]
@@ -1350,7 +1398,7 @@ PINS = {**cash_bundle.PINS,
     PREFIX + "extended_metrics.py": "a8cfa235c7a54e8f33366570400dbe1bac0a0e900597e94427e5d0c5b7470414",
     PREFIX + "cap_observer.py": "cad8a3306f6b459bc8bf187c8fd8b8bb980c7b1dc0d85465fba11dd318b70c4d"}
 REQUIRED_SOURCES = frozenset(PINS) | {MODULE}
-RUNTIME_AST_SHA256 = "eca5b6a6d6fc9a6fc85ba8decd0ca7c2a7414bf731a775275d8394708a176a37"
+RUNTIME_AST_SHA256 = "b08aab2d626689635fb76abf13f409a19b1a0bbc1c60f2b2c764cc78307aa669"
 _RUNTIME_ROOTS = frozenset(("_validate_completion", "_chunk_replay_plan",
     "_replay_chunks", "_mask_replay", "_audit_accounting", "_identity", "_native_history"))
 _GROUP_PATHS = {"r": MODULE, "e": PREFIX + "extended_evidence.py",

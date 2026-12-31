@@ -11,6 +11,8 @@ import extended_core as _carry_core
 
 _CARRY_SCHEMA = "tpr-sid-cash-valuation-carry-v1"
 _CARRY_DEFERRED = "valuation_carry_deferred"
+# Decimal cash after a fractional split differs from exact ledger cash by rounding dust.
+_CARRY_DUST = _CarryFraction(1, 10**6)
 
 
 def _carry_fail():
@@ -21,7 +23,7 @@ class _ValuationCarryLayer(_CARRY_PARENT):
     def initialize(self):
         self._carry_previous = dict(zip(_carry_core.VALUATIONS[1:], _carry_core.VALUATIONS))
         self._carry_latest_fresh, self._carry_pending, self._carry_touched = {}, {}, {}
-        self._carry_fresh = {}
+        self._carry_fresh, self._carry_split_prices = {}, {}
         self._carry_latest_nav_utc = self._carry_day = None
         self._carry_basis_symbols = set()
         self._carry_count = self._carry_sessions = self._carry_deferred = 0
@@ -61,6 +63,9 @@ class _ValuationCarryLayer(_CARRY_PARENT):
         return super().on_data(data)
 
     def _log_audit(self, kind, payload):
+        if kind == "ACTION" and payload.get("action") == "split":
+            # The ledger's own price for the fraction, so the replay can price that cash too.
+            payload = {**payload, "cash_in_lieu_price": self._carry_split_prices.pop(payload["security_id"], None)}
         if ((kind == "ACTION" or kind == "ORDER" and "order_id" in payload
                 or kind == "FILL") and "security_id" in payload):
             self._carry_record_exposure_change(payload["security_id"],
@@ -168,8 +173,8 @@ class _ValuationCarryLayer(_CARRY_PARENT):
             _carry_fail()
         if pending and (row["position_ledger_mismatches"] != 0
                 or row["holdings_value_residual"] != 0
-                or _carry_core.native_fraction(row["cash_ledger_residual"]) != 0
-                or _carry_core.native_fraction(row["nav_ledger_residual"]) != 0
+                or _carry_core.native_fraction(row["cash_ledger_residual"]) > _CARRY_DUST
+                or _carry_core.native_fraction(row["nav_ledger_residual"]) > _CARRY_DUST
                 or row["risk_within_unlevered_account"] is not True):
             _carry_fail()
         for sid, prior in sorted(pending.items()):

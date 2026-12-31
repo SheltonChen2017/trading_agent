@@ -167,7 +167,7 @@ def _verify_progression(action, sources, registry, continuation, *, publish, che
         inventories[key] = _inventory_projection(raw, project)
         publish(prefix + ".projection.json", financial._wire(inventories[key]))
     check()
-    if progression.next_arm(source_head=plan["git_head"], candidate_reports=reports,
+    if progression.next_arm(candidate_reports=reports,
             launch_receipts=launches, terminal_observations=terminals, inventories=inventories,
             off_accounting=accounting) != arm:
         financial._fail()

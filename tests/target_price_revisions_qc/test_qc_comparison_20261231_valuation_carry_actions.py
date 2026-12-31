@@ -108,3 +108,56 @@ def test_only_off_can_launch_with_zero_retained_receipts_and_all_projects_idle(m
         actions._verify_progression(action, args["public_sources"], {"owner_id": owner},
             None, publish=publish, check=lambda *_: None)
     assert len(calls) == 5
+
+
+def test_gate_accepts_the_launch_receipt_the_real_executor_writes(tmp_path, monkeypatch):
+    """The gate's other tests use hand-written receipts; this one uses dispatched bytes."""
+    monkeypatch.setattr(financial.ops, "_custody", lambda *_, **__: None)
+    args, files, _, raw_report = _candidate("cap_off")
+    args["source_inventory"]["research.ipynb"] = {"bytes": 3, "sha256": financial._sha(b"{}\n")}
+    native_root = tmp_path / "native"
+
+    def dispatch(action, root):
+        monkeypatch.setattr(previous.m, "_dispatch_fixture", lambda action, root, native_root, **kwargs:
+            financial._dispatch(action, root, native_root, root, guard=lambda _: None,
+                monotonic=lambda: 0.0, fixture=True, carry=True,
+                **{**kwargs, "public_sources": args["public_sources"]}))
+        result = previous.native_fixture(action, root, native_root, files)
+        assert result["status"] == "completed"
+        return result
+
+    def named(suffix):
+        return {**args, "operation_id": "TPR-CMP29-API-SYNTHETIC-CARRY-" + suffix}
+
+    compiled = actions.prepare_compile(**named("COMPILE"))
+    first = dispatch(compiled, tmp_path / "compile")
+    built = actions.prepare_build(**named("BUILD"), compile_id=previous.COMPILE_ID)
+    second = dispatch(built, tmp_path / "build")
+    names = {"compile_plan": named("COMPILE")["operation_id"] + ".operation.spent.json",
+        "compile_result": named("COMPILE")["operation_id"] + ".result.json",
+        "source_before": first["requests"][3]["raw_response"]["name"],
+        "compile_response": first["requests"][4]["raw_response"]["name"],
+        "source_after": first["requests"][5]["raw_response"]["name"],
+        "build_plan": named("BUILD")["operation_id"] + ".operation.spent.json",
+        "build_result": named("BUILD")["operation_id"] + ".result.json",
+        "build_response": second["requests"][3]["raw_response"]["name"]}
+    evidence = {key: {"name": name, "bytes": len((native_root / name).read_bytes()),
+        "sha256": financial._sha((native_root / name).read_bytes())} for key, name in names.items()}
+    launch = actions.prepare_launch(**named("LAUNCH"), compile_evidence=evidence, compile_id=previous.COMPILE_ID)
+    result = dispatch(launch, tmp_path / "launch")
+    operation = named("LAUNCH")["operation_id"]
+
+    def entry(root, name):
+        raw = (root / name).read_bytes()
+        return {"name": name, "bytes": len(raw), "sha256": financial._sha(raw)}
+
+    retained = actions._history_entry({"operation_id": operation,
+        "action": entry(tmp_path / "launch", operation + ".action.spent.json"),
+        "receipt": entry(native_root, operation + ".result.json")},
+        tmp_path / "launch", native_root, lambda _: None, lambda *_: None, ".action.spent.json")
+    assert retained == (launch, result)
+    # Only the fixture registry and mode differ from a production plan.
+    monkeypatch.setattr(actions.progression, "_scope", lambda plan, arm: (plan["operation_id"], plan["git_head"]))
+    report = actions.progression._candidate(raw_report, "cap_off")
+    assert actions.progression._launch(retained, report, raw_report) == (
+        "1" * 32, "SID-CASH-VALUATION-CARRY-20261231-OFF-A1")

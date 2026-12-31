@@ -122,7 +122,8 @@ def test_replay_rejects_invalid_carry_or_deferred_orders(base_sources, fault):
     elif fault == "split_warning":
         row = _entry(p, "NAV", CARRY_DAY, ordinary=True)
         p["records"].insert(p["records"].index(row) - 1, {"kind": "ACTION", "payload": {"action": "split",
-            "security_id": SID, "utc": "2021-01-08T14:00:00+00:00", "value": Fraction(2), "occurred": False}})
+            "security_id": SID, "utc": "2021-01-08T14:00:00+00:00", "value": Fraction(2), "occurred": False,
+            "cash_in_lieu_price": None}})
     elif fault == "aged_nav":
         plan["prior_nav"] = Fraction(99999)
     elif fault == "rounded_nav":
@@ -172,7 +173,8 @@ def test_replay_rejects_basis_risk_between_consecutive_trading_sessions(base_sou
     _mark_carry(p, DECISION_DAY, CARRY_DAY, defer=False)
     cap = _entry(p, "COVERAGE", DECISION_DAY)
     p["records"].insert(p["records"].index(cap), {"kind": "ACTION", "payload": {"action": "split",
-        "security_id": SID, "utc": "2021-01-10T14:00:00+00:00", "value": Fraction(2), "occurred": False}})
+        "security_id": SID, "utc": "2021-01-10T14:00:00+00:00", "value": Fraction(2), "occurred": False,
+            "cash_in_lieu_price": None}})
     result = _audit(p)
     assert result["carry_forward_reconciled"] is False
     assert result["supplied_evidence_accounting_reconciled"] is False
@@ -219,3 +221,88 @@ def test_generated_carry_helpers_replay_the_exact_candidate(carry_sources, base_
     assert metadata.EXPECTED_CONTEXT["valuation_carry_policy"] == r._CARRY_POLICY
     assert json.loads(raw)["source_epoch"] == carry.SOURCE_EPOCH
     assert all(SID.encode() not in data for data in files.values())
+
+
+SPLIT_DAY, SPLIT_FACTOR = "2021-01-06", Fraction(666667, 1000000)
+
+
+def _split_three_for_two(p, *, journaled=Fraction(10), engine=Fraction(10)):
+    """One held share becomes one share plus cash: exact ledger, rounded engine cash."""
+    paid = (1 / SPLIT_FACTOR - 1) * engine
+    native = Fraction(round(paid * 10**22), 10**22)
+    ledger = paid if journaled is None else (1 / SPLIT_FACTOR - 1) * journaled
+    p["records"].insert(p["records"].index(_entry(p, "NAV", SPLIT_DAY, ordinary=True)), {"kind": "ACTION",
+        "payload": {"action": "split", "security_id": SID, "utc": SPLIT_DAY + "T05:00:00+00:00",
+            "value": SPLIT_FACTOR, "occurred": True, "cash_in_lieu_price": journaled}})
+    cash, nav, residual = 99990 + native, 100000 + native, abs(native - ledger)
+    text = r.account._text
+    for record in p["records"]:
+        row = record["payload"]
+        if record["kind"] == "NAV" and "record_type" not in row and row["session"] >= SPLIT_DAY:
+            row.update(cash=text(cash), nav=text(nav), cash_ledger=99990 + ledger,
+                cash_ledger_residual=text(residual), nav_ledger_residual=text(residual),
+                gross_exposure=text(10 / nav), max_name_exposure=text(10 / nav))
+        elif record["kind"] == "ORDER" and "planned" in row and row["session"] > SPLIT_DAY:
+            row.update(prior_nav=nav, settled_cash=cash)
+    p["summary"].update(max_cash_residual=residual, max_nav_residual=residual,
+        last_observed_nav=nav, final_nav=nav)
+    assert residual
+
+
+@pytest.mark.parametrize("arm", ("cap_off", "cap_tilt_100"))
+@pytest.mark.parametrize("carried", (False, True))
+def test_priced_fractional_split_reconciles_alone_and_before_a_later_carry(base_sources, arm, carried):
+    p = _package(base_sources, arm)
+    _split_three_for_two(p)
+    if carried:
+        _mark_carry(p)
+    result = _audit(p)
+    assert result["fractional_held_splits_with_unobserved_cash_in_lieu"] == 0
+    assert result["cash_replay_within_cent"] and result["carry_forward_reconciled"]
+    assert result["supplied_evidence_accounting_reconciled"]
+    assert result["valuation_only_carry_count"] == int(carried)
+
+
+def test_unpriced_or_misstated_fractional_split_cash_never_reconciles(base_sources):
+    p = _package(base_sources)
+    _split_three_for_two(p, journaled=None)
+    result = _audit(p)
+    assert result["fractional_held_splits_with_unobserved_cash_in_lieu"] == 1
+    assert not result["supplied_evidence_accounting_reconciled"]
+    p = _package(base_sources)
+    _split_three_for_two(p, journaled=Fraction(11))  # The engine actually paid at 10.
+    with pytest.raises(r.CompletionRefusal):
+        _audit(p)
+    # Hiding the producer's own residual does not help: the replay recomputes it.
+    p["summary"].update(max_cash_residual=Fraction(0), max_nav_residual=Fraction(0))
+    for record in p["records"]:
+        if record["kind"] == "NAV" and "record_type" not in record["payload"]:
+            record["payload"].update(cash_ledger_residual="0", nav_ledger_residual="0")
+    result = _audit(p)
+    assert not result["cash_replay_within_cent"] and not result["supplied_evidence_accounting_reconciled"]
+
+
+@pytest.mark.parametrize("fault", ("missing_field", "whole_split", "not_yet_occurred", "negative"))
+def test_split_price_is_only_admitted_for_an_occurred_fractional_split(base_sources, fault):
+    p = _package(base_sources)
+    _split_three_for_two(p)
+    action = next(row["payload"] for row in p["records"] if row["kind"] == "ACTION")
+    if fault == "missing_field":
+        action.pop("cash_in_lieu_price")
+    elif fault == "whole_split":
+        action["value"] = Fraction(1, 2)
+    elif fault == "not_yet_occurred":
+        action["occurred"] = False
+    else:
+        action["cash_in_lieu_price"] = Fraction(-10)
+    with pytest.raises(r.CompletionRefusal):
+        _audit(p)
+
+
+def test_ordinary_ticker_change_of_a_held_stock_does_not_spoil_an_uncarried_week(base_sources):
+    p = _package(base_sources)
+    p["records"].insert(p["records"].index(_entry(p, "NAV", CARRY_DAY, ordinary=True)),
+        {"kind": "COVERAGE", "payload": {"kind": "valuation_carry_basis_change", "session": CARRY_DAY,
+            "security_id": SID, "utc": CARRY_DAY + "T05:00:00+00:00"}})
+    result = _audit(p)
+    assert result["carry_forward_reconciled"] and result["supplied_evidence_accounting_reconciled"]

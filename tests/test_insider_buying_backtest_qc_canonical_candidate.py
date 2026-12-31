@@ -425,6 +425,30 @@ def edit_lifecycle(call, edit):
     return anchor(call, capture)
 
 
+def test_native_export_refuses_mismatched_round_trips_even_if_same_sid_ends_flat():
+    specs = (
+        ("4", "2023-01-15", "123456", "0000123456-23-000001", "20230115101112"),
+        ("4", "2023-02-20", "123456", "0000123456-23-000002", "20230220101112"),
+    )
+    plan = build(make_causal_fixture(specs=specs))
+    assert plan.to_payload()["batch_count"] == 1
+    call = native_inputs(plan)
+    accepted = module.adapt_canonical_qc_export(**call)
+    fills = accepted.native_fills()
+    assert len(fills) == 4 and len({row["security_id"] for row in fills}) == 1
+
+    def offset_positions(orders):
+        for order, quantity in zip(orders, (10, -5, 5, -10), strict=True):
+            order["quantity"] = quantity
+            for event in order["events"]:
+                event["quantity"] = quantity
+                if event["status"] == "filled":
+                    event["fillQuantity"] = quantity
+
+    with pytest.raises(module.CanonicalQcCandidateError, match="per-event"):
+        module.adapt_canonical_qc_export(**edit_lifecycle(call, offset_positions))
+
+
 @pytest.mark.parametrize("edit", [
     lambda orders: orders[0]["events"][-1].update(orderFeeAmount=90000),
     lambda orders: orders[0]["events"][-1].update(fillPrice=450.0000001),

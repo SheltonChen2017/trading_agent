@@ -295,13 +295,12 @@ def ignore_pins(tree, *, head, admin):
 
 def snapshot(head, names, admin, tree):
     isolation.check_admin(admin); git_position(head, admin, clean=True)
-    old_files = set(git(("ls-tree", "-r", "--name-only", receipt.ORIGINAL_HEAD), admin).decode().splitlines())
     sources, versions = {}, {}
+    # Only the receipt's anchored source map identifies historical inputs.
+    # verify_sources checks those Git blobs separately during acceptance.
     for name in names:
         data, versions[name] = code_bytes(name)
         need(data == git(("show", head + ":" + name), admin), "source_refused")
-        if name in old_files:
-            need(data == git(("show", receipt.ORIGINAL_HEAD + ":" + name), admin), "bound_source_changed")
         sources[name] = sha(data)
     identity = {"root": str(ROOT), "branch": BRANCH, "head": head, "clean": True,
                 "source_sha256": sources, "source_inventory_sha256": sha(raw(sources))}

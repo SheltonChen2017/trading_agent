@@ -345,6 +345,35 @@ def test_source_current_refuses_live_drift_before_acceptance(monkeypatch, fault)
         m.source_current(manifest)
 
 
+@pytest.mark.parametrize("working_matches_current", (True, False))
+def test_snapshot_checks_reader_source_against_current_commit(monkeypatch, working_matches_current):
+    manifest = _manifest()
+    reader = "research/invented_reader_only.py"
+    head, admin, tree = manifest["identity"]["head"], manifest["admin"], manifest["tree"]
+    historical, current = b"old reader helper", b"updated reader helper"
+    working = current if working_matches_current else b"uncommitted reader helper"
+    version = manifest["versions"][m.SELF][:]
+    version[6] = len(working)
+    def git(arguments, supplied):
+        assert supplied == admin
+        return {("ls-tree", "-r", "--name-only", m.receipt.ORIGINAL_HEAD): (reader + "\n").encode(),
+                ("show", m.receipt.ORIGINAL_HEAD + ":" + reader): historical,
+                ("show", head + ":" + reader): current}[arguments]
+    monkeypatch.setattr(m, "git", git)
+    monkeypatch.setattr(m, "code_bytes", lambda name: (working, version))
+    monkeypatch.setattr(m, "git_position", lambda *args, **kwargs: None)
+    monkeypatch.setattr(m.isolation, "check_admin", lambda layout: None)
+    monkeypatch.setattr(m.isolation, "attribute_controls", lambda names: ())
+    monkeypatch.setattr(m, "tree_plan", lambda *args: tree)
+    monkeypatch.setattr(m, "runtime_pins", dict)
+    monkeypatch.setattr(m, "ignore_pins", lambda *args, **kwargs: {})
+    if working_matches_current:
+        assert m.snapshot(head, (reader,), admin, tree)["identity"] == _identity(head, {reader: m.sha(current)})
+    else:
+        with pytest.raises(m.ReadbackError, match="^source_refused$"):
+            m.snapshot(head, (reader,), admin, tree)
+
+
 def _source_verification_setup(monkeypatch, *, git_fault=None, late_head=False):
     bodies = {m.SELF: b"invented source", "research/invented_old_a.py": b"old-a",
               "research/invented_old_b.py": b"old-b"}
@@ -396,6 +425,17 @@ def test_source_verifier_refuses_git_byte_drift_in_either_source_epoch(monkeypat
     _source_verification_setup(monkeypatch, git_fault=(head, name))
     with pytest.raises(m.ReadbackError, match="original_source_refused" if scope == "original" else "source_refused"):
         m.verify_sources(manifest, original)
+
+
+def test_source_verifier_refuses_a_missing_receipt_bound_reader_image(monkeypatch):
+    manifest, original, _events, calls, _positions = _source_verification_setup(monkeypatch)
+    name = next(iter(original["source_sha256"]))
+    del manifest["identity"]["source_sha256"][name]
+    del manifest["versions"][name]
+    manifest["identity"]["source_inventory_sha256"] = m.sha(m.raw(manifest["identity"]["source_sha256"]))
+    with pytest.raises(m.ReadbackError, match="^original_source_refused$"):
+        m.verify_sources(manifest, original)
+    assert not calls
 
 
 def test_source_verifier_refuses_head_advancement_after_the_blob_checks(monkeypatch):

@@ -474,6 +474,45 @@ def test_young_selected_context_cannot_mask_whole_window_temporal_refusal(ingred
         result.compatible_events()
 
 
+def _with_control_mapping_knowledge(arguments, knowledge, *, omit_control=False):
+    master = json.loads(arguments["security_master_raw"])
+    reference = json.loads(arguments["entry_reference_raw"])
+    last_mapping = master["mappings"][-1]
+    last_mapping["knowledge_at_utc"] = knowledge
+    if omit_control:
+        omitted_sid = last_mapping["qc_symbol_id"]
+        reference["eligible_control_security_ids"].remove(omitted_sid)
+        reference["stock_context"]["rows"] = [row for row in reference["stock_context"]["rows"]
+                                              if row["qc_symbol_id"] != omitted_sid]
+        reference["stock_context_sha256"] = hash_payload(reference["stock_context"])
+    arguments["security_master_raw"] = m._raw(master)
+    reference["security_master_sha256"] = hash_bytes(arguments["security_master_raw"])
+    arguments["entry_reference_raw"] = m._raw(reference)
+    arguments["trust_roots"] = replace(arguments["trust_roots"],
+        security_master_sha256=reference["security_master_sha256"],
+        entry_reference_sha256=hash_bytes(arguments["entry_reference_raw"]))
+    return arguments
+
+
+def test_exact_open_active_mapping_cannot_disappear_from_the_control_cohort(ingredients, registered):
+    arguments = _with_control_mapping_knowledge(_pair(ingredients, registered), "2023-01-13T14:30:00Z",
+                                               omit_control=True)
+    with pytest.raises(m.PilotEventCompositionError, match="^active_security_mapping_not_known_before_first_open$"):
+        m.compose_pilot_entry_events(**arguments)
+
+
+@pytest.mark.parametrize("stamp,expected", [
+    ("2023-01-13T14:28:00Z", "SOURCE_EVENTS_MOO_COMPATIBLE"),
+    ("2023-01-13T14:28:01Z", "REFUSED_TEMPORAL_INCOMPATIBILITY"),
+])
+def test_active_control_mapping_knowledge_preserves_inclusive_moo_cutoff(ingredients, registered, stamp, expected):
+    arguments = _with_control_mapping_knowledge(_pair(ingredients, registered), stamp)
+    summary = m.compose_pilot_entry_events(**arguments).to_payload()
+    assert summary["disposition"] == expected
+    assert summary["latest_prerequisite_knowledge_at_utc"] == stamp
+    assert summary["canonical_event_count"] == 1
+
+
 def test_missing_second_source_or_relabelled_cutoff_is_not_canonical_corroboration(ingredients, registered):
     arguments = _pair(ingredients, registered)
     for source in (None, arguments["entry_source"].source_evidence(), arguments["first_open_source"].to_payload()):

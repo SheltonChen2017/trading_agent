@@ -108,10 +108,16 @@ def _reference(*, raw, roots, calendar_raw, sessions, opens, target, mappings):
     known = base._utc(reference["knowledge_at_utc"])
     _need(known < opening and reference["regime"] in {"bull", "bear", "sideways"},
           "preopen_reference_knowledge_and_regime_required")
-    active = tuple(item["qc_symbol_id"] for item in mappings
-                   if base._utc(item["knowledge_at_utc"]) < opening
-                   and item["mapping_first_session"] <= target < item["mapping_last_session"])
-    _need(active, "complete_active_security_cohort_required")
+    active_mappings = [item for item in mappings
+                       if item["mapping_first_session"] <= target < item["mapping_last_session"]]
+    _need(active_mappings, "complete_active_security_cohort_required")
+    # A mapping first known at the open cannot be excluded to present a
+    # smaller cohort as complete. Preopen late mappings are retained in the
+    # cohort and checked against the earlier MOO cutoff by the caller.
+    mapping_knowledge = [base._utc(item["knowledge_at_utc"]) for item in active_mappings]
+    _need(all(known_at < opening for known_at in mapping_knowledge),
+          "active_security_mapping_not_known_before_first_open")
+    active = tuple(item["qc_symbol_id"] for item in active_mappings)
     context_raw = _raw(reference["stock_context"])
     _need(hash_bytes(context_raw) == reference["stock_context_sha256"], "stock_context_root_differs")
     # The unchanged v3 validator accepts an opening-time validation cutoff and
@@ -128,8 +134,7 @@ def _reference(*, raw, roots, calendar_raw, sessions, opens, target, mappings):
                       if row["eligible"] and row["qc_symbol_id"] not in seasoning)
     _same(reference["eligible_control_security_ids"], eligible, "complete_eligible_cohort_differs")
     _need(len(eligible) >= 3, "complete_control_cohort_underfilled")
-    latest = max(known, base._utc(checked["latest_prerequisite_knowledge_at_utc"]),
-                 *(base._utc(item["knowledge_at_utc"]) for item in mappings if item["qc_symbol_id"] in active))
+    latest = max(known, base._utc(checked["latest_prerequisite_knowledge_at_utc"]), *mapping_knowledge)
     return {"eligible_security_ids": eligible, "seasoning_excluded_security_ids": sorted(seasoning),
         "regime": reference["regime"], "reference_sha256": roots.entry_reference_sha256,
         "stock_context_sha256": reference["stock_context_sha256"],

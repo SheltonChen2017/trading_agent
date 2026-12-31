@@ -734,6 +734,9 @@ def _canonical_order_fills(orders, events, capture, manifest, clock):
             flat.append(event)
         _need(terminal, "native filled order lacks final full fill")
     _need(native._native_equal(flat, events), "native separate events differ in values/types/completeness")
+    quantities = {(fill["signal_id"], fill["side"]): fill["quantity"] for fill in fills}
+    _need(all(quantities[(row["signal_id"], "entry")] == -quantities[(row["signal_id"], "exit")]
+              for row in manifest["signals"]), "native per-event full entry/exit quantities differ")
     _need(all(quantity == 0 for quantity in net.values()), "native residual quantities remain")
     cash = Decimal(100000); minimum = cash
     with localcontext() as arithmetic:

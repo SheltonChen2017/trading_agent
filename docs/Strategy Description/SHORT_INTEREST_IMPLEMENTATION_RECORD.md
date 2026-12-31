@@ -37493,3 +37493,82 @@ Next for the lane: reduce the repeated validation cost of `SI-RESUME-008`, let
 the joint test finish, then close the coverage items. No source request is
 needed for any of these. Any gate change needs
 its own decision.
+
+## 192. Codex counter-review of the December Claude round (2026-12-31 UTC)
+
+The owner confirmed Claude's push and supplied the review notes. Codex
+verified the designated Short Interest worktree, branch and exact matching
+origin before reviewing. The review base was
+`5378477144e89dac1709b6db0a849d41386f1c3e` and the published tip was
+`c6615fd37709ccd11aba7f83b39c16ded4617880`. The original local tests had
+already terminated at the review base. The connected synthetic rehearsal
+completed 48 books and the focused selection passed 251 tests with two
+deselected in 30.33 s. USB qualification exec 64186 exited 2. The original
+worker recorded a terminal lane-guard refusal after the checkout changed.
+The actual USB qualification remains incomplete. The protected original
+receipt and all source evidence were preserved.
+
+| Reviewed commit | Disposition | Evidence |
+| --- | --- | --- |
+| `18784bf51253c106e0e9fb53d282fd4dc9fb958e` | Accepted after correction, with the open items below | The production Code7 reader uses a distinct code limit and retains its control-output cap. Root observer equality compares canonical content. Production audits still check each file's bytes and stamps and bracket the audit with the lane guard. Both oversized launch inputs refuse before one-shot directory creation. The USB Git timeout path admits the signal for the exact in-flight child. The hold diagnostics retain typed original negative evidence. The child settlement, worker ordering, FMP dated binding and PTY corrections below are in `0c791190bd68f861590cfffb0bca16d2ac542418`. |
+| `c6615fd37709ccd11aba7f83b39c16ded4617880` | Accepted with record corrections | The two review commits and published tip match the handoff. Section 191.4 and its ledger row describe 43 tested removals. Those runs do not establish one removal for every behavioral correction. The new bootstrap tests separately cover the pre-creation size guard. Restoring the v1 identity producer keeps its archived output contract. The positive reaped-child test required original ownership as corrected below. Prior run 13448 and the blocked dispatch status remain current. |
+
+### 192.1 Findings and dispositions
+
+| ID | Priority | Status | Issue, correction and verification |
+| --- | --- | --- | --- |
+| SI-CCR-20261231-001 | P2 | Fixed | `short_interest_native_main_receipt.py` could classify mutable child or pipe objects as a known failure and discard bytes read while settling. Settlement now requires the registered process and both original pipes to reach EOF, followed by an exact integer nonzero exit. It keeps the consumed transcript, latches the failed channel and preserves the primary refusal. Original ownership, replacement-pipe, stream, exit-state and instance-shadow controls verified the branch. |
+| SI-CCR-20261231-002 | P2 | Fixed | `capture_short_interest_durable_counts.py` attached callbacks after submitting futures. A previously completed task could get its callback later and be reordered behind a second failure. A delayed-submit control reproduced selection of the wrong exception. The accepted task records its exception under the lock before the future completes, while the coordinator joins all accepted tasks and retains its own primary errors. This records the first observed worker exception. |
+| SI-CCR-20261231-003 | P2 | Fixed for dated issuer-cap binding; registered anchor planning open below | Restoring version-1 identity output in SI-CR30-005 exposed an equal composite and share-class FIGI pair in `fmp_company_context.bind_dated_issuer_cap`. The consumer now excludes it from the class relation and from request-target USD evidence. Original reports, row origins and distinct-pair behavior are preserved. Both an equal request target and an equal secondary class failed their causal tests before the fix. |
+| SI-CCR-20261231-004 | P2 | Fixed prospectively | `prove_short_interest_native_supervision.py` established a timed select and small writes for its production PTY, but the GUI-owned launchd slave writer was still blocking. Both registered production channels establish a nonblocking writer and check it before writing. Tests exercise original channel construction with a blocking owned PTY and the unread-writer deadline. No actual launchd job ran. |
+| SI-CCR-20261231-005 | P2 | Open | `native_reported_anchor_plan._report` and `build_native_reported_anchor_plan` can still select an equal FIGI pair from historical v1 dated identity as a distinct-class anchor. Fix a prospective planner in its own version. The v2 plan, request ordinals, digests, budget, cached receipts and recovery lineage are pinned. The retained native-obligation linkage records a composite-to-archive relation with share-class admission false. |
+| SI-CCR-20261231-006 | P3 | Record qualified | The original DAILY durable child identity binds inode, UID and mode. The live custody stamp includes device identity. Section 191.2 overstates timestamp participation in the durable hash. SI-CR30-009 publishes an incomplete packet already produced by the operation after deadline; a positive packet vetoed at its publication boundary can still exit 2 with no packet. A late printed positive remains vetoed by the exit status. |
+| SI-CCR-20261231-007 | P3 | Open | Root's post-refusal GUI settlement bounds its poll count. A poll includes Git and a launchctl query with independent timeouts, so 20 polls imply up to five seconds of sleep plus command time. No short whole-window guarantee was established. The unknown-outcome hold remains required when no terminal observation exists. |
+
+### 192.2 Validation and remaining gates
+
+The counter-review used Python 3.13.15 on macOS 26.6.2. The focused runs
+denied network, actual USB/volume and artifact reads, keychain access, native
+capture utilities and worktree writes. Codex ran 523 affected identity,
+DAILY, count-custody and accounting tests in 65.55 s on the review tip.
+A separate 30-case focused selection passed in 4.95 s. On the corrected
+tree, the worker/FMP selection passed 316 in 22.84 s with the long joint
+test deselected. The supervision and Main selection passed 501 in 37.92 s
+before the final instance-shadow checks. The final Main and import-boundary
+selection passed 172 in 8.08 s. The isolated production configuration and
+PTY selection passed 10 in 3.46 s. Removing the pre-creation check in memory
+failed all four intended cases. Both blocking-writer cases failed before
+their correction. All eight changed Python files compiled in memory and the
+scoped diff passed the whitespace check.
+
+The five offline-driver files returned 402 passes and one failure in
+255.89 s. The failing green fixture reported an original directory stamp
+change during close. All five cases of that fixture passed in an isolated
+rerun in 5.20 s. The directory writer was not identified and the production
+stamp checks were preserved. The delegated causal and adjacent checks
+separately passed 9 worker tests, 195 issuer-cap, identity and DAILY tests,
+and 23 final Main custody tests. These selections overlap. They provide
+fabricated protocol and failure-path evidence.
+
+The prepared-session cost issue `SI-RESUME-008` remains open. The earlier
+joint fixture was stopped unfinished after 27 minutes. Its profiled call
+counts show repeated validation in that fixture. They do not establish the
+runtime of a representative 3,600-second source job or per-file 8-second
+custody window. No new joint execution or performance optimization was
+performed in this review. `SI-CR30-019` coverage should exercise the
+coordinator's generic preservation and finalization functions with a
+genuine typed SOURCE negative view. The original negative and cleanup
+coverage gaps remain. `SI-CR30-020`, `SI-BUILD-20261028-052`,
+`SI-CR27-008`, unresolved run 13448 and the actual SOURCE dispatch hold
+remain open.
+
+Both original budgets apply. Count recovery has 84,005 cumulative STARTs
+and 4 GiB, including the permanent debit of eight STARTs and 16,777,216
+bytes. DAILY has its separate residual ceilings of 36,837 attempts,
+3,327,988,047 bytes and 71,468,572 rows. There were zero new requests, claims,
+charges, credential reads, QuantConnect or Safari actions, actual looks,
+orders or backtests. No full lane suite ran. Pre-QC readiness is open.
+Continue with the bounded immutable-validation work and registered anchor
+planning only in a later implementation round. This counter-review and its
+record are committed locally on the existing lane. Origin remains the
+Claude review tip.

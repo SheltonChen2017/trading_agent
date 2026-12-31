@@ -24,8 +24,8 @@ from . import comparison_20261030_job_status as status
 api, projects, ops, evidence = financial.api, financial.projects, financial.ops, financial.evidence
 MODULE = 'research/target_price_revisions_qc/comparison_20261107_sid_cash_single_base_native_results.py'
 SOURCE_EPOCH = 'TPR-SID-CASH-SINGLE-BASE-NATIVE-RESULTS-20261107-v3'
-FINANCIAL_ACTIONS_SHA256 = '4682bce4579736b8d1f4ab1f53dfbf749eb788a274c8d16ba0074e851fe37610'
-RESULTS_SHA256 = '5e4ec0eef4ef7dc33d027f2e2953eea32bbfcfed5d71cf270cd5ba9323b935ff'
+FINANCIAL_ACTIONS_SHA256 = 'ab7717f86a3e3061ed50bb06adb56f2733b19b313d90dbd1edb9a09a52502eec'
+RESULTS_SHA256 = 'b788c088aef79e6f896a988a08cdc48acc4dd9f32339bba998e6427815eb0cc8'
 STATUS_SHA256 = '80fbb43fa13d7fdf2e42b060d679c1010789c2e01d58c2ef86980ad7b16c9a33'
 PRIVATE_ROOT = ops.PRIVATE_PARENT / cash_bundle.STUDY_ID / 'single-base-native-results-actions-20261107-v3'
 NATIVE_ROOT = ops.PRIVATE_PARENT / cash_bundle.STUDY_ID / 'single-base-native-results-receipts-20261107-v3'
@@ -329,11 +329,32 @@ class Main(QCAlgorithm):
 '''
 
 
-def _sources(public_sources):
-    required = financial.REQUIRED_SOURCES | results.REQUIRED_SOURCES | {MODULE, results.MODULE, status.MODULE}
+CARRY_MODULE = 'research/target_price_revisions_qc/comparison_20261231_valuation_carry_native_results.py'
+CARRY_SOURCE_EPOCH = 'TPR-SID-CASH-VALUATION-CARRY-NATIVE-RESULTS-20261231-v1'
+CARRY_RESULTS_SHA256 = 'eebcd78264d50b4d1ece76264423e80f58467106b9499ef2943b43a9993e4513'
+
+
+def _variant(carry):
+    if not carry:
+        return results, SOURCE_EPOCH, MODULE, PRIVATE_ROOT, NATIVE_ROOT
+    from . import comparison_20261231_valuation_carry_results as carry_results
+    return (carry_results, CARRY_SOURCE_EPOCH, CARRY_MODULE,
+        PRIVATE_ROOT.parent / 'valuation-carry-20261231-reader-actions-v1',
+        NATIVE_ROOT.parent / 'valuation-carry-20261231-reader-receipts-v1')
+
+
+def _source_scope(carry):
+    reader, _, module, _, _ = _variant(carry)
+    financial_sources, financial_pins = financial._source_scope(carry)
+    required = financial_sources | reader.REQUIRED_SOURCES | {MODULE, module, reader.MODULE, status.MODULE}
+    pins = {**financial_pins, **reader.PINS, financial.MODULE: FINANCIAL_ACTIONS_SHA256,
+        reader.MODULE: CARRY_RESULTS_SHA256 if carry else RESULTS_SHA256, status.MODULE: STATUS_SHA256}
+    return required, pins
+
+
+def _sources(public_sources, *, carry=False):
+    required, pins = _source_scope(carry)
     _closed(public_sources, required)
-    pins = {**financial.PINNED, **results.PINS,
-        financial.MODULE: FINANCIAL_ACTIONS_SHA256, results.MODULE: RESULTS_SHA256, status.MODULE: STATUS_SHA256}
     for path, raw in public_sources.items():
         if type(raw) is not bytes or not 0 <= len(raw) <= api.MAX_BODY:
             _fail()
@@ -344,14 +365,25 @@ def _sources(public_sources):
 
 def build_native_candidate(*, public_sources, project_bindings_raw, expected_project_bindings_sha256,
         financial_spec, parent_job_id, terminal_evidence_sha256, index_descriptor, operation_id, git_head):
-    """Pure exact reader source; no private journal/identifier or caller code accepted."""
+    return _build_native_candidate(public_sources=public_sources, project_bindings_raw=project_bindings_raw,
+        expected_project_bindings_sha256=expected_project_bindings_sha256, financial_spec=financial_spec,
+        parent_job_id=parent_job_id, terminal_evidence_sha256=terminal_evidence_sha256,
+        index_descriptor=index_descriptor, operation_id=operation_id, git_head=git_head)
+
+
+def _build_native_candidate(*, public_sources, project_bindings_raw, expected_project_bindings_sha256,
+        financial_spec, parent_job_id, terminal_evidence_sha256, index_descriptor, operation_id, git_head,
+        carry=False):
+    """Pure exact reader source; no private journal or caller code accepted."""
     try:
-        _sources(public_sources)
-        spec = financial._spec(financial_spec)
+        _sources(public_sources, carry=carry)
+        reader, epoch, _, _, _ = _variant(carry)
+        spec = financial._spec(financial_spec, carry=carry)
         if (type(parent_job_id) is not str or re.fullmatch('[a-f0-9]{32}', parent_job_id) is None or
                 type(git_head) is not str or re.fullmatch('[a-f0-9]{40}', git_head) is None or
                 type(operation_id) is not str or
-                re.fullmatch(r'TPR-SID-CASH-RESULTS-20261107-[A-Za-z0-9_.-]{1,70}', operation_id) is None):
+                re.fullmatch((r'TPR-SID-CASH-RESULTS-20261107-VCARRY-[A-Za-z0-9_.-]{1,55}' if carry
+                    else r'TPR-SID-CASH-RESULTS-20261107-[A-Za-z0-9_.-]{1,70}'), operation_id) is None):
             _fail()
         financial._operational_id(operation_id)
         _hash(terminal_evidence_sha256)
@@ -360,10 +392,10 @@ def build_native_candidate(*, public_sources, project_bindings_raw, expected_pro
             _fail()
         _hash(index_descriptor['sha256'])
         _, _, parent, _ = financial._candidate(
-            {name: public_sources[name] for name in financial.REQUIRED_SOURCES},
-            project_bindings_raw, expected_project_bindings_sha256, spec)
-        helpers, helper_report_raw = results.build_runtime_helpers(
-            public_sources={name: public_sources[name] for name in results.REQUIRED_SOURCES},
+            {name: public_sources[name] for name in financial._source_scope(carry)[0]},
+            project_bindings_raw, expected_project_bindings_sha256, spec, carry=carry)
+        helpers, helper_report_raw = reader.build_runtime_helpers(
+            public_sources={name: public_sources[name] for name in reader.REQUIRED_SOURCES},
             project_bindings_raw=project_bindings_raw,
             expected_project_bindings_sha256=expected_project_bindings_sha256,
             financial_spec=spec, parent_job_id=parent_job_id,
@@ -378,7 +410,7 @@ def build_native_candidate(*, public_sources, project_bindings_raw, expected_pro
         prefix = ('tpr-cmp28/evidence/' + cash_bundle.STUDY_ID + '/' + spec['operation_id'] + '/' +
             parent['config_sha256'] + '/attempt-' + str(spec['attempt']) + '/' +
             str(parent['project_id']) + '/' + parent_job_id + '/')
-        config = {'schema': 'tpr-sid-cash-native-results-config-v1', 'source_epoch': SOURCE_EPOCH,
+        config = {'schema': 'tpr-sid-cash-native-results-config-v1', 'source_epoch': epoch,
             'operation_id': operation_id, 'git_head': git_head, 'project_id': parent['project_id'],
             'parent_job_id': parent_job_id, 'parent_config_sha256': parent['config_sha256'],
             'parent_calendar_sha256': parent['calendar_sha256'],
@@ -400,7 +432,7 @@ def build_native_candidate(*, public_sources, project_bindings_raw, expected_pro
             _fail()
         ast.parse(main)
         files = {'main.py': main, **helpers}
-        report = {'schema': 'tpr-sid-cash-native-results-build-v1', 'source_epoch': SOURCE_EPOCH,
+        report = {'schema': 'tpr-sid-cash-native-results-build-v1', 'source_epoch': epoch,
             'project_id': parent['project_id'], 'arm': spec['arm'], 'parent_job_id': parent_job_id,
             'parent_config_sha256': parent['config_sha256'], 'config_sha256': _sha(config_raw),
             'terminal_evidence_sha256': terminal_evidence_sha256,
@@ -489,16 +521,18 @@ def _native_requests(plan):
 def _prepare(phase, *, public_sources, project_bindings_raw, expected_project_bindings_sha256,
         native_spec, parent_terminal_evidence, operation_id, created_utc, expires_utc,
         source_inventory, before_inventory=None, compile_evidence=None, compile_id=None,
-        attempt_id=None, reserved_look_id=None, mode='production', child_job_id=None):
+        attempt_id=None, reserved_look_id=None, mode='production', child_job_id=None, carry=False):
     _closed(native_spec, ('financial_spec', 'parent_job_id', 'terminal_evidence_sha256',
         'index_descriptor', 'operation_id', 'git_head'))
-    _sources(public_sources)
-    spec = financial._spec(native_spec['financial_spec'])
+    _sources(public_sources, carry=carry)
+    _, epoch, _, _, _ = _variant(carry)
+    spec = financial._spec(native_spec['financial_spec'], carry=carry)
     terminal = _descriptor(parent_terminal_evidence)
     if terminal['sha256'] != native_spec['terminal_evidence_sha256']:
         _fail()
     if (type(operation_id) is not str or
-            re.fullmatch(r'TPR-SID-CASH-NATIVE-20261107-[A-Za-z0-9_.-]{1,55}', operation_id) is None):
+            re.fullmatch((r'TPR-SID-CASH-NATIVE-20261107-VCARRY-[A-Za-z0-9_.-]{1,45}' if carry
+                else r'TPR-SID-CASH-NATIVE-20261107-[A-Za-z0-9_.-]{1,55}'), operation_id) is None):
         _fail()
     financial._operational_id(operation_id)
     if mode not in ('production', 'offline-fixture'):
@@ -511,13 +545,13 @@ def _prepare(phase, *, public_sources, project_bindings_raw, expected_project_bi
             mode == 'production' and (len(project_bindings_raw) != 3573 or
                 expected_project_bindings_sha256 != financial.preflight.REGISTRY_SHA256)):
         _fail()
-    files, report_raw = build_native_candidate(public_sources=public_sources,
+    files, report_raw = _build_native_candidate(public_sources=public_sources,
         project_bindings_raw=project_bindings_raw,
-        expected_project_bindings_sha256=expected_project_bindings_sha256, **native_spec)
+        expected_project_bindings_sha256=expected_project_bindings_sha256, carry=carry, **native_spec)
     report = _parse(report_raw)
     _, parent_files, parent_report, _ = financial._candidate(
-        {name: public_sources[name] for name in financial.REQUIRED_SOURCES},
-        project_bindings_raw, expected_project_bindings_sha256, spec)
+        {name: public_sources[name] for name in financial._source_scope(carry)[0]},
+        project_bindings_raw, expected_project_bindings_sha256, spec, carry=carry)
     inventory = _inventory(source_inventory, files, parent_files)
     pin = _sha(api._canonical(inventory))
     before, deps = None, {}
@@ -555,7 +589,8 @@ def _prepare(phase, *, public_sources, project_bindings_raw, expected_project_bi
             _fail()
         requests = [financial._request('before', 'files/read', {'projectId': project}, pin),
             financial._request('launch', 'backtests/create', {'projectId': project, 'compileId': compile_id,
-                'backtestName': 'SID-CASH-SINGLE-BASE-RESULTS-20261107-'+api.PROJECT_KEYS[spec['arm']]+'-A'+str(spec['attempt'])}),
+                'backtestName': ('SID-CASH-VALUATION-CARRY-RESULTS-20261231-' if carry else
+                    'SID-CASH-SINGLE-BASE-RESULTS-20261107-')+api.PROJECT_KEYS[spec['arm']]+'-A'+str(spec['attempt'])}),
             financial._request('after', 'files/read', {'projectId': project}, pin)]
     elif phase == 'observe':
         if (before_inventory is not None or compile_evidence is not None or compile_id is not None or
@@ -581,13 +616,13 @@ def _prepare(phase, *, public_sources, project_bindings_raw, expected_project_bi
     elif phase != 'observe' and (attempt_id is not None or reserved_look_id is not None):
         _fail()
     source_hashes = {name: _sha(raw) for name, raw in sorted(public_sources.items())}
-    plan = {'schema': 'tpr-sid-cash-native-results-native-plan-v1', 'source_epoch': SOURCE_EPOCH,
+    plan = {'schema': 'tpr-sid-cash-native-results-native-plan-v1', 'source_epoch': epoch,
         'operation_id': operation_id, 'git_head': native_spec['git_head'],
         'project_id': project, 'project_registration_key': api.PROJECT_KEYS[spec['arm']],
         'project_bindings_json': project_bindings_raw.decode('ascii'),
         'project_bindings_sha256': expected_project_bindings_sha256,
         'arm': spec['arm'], 'candidate_config_sha256': report['config_sha256'], 'candidate_attempt': spec['attempt'],
-        'candidate_binding_sha256': _sha(_wire({'source_epoch': SOURCE_EPOCH, 'project_id': project,
+        'candidate_binding_sha256': _sha(_wire({'source_epoch': epoch, 'project_id': project,
             'parent_job_id': native_spec['parent_job_id'], 'candidate_config_sha256': report['config_sha256']})),
         'source_hashes': source_hashes, 'owner_instruction_sha256': financial.REGISTRY_CREATION_OWNER_SHA256,
         'created_utc': created_utc, 'expires_utc': expires_utc, 'requests': requests,
@@ -605,7 +640,7 @@ def _prepare(phase, *, public_sources, project_bindings_raw, expected_project_bi
             'rendered_source_closure_sha256': parent_report['rendered_source_closure_sha256']}
     if sum(row['seconds'] for row in _native_requests(plan)) + SECONDS*(1+len(deps)) > (expires-issued).total_seconds():
         _fail()
-    action = {'schema': 'tpr-sid-cash-native-results-action-v1', 'source_epoch': SOURCE_EPOCH,
+    action = {'schema': 'tpr-sid-cash-native-results-action-v1', 'source_epoch': epoch,
         'phase': phase, 'native_spec': _clone(native_spec), 'parent_terminal_evidence': terminal,
         'before_inventory': before, 'source_inventory': inventory, 'source_inventory_sha256': pin,
         'candidate_report_sha256': _sha(report_raw), 'generated_source_hashes': report['cloud_source_hashes'],
@@ -622,37 +657,37 @@ def _prepare(phase, *, public_sources, project_bindings_raw, expected_project_bi
 
 
 def prepare_upload(**kwargs):
-    try: return _prepare('upload', **kwargs)
+    try: return _prepare('upload', carry=False, **kwargs)
     except ActionRefusal: raise
     except Exception: _fail()
 
 
 def prepare_compile(**kwargs):
-    try: return _prepare('compile', **kwargs)
+    try: return _prepare('compile', carry=False, **kwargs)
     except ActionRefusal: raise
     except Exception: _fail()
 
 
 def prepare_build(**kwargs):
-    try: return _prepare('build', **kwargs)
+    try: return _prepare('build', carry=False, **kwargs)
     except ActionRefusal: raise
     except Exception: _fail()
 
 
 def prepare_launch(**kwargs):
-    try: return _prepare('launch', **kwargs)
+    try: return _prepare('launch', carry=False, **kwargs)
     except ActionRefusal: raise
     except Exception: _fail()
 
 
 def prepare_observe(**kwargs):
     """One fixed actual-child frame read; no query, range or request override."""
-    try: return _prepare('observe', **kwargs)
+    try: return _prepare('observe', carry=False, **kwargs)
     except ActionRefusal: raise
     except Exception: _fail()
 
 
-def _validate(action, public_sources):
+def _validate(action, public_sources, *, carry=False):
     _closed(action, ACTION_KEYS)
     plan = action['api_plan']
     _closed(plan, PLAN_KEYS | ({'child_job_id', 'parent_expected'} if action['phase'] == 'observe' else set()))
@@ -664,7 +699,7 @@ def _validate(action, public_sources):
         source_inventory=action['source_inventory'], before_inventory=action['before_inventory'],
         compile_evidence=action['compile_evidence'] or None, compile_id=action['compile_id'],
         attempt_id=plan['attempt_id'], reserved_look_id=plan['reserved_look_id'], mode=plan['mode'],
-        child_job_id=plan.get('child_job_id'))
+        child_job_id=plan.get('child_job_id'), carry=carry)
     if _wire(expected) != _wire(action):
         _fail()
     return expected
@@ -690,7 +725,7 @@ def _proof(action, raws):
                 result.get('status') != 'completed' or result.get('receipt_published') is not True or
                 result.get('lock_cleanup_complete') is not True or result.get('preflight_complete') is not True or
                 result.get('plan_sha256') != _sha(api._canonical(plan)) or
-                result.get('source_epoch') != SOURCE_EPOCH or result.get('parent_job_id') != launch['parent_job_id'] or
+                result.get('source_epoch') != launch['source_epoch'] or result.get('parent_job_id') != launch['parent_job_id'] or
                 result.get('actual_new_backtests') != 0 or result.get('observed_new_backtest_ids') != [] or
                 result.get('economics_accepted') is not False):
             _fail()
@@ -752,9 +787,12 @@ def _proof(action, raws):
 
 def _guard(plan):
     financial._guard(plan)
-    if Path(__file__) != api.LANE/MODULE or Path(results.__file__) != api.LANE/results.MODULE or Path(status.__file__) != api.LANE/status.MODULE:
+    carry = plan['source_epoch'] == CARRY_SOURCE_EPOCH
+    reader, _, _, action_root, receipt_root = _variant(carry)
+    if (Path(__file__) != api.LANE/MODULE or Path(reader.__file__) != api.LANE/reader.MODULE
+            or Path(status.__file__) != api.LANE/status.MODULE):
         _fail()
-    for root in (PRIVATE_ROOT, NATIVE_ROOT):
+    for root in (action_root, receipt_root):
         if api.subprocess.run(['git', 'check-ignore', '-q', str(root)], cwd=api.LANE,
                 capture_output=True, timeout=10).returncode:
             _fail()
@@ -762,21 +800,24 @@ def _guard(plan):
 
 def _reservation_names(action):
     plan = action['api_plan']
-    identity = _wire({'source_epoch': SOURCE_EPOCH, 'project_id': plan['project_id'],
+    identity = _wire({'source_epoch': plan['source_epoch'], 'project_id': plan['project_id'],
         'parent_job_id': plan['parent_job_id'], 'reader_config_sha256': plan['candidate_config_sha256']})
     return ['attempt-'+_sha(plan['attempt_id'].encode('ascii'))+'.launch.spent.json',
         'look-'+_sha(plan['reserved_look_id'].encode('ascii'))+'.launch.spent.json',
         'candidate-'+_sha(identity)+'.launch.spent.json']
 
 
-def _dispatch(action, root, native_root, lock_root, parent_root, *, public_sources, transport, guard, clock, monotonic, fixture):
-    action = _validate(action, public_sources)
+def _dispatch(action, root, native_root, lock_root, parent_root, *, public_sources, transport, guard, clock,
+        monotonic, fixture, carry=False):
+    action = _validate(action, public_sources, carry=carry)
+    _, epoch, _, action_root, receipt_root = _variant(carry)
+    _, owner, _, _ = financial._variant_values(carry)
     plan = action['api_plan']
-    if (not fixture and (root != PRIVATE_ROOT or native_root != NATIVE_ROOT or lock_root != api.PRIVATE_ROOT or parent_root != api.PRIVATE_ROOT or
+    if (not fixture and (root != action_root or native_root != receipt_root or lock_root != api.PRIVATE_ROOT or parent_root != api.PRIVATE_ROOT or
             transport is not projects._native_request or guard is not _guard or clock is not api._utcnow or
             monotonic is not time.monotonic or plan['mode'] != 'production') or
             fixture and (plan['mode'] != 'offline-fixture' or
-                any(value in (PRIVATE_ROOT, NATIVE_ROOT, api.PRIVATE_ROOT) or value.is_relative_to(api.LANE)
+                any(value in (action_root, receipt_root, api.PRIVATE_ROOT) or value.is_relative_to(api.LANE)
                     for value in (root, native_root, lock_root, parent_root)) or
                 transport is projects._native_request)):
         _fail()
@@ -800,14 +841,14 @@ def _dispatch(action, root, native_root, lock_root, parent_root, *, public_sourc
     check()
     if any(value.resolve() != value for value in (root, native_root, lock_root, parent_root)):
         _fail()
-    paths = (ops.PRIVATE_PARENT, PRIVATE_ROOT.parent, root, native_root, api.PRIVATE_ROOT.parent, lock_root) if not fixture else (root, native_root, lock_root, parent_root)
+    paths = (ops.PRIVATE_PARENT, action_root.parent, root, native_root, api.PRIVATE_ROOT.parent, lock_root) if not fixture else (root, native_root, lock_root, parent_root)
     for path in paths:
         path.mkdir(mode=0o700, exist_ok=True)
         ops._custody(path.lstat(), True)
     operation, lock, stop, written = plan['operation_id'], None, None, 0
     captured = None
     result = {'schema': 'tpr-sid-cash-native-results-receipt-v1', 'phase': action['phase'],
-        'study_id': cash_bundle.STUDY_ID, 'source_epoch': SOURCE_EPOCH,
+        'study_id': cash_bundle.STUDY_ID, 'source_epoch': epoch,
         'parent_job_id': plan['parent_job_id'], 'one_of_five_economic_arms': False,
         'financial_outcome_look': action['phase'] == 'observe',
         'observed_result_frames': None, 'observed_result_report': None, 'aggregate_report': None,
@@ -818,7 +859,7 @@ def _dispatch(action, root, native_root, lock_root, parent_root, *, public_sourc
         'candidate_config_sha256': plan['candidate_config_sha256'], 'candidate_attempt': plan['candidate_attempt'],
         'candidate_binding_sha256': plan['candidate_binding_sha256'],
         'action_sha256': _sha(frozen), 'plan_sha256': _sha(api._canonical(plan)),
-        'git_head': plan['git_head'], 'latest_owner_instruction_sha256': cash_bundle.OWNER_SHA256,
+        'git_head': plan['git_head'], 'latest_owner_instruction_sha256': owner,
         'registry_creation_owner_instruction_sha256': plan['owner_instruction_sha256'],
         'attempt_id': plan['attempt_id'], 'reserved_look_id': plan['reserved_look_id'],
         'status': 'failed_or_uncertain', 'requests': [], 'transport_calls_attempted': 0,
@@ -877,7 +918,7 @@ def _dispatch(action, root, native_root, lock_root, parent_root, *, public_sourc
             'action_sha256': result['action_sha256'], 'source_hashes': plan['source_hashes'],
             'git_head': plan['git_head'], 'input': descriptor, 'created_utc': plan['created_utc'],
             'expires_utc': plan['expires_utc'], 'parent_job_id': plan['parent_job_id'],
-            'latest_owner_instruction_sha256': cash_bundle.OWNER_SHA256})))
+            'latest_owner_instruction_sha256': owner})))
         check(SECONDS)
         result['private_reads_attempted'] += 1
         terminal_raw = _read_proof(parent_root, descriptor)
@@ -892,7 +933,7 @@ def _dispatch(action, root, native_root, lock_root, parent_root, *, public_sourc
                 'action_sha256': result['action_sha256'], 'source_hashes': plan['source_hashes'],
                 'git_head': plan['git_head'], 'input': descriptor, 'attempt_id': plan['attempt_id'],
                 'reserved_look_id': plan['reserved_look_id'], 'created_utc': plan['created_utc'],
-                'expires_utc': plan['expires_utc'], 'latest_owner_instruction_sha256': cash_bundle.OWNER_SHA256}))
+                'expires_utc': plan['expires_utc'], 'latest_owner_instruction_sha256': owner}))
             result['dependency_claims'].append(claim)
             check(SECONDS)
             if result['private_reads_attempted'] >= action['private_reads_max']:
@@ -926,7 +967,7 @@ def _dispatch(action, root, native_root, lock_root, parent_root, *, public_sourc
                 'action_sha256': result['action_sha256'], 'plan_sha256': result['plan_sha256'],
                 'request': request, 'git_head': plan['git_head'], 'source_hashes': plan['source_hashes'],
                 'created_utc': plan['created_utc'], 'expires_utc': plan['expires_utc'],
-                'latest_owner_instruction_sha256': cash_bundle.OWNER_SHA256,
+                'latest_owner_instruction_sha256': owner,
                 'registry_creation_owner_instruction_sha256': plan['owner_instruction_sha256'],
                 'attempt_id': plan['attempt_id'], 'reserved_look_id': plan['reserved_look_id']}))
             check(request['seconds'])
@@ -960,7 +1001,7 @@ def _dispatch(action, root, native_root, lock_root, parent_root, *, public_sourc
                 scope = plan if request['id'] == 'parent_terminal' else {**plan, 'parent_job_id': job_id}
                 row['projection'] = _parent_terminal(retained, scope)
             elif request['id'] == 'result_log':
-                captured = _capture_result_log(raw, credential=credential, action=action)
+                captured = _capture_result_log(raw, credential=credential, action=action, carry=carry)
                 row['projection'] = captured['projection']
                 # No raw log body, timestamp/prefix or unmatched noise is saved.
             else:
@@ -1038,20 +1079,25 @@ def _dispatch(action, root, native_root, lock_root, parent_root, *, public_sourc
 
 def execute_action(action):
     """Fixed production TLS and private roots; no transport or credential override."""
+    return _execute_action(action)
+
+
+def _execute_action(action, *, carry=False):
     try:
-        financial._spec(action['native_spec']['financial_spec'])
+        financial._spec(action['native_spec']['financial_spec'], carry=carry)
         plan = action['api_plan']
         _guard(plan)
-        required = financial.REQUIRED_SOURCES | results.REQUIRED_SOURCES | {MODULE, results.MODULE, status.MODULE}
+        _, _, _, action_root, receipt_root = _variant(carry)
+        required, _ = _source_scope(carry)
         public_sources = {}
         for name in required:
             path = api.LANE/name
             if path.resolve() != path or path.is_symlink() or not path.is_file() or path.stat().st_size > api.MAX_BODY:
                 _fail()
             public_sources[name] = path.read_bytes()
-        return _dispatch(action, PRIVATE_ROOT, NATIVE_ROOT, api.PRIVATE_ROOT, api.PRIVATE_ROOT,
+        return _dispatch(action, action_root, receipt_root, api.PRIVATE_ROOT, api.PRIVATE_ROOT,
             public_sources=public_sources, transport=projects._native_request, guard=_guard,
-            clock=api._utcnow, monotonic=time.monotonic, fixture=False)
+            clock=api._utcnow, monotonic=time.monotonic, fixture=False, carry=carry)
     except (ActionCancelled, ActionFatal):
         raise
     except Exception:
@@ -1110,7 +1156,7 @@ def _screen_decoded_report(report):
 
 
 def reassemble_result_frames(lines, *, expected_operation_id, expected_reader_config_sha256,
-        expected_parent_job_id, expected_child_job_id):
+        expected_parent_job_id, expected_child_job_id, carry=False):
     """Pure complete framing only; no native, financial or accounting acceptance."""
     try:
         if (type(lines) is not list or not 1 <= len(lines) <= 33 or
@@ -1138,7 +1184,7 @@ def reassemble_result_frames(lines, *, expected_operation_id, expected_reader_co
             frame = _parse(raw[len(RESULT_PREFIX):], maximum=3000)
             _closed(frame, RESULT_FRAME_KEYS)
             if (frame['schema'] != 'tpr-sid-cash-native-results-chunk-v1' or
-                    frame['source_epoch'] != SOURCE_EPOCH or frame['operation_id'] != expected_operation_id or
+                    frame['source_epoch'] != (CARRY_SOURCE_EPOCH if carry else SOURCE_EPOCH) or frame['operation_id'] != expected_operation_id or
                     frame['reader_config_sha256'] != expected_reader_config_sha256 or
                     frame['parent_job_id'] != expected_parent_job_id or frame['actual_child_job_id'] != expected_child_job_id or
                     type(frame['count']) is not int or not 1 <= frame['count'] <= 33 or
@@ -1165,7 +1211,7 @@ def reassemble_result_frames(lines, *, expected_operation_id, expected_reader_co
         report = _parse(raw, maximum=32768)
         _screen_decoded_report(report)
         if (type(report) is not dict or report.get('schema') != 'tpr-sid-cash-native-results-report-v1' or
-                report.get('source_epoch') != SOURCE_EPOCH or report.get('operation_id') != expected_operation_id or
+                report.get('source_epoch') != (CARRY_SOURCE_EPOCH if carry else SOURCE_EPOCH) or report.get('operation_id') != expected_operation_id or
                 report.get('reader_config_sha256') != expected_reader_config_sha256 or
                 report.get('parent_job_id') != expected_parent_job_id or report.get('actual_child_job_id') != expected_child_job_id or
                 any(report.get(key) is not False for key in ('source_inputs_admitted', 'strategy_accepted',
@@ -1180,7 +1226,7 @@ def reassemble_result_frames(lines, *, expected_operation_id, expected_reader_co
     except Exception:
         _fail()
 
-def _capture_result_log(raw, *, credential, action):
+def _capture_result_log(raw, *, credential, action, carry=False):
     """Discard the outer log wire; retain only fully screened bound aggregates."""
     # All raw/decoded outer strings and keys, even discarded noise, are checked
     # before any part of this response can be retained.
@@ -1215,8 +1261,8 @@ def _capture_result_log(raw, *, credential, action):
     report = reassemble_result_frames(frames,
         expected_operation_id=action['native_spec']['operation_id'],
         expected_reader_config_sha256=plan['candidate_config_sha256'],
-        expected_parent_job_id=plan['parent_job_id'], expected_child_job_id=plan['child_job_id'])
-    _validate_observed_lineage(report, action)
+        expected_parent_job_id=plan['parent_job_id'], expected_child_job_id=plan['child_job_id'], carry=carry)
+    _validate_observed_lineage(report, action, carry=carry)
     # Outer JSON/frame layers may conceal a split or double-escaped credential.
     # Check the assembled DECODED report again before persisting ANY frames.
     evidence.project_wire(_wire(report), credential=credential)
@@ -1234,7 +1280,16 @@ def _capture_result_log(raw, *, credential, action):
 COMPLETION_REPORT_KEYS = frozenset(('accepted_performance', 'all_other_exact_weights_preserved_against_recorded_construction', 'arm', 'attempt', 'backend_durability_proven', 'candidate_id', 'canonical_admission', 'config_sha256', 'daily_close_corroboration_proofs', 'daily_nav_axis_complete', 'daily_nav_observations', 'data_rights_authenticated', 'excluded_journal_holdings_orders_and_fills_zero', 'excluded_runtime_final_census_zero', 'execution_cash_reconciliation_complete', 'execution_masks_replayed', 'frozen_constructor_inputs_independently_reconstructed', 'full_evidence_retrieval_verified', 'historical_pit_authenticated', 'independent_order_fill_action_cash_reconciliation', 'index_sha256', 'job_id', 'journal_bytes_planned', 'journal_chunks_planned', 'journal_framing_replayed', 'journal_records_planned', 'masked_decisions', 'masked_selected_slot_occurrences', 'native_origin_authenticated', 'native_permission', 'nav_kind_records', 'observable_summary_useful_conditions', 'operation_id', 'producer_useful_run_claim', 'project_id', 'rendered_source_closure_sha256', 'reported_fees', 'reported_nav_metrics', 'reported_nav_metrics_basis', 'runtime_census_is_native_authentication', 'schema', 'source_inputs_admitted', 'source_template_closure_sha256', 'strategy_accepted', 'study_id', 'submitted_clock_and_intent_count', 'summary_aggregates', 'summary_index_binding_checked', 'summary_sha256', 'terminal_completed_as_supplied', 'terminal_evidence_sha256', 'warmup_proof_independently_replayed'))
 ACCOUNTING_REPORT_KEYS = frozenset(('accepted_performance', 'all_other_exact_weights_preserved_against_recorded_construction', 'api_input_binding_sha256', 'arm', 'attempt', 'backend_durability_proven', 'cancellation_policy_verified', 'candidate_id', 'canonical_admission', 'cash_replay_within_cent', 'config_sha256', 'daily_nav_axis_complete', 'daily_nav_observations', 'daily_nav_replay_within_cent', 'data_rights_authenticated', 'engine_chart_agreement_pending', 'engine_chart_observed', 'exact_journal_to_event_id_mapping_proven', 'excluded_journal_holdings_orders_and_fills_zero', 'excluded_runtime_final_census_zero', 'execution_cash_reconciliation_complete', 'execution_masks_replayed', 'external_native_api_crosscheck_performed', 'fractional_held_splits_with_unobserved_cash_in_lieu', 'frozen_constructor_inputs_independently_reconstructed', 'full_evidence_retrieval_verified', 'historical_pit_authenticated', 'job_id', 'journal_framing_replayed', 'journal_index_sha256', 'masked_decisions', 'masked_selected_slot_occurrences', 'max_cash_residual', 'max_nav_residual', 'moo_order_type_verified', 'native_chart_rounding_agreement', 'native_execution_timing_verified', 'native_journal_fill_fee_agreement', 'native_nonzero_fill_fee_agreement', 'native_observed_nonzero_fees', 'native_order_census', 'native_order_current_quantity_used_for_replay', 'native_order_price_used_for_replay', 'native_origin_authenticated', 'native_permission', 'native_ticket_average_price_recomputed', 'native_ticket_average_price_used_for_cash_or_nav', 'native_zero_fill_event_observation_agreement', 'native_zero_fill_fee_observation_complete', 'normalizer_source_custody_verified', 'operation_id', 'ordered_api_envelopes_sha256', 'original_frozen_study_resolved', 'original_strategy_intent_verified', 'project_id', 'quantity_replay_matches_journal', 'raw_api_pages_revalidated_in_child', 'replayed_fees', 'replayed_position_mismatches', 'replayed_risk_breaches', 'runtime_census_is_native_authentication', 'schema', 'share_basis_authenticated', 'slippage_model_verified', 'source_inputs_admitted', 'strategy_accepted', 'strategy_economics_changed', 'study_id', 'submitted_clock_and_intent_count', 'summary_replayed_aggregates_agree', 'supplied_evidence_accounting_reconciled', 'terminal_history_source', 'unknown_reasons'))
 
-def _validate_observed_lineage(report, action):
+CARRY_ACCOUNTING_COUNT_BOUNDS = {
+    'valuation_only_carry_count': 1449 * 4096,
+    'valuation_only_carry_sessions': 1449,
+    'deferred_stale_trades': 301 * 4096,
+}
+CARRY_ACCOUNTING_REPORT_KEYS = (ACCOUNTING_REPORT_KEYS |
+    set(CARRY_ACCOUNTING_COUNT_BOUNDS) | {'carry_forward_reconciled'})
+
+
+def _validate_observed_lineage(report, action, *, carry=False):
     """Compare all public lineage with regeneration; private summary hash stays opaque."""
     if set(report) == SAFE_ERROR_REPORT_KEYS:
         if report['status'] != 'safe_report_bound_refused':
@@ -1272,7 +1327,8 @@ def _validate_observed_lineage(report, action):
         'full_evidence_retrieval_verified')
     for field, schema, allowed in (
             ('completion_report', 'tpr-sid-cash-completion-framing-report-v1', COMPLETION_REPORT_KEYS),
-            ('accounting_report', 'tpr-sid-cash-supplied-accounting-report-v1', ACCOUNTING_REPORT_KEYS)):
+            ('accounting_report', 'tpr-sid-cash-supplied-accounting-report-v1',
+                CARRY_ACCOUNTING_REPORT_KEYS if carry else ACCOUNTING_REPORT_KEYS)):
         nested = report[field]
         if nested is None:
             continue
@@ -1297,6 +1353,10 @@ def _validate_observed_lineage(report, action):
                 _fail()
             _hash(nested['summary_sha256'])  # The private summary never leaves QC.
         else:
+            if carry and (type(nested['carry_forward_reconciled']) is not bool or any(
+                    type(nested[key]) is not int or not 0 <= nested[key] <= bound
+                    for key, bound in CARRY_ACCOUNTING_COUNT_BOUNDS.items())):
+                _fail()
             false_accounting = ('engine_chart_observed', 'native_chart_rounding_agreement',
                 'native_order_current_quantity_used_for_replay', 'native_order_price_used_for_replay',
                 'share_basis_authenticated', 'raw_api_pages_revalidated_in_child',

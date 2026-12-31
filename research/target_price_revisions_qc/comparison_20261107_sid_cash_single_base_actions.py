@@ -158,7 +158,33 @@ def _descriptor(value):
     return _clone(value)
 
 
-def _spec(spec):
+def _carry_bundle():
+    from . import comparison_20261231_valuation_carry_bundle
+    return comparison_20261231_valuation_carry_bundle
+
+
+def _source_scope(carry):
+    if not carry:
+        return REQUIRED_SOURCES, PINNED
+    current = _carry_bundle()
+    from . import comparison_20261231_valuation_carry_actions as actions
+    from . import comparison_20261030_job_status as status
+    from . import comparison_20261231_valuation_carry_progression as progression
+    return REQUIRED_SOURCES | current.REQUIRED_SOURCES | status.REQUIRED_SOURCES | {
+        current.MODULE, actions.MODULE, progression.MODULE}, {
+        **PINNED, **current.PINS}
+
+
+def _variant_values(carry):
+    if not carry:
+        return SOURCE_EPOCH, CURRENT_OWNER_SHA256, PRIVATE_ROOT, NATIVE_ROOT
+    current = _carry_bundle()
+    return (current.SOURCE_EPOCH, current.OWNER_SHA256,
+        PRIVATE_ROOT.parent / 'valuation-carry-20261231-actions-v1',
+        NATIVE_ROOT.parent / 'valuation-carry-20261231-native-v1')
+
+
+def _spec(spec, *, carry=False):
     _closed(spec, SPEC_KEYS)
     if (spec['arm'] not in api.PROJECT_KEYS or type(spec['attempt']) is not int or
             not 1 <= spec['attempt'] <= 3 or type(spec['operation_id']) is not str or
@@ -167,7 +193,9 @@ def _spec(spec):
         _fail()
     _hash(spec['prior_attempts_looks_sha256'])
     _hash(spec['latest_owner_instruction_sha256'])
-    if spec['latest_owner_instruction_sha256'] != CURRENT_OWNER_SHA256:
+    _, owner, _, _ = _variant_values(carry)
+    if (spec['latest_owner_instruction_sha256'] != owner or carry and
+            not spec['operation_id'].startswith(_carry_bundle()._operation_prefix(spec['arm']))):
         _fail()  # The current explicit deferral is never native-effect authority.
     _operational_id(spec['operation_id'])
     return _clone(spec)
@@ -181,33 +209,37 @@ def _operational_id(value):
     return value
 
 
-def _candidate(public_sources, registry_raw, registry_sha, financial_spec):
+def _candidate(public_sources, registry_raw, registry_sha, financial_spec, *, carry=False):
     """Regenerate exact cash-variant financial bytes, never trust a submitted report."""
-    spec = _spec(financial_spec)
-    if type(public_sources) is not dict or set(public_sources) != REQUIRED_SOURCES:
+    spec = _spec(financial_spec, carry=carry)
+    required, pins = _source_scope(carry)
+    renderer = _carry_bundle() if carry else cash_bundle
+    epoch, owner, _, _ = _variant_values(carry)
+    schema = renderer.REPORT_SCHEMA if carry else 'tpr-cmp1107-sid-cash-single-base-project-bundle-v2'
+    if type(public_sources) is not dict or set(public_sources) != required:
         _fail()
     for name, raw in public_sources.items():
         if type(raw) is not bytes or not 0 <= len(raw) <= api.MAX_BODY:
             _fail()
-        if name in PINNED and _sha(raw) != PINNED[name]:
+        if name in pins and _sha(raw) != pins[name]:
             _fail()
     registry = api.projects.validate_bindings(registry_raw, expected_sha256=registry_sha)
     if {key: row['project_id'] for key, row in registry['projects'].items()} != api.REGISTERED_PROJECTS:
         _fail()
-    files, raw_report = cash_bundle.build_cash_candidate(
-        public_sources={name: public_sources[name] for name in cash_bundle.REQUIRED_SOURCES},
+    files, raw_report = renderer.build_cash_candidate(
+        public_sources={name: public_sources[name] for name in renderer.REQUIRED_SOURCES},
         project_bindings_raw=registry_raw,
         expected_project_bindings_sha256=registry_sha,
         arm=spec['arm'], operation_id=spec['operation_id'], attempt=spec['attempt'],
         prior_attempts_looks_sha256=spec['prior_attempts_looks_sha256'],
         latest_owner_instruction_sha256=spec['latest_owner_instruction_sha256'])
     report = _parse(raw_report)
-    if (report.get('schema') != 'tpr-cmp1107-sid-cash-single-base-project-bundle-v2' or
+    if (report.get('schema') != schema or
             report.get('study_id') != STUDY_ID or
-            report.get('source_epoch') != SOURCE_EPOCH or
+            report.get('source_epoch') != epoch or
             report.get('strategy_economics_changed') is not True or
             report.get('economics_accepted') is not False or
-            report.get('latest_owner_instruction_sha256') != CURRENT_OWNER_SHA256):
+            report.get('latest_owner_instruction_sha256') != owner):
         _fail()
     if set(files) & (OPAQUE_NOTEBOOKS | set(KNOWN_PUBLIC_EXTRAS)):
         _fail()
@@ -265,7 +297,7 @@ def _request(identity, endpoint, payload, inventory=None):
 
 
 def _base(phase, financial_spec, before, inventory, report_raw, files, plan,
-        evidence=None, compile_id=None):
+        evidence=None, compile_id=None, *, carry=False):
     deps = {} if evidence is None else evidence
     return {'schema': 'tpr-cmp1107-sid-cash-financial-project-action-v1', 'phase': phase,
         'financial_spec': financial_spec, 'before_inventory': before,
@@ -279,7 +311,7 @@ def _base(phase, financial_spec, before, inventory, report_raw, files, plan,
         'private_bytes_max': sum(row['bytes'] for row in deps.values()),
         'api_plan': plan, 'automatic_retry': False,
         'native_origin_authenticated': False, 'economics_accepted': False,
-        'study_id': STUDY_ID, 'source_epoch': SOURCE_EPOCH,
+        'study_id': STUDY_ID, 'source_epoch': _variant_values(carry)[0],
         'strategy_economics_changed': True,
         'native_requests_max': len(plan['requests']) + 3,
         'native_response_bytes_max': sum(row['max_response_bytes'] for row in _native_requests(plan))}
@@ -289,8 +321,8 @@ def _prepare(phase, *, public_sources, project_bindings_raw,
         expected_project_bindings_sha256, financial_spec, operation_id, git_head,
         owner_instruction_sha256, created_utc, expires_utc, attempt_id,
         reserved_look_id, source_inventory, before_inventory=None,
-        compile_evidence=None, compile_id=None, mode='production'):
-    _spec(financial_spec)
+        compile_evidence=None, compile_id=None, mode='production', carry=False):
+    _spec(financial_spec, carry=carry)
     _operational_id(operation_id)
     if mode == 'production' and (
             expected_project_bindings_sha256 != preflight.REGISTRY_SHA256
@@ -299,7 +331,7 @@ def _prepare(phase, *, public_sources, project_bindings_raw,
             or owner_instruction_sha256 != REGISTRY_CREATION_OWNER_SHA256):
         _fail()
     spec, files, report, report_raw = _candidate(public_sources, project_bindings_raw,
-        expected_project_bindings_sha256, financial_spec)
+        expected_project_bindings_sha256, financial_spec, carry=carry)
     if spec['latest_owner_instruction_sha256'] == owner_instruction_sha256:
         _fail()  # Current authority and immutable creation authority stay separate.
     project = report['project_id']
@@ -344,7 +376,8 @@ def _prepare(phase, *, public_sources, project_bindings_raw,
         api._identity(compile_id)
         requests = [_request('before', 'files/read', {'projectId': project}, pin),
             _request('launch', 'backtests/create', {'projectId': project, 'compileId': compile_id,
-                'backtestName': 'SID-CASH-SINGLE-BASE-20261107-'+api.PROJECT_KEYS[spec['arm']]+'-A'+str(spec['attempt'])}),
+                'backtestName': ('SID-CASH-VALUATION-CARRY-20261231-' if carry
+                    else 'SID-CASH-SINGLE-BASE-20261107-')+api.PROJECT_KEYS[spec['arm']]+'-A'+str(spec['attempt'])}),
             _request('after', 'files/read', {'projectId': project}, pin)]
     else:
         _fail()
@@ -361,13 +394,13 @@ def _prepare(phase, *, public_sources, project_bindings_raw,
         max_total_response_bytes=sum(row['max_response_bytes'] for row in requests), mode=mode)
     if sum(row['seconds'] for row in _native_requests(plan)) > (api._clock(expires_utc)-api._clock(created_utc)).total_seconds():
         _fail()
-    return _base(phase, spec, before, inventory, report_raw, files, plan, deps, compile_id)
+    return _base(phase, spec, before, inventory, report_raw, files, plan, deps, compile_id, carry=carry)
 
 
 def prepare_upload(**kwargs):
     """Pure exact cash-variant upload; caller cannot supply source bodies or fees."""
     try:
-        return _prepare('upload', **kwargs)
+        return _prepare('upload', carry=False, **kwargs)
     except ActionRefusal:
         raise
     except Exception:
@@ -377,7 +410,7 @@ def prepare_upload(**kwargs):
 def prepare_compile(**kwargs):
     """Pure source-pinned compile of the full cash-variant financial bundle."""
     try:
-        return _prepare('compile', **kwargs)
+        return _prepare('compile', carry=False, **kwargs)
     except ActionRefusal:
         raise
     except Exception:
@@ -387,7 +420,7 @@ def prepare_compile(**kwargs):
 def prepare_build(**kwargs):
     """Pure fixed compile/read plan; no generic request or mutation surface."""
     try:
-        return _prepare('build', **kwargs)
+        return _prepare('build', carry=False, **kwargs)
     except ActionRefusal:
         raise
     except Exception:
@@ -397,14 +430,14 @@ def prepare_build(**kwargs):
 def prepare_launch(**kwargs):
     """Pure framed launch; retained compile evidence is checked again before effect."""
     try:
-        return _prepare('launch', **kwargs)
+        return _prepare('launch', carry=False, **kwargs)
     except ActionRefusal:
         raise
     except Exception:
         _fail()
 
 
-def _validate(action, public_sources):
+def _validate(action, public_sources, *, carry=False):
     _closed(action, ACTION_KEYS)
     plan = action['api_plan']
     if type(plan) is not dict:
@@ -419,7 +452,7 @@ def _validate(action, public_sources):
         source_inventory=action['source_inventory'], before_inventory=action['before_inventory'],
         compile_evidence=action['compile_evidence'] or None, compile_id=action['compile_id'],
         mode=plan['mode'])
-    expected = _prepare(action['phase'], **args)
+    expected = _prepare(action['phase'], carry=carry, **args)
     if _wire(expected) != _wire(action):
         _fail()
     return expected
@@ -454,8 +487,9 @@ def _raw_inventory(raw, project):
     return found
 
 
-def _result(raw, plan):
+def _result(raw, plan, *, carry=False):
     result = _parse(raw)
+    epoch, owner, _, _ = _variant_values(carry)
     if (type(result) is not dict or result.get('schema') != 'tpr-cmp1107-sid-cash-native-result-v1' or
             result.get('status') != 'completed' or result.get('receipt_published') is not True or
             result.get('lock_cleanup_complete') is not True or
@@ -472,9 +506,9 @@ def _result(raw, plan):
         if result.get(key) != plan.get(key):
             _fail()
     rows = result.get('requests')
-    if (result.get('study_id') != STUDY_ID or result.get('source_epoch') != SOURCE_EPOCH
+    if (result.get('study_id') != STUDY_ID or result.get('source_epoch') != epoch
             or result.get('strategy_economics_changed') is not True
-            or result.get('latest_owner_instruction_sha256') != CURRENT_OWNER_SHA256
+            or result.get('latest_owner_instruction_sha256') != owner
             or result.get('preflight_complete') is not True
             or type(rows) is not list or len(rows) != len(plan['requests']) + 3):
         _fail()
@@ -487,7 +521,7 @@ def _result(raw, plan):
     return result
 
 
-def _proof(action, raws):
+def _proof(action, raws, *, carry=False):
     """Check retained native wire/plan/result chain; never infer from a compile ID."""
     _closed(raws, PROOF_KEYS)
     deps = action['compile_evidence']
@@ -520,8 +554,8 @@ def _proof(action, raws):
             compile_plan['operation_id'] == launch['operation_id'] or
             build_plan['operation_id'] in (compile_plan['operation_id'], launch['operation_id'])):
         _fail()
-    compiled = _result(raws['compile_result'], compile_plan)
-    built = _result(raws['build_result'], build_plan)
+    compiled = _result(raws['compile_result'], compile_plan, carry=carry)
+    built = _result(raws['build_result'], build_plan, carry=carry)
     if compiled.get('compile_requests_attempted') != 1 or built.get('compile_requests_attempted') != 0:
         _fail()
     expected_names = {
@@ -570,14 +604,14 @@ def _proof(action, raws):
     return True
 
 
-def _load_sources(action):
+def _load_sources(action, *, carry=False):
     """Public committed source only. Private reads occur exclusively after claims."""
     plan = action['api_plan']
     api._guard(plan)
     if Path(__file__) != api.LANE/MODULE:
         _fail()
     sources = {}
-    for name in REQUIRED_SOURCES:
+    for name in _source_scope(carry)[0]:
         path = api.LANE/name
         if path.resolve() != path or path.is_symlink() or not path.is_file() or path.stat().st_size > api.MAX_BODY:
             _fail()
@@ -915,7 +949,9 @@ def _guard(plan):
     if (Path(__file__) != api.LANE/MODULE or Path(cash_bundle.__file__) != api.LANE/CASH_BUNDLE_MODULE or
             Path(custody.__file__) != api.LANE/custody.MODULE):
         _fail()
-    for root in (PRIVATE_ROOT, NATIVE_ROOT):
+    roots = (PRIVATE_ROOT.parent / 'valuation-carry-20261231-actions-v1',
+        NATIVE_ROOT.parent / 'valuation-carry-20261231-native-v1')
+    for root in (PRIVATE_ROOT, NATIVE_ROOT, *roots):
         if api.subprocess.run(['git', 'check-ignore', '-q', str(root)],
                 cwd=api.LANE, capture_output=True, timeout=10).returncode:
             _fail()
@@ -939,14 +975,16 @@ def _slot_name(action):
         'attempt': action['financial_spec']['attempt']}))+'.launch.spent.json'
 
 
-def _dispatch(action, root, native_root, lock_root, *, public_sources, transport, guard, clock, monotonic, fixture):
-    action = _validate(action, public_sources)
+def _dispatch(action, root, native_root, lock_root, *, public_sources, transport, guard, clock, monotonic,
+        fixture, carry=False, continuation=None):
+    action = _validate(action, public_sources, carry=carry)
+    epoch, owner, action_root, receipt_root = _variant_values(carry)
     plan = action['api_plan']
-    if (not fixture and (root != PRIVATE_ROOT or native_root != NATIVE_ROOT or lock_root != api.PRIVATE_ROOT or
+    if (not fixture and (root != action_root or native_root != receipt_root or lock_root != api.PRIVATE_ROOT or
             transport is not projects._native_request or guard is not _guard or clock is not api._utcnow or
             monotonic is not time.monotonic or plan['mode'] != 'production') or
             fixture and (plan['mode'] != 'offline-fixture' or
-                any(value in (PRIVATE_ROOT, NATIVE_ROOT, api.PRIVATE_ROOT) or value.is_relative_to(api.LANE)
+                any(value in (action_root, receipt_root, api.PRIVATE_ROOT) or value.is_relative_to(api.LANE)
                     for value in (root, native_root, lock_root)) or
                 transport is projects._native_request)):
         _fail()
@@ -970,20 +1008,20 @@ def _dispatch(action, root, native_root, lock_root, *, public_sources, transport
     check()
     if any(value.resolve() != value for value in (root, native_root, lock_root)):
         _fail()
-    paths = (ops.PRIVATE_PARENT, PRIVATE_ROOT.parent, root, native_root, api.PRIVATE_ROOT.parent, lock_root) if not fixture else (root, native_root, lock_root)
+    paths = (ops.PRIVATE_PARENT, action_root.parent, root, native_root, api.PRIVATE_ROOT.parent, lock_root) if not fixture else (root, native_root, lock_root)
     for path in paths:
         path.mkdir(mode=0o700, exist_ok=True)
         ops._custody(path.lstat(), True)
     operation, lock, stop, written = plan['operation_id'], None, None, 0
     result = {'schema': 'tpr-cmp1107-sid-cash-native-result-v1', 'phase': action['phase'],
-        'study_id': STUDY_ID, 'source_epoch': SOURCE_EPOCH,
+        'study_id': STUDY_ID, 'source_epoch': epoch,
         'strategy_economics_changed': True, 'operation_id': operation, 'project_id': plan['project_id'],
         'arm': plan['arm'], 'project_registration_key': plan['project_registration_key'],
         'project_bindings_sha256': plan['project_bindings_sha256'],
         'candidate_config_sha256': plan['candidate_config_sha256'], 'candidate_attempt': plan['candidate_attempt'],
         'candidate_binding_sha256': plan['candidate_binding_sha256'],
         'action_sha256': _sha(frozen), 'plan_sha256': _sha(api._canonical(plan)),
-        'git_head': plan['git_head'], 'latest_owner_instruction_sha256': CURRENT_OWNER_SHA256,
+        'git_head': plan['git_head'], 'latest_owner_instruction_sha256': owner,
         'registry_creation_owner_instruction_sha256': plan['owner_instruction_sha256'],
         'attempt_id': plan['attempt_id'], 'reserved_look_id': plan['reserved_look_id'],
         'status': 'failed_or_uncertain', 'requests': [], 'transport_calls_attempted': 0,
@@ -1033,7 +1071,7 @@ def _dispatch(action, root, native_root, lock_root, *, public_sources, transport
                 'action_sha256': result['action_sha256'], 'source_hashes': plan['source_hashes'],
                 'git_head': plan['git_head'], 'input': descriptor, 'attempt_id': plan['attempt_id'],
                 'reserved_look_id': plan['reserved_look_id'], 'created_utc': plan['created_utc'],
-                'expires_utc': plan['expires_utc'], 'latest_owner_instruction_sha256': CURRENT_OWNER_SHA256}))
+                'expires_utc': plan['expires_utc'], 'latest_owner_instruction_sha256': owner}))
             result['dependency_claims'].append(claim)
             check(SECONDS)
             if result['private_reads_attempted'] >= action['private_reads_max']:
@@ -1055,7 +1093,12 @@ def _dispatch(action, root, native_root, lock_root, *, public_sources, transport
                 'financial_spec': action['financial_spec']})))
 
         if action['phase'] == 'launch':
-            _proof(action, raws)
+            _proof(action, raws, carry=carry)
+            if carry and not fixture:
+                from . import comparison_20261231_valuation_carry_actions as carry_actions
+                carry_actions._verify_progression(action, public_sources, registry, continuation,
+                    publish=lambda name, raw: publish(native_root, operation+'.'+name, raw),
+                    check=check)
             for name in _reservation_names(action):
                 check()
                 reserve(name)
@@ -1073,7 +1116,7 @@ def _dispatch(action, root, native_root, lock_root, *, public_sources, transport
                 'action_sha256': result['action_sha256'], 'plan_sha256': result['plan_sha256'],
                 'request': request, 'git_head': plan['git_head'], 'source_hashes': plan['source_hashes'],
                 'created_utc': plan['created_utc'], 'expires_utc': plan['expires_utc'],
-                'latest_owner_instruction_sha256': CURRENT_OWNER_SHA256,
+                'latest_owner_instruction_sha256': owner,
                 'registry_creation_owner_instruction_sha256': plan['owner_instruction_sha256'],
                 'attempt_id': plan['attempt_id'], 'reserved_look_id': plan['reserved_look_id']}))
             check(request['seconds'])

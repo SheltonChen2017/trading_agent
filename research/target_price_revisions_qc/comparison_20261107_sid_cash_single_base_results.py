@@ -82,6 +82,14 @@ PROOF_KEYS = frozenset(("record_type", "schema", "session", "security_id", "mode
     "calendar_sha256", "request", "original_minute_end_utc", "daily_end_utc", "daily_time_utc",
     "daily_close", "daily_volume", "native_snapshot", "daily_access_claim", "minute_endpoint_equals_close",
     "daily_price_equals_unchanged_cache", "native_snapshot_unchanged", "source_inputs_admitted", "canonical_admission"))
+_CARRY_POLICY = "tpr-sid-cash-one-session-valuation-only-v1"
+_CARRY_RECORD = "valuation_only_carry"
+_CARRY_SCHEMA = "tpr-sid-cash-valuation-carry-v1"
+_CARRY_KEYS = frozenset(("record_type", "schema", "session", "security_id",
+    "prior_session", "prior_mark_utc", "price", "project_id", "job_id",
+    "config_sha256", "policy_sha256", "calendar_sha256", "source_template_closure_sha256"))
+_CARRY_COUNTS = frozenset(("valuation_only_carry_count", "valuation_only_carry_sessions", "deferred_stale_trades"))
+_CARRY_DEFERRED = "valuation_carry_deferred"
 BAD_REASONS = frozenset(("missing_mark", "missing_action_custody", "unknown_share_basis",
     "basis_native_action_mismatch", "unpriced_held_nav", "missing_prior_close_nav", "qc_invalid_order",
     "qc_canceled_order"))
@@ -274,14 +282,23 @@ def _validate(raws, binding, expected):
     cap_observer.validate_audit({key: _integer(value, cap_observer.MAX_EVENTS)
         for key, value in summary["delisting_audit"].items()}, reasons.get("delisting_event", 0))
     mark = summary["mark_verification"]
-    _closed(mark, ("mode", "decision_id", "strict_minute_marks", "daily_requests", "daily_claims_attempted",
-        "daily_claims_verified", "daily_corroborated_marks", "refused_marks", "minute_endpoints_rewritten", "prices_substituted"))
+    carry_enabled = expected.get("valuation_carry_policy") == _CARRY_POLICY
+    mark_fields = {"mode", "decision_id", "strict_minute_marks", "daily_requests", "daily_claims_attempted",
+        "daily_claims_verified", "daily_corroborated_marks", "refused_marks", "minute_endpoints_rewritten",
+        "prices_substituted"}
+    _closed(mark, mark_fields | (_CARRY_COUNTS if carry_enabled else set()))
     if mark["mode"] != "strict_minute_or_raw_daily_equal_close_v1" or mark["decision_id"] != "TPR-CMP104-D009":
         _fail()
     mark_counts = {key: _integer(value, 86940 if key.startswith("daily_") else 2**63 - 1)
         for key, value in mark.items() if key not in ("mode", "decision_id")}
     if (mark_counts["minute_endpoints_rewritten"] or mark_counts["prices_substituted"]
             or not mark_counts["daily_corroborated_marks"] <= mark_counts["daily_requests"] <= mark_counts["daily_claims_verified"] <= mark_counts["daily_claims_attempted"]):
+        _fail()
+    carry_count = mark_counts.get("valuation_only_carry_count", 0)
+    if carry_enabled and (carry_count > MAX_RECORDS
+            or mark_counts["valuation_only_carry_sessions"] > min(counts["valuation_days"], carry_count)
+            or (carry_count > 0) != (mark_counts["valuation_only_carry_sessions"] > 0)
+            or mark_counts["deferred_stale_trades"] > MAX_RECORDS):
         _fail()
     if multi:
         runtime = summary["signal_runtime_access"]
@@ -346,14 +363,15 @@ def _validate(raws, binding, expected):
         if not _same(index[key], binding[key]):
             _fail()
     records, plain = _integer(index["records"], MAX_RECORDS, 1), _integer(index["plain_bytes"], MAX_JOURNAL_BYTES, 1)
-    if records < 1 + counts["valuation_days"] + mark_counts["daily_corroborated_marks"]:
+    nav_records = counts["valuation_days"] + mark_counts["daily_corroborated_marks"] + carry_count
+    if records < 1 + nav_records:
         _fail()
     kinds = index["kind_counts"]
     if type(kinds) is not dict or not set(kinds) <= KINDS or not kinds:
         _fail()
     kind_counts = {key: _integer(value, MAX_RECORDS, 1) for key, value in kinds.items()}
     if (sum(kind_counts.values()) != records or kind_counts.get("SUMMARY") != 1
-            or kind_counts.get("NAV", 0) != counts["valuation_days"] + mark_counts["daily_corroborated_marks"]):
+            or kind_counts.get("NAV", 0) != nav_records):
         _fail()
     chunks = index["chunks"]
     if type(chunks) is not list or not 1 <= len(chunks) <= MAX_CHUNKS:
@@ -401,6 +419,9 @@ def _replay_chunks(summary_raw, index_raw, config_raw, calendar_raw, source_cale
         if type(chunks) is not list or len(chunks) != len(index["chunks"]):
             _fail()
         ordinal, kinds, daily, proofs = 0, {}, {}, 0
+        carries = set()
+        carry_enabled = expected.get("valuation_carry_policy") == _CARRY_POLICY
+        prior_sessions = dict(zip(sessions[1:], sessions))
         for raw, descriptor in zip(chunks, index["chunks"]):
             if (type(raw) is not bytes or len(raw) != _integer(descriptor["bytes"])
                     or len(raw) > MAX_CHUNK_BYTES or _sha(raw) != descriptor["sha256"] or not raw.endswith(b"\n")):
@@ -423,6 +444,12 @@ def _replay_chunks(summary_raw, index_raw, config_raw, calendar_raw, source_cale
                 if kind != "NAV":
                     continue
                 if "record_type" in payload:
+                    if carry_enabled and payload["record_type"] == _CARRY_RECORD:
+                        key = _carry_note(payload, binding, prior_sessions)
+                        if key in carries:
+                            _fail()
+                        carries.add(key)
+                        continue
                     _closed(payload, PROOF_KEYS)
                     if (payload["record_type"] != "raw_daily_equal_close_corroboration"
                             or payload["schema"] != "tpr-cmp28-raw-daily-close-proof-v1"
@@ -467,7 +494,11 @@ def _replay_chunks(summary_raw, index_raw, config_raw, calendar_raw, source_cale
         if daily:
             if summary["last_valuation_session"] != ordered[-1] or _fraction(summary["last_observed_nav"]) != daily[ordered[-1]]:
                 _fail()
-        if proofs != _integer(summary["mark_verification"]["daily_corroborated_marks"]):
+        mark = summary["mark_verification"]
+        if proofs != _integer(mark["daily_corroborated_marks"]):
+            _fail()
+        if carry_enabled and (len(carries) != _integer(mark["valuation_only_carry_count"])
+                or len({day for day, _ in carries}) != _integer(mark["valuation_only_carry_sessions"])):
             _fail()
         full_axis = ordered == sessions
         if summary["calendar_complete"] and not full_axis:
@@ -482,6 +513,53 @@ def _replay_chunks(summary_raw, index_raw, config_raw, calendar_raw, source_cale
         raise
     except Exception:
         _fail()
+
+
+def _carry_note(payload, binding, prior_sessions):
+    """Admit an exact, private valuation-only proof for this job and SID."""
+    _closed(payload, _CARRY_KEYS)
+    day = payload["session"]
+    sid = account._sid(payload["security_id"])
+    if (payload["schema"] != _CARRY_SCHEMA or day not in prior_sessions
+            or payload["prior_session"] != prior_sessions[day]
+            or account._clock(payload["prior_mark_utc"]).astimezone(NY).date().isoformat() != payload["prior_session"]
+            or _fraction(payload["price"]) <= 0 or _excluded(sid)):
+        _fail()
+    for key in ("project_id", "job_id", "config_sha256", "policy_sha256", "calendar_sha256",
+            "source_template_closure_sha256"):
+        if not _same(payload[key], binding[key]):
+            _fail()
+    return day, sid
+
+
+def _carry_plan_valid(row, target_spec, holdings, cash, prior_nav, *, multi):
+    fields = {"session", "planned", "prior_nav", "settled_cash", "marks"}
+    targets, zero_count = target_spec
+    if multi:
+        fields.add("zero_weight_selected_count")
+    _closed(row, fields)
+    if (row["marks"] != {} or cash is None or _fraction(row["settled_cash"]) != cash
+            or _fraction(row["prior_nav"]) != prior_nav
+            or multi and _integer(row["zero_weight_selected_count"]) != zero_count):
+        return False
+    expected = sorted(targets | {sid for sid, quantity in holdings.items() if quantity > 0})
+    return [order["security_id"] for order in row["planned"]] == expected
+
+
+def _carry_actions_clean(carried, risk_instants, delisted, live_windows):
+    for (day, sid), previous in carried.items():
+        origin = datetime.fromisoformat(previous)
+        current = datetime.fromisoformat(day)
+        prior_audit = origin.replace(hour=16, minute=1, tzinfo=NY).astimezone(UTC)
+        end = (current + timedelta(days=1)).replace(tzinfo=NY).astimezone(UTC)
+        dates = ((origin + timedelta(days=offset)).date().isoformat()
+            for offset in range((current - origin).days + 1))
+        if (any(start < end and stop >= prior_audit for start, stop in live_windows.get(sid, ()))
+                or any(instant <= prior_audit for instant in delisted.get(sid, ()))
+                or any(prior_audit <= instant < end for date in dates
+                    for instant in risk_instants.get((date, sid), ()))):
+            return False
+    return True
 
 
 def _identity(binding, expected):
@@ -499,6 +577,9 @@ def _identity(binding, expected):
         _fail()
     prefix = ("TPR-CMP28-OFF-SID-CASH-20261107-" if binding["arm"] == "cap_off"
         else "TPR-CMP28-SID-CASH-20261107-")
+    if (expected.get("valuation_carry_policy") == _CARRY_POLICY) != (
+            type(binding["operation_id"]) is str and binding["operation_id"].startswith(prefix + "VCARRY-")):
+        _fail()
     if (type(binding["operation_id"]) is not str or len(binding["operation_id"]) > 160
             or re.fullmatch(re.escape(prefix) + "[A-Za-z0-9][A-Za-z0-9_.-]*", binding["operation_id"]) is None):
         _fail()
@@ -570,7 +651,7 @@ def _excluded(sid):
     return _sha(sid.encode("ascii")) == mask.EXCLUDED_SID_SHA256
 
 
-def _mask_replay(chunks, source_calendar_raw, binding):
+def _mask_replay(chunks, source_calendar_raw, binding, *, decision_targets=None):
     """Independent journal exclusion/cash/decision and submitted-clock replay."""
     source = evidence.parse_json(source_calendar_raw)
     decisions = tuple(row["session"] for row in source["decisions"])
@@ -617,6 +698,9 @@ def _mask_replay(chunks, source_calendar_raw, binding):
                         or any(_excluded(sid) for sid in after)):
                     _fail()
                 coverage[day] = audit
+                if decision_targets is not None:
+                    decision_targets[day] = {sid for sid, weight in after.items() if weight > 0}, sum(
+                        weight == 0 for weight in after.values())
                 masks += int(audit["masked_unique_target_count"] > 0)
                 slots += audit["masked_selected_slot_occurrences"]
             elif kind == "ORDER":
@@ -724,8 +808,11 @@ def _audit_accounting(summary_raw, index_raw, config_raw, calendar_raw, source_c
     try:
         framing = _replay_chunks(summary_raw, index_raw, config_raw, calendar_raw, source_calendar_raw,
             binding=binding, chunks=chunks, expected=expected)
-        exclusion = _mask_replay(chunks, source_calendar_raw, binding)
-        observation, sessions = _native_history(chunks, source_calendar_raw, binding)
+        carry_enabled = expected.get("valuation_carry_policy") == _CARRY_POLICY
+        targets = {} if carry_enabled else None
+        exclusion = _mask_replay(chunks, source_calendar_raw, binding, decision_targets=targets)
+        live_windows = {} if carry_enabled else None
+        observation, sessions = _native_history(chunks, source_calendar_raw, binding, live_windows=live_windows)
         reasons, census = observation["unknown_reasons"], observation["native_order_census"]
         records = iter(evidence.parse_json(line) for raw in chunks for line in raw.splitlines())
         quantities, seen_actions, matched = {}, set(), Counter()
@@ -742,6 +829,12 @@ def _audit_accounting(summary_raw, index_raw, config_raw, calendar_raw, source_c
         plan_reasons, statuses, proofs = Counter(), Counter(), {}
         strict_minute_marks = 0
         decision_days = {item["session"] for item in evidence.parse_json(source_calendar_raw)["decisions"]}
+        prior_sessions = dict(zip(sessions[1:], sessions))
+        carry_notes, previous_fresh, risk_instants, delisted = {}, {}, {}, {}
+        carry_dates, deferred_days = set(), set()
+        carried = {}
+        carry_ok = True
+        previous_nav = None
         daily, nav_vector, prior_time, pending = [], [], None, None
         while True:
             record = pending if pending is not None else next(records, None)
@@ -762,16 +855,36 @@ def _audit_accounting(summary_raw, index_raw, config_raw, calendar_raw, source_c
                         pending = candidate; break
                     group.append(candidate["payload"])
                 cash, missing = account._actions(group, quantities, cash, seen_actions, sessions)
+                if carry_enabled:
+                    day = instant.astimezone(NY).date().isoformat()
+                    for item in group:
+                        sid = item["security_id"]
+                        risk_instants.setdefault((day, sid), set()).add(instant)
+                        if item["action"] == "delisting":
+                            delisted.setdefault(sid, set()).add(instant)
                 remainders += missing
                 if missing:
                     reasons["unobserved_fractional_split_cash_in_lieu"] += missing
                 prior_time = instant
+            elif carry_enabled and kind == "COVERAGE" and row.get("kind") == "valuation_carry_basis_change":
+                _closed(row, ("kind", "session", "security_id", "utc"))
+                instant = account._clock(row["utc"], warmup=True)
+                if row["session"] != instant.astimezone(NY).date().isoformat():
+                    _fail()
+                risk_instants.setdefault((row["session"], account._sid(row["security_id"])), set()).add(instant)
             elif kind == "ORDER":
                 day = row["session"]
                 if "planned" in row:
                     if day in planned_sessions or day not in decision_days:
                         _fail()
                     planned_sessions.add(day)
+                    defer = carry_enabled and bool(daily) and daily[-1] in carry_dates
+                    if carry_enabled and daily and daily[-1] != prior_sessions.get(day):
+                        _fail()
+                    if defer:
+                        deferred_days.add(day)
+                        carry_ok &= _carry_plan_valid(row, targets[day], quantities, cash, previous_nav,
+                            multi=binding["arm"] != "cap_off")
                     seen = set()
                     for order in row["planned"]:
                         _closed(order, ("security_id", "requested", "submitted", "reason"))
@@ -782,7 +895,9 @@ def _audit_accounting(summary_raw, index_raw, config_raw, calendar_raw, source_c
                                 or requested is not None and requested.denominator != 1):
                             _fail()
                         seen.add(sid)
-                        if order["reason"] not in _PLAN_REASONS + ("missing_mark",):
+                        if defer:
+                            carry_ok &= order["reason"] == _CARRY_DEFERRED and requested is None and submitted == 0
+                        elif order["reason"] not in _PLAN_REASONS + ("missing_mark",):
                             _fail()
                         plan_reasons[order["reason"]] += 1
                         if requested is not None:
@@ -791,6 +906,9 @@ def _audit_accounting(summary_raw, index_raw, config_raw, calendar_raw, source_c
                             outstanding[day, sid] = requested, submitted, order["reason"]
                 else:
                     sid = account._sid(row["security_id"])
+                    if carry_enabled:
+                        risk_instants.setdefault((day, sid), set()).add(account._clock(row["utc"]))
+                        carry_ok &= day not in deferred_days
                     requested = _fraction(row["requested"])
                     submitted = _fraction(row["submitted"])
                     if requested.denominator != 1 or submitted.denominator != 1:
@@ -816,6 +934,9 @@ def _audit_accounting(summary_raw, index_raw, config_raw, calendar_raw, source_c
                     _fail()
                 matched[(oid, sid, instant, status, quantity, price, fee, currency)] += 1
                 statuses[status] += 1
+                if carry_enabled:
+                    key = instant.astimezone(NY).date().isoformat(), sid
+                    risk_instants.setdefault(key, set()).add(instant)
                 if quantity:
                     fills += 1; absolute_shares += abs(quantity)
                     quantities[sid] = quantities.get(sid, Fraction(0)) + quantity
@@ -829,6 +950,11 @@ def _audit_accounting(summary_raw, index_raw, config_raw, calendar_raw, source_c
                 quantity_ok &= recorded == quantities.get(sid)
             elif kind == "NAV" and "record_type" in row:
                 key = row["session"], account._sid(row["security_id"])
+                if carry_enabled and row["record_type"] == _CARRY_RECORD:
+                    if key in carry_notes:
+                        _fail()
+                    carry_notes[key] = row
+                    continue
                 if key in proofs:
                     _fail()
                 proofs[key] = (_fraction(row["daily_close"]), account._clock(row["original_minute_end_utc"]),
@@ -841,7 +967,8 @@ def _audit_accounting(summary_raw, index_raw, config_raw, calendar_raw, source_c
                 prior_time = audit_time
                 close = datetime.fromisoformat(day).replace(
                     hour=13 if day in _EARLY_CLOSE_SESSIONS else 16, tzinfo=NY).astimezone(UTC)
-                held, marks = {}, {}
+                held, marks, fresh_now = {}, {}, {}
+                has_carry = False
                 for item in row["holdings"]:
                     _closed(item, ("security_id", "quantity", "value")); sid = account._sid(item["security_id"])
                     q, value = _fraction(item["quantity"]), _fraction(item["value"])
@@ -851,16 +978,34 @@ def _audit_accounting(summary_raw, index_raw, config_raw, calendar_raw, source_c
                 for item in row["raw_marks"]:
                     _closed(item, ("security_id", "price", "mark_utc")); sid = account._sid(item["security_id"])
                     price, stamp = _fraction(item["price"]), account._clock(item["mark_utc"])
-                    if sid in marks or price <= 0 or stamp > audit_time or stamp.astimezone(NY).date().isoformat() != day:
+                    if sid in marks or price <= 0 or stamp > audit_time or sid not in held:
                         _fail()
                     marks[sid] = price
-                    proof = proofs.pop((day, sid), None)
+                    key = day, sid
+                    proof = proofs.pop(key, None)
+                    carried_mark = carry_notes.pop(key, None)
+                    if carried_mark is not None:
+                        previous = carried_mark["prior_session"]
+                        quantity = held[sid][0]
+                        carry_ok &= (proof is None and bool(daily) and daily[-1] == previous
+                            and previous_fresh.get(sid) == (price, stamp, quantity)
+                            and _fraction(carried_mark["price"]) == price
+                            and account._clock(carried_mark["prior_mark_utc"]) == stamp)
+                        carry_dates.add(day)
+                        carried[key] = previous
+                        has_carry = True
+                        continue
+                    if stamp.astimezone(NY).date().isoformat() != day:
+                        _fail()
+                    valid_mark = stamp == close if proof is None else stamp < close and proof == (price, stamp, close)
+                    nav_ok &= valid_mark
                     if proof is None:
-                        nav_ok &= stamp == close
-                        strict_minute_marks += int(stamp == close)
-                    else:
-                        nav_ok &= stamp < close and proof == (price, stamp, close)
+                        strict_minute_marks += int(valid_mark)
+                    if carry_enabled and valid_mark:
+                        fresh_now[sid] = price, stamp, held[sid][0]
                 nav_ok &= not proofs
+                carry_ok &= not carry_notes
+                previous_fresh = fresh_now
                 if set(marks) != set(held):
                     _fail()
                 replayed = {sid: q for sid, q in quantities.items() if q}
@@ -874,6 +1019,13 @@ def _audit_accounting(summary_raw, index_raw, config_raw, calendar_raw, source_c
                 independent = sum((q * marks[sid] for sid, q in replayed.items()), Fraction(0))
                 native_held = sum((value for _, value in held.values()), Fraction(0))
                 native_nav, native_cash = _fraction(row["nav"], text=True), _fraction(row["cash"], text=True)
+                previous_nav = native_nav
+                if has_carry:
+                    carry_ok &= (cash is not None and native_cash == cash and native_nav == cash + independent
+                        and row["risk_within_unlevered_account"] is True and mismatches == 0
+                        and _fraction(row["cash_ledger"]) == cash
+                        and all(value == quantities.get(sid, Fraction(0)) * marks[sid]
+                            for sid, (_, value) in held.items()))
                 exposure = max((value / native_nav for _, value in held.values()), default=Fraction(0))
                 max_name = max(max_name, exposure)
                 name_breaches += sum(value / native_nav > Fraction(1, 10) for _, value in held.values())
@@ -923,7 +1075,14 @@ def _audit_accounting(summary_raw, index_raw, config_raw, calendar_raw, source_c
         if not event_agreement:
             reasons["native_journal_event_multiplicity_mismatch"] += 1
         full_axis = tuple(daily) == sessions
-        nav_ok &= not proofs
+        if carry_enabled:
+            carry_ok &= (not carry_notes and _carry_actions_clean(carried, risk_instants, delisted, live_windows)
+                and deferred_days == {day for prior, day in zip(sessions, sessions[1:])
+                    if prior in carry_dates and day in decision_days}
+                and _integer(summary["mark_verification"]["valuation_only_carry_count"]) == len(carried)
+                and _integer(summary["mark_verification"]["valuation_only_carry_sessions"]) == len(carry_dates)
+                and _integer(summary["mark_verification"]["deferred_stale_trades"]) == plan_reasons[_CARRY_DEFERRED])
+        nav_ok &= not proofs and carry_ok
         chart_ok = False  # No engine chart is inferred from producer journal NAV.
         counts = {key: _integer(value) for key, value in summary["reason_counts"].items()}
         summary_ok = (order_rows_agree and not outstanding
@@ -932,6 +1091,7 @@ def _audit_accounting(summary_raw, index_raw, config_raw, calendar_raw, source_c
             and counts.get("missing_mark", 0) >= plan_reasons["missing_mark"]
             and counts.get("qc_canceled_order", 0) == statuses["Canceled"]
             and counts.get("qc_invalid_order", 0) == statuses["Invalid"]
+            and (not carry_enabled or counts.get(_CARRY_DEFERRED, 0) == plan_reasons[_CARRY_DEFERRED])
             and strict_minute_marks == _integer(summary["mark_verification"]["strict_minute_marks"])
             and submitted_orders == _integer(summary["submitted_orders"])
             and requested_shares == _fraction(summary["requested_shares"])
@@ -948,7 +1108,10 @@ def _audit_accounting(summary_raw, index_raw, config_raw, calendar_raw, source_c
         quantity_ok = bool(quantity_ok)
         ledger_ok, cash_ok, nav_ok, chart_ok = bool(ledger_ok), bool(cash_ok), bool(nav_ok), bool(chart_ok)
         reconciled = native_agreement and quantity_ok and ledger_ok and cash_ok and nav_ok and full_axis and summary_ok
-        return {"schema": "tpr-sid-cash-supplied-accounting-report-v1", "study_id": STUDY,
+        carry_report = {"carry_forward_reconciled": bool(carry_ok),
+            "valuation_only_carry_count": len(carried), "valuation_only_carry_sessions": len(carry_dates),
+            "deferred_stale_trades": plan_reasons[_CARRY_DEFERRED]} if carry_enabled else {}
+        return {"schema": "tpr-sid-cash-supplied-accounting-report-v1", "study_id": STUDY, **carry_report,
             "candidate_id": binding["candidate_id"], "arm": binding["arm"], "project_id": binding["project_id"],
             "job_id": binding["job_id"], "operation_id": binding["operation_id"], "attempt": binding["attempt"],
             "config_sha256": binding["config_sha256"], "journal_index_sha256": binding["envelopes"]["index"]["sha256"],
@@ -991,7 +1154,7 @@ def _audit_accounting(summary_raw, index_raw, config_raw, calendar_raw, source_c
         _fail()
 
 
-def _native_history(chunks, source_calendar_raw, binding):
+def _native_history(chunks, source_calendar_raw, binding, *, live_windows=None):
     """Consume genuine terminal ticket-history observations, never fake API pages."""
     sessions = metrics._calendar(source_calendar_raw)
     orders, events, final, submitted, final_fill_ids = {}, {}, None, {}, set()
@@ -1131,6 +1294,9 @@ def _native_history(chunks, source_calendar_raw, binding):
     _hash(final["claim_sha256"])
     for oid, order in orders.items():
         rows = events[oid]
+        if live_windows is not None:
+            terminal = account._clock(rows[-1]["utc"]) if rows else capture
+            live_windows.setdefault(order["security_id"], []).append((account._clock(order["time_utc"]), terminal))
         quantity = sum((_fraction(row["fill_quantity"]) for row in rows), Fraction(0))
         notional = sum((_fraction(row["fill_quantity"]) * _fraction(row["fill_price"]) for row in rows), Fraction(0))
         prices = [_fraction(row["fill_price"]) for row in rows if _fraction(row["fill_quantity"])]
@@ -1184,7 +1350,7 @@ PINS = {**cash_bundle.PINS,
     PREFIX + "extended_metrics.py": "a8cfa235c7a54e8f33366570400dbe1bac0a0e900597e94427e5d0c5b7470414",
     PREFIX + "cap_observer.py": "cad8a3306f6b459bc8bf187c8fd8b8bb980c7b1dc0d85465fba11dd318b70c4d"}
 REQUIRED_SOURCES = frozenset(PINS) | {MODULE}
-RUNTIME_AST_SHA256 = "c4fb7475a22028c7a4c5b6f540ca13171f5eb8d64851bd92ca1a4fd624736401"
+RUNTIME_AST_SHA256 = "eca5b6a6d6fc9a6fc85ba8decd0ca7c2a7414bf731a775275d8394708a176a37"
 _RUNTIME_ROOTS = frozenset(("_validate_completion", "_chunk_replay_plan",
     "_replay_chunks", "_mask_replay", "_audit_accounting", "_identity", "_native_history"))
 _GROUP_PATHS = {"r": MODULE, "e": PREFIX + "extended_evidence.py",
@@ -1333,7 +1499,8 @@ def _render_runtime(selected, needed):
     # consumes the replay routines that use them. Hoist the exact pinned nodes
     # to preserve the existing three-file split and per-file source ceiling.
     foundation.update(("INDEX_KEYS", "CONFIG_KEYS", "SUMMARY_KEYS", "DAILY_NAV_KEYS",
-        "PROOF_KEYS", "BAD_REASONS", "_FALSE_FIELDS", "_mask_replay"))
+        "PROOF_KEYS", "BAD_REASONS", "_FALSE_FIELDS", "_mask_replay", "_replay_chunks", "_carry_note",
+        "_carry_plan_valid", "_carry_actions_clean"))
     while True:
         old = set(foundation)
         for name in old:
@@ -1409,22 +1576,29 @@ def build_runtime_helpers(*, public_sources, project_bindings_raw,
                 or type(parent_job_id) is not str or re.fullmatch("[0-9a-f]{32}", parent_job_id) is None):
             _fail()
         _hash(terminal_evidence_sha256)
-        stub = {**financial_spec}
-        expected = _expected(stub, {name: public_sources[name] for name in cash_bundle.REQUIRED_SOURCES},
+        expected = _expected(financial_spec, {name: public_sources[name] for name in cash_bundle.REQUIRED_SOURCES},
             project_bindings_raw, expected_project_bindings_sha256)
-        expected.update(job_id=parent_job_id, terminal_evidence_sha256=terminal_evidence_sha256)
         files, _ = cash_bundle.build_cash_candidate(
             public_sources={name: public_sources[name] for name in cash_bundle.REQUIRED_SOURCES},
             project_bindings_raw=project_bindings_raw,
             expected_project_bindings_sha256=expected_project_bindings_sha256,
             **financial_spec)
         config_raw = cash_bundle._wire(cash_bundle.preflight._config(files["comparison_20261028_config.py"]))
-        source_raw = public_sources[PREFIX + "extended_calendar.json"]
-        calendar = cash_bundle.bundle.off._calendar(source_raw, expected["policy_sha256"])
-        calendar["study_id"] = STUDY
-        calendar_raw = cash_bundle._wire(calendar)
-        primitives, replay = _render_runtime(selected, needed)
-        bridge = '''
+        return _assemble_runtime(selected, needed, public_sources, config_raw, expected, parent_job_id,
+            terminal_evidence_sha256, SOURCE_EPOCH)
+    except CompletionRefusal:
+        raise
+    except Exception:
+        _fail()
+
+
+def _assemble_runtime(selected, needed, public_sources, config_raw, expected, parent_job_id,
+        terminal_evidence_sha256, source_epoch):
+    """Package a validated expected context and the pinned generated replay files."""
+    expected = {**expected, "job_id": parent_job_id, "terminal_evidence_sha256": terminal_evidence_sha256}
+    source_raw = public_sources[PREFIX + "extended_calendar.json"]
+    primitives, replay = _render_runtime(selected, needed)
+    bridge = '''
 from tpr_sid_cash_results_20261107_metadata import CONFIG_RAW, CALENDAR_RAW, SOURCE_CALENDAR_RAW, EXPECTED_CONTEXT
 
 def get_public_envelopes():
@@ -1439,6 +1613,7 @@ def make_binding(summary_raw, index_raw):
     binding = {**EXPECTED_CONTEXT, "schema": R_RESULT_SCHEMA, "terminal_status": "Completed",
         "envelopes": {key: {"bytes": len(value), "sha256": hashlib.sha256(value).hexdigest()}
             for key, value in bodies.items()}}
+    binding.pop("valuation_carry_policy", None)
     R__validate(bodies, binding, EXPECTED_CONTEXT)
     return binding
 
@@ -1456,46 +1631,42 @@ def replay_chunks(summary, index, config, calendar, source, *, binding, chunks):
 def audit_evidence(summary, index, config, calendar, source, *, binding, chunks):
     return R__audit_accounting(summary, index, config, calendar, source, binding=binding, chunks=chunks, expected=EXPECTED_CONTEXT)
 '''
-        public_calendar = {"schema": "tpr-cmp28-calendar-candidate-v1", "study_id": STUDY,
-            "policy_sha256": expected["policy_sha256"], "source_calendar_sha256": metrics.CALENDAR_SHA256,
-            "timezone": "America/New_York", "start": "2021-01-04", "end": "2026-10-09",
-            "warmup_start": "2020-09-01", "valuation_count": 1449, "decision_count": 301,
-            "no_market_outcomes": True}
-        metadata = ("import json\nCONFIG_RAW = " + repr(config_raw)
-            + "\nSOURCE_CALENDAR_RAW = " + repr(source_raw)
-            + "\nEXPECTED_CONTEXT = " + repr(expected)
-            + "\n_public = json.loads(SOURCE_CALENDAR_RAW)\n_calendar = " + repr(public_calendar)
-            + "\n_calendar.update({key: _public[key] for key in ('valuation_sessions', 'warmup_sessions', 'decisions')})"
-            + "\nCALENDAR_RAW = json.dumps(_calendar, sort_keys=True, separators=(',', ':'), ensure_ascii=True, allow_nan=False).encode('ascii')\n")
-        output = {PRIMITIVES_HELPER: primitives.encode("utf-8"),
-            REPLAY_HELPER: (replay + bridge).encode("utf-8"), METADATA_HELPER: metadata.encode("utf-8")}
-        for name, body in output.items():
-            if not 0 < len(body) <= 60000:
-                _fail()
-            tree = ast.parse(body, filename=name)
-            if any(isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
-                    and node.func.id in ("exec", "eval", "compile", "open", "__import__") for node in ast.walk(tree)):
-                _fail()
-        report = {"schema": "tpr-sid-cash-fixed-result-helpers-v1", "study_id": STUDY,
-            "source_epoch": SOURCE_EPOCH,
-            "parent_job_id": parent_job_id, "project_id": expected["project_id"],
-            "parent_config_sha256": expected["config_sha256"],
-            "terminal_evidence_sha256": terminal_evidence_sha256,
-            "runtime_ast_sha256": RUNTIME_AST_SHA256,
-            "source_hashes": {name: _sha(value) for name, value in sorted(public_sources.items())},
-            "files": {name: {"bytes": len(value), "sha256": _sha(value)} for name, value in output.items()},
-            "helper_files": 3, "native_effects": 0, "private_reads": 0,
-            "external_committed_source_and_terminal_custody_required": True,
-            "private_journal_and_native_identities_must_remain_in_qc": True,
-            "independent_native_ticket_history_required": True, "engine_chart_agreement_pending": True,
-            "native_origin_authenticated": False, "source_inputs_admitted": False,
-            "data_rights_authenticated": False, "historical_pit_authenticated": False,
-            "strategy_accepted": False, "canonical_admission": False, "accepted_performance": None}
-        return output, json.dumps(report, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("ascii") + b"\n"
-    except CompletionRefusal:
-        raise
-    except Exception:
-        _fail()
+    public_calendar = {"schema": "tpr-cmp28-calendar-candidate-v1", "study_id": STUDY,
+        "policy_sha256": expected["policy_sha256"], "source_calendar_sha256": metrics.CALENDAR_SHA256,
+        "timezone": "America/New_York", "start": "2021-01-04", "end": "2026-10-09",
+        "warmup_start": "2020-09-01", "valuation_count": 1449, "decision_count": 301,
+        "no_market_outcomes": True}
+    metadata = ("import json\nCONFIG_RAW = " + repr(config_raw)
+        + "\nSOURCE_CALENDAR_RAW = " + repr(source_raw)
+        + "\nEXPECTED_CONTEXT = " + repr(expected)
+        + "\n_public = json.loads(SOURCE_CALENDAR_RAW)\n_calendar = " + repr(public_calendar)
+        + "\n_calendar.update({key: _public[key] for key in ('valuation_sessions', 'warmup_sessions', 'decisions')})"
+        + "\nCALENDAR_RAW = json.dumps(_calendar, sort_keys=True, separators=(',', ':'), ensure_ascii=True, allow_nan=False).encode('ascii')\n")
+    output = {PRIMITIVES_HELPER: primitives.encode("utf-8"),
+        REPLAY_HELPER: (replay + bridge).encode("utf-8"), METADATA_HELPER: metadata.encode("utf-8")}
+    for name, body in output.items():
+        if not 0 < len(body) <= 60000:
+            _fail()
+        tree = ast.parse(body, filename=name)
+        if any(isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                and node.func.id in ("exec", "eval", "compile", "open", "__import__") for node in ast.walk(tree)):
+            _fail()
+    report = {"schema": "tpr-sid-cash-fixed-result-helpers-v1", "study_id": STUDY,
+        "source_epoch": source_epoch,
+        "parent_job_id": parent_job_id, "project_id": expected["project_id"],
+        "parent_config_sha256": expected["config_sha256"],
+        "terminal_evidence_sha256": terminal_evidence_sha256,
+        "runtime_ast_sha256": RUNTIME_AST_SHA256,
+        "source_hashes": {name: _sha(value) for name, value in sorted(public_sources.items())},
+        "files": {name: {"bytes": len(value), "sha256": _sha(value)} for name, value in output.items()},
+        "helper_files": 3, "native_effects": 0, "private_reads": 0,
+        "external_committed_source_and_terminal_custody_required": True,
+        "private_journal_and_native_identities_must_remain_in_qc": True,
+        "independent_native_ticket_history_required": True, "engine_chart_agreement_pending": True,
+        "native_origin_authenticated": False, "source_inputs_admitted": False,
+        "data_rights_authenticated": False, "historical_pit_authenticated": False,
+        "strategy_accepted": False, "canonical_admission": False, "accepted_performance": None}
+    return output, json.dumps(report, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("ascii") + b"\n"
 
 
 def _history_fingerprint(events, *, domain="all"):

@@ -39485,3 +39485,114 @@ unaccepted runs. The counter-review grants no access or new financial
 authority. All five arms remain without accepted full-window financial
 metrics. No private outcome or retained raw witness was read here, no
 QuantConnect backtest or provider request was made, and no push occurred.
+
+
+## 157. One-session valuation carry and OFF-first QuantConnect gate
+
+The owner authorized one trading session of carry for valuation across OFF,
+50%, 100%, 200% and pure TPR. This resolves the policy decision in
+`TPR-CR32-001` for the new financial source epoch
+`TPR-SID-CASH-VALUATION-CARRY-20261231-v1`. QuantConnect evidence for the
+new policy is still pending. The owner also authorized the push of this
+round on the existing Target Price Revision branch. The round includes the
+section 156 counter-review commit `1d1e5103b339c86554f0bc591335b29ff8905bb7`,
+whose base is `e1dad90db3f2d62b2d59d94e7de3378074d2517d`.
+
+### 157.1 Valuation and execution
+
+The same-session verified close remains the first choice. If it is missing,
+a continuously held stock can use its last verified RAW price from exactly
+the previous trading session when position, price, cash and NAV reconcile.
+The branch refuses a second consecutive missing session, an open order,
+an intervening order or fill, a corporate action or symbol-basis change, or
+missing/mismatched accounting evidence. An event later on the carry day
+invalidates that run. The prior price and carry proof are journaled inside
+QuantConnect.
+
+A weekly rebalance that would size orders from a carried prior NAV is
+deferred in full and recorded as missed trades. Stock subscriptions for the
+financial run disable fill-forward. A market-on-open order remains pending
+unless a real same-session raw one-minute trade bar supplies native execution
+at the opening window. The native price, slippage, order lifecycle and
+cancellation still apply. The runtime supplies neither a saved price to the
+fill model nor a mark override to LEAN.
+
+The same fixed source renderer applies to every arm. The original policy,
+financial inputs and calendar are preserved byte for byte under separate
+variant candidate and config identities. The one-SID allocation stays in
+cash, all 20 fractional-volume REMX rows stay quarantined, and all prior
+attempts, looks and failures remain unpooled. The common range is
+2021-01-04 through 2026-10-09, with the frozen 2020-09-01 warmup,
+USD 100,000 initial capital, 1,449 valuation sessions, 301 decisions and
+60 original slots. The carried mark does not replace missing signal data.
+
+### 157.2 Native sequencing and current readiness
+
+The five new candidates share one source epoch with separate financial
+configs and a separately pinned accounting reader. The fixed launch
+executor takes the shared QC lock, checks exact previously retained receipts,
+and claims fresh, bounded job listings across all five projects before
+authorizing a financial launch. OFF must complete and pass in-cloud journal
+replay for timing, orders, fills, fees, cash, exposures, corporate actions,
+NAV, carry and full coverage. The later four are serial, and every preceding
+arm's exact financial job must be terminal. An earlier signal-arm failure
+remains in the record. The carry reader projects screened aggregate evidence
+and digests only. Complete results are separate from canonical acceptance,
+provider rights, chart agreement and independent custody.
+
+The separate authenticated API probe
+`TPR-R157-QC-AUTH-001` returned HTTP 200 with
+`api_authentication=true`, receipt SHA-256
+`4fd5b9ba56444075753d68171c81aa2db24a1252ffada3593c4becd4ca22d4a4`.
+Project `38609822` node probe `TPR-R157-QC-OFF-NODES-001`
+returned HTTP 200 / 1,771 bytes and refused local projection. The first
+probe used the integer-only plan parser, which is unsuitable for node
+responses with decimal fields. The refusal receipt is
+`05cc22e350e68db62075a1c64dd7180ef25d05d6bd0f76a3f45d327fe87b7590`.
+The fresh corrective read `TPR-R157-QC-OFF-NODES-002` used the
+credential-screened exact-number parser and returned HTTP 200 / 1,771 bytes,
+two advertised backtest nodes, zero active nodes, and zero active idle nodes.
+Claim SHA-256
+`ee02c1b9f9e7f9541a4f406af8942bde5d3981ce9277dcd6720805877c17e26d`
+and receipt SHA-256
+`8b8fac2c117a8fb428e1e5e863b6f2a4cd30c5f2596c8255aec3e113550188a0`.
+These reads used local HEAD `1d1e5103b339c86554f0bc591335b29ff8905bb7`.
+An earlier local setup stopped before the first node claim because the system
+Python lacked dataclass slots. The retried runner used Python 3.13. No node
+settings were changed. The project capability and the account authentication
+observations are distinct. [QuantConnect project node API](https://www.quantconnect.com/docs/v2/cloud-platform/api-reference/project-management/nodes/read-project-nodes)
+
+| Arm | New financial job | Accounting acceptance | Accepted performance | Readiness |
+|---|---|---|---|---|
+| OFF | NULL | NULL | NULL | A usable QuantConnect backtest node is required. |
+| 50% | NULL | NULL | NULL | Awaits OFF accounting and authorized frozen signal inputs. |
+| 100% | NULL | NULL | NULL | Awaits OFF accounting, prior terminal job and authorized frozen signal inputs. |
+| 200% | NULL | NULL | NULL | Awaits OFF accounting, prior terminal job and authorized frozen signal inputs. |
+| Pure TPR | NULL | NULL | NULL | Awaits OFF accounting, prior terminal job and authorized frozen signal inputs. |
+
+No new job, compile, cloud source write, or provider outcome look was created.
+Resume with an exact node read after activation, audit OFF's entire private
+cloud file inventory, then run OFF using the pinned financial action. Hold
+the actual financial HEAD fixed through the launch sequence, and document
+all receipts, refused reads and attempts. The old-job heartbeat stays paused.
+
+### 157.3 Focused validation and handoff
+
+| Selection | Result |
+|---|---|
+| Carry runtime, generated plans, native-reader generation, serial launch gate and accounting replay | 101 passed |
+| Existing strict accounting replay | 111 passed |
+| Existing financial and native reader boundary regressions | 12 passed, 145 deselected |
+
+The tests used macOS and Python 3.13, a synthetic database, a redirected
+runtime before application imports, and a sanitized environment with network
+and DNS denied. Earlier focused runs identified a fixture import error and
+stale provisional source hashes during development. Successful runs used the
+corrected imports and fixed source closure. The five rendered financial
+bundles and their generated accounting readers compile locally and stay
+within QuantConnect's 60,000-byte per-file limit. The largest financial file
+is 59,762 bytes and the largest generated replay helper is 57,940 bytes.
+These checks are synthetic and leave the native LEAN fill-model dispatch,
+cache parity, end-to-end completion and accounting to the first OFF run.
+No full lane or repository suite ran. Prior open follow-ups in section 156
+retain their dispositions where native evidence is still absent.

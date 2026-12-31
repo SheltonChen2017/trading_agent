@@ -198,6 +198,10 @@ print(json.dumps(sorted(name for name in sys.modules if name.split('.')[0] in bl
         header = record.split("## 1.", 1)[0]
         latest = max(int(number) for number in re.findall(r"^## (\d+)\.", record, re.MULTILINE))
         self.assertIn(f"Current scope/evidence are sections 17 through {latest}.", header)
+        numbers = [int(number) for number in re.findall(r"^## (\d+)\.", record, re.MULTILINE)]
+        self.assertEqual(numbers, sorted(set(numbers)))
+        self.assertIn("Independent Claude review of `6375401b..8c602fd1` recorded in section 79", header)
+        self.assertIn("Codex counter-review of section 79 pending", header)
         self.assertIn("Codex counter-review of section 65 completed in section 66", header)
         self.assertIn("record commit `6375401b` is accepted after documentation clarification", header)
         self.assertIn("Independent Claude review of `fc07b099..01b856be` recorded in section 65", header)

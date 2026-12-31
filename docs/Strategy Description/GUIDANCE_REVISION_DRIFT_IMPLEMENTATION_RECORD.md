@@ -1,6 +1,9 @@
 # Guidance Revision Drift - lane implementation record
 
-Status: **Owner-requested full Guidance Revision Drift lane audit and verified corrections in section 78, 2026-12-30 America/Los_Angeles / 2026-12-31 UTC.
+Status: **Independent Claude review of `6375401b..8c602fd1` recorded in section 79, 2026-12-30.
+All 19 commits are accepted as offline software after one P2 correction (GDR-CR79-001) and regression pins; no strategy rule changes.
+Codex counter-review of section 79 pending. The lane is not backtesting ready.
+Owner-requested full Guidance Revision Drift lane audit and verified corrections in section 78, 2026-12-30 America/Los_Angeles / 2026-12-31 UTC.
 All 61 lane Python modules are inspected; six verified issues are corrected.
 Final frozen-source full lane validation passes 1,078 methods and 2,844 subtests, with zero failures/errors/skips.
 No QC/provider access, purchase, new data capture, actual-data simulation or backtest occurs; monitor stays PAUSED.
@@ -211,7 +214,7 @@ established. The original economic, empirical, account and trading gates remain
 closed; the scoped EODHD direction (40.3) and the account-metadata checks
 (46.2) are not verified entitlement, PIT evidence, processing or QC-upload
 rights, or real-data evaluation authority.**
-Current scope/evidence are sections 17 through 78. Sections 2 through 6 preserve
+Current scope/evidence are sections 17 through 79. Sections 2 through 6 preserve
 the initial GDR-0A snapshot and its then-current restrictions; section 7
 supersedes only its stop-for-review and no-push sequencing for this batch, and
 section 12 records the owner's 2026-10-07 application of the standing lane
@@ -13025,3 +13028,104 @@ only the matching lane branch, with no intermediate push. The local external
 record commit, final remote verification and completed single-push disposition
 after publication; no second push is made to self-reference this record.
 No further milestone, acquisition, evaluation or review monitor is rearmed.
+
+## 79. Independent Claude review of `6375401b..8c602fd1`, 2026-12-30
+
+### 79.1 Scope, direction and commit dispositions
+
+Owner direction to Claude on December 30: "add a monitor. once codex is done,
+start reviewing its work" and "for the review, do not just review, fix issues
+you find along the way". The review began after Codex's turn ended, from clean
+local and remote `8c602fd1`. It covers all 19 commits since Claude's last push,
+on the same branch and worktree.
+
+Every test and mutation run was network-denied and used invented rows. Claude
+did not contact QC, a broker or a provider, and did not open the USB disk or
+Codex's ignored artifacts. Provider, quote and corpus figures in sections 67
+to 77 were therefore checked for arithmetic and consistency only. Codex had
+just run the full lane suite, so this round ran focused files.
+
+| Commit | Disposition | Evidence |
+|---|---|---|
+| `a700f86f` | Accepted | Section 66 answers all three open items of 65.5, including GDR-CR65-014. |
+| `bd7747db`, `aa06cf6e`, `5b980352`, `b98fc45d`, `674983e4` | Accepted | Record only. QC and guidance limits are stated. |
+| `bda3a4c0`, `5f5cbb70`, `37c9ea77` | Accepted, pins added | Native quote adapter and parity check. No production defect found. |
+| `0e588d99`, `a85bce63`, `91bcdad4`, `b424e939` | Accepted | Record only. |
+| `63fc3c09` | Accepted, pins added | Pilot roster. Unknown issues and changed definitions stay excluded. |
+| `0d1df6ec`, `f9049eb3` | Accepted | Record only. Session dates, 280 windows and bar totals balance. |
+| `c54fb35a` | Accepted after correction | GDR-CR79-001 corrects the execution adapter. |
+| `883cfd32` | Accepted after correction | All six GDR-78 fixes are sound. GDR-CR79-001 completes GDR-78-005; GDR-CR79-003 pins untested parts. |
+| `8c602fd1` | Accepted after correction | Suite totals sum correctly and the source identity reproduces. GDR-CR79-005 updates the order guard. |
+
+These modules are accepted as offline software. That is not native execution
+evidence, data qualification or permission to run a backtest.
+
+### 79.2 Findings ledger
+
+| ID | Priority/status | Location, evidence and correction |
+|---|---|---|
+| GDR-CR79-001 | P2 / corrected | `exploratory_execution.py`. Caller-supplied entitlement IDs and generated fill IDs shared one namespace. After a dividend registered as `EXIT_F100`, the sell `EXIT` for 100 shares refused with `fill_cash_reference_identity_already_used` at every callback, so a valid exit never filled. GDR-78-005 fixed this class in the other two engines because it obstructs risk reduction, but left the refusal here. Receipts now use `fill/` and `action/`; caller identifiers cannot contain a slash. The receivable key `fill_id` becomes `receipt_id`. This replaces GDR-77-001's refusal and its test. No price, fee, quantity or cash rule changes. |
+| GDR-CR79-002 | P3 / corrected | Test adequacy. 444 of 856 mutants survived in the five new modules, including sell limits, SPY-ledger type checks, equal-price limits, stale non-best venues, page budgets and most closed-gate flags. Four `ReviewPinTests` classes cover them. |
+| GDR-CR79-003 | P3 / corrected | GDR-78 fixes. Untested parts were the entry refusal under an exit-window marker, a partly filled final exit staying scheduled, an observed missing valuation without a named reason, a readable genesis checkpoint and the fee-shortfall reference. Each is pinned. |
+| GDR-CR79-004 | P3 / documented | The adapter still refuses two valid sells: one whose fee exceeds both its proceeds and settled cash, and one whose settlement date is missing from the supplied inventory. Codex tests both on purpose. The complete runner must decide how such an exit is finished instead of leaving it open. Not changed: that is an accounting policy choice. |
+| GDR-CR79-005 | P3 / corrected | `test_boundaries.py` checked section order only through 66. It now checks every numbered section. |
+
+Scripted count from this table: P0 0, P1 0, P2 1, P3 4; corrected 4, documented 1.
+
+GDR-CR65-015 and -016 stay open, as 66.2 agrees: the issuer time zone and the
+fiscal-year label need settling before guidance profiles feed the runner.
+
+A pattern scan of every added line found no key, token, email or phone number.
+Section 70.5 records that an EODHD token reached tool output and that the owner
+declined to replace it. The earlier Sharadar rotation is still unconfirmed.
+
+### 79.3 Verification and identities
+
+A random-order test drove the adapter through 220 seeded sequences and 633
+fills. Cash, shares, reservations, fees, minute caps and daily caps balanced in
+all of them. The new regression fails on Codex's published adapter and passes
+after correction.
+
+| Mutated in memory | Codex's tests | After this round |
+|---|---|---|
+| `exploratory_execution` | 116 of 318 caught | 277 of 309 |
+| `exploratory_market` | 107 of 229 caught | 200 of 229 |
+| `qc_native_quotes` | 129 of 234 caught | 210 of 234 |
+| `exploratory_preparation` | 28 of 41 caught | 40 of 41 |
+| `qc_quote_parity` | 32 of 34 caught | 32 of 34, unchanged |
+| Changed lines of the five GDR-78 engine modules | not complete: slow runs timed out | 32 of 32 |
+
+The 88 survivors were triaged by reading. Most are duplicate checks, where a
+second guard refuses the same input, or type checks already covered by a value
+check. The rest are inclusive bounds that do not affect money or timing.
+
+| Closing check | Result |
+|---|---|
+| 24 focused files: new modules, engines, inputs, handoff, bundle, release and preparation CLI | 607 passed, zero failures |
+| `test_boundaries.py` and `tests/test_active_document_consistency.py` | 76 passed, zero failures |
+| Frozen documents | `docs/SESSION_HANDOFF.md` and `docs/ACTION_PLAN_2026-08-20.md` unchanged |
+
+| Identity | At `8c602fd1` | After this round |
+|---|---|---|
+| Full source, 66 members | `7de0e2b1...`, matches 78.4 | `7f39d170d82ea2c598c1b7f82ec3bcc646a869ab869b3d09be768264452a437d` |
+| Review ZIP | `85c71f2f...` | `d34ae6ece4e282d1496a8d7cac91383ee934b9d010deaee025786154fd96512e`, 1,043,244 bytes |
+| Handoff | `ead05d3a...` | `c1bd4b311a5160788b0843ead326702b023c1775734b483688992490d3a3424c`, 84,090 bytes |
+| Native audit ZIP | `35460678...` | unchanged, `3546067842929242909f6f6bd7e81541ef74b6bb3a9027c5897b623d2153ed3d` |
+
+Both plans still equal `a314a98e...` and `2b6c67cc...`. The native ZIP differs
+from `fa562a43...` because of Codex's GDR-78 changes. Retained `c589b3dd`
+custody and its paused recovery authorization are untouched.
+
+### 79.4 Next action
+
+Codex should counter-review this section, in particular the changed policy in
+GDR-CR79-001. The backtest blockers in 78.5 are unchanged: the complete runner,
+SPY exit parity, quotes beyond 09:59 to 10:06, and refreshed data access.
+
+| Commit | Scope |
+|---|---|
+| `6655e740` | GDR-CR79-001 fix; GDR-CR79-002 and -003 pins |
+| This record commit | Section 79, status block, section-order guard |
+
+This round gets one push, guarded on the remote head still being `8c602fd1`;
+never force.

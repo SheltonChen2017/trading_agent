@@ -37803,3 +37803,87 @@ permanent eight START / 16,777,216-byte charge. DAILY retains its separate
 36,837 attempts, 3,327,988,047 bytes and 71,468,572 rows residual. No QC,
 Safari, purchase, provider, credential, outcome, order or backtest action
 is authorized by these observations.
+
+### 194.3 Frozen validation and actual USB closure
+
+Code checkpoint `c639cf4785eb3edaa39a2e19d7280829f2a81f26` carries the
+v4 window and source custody changes. A focused, network-denied run of
+durable capture, transport, response custody and volume passed
+506 tests in 32.49 s with the joint selector excluded. USB passed 93
+tests in 7.68 s. The import boundary and active documents passed 78
+tests in 1.23 s, and the ten changed Python files compiled. The
+source-free candidate, bundle, typed receiver, compact and lean
+transport, runner and source authority selection passed 150 tests
+in 43.97 s. No full lane suite ran. Independent work by Codex agents
+reviewed the custody edits and found an internal volume caller gate
+that was restored with a direct refusal and latch test. These
+checks are separate from a Claude review of this round.
+
+The exact joint first-chunk test ran from the clean code checkpoint
+and actually exited 0. Pytest reported 1 passed in 768.58 s and the
+outer elapsed time was 768.84 s. It exercised all eight fictional
+positions through START, RECEIVED, body and receipt, checkpoint,
+positive closure and original local settlement. The assertions
+authenticate the original prepared scope, retained custody, permanent
+eight-START allocation, volume terminal and one settled chunk. The
+test ran without the optional call profiler. The eight-second file
+clocks and operation clock are the fixture's original explicit virtual
+clocks. Its file descriptors, published controls and original typed
+readers are real temporary local objects. The pass closes the missing
+fabricated semantic execution in SI-RESUME-008. Representative actual
+real-clock feasibility, the unresolved historical run and the pending
+SOURCE dispatch gate stay open. The different profiling overhead
+precludes a production speedup estimate against section 193.
+
+The one registered offline v4 USB observation at the same code
+checkpoint and actual origin `8b5e0092e5f0d82064c15b2209fa14b251dc0a8f`
+actually exited 0 at 3,106.755 s, with both original worker pipes at
+EOF, child exit 0, empty stderr, all original source contexts and all
+code windows closed. The outer receipt and exact committed 46-file
+mapping were independently verified against descriptor/name stamps
+and the registered packet validator. Code mapping SHA-256
+`3b716e8bcc05cb2bf60264378156bb0ca7546cd713ecf71ad6635a808156e725`.
+Private stdout is 1,669 bytes, SHA-256
+`6131af2ac8533fc5f8913e03eb4f2eb9b1fd2dee41b57a9f72c85ad2415fe251`.
+The 398-byte exit receipt SHA-256 is
+`27d69b2b2d053ca4d032c5f211e12ff86bed09924a55ddcf4d11dec1bfd14022`.
+All seven guarded external and mutation counters are zero. This
+closes the observed Documents custody stop for this exact USB
+observation under the full original checks. The historical actor
+and the stability of other intervals remain unverified. All earlier
+negative evidence is retained. USB qualification here is the frozen
+offline label/date candidate observation with 112 native dates and
+no authenticated dated class reference. It establishes no vendor
+label identity, denominator, actual input or point-in-time admission.
+
+### 194.4 Last locally verified handoff
+
+The source-free, instrumented SAME48 package was rebuilt and
+compiled on `c639cf4785eb3edaa39a2e19d7280829f2a81f26`. Every emitted
+repository source and all three bundle generators were compared to
+their committed bytes. Manifest SHA-256
+`b5a8f9f8c4b3c81131cf45288e0fd19fb548dd8f4b817e19ddc0370d2c8e48d2`.
+The package has 18 files and 233,754 total bytes. The existing
+fictional fixture, generated entry and typed receiver retain the
+digests in section 193.3. The package is locally compile-checked,
+with actual input, engine, capacity, upload, job and positive
+registration flags false.
+
+Empirical pre-QC readiness is still blocked at the actual SOURCE
+registration. The USB candidate receipt and fabricated settlement
+cannot satisfy the independent runtime and source-need conjunction.
+The next step is an actual typed source-readiness profile that binds
+the USB provenance to the exact dated class scope, determines the
+remaining retrieval need, and obtains genuine runtime custody
+evidence. The full-study class/count links, missing DAILY chains,
+dated market/cash/terminal inputs and a genuine registered input path
+with a prospective look remain required. Strict historical PIT has a
+separate original-vintage requirement. The owner-directed local
+license-document hold remains removed.
+
+No data or evidence was deleted, and no source claim, request budget,
+charge, protected date, actual look, alpha, QC attempt or purchase was
+consumed. Count and DAILY remain under the separate limits in 194.2.
+None of this round accessed QuantConnect or Safari. The code
+checkpoint and this appended handoff are the only new commits in the
+one matching-lane publication.

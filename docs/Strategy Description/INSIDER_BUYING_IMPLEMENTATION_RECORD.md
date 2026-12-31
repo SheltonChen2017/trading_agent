@@ -47607,3 +47607,6 @@ sessions**, because the frozen score lookback and the source windows already use
 - Network and `/usr/bin/security` exec denied. No complete lane suite: one
   was started by mistake, stopped after about 8 minutes, and not used as
   evidence. No backtest, QC, provider or trading action.
+- The reader's source-only `--health` passed natively on `e7c1ac01`, which
+  contains `cd6ec672`. It replayed no saved input and wrote no file.
+  `--readback` was not run.

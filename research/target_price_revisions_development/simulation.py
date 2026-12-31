@@ -414,6 +414,11 @@ def _read_receipt(receipt):
     return value
 
 
+def _require_cutoff_after_checkpoint(inputs, previous_inputs):
+    if _utc(inputs["target"]["cutoff_utc"]) <= _utc(previous_inputs["open_utc"]):
+        _fail("synthetic decision cutoff does not follow checkpoint open")
+
+
 def _validate_state(state):
     if type(state) is not FixturePortfolio or type(state.mode) is not str or state.mode != MODE:
         _fail("invalid fixture state")
@@ -445,6 +450,8 @@ def _validate_state(state):
             _fail("fixture state history checkpoint mismatch")
         if last_inputs is not None and (inputs["open_session_index"] <= last_inputs["open_session_index"] or _utc(inputs["open_utc"]) <= _utc(last_inputs["open_utc"])):
             _fail("fixture state replay or backward history")
+        if last_inputs is not None:
+            _require_cutoff_after_checkpoint(inputs, last_inputs)
         after = _transition(value["before"], inputs)
         # Python equality aliases bool/int and float/int. Byte-exact primitive
         # bodies must match the independently recomputed accounting receipt.
@@ -470,9 +477,9 @@ def execute_fixture_open(state, target, *, quotes, open_utc, open_session_index,
                          expected_state_sha256, fee_per_order, slippage_bps, name_cap):
     """Consume one frozen synthetic target map at its supplied next open.
 
-    Same-open replay from the returned checkpoint produces no new fills. This
-    is a bounded pure transition, not execution, actual D4 evidence, protected
-    antirollback custody, real source/outcome admission or backtest readiness.
+    A new target's cutoff must follow the previous open. Same-open replay
+    from the returned checkpoint produces no new fills. The transition is
+    pure and confined to supplied synthetic fixtures.
     """
     before, last = _validate_state(state)
     if _hash(expected_state_sha256) != state.sha256:
@@ -498,6 +505,8 @@ def execute_fixture_open(state, target, *, quotes, open_utc, open_session_index,
         return _result(state, receipt, _read_receipt(receipt)["after"], replayed=True)
     if last is not None and (index <= last["open_session_index"] or _utc(opened) <= _utc(last["open_utc"])):
         _fail("earlier or mismatched replayed fixture open")
+    if last is not None:
+        _require_cutoff_after_checkpoint(inputs, last)
     if len(state.receipts) >= MAX_TRANSITIONS:
         _fail("fixture transition history resource bound")
     after = _transition(before, inputs)

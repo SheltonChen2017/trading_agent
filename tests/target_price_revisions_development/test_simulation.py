@@ -265,6 +265,37 @@ def test_exact_fraction_transition_matches_independent_cash_conservation_oracle(
     assert quantities(result.portfolio) == shares
 
 
+@pytest.mark.parametrize("cutoff", [CUTOFF, OPEN])
+def test_transition_cutoff_must_follow_the_checkpoint_open(cutoff):
+    next_open = "2026-10-07T13:30:00Z"
+    first = execute()
+    target = targets(cutoff_utc=cutoff, decision_session_index=101)
+
+    with pytest.raises(sim.FixtureSimulationError, match="checkpoint open"):
+        next_quotes = {sid: dict(row, observed_at_utc=next_open) for sid, row in quotes().items()}
+        execute(first.portfolio, target, quote_map=next_quotes, open_utc=next_open, open_session_index=102)
+
+
+def test_replay_refuses_a_rehashed_history_with_out_of_order_cutoff():
+    import json
+
+    first = execute()
+    next_open = "2026-10-07T13:30:00Z"
+    next_quotes = {sid: dict(row, observed_at_utc=next_open) for sid, row in quotes().items()}
+    target = targets(cutoff_utc="2026-10-06T22:00:00Z", decision_session_index=101)
+    second = execute(first.portfolio, target, quote_map=next_quotes, open_utc=next_open, open_session_index=102)
+    body = json.loads(second.receipt.payload)
+    invalid_target = replace(target, cutoff_utc=OPEN)
+    body["inputs"]["target"]["cutoff_utc"] = OPEN
+    body["inputs"]["target_sha256"] = fixture_target_sha256(invalid_target)
+    body["input_sha256"] = sim._digest(body["inputs"])
+    receipt = sim.FixtureReceipt(sim._bytes(body), sim._digest(body))
+    forged = sim._portfolio(body["after"]["balances"], (first.receipt, receipt))
+
+    with pytest.raises(sim.FixtureSimulationError, match="checkpoint open"):
+        execute(forged, invalid_target, quote_map=next_quotes, open_utc=next_open, open_session_index=102)
+
+
 def test_history_is_monotone_and_bounded_without_terminal_replay_side_effects():
     from datetime import datetime, timedelta
     state = portfolio("100", ())

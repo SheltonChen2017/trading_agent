@@ -30,6 +30,7 @@ DEFAULT_ALLOWED_STDLIB_ROOTS = frozenset(
         "datetime",
         "decimal",
         "enum",
+        "fractions",
         "hashlib",
         "json",
         "os",

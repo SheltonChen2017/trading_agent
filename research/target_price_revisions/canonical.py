@@ -8,7 +8,7 @@ import json
 import re
 import unicodedata
 from datetime import date, datetime, timezone
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from types import MappingProxyType
 from typing import Any, Mapping
 
@@ -20,6 +20,7 @@ class CanonicalContractError(ValueError):
 _SHA256_RE = re.compile(r"[0-9a-f]{64}")
 _GIT_COMMIT_RE = re.compile(r"[0-9a-f]{40}")
 _IDENTIFIER_RE = re.compile(r"[a-z0-9][a-z0-9._:-]{0,127}")
+_PLAIN_DECIMAL_RE = re.compile(r"-?(?:0|[1-9][0-9]*)(?:\.[0-9]*[1-9])?")
 _UTC_INSTANT_RE = re.compile(
     r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z"
 )
@@ -97,19 +98,17 @@ def require_decimal_text(
     minimum: Decimal | None = None,
     maximum: Decimal | None = None,
 ) -> Decimal:
-    if not isinstance(value, str) or not value or value != value.strip():
-        raise CanonicalContractError(f"{name} must be a canonical decimal string")
-    try:
-        parsed = Decimal(value)
-    except InvalidOperation as exc:
-        raise CanonicalContractError(f"{name} must be a finite decimal string") from exc
-    if not parsed.is_finite():
-        raise CanonicalContractError(f"{name} must be a canonical finite decimal string")
-    canonical = "0" if parsed.is_zero() else format(parsed.normalize(), "f")
-    if value != canonical:
+    # Check the spelling before parsing. Decimal.normalize uses the active
+    # arithmetic context and can round a valid coefficient or expand an exponent.
+    if (
+        not isinstance(value, str)
+        or value == "-0"
+        or _PLAIN_DECIMAL_RE.fullmatch(value) is None
+    ):
         raise CanonicalContractError(
             f"{name} must use one canonical plain-decimal spelling"
         )
+    parsed = Decimal(value)
     if minimum is not None and parsed < minimum:
         raise CanonicalContractError(f"{name} is below its minimum")
     if maximum is not None and parsed > maximum:
@@ -195,7 +194,7 @@ def strict_json_loads(text: str, name: str) -> Any:
         )
     except CanonicalContractError:
         raise
-    except (json.JSONDecodeError, TypeError, ValueError) as exc:
+    except (TypeError, ValueError, RecursionError) as exc:
         raise CanonicalContractError(f"{name} is not strict JSON") from exc
 
 
@@ -240,8 +239,8 @@ def _json_materialize(value: object) -> object:
 
 
 def canonical_json_bytes(value: Any, *, trailing_lf: bool = False) -> bytes:
-    _require_json_value(value)
     try:
+        _require_json_value(value)
         rendered = json.dumps(
             _json_materialize(value),
             sort_keys=True,
@@ -249,9 +248,11 @@ def canonical_json_bytes(value: Any, *, trailing_lf: bool = False) -> bytes:
             ensure_ascii=False,
             allow_nan=False,
         )
-    except (TypeError, ValueError, UnicodeError) as exc:
+        return (rendered + ("\n" if trailing_lf else "")).encode("utf-8")
+    except CanonicalContractError:
+        raise
+    except (TypeError, ValueError, RecursionError) as exc:
         raise CanonicalContractError("value is not canonically JSON serializable") from exc
-    return (rendered + ("\n" if trailing_lf else "")).encode("utf-8")
 
 
 def require_canonical_json_bytes(payload: bytes, name: str) -> Any:

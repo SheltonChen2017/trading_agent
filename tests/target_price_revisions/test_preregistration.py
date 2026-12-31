@@ -7,7 +7,7 @@ import shutil
 import subprocess
 from contextlib import contextmanager
 from dataclasses import fields
-from decimal import Decimal
+from decimal import Decimal, Inexact, localcontext
 from pathlib import Path
 from typing import Callable, Iterator
 
@@ -600,6 +600,8 @@ def test_candidate_json_is_protected_from_checkout_translation() -> None:
         "nan",
         "infinity",
         "binary_float",
+        "unpaired_surrogate",
+        "overdeep_json",
         "pretty",
         "bom",
         "missing_lf",
@@ -617,6 +619,10 @@ def test_noncanonical_or_ambiguous_json_refuses(tmp_path: Path, variant: str) ->
         bad = payload.replace(b'"look_budget":1', b'"look_budget":Infinity', 1)
     elif variant == "binary_float":
         bad = payload.replace(b'"shared_family_count":4', b'"shared_family_count":4.0', 1)
+    elif variant == "unpaired_surrogate":
+        bad = payload[:1] + br'"surrogate":"\ud800",' + payload[1:]
+    elif variant == "overdeep_json":
+        bad = b"[" * 2000 + b"0" + b"]" * 2000 + b"\n"
     elif variant == "pretty":
         bad = (json.dumps(raw, indent=2) + "\n").encode("utf-8")
     elif variant == "bom":
@@ -1053,6 +1059,18 @@ def test_review_instants_have_one_exact_utc_spelling(value: str) -> None:
         require_aware_instant(value, "reviewed_at")
 
 
+def test_candidate_alpha_and_decimal_text_ignore_ambient_decimal_context() -> None:
+    value = "12345678901234567890123456789.123456789"
+    with localcontext() as context:
+        context.prec = 2
+        context.Emin = -1
+        context.Emax = 1
+        context.traps[Inexact] = True
+
+        assert require_decimal_text(value, "decimal") == Decimal(value)
+        assert load_algorithm_candidate(CANDIDATE).spec_hash == EXPECTED_SPEC_HASH
+
+
 @pytest.mark.parametrize("value", ["0", "1.25", "-1.25", "1000"])
 def test_decimal_text_accepts_one_plain_canonical_spelling(value: str) -> None:
     assert require_decimal_text(value, "decimal") == Decimal(value)
@@ -1060,7 +1078,7 @@ def test_decimal_text_accepts_one_plain_canonical_spelling(value: str) -> None:
 
 @pytest.mark.parametrize(
     "value",
-    ["-0", "+1", "0.0", "1.2300", "1E+3", "1e3", "01", "NaN", "Infinity"],
+    ["-0", "+1", "0.0", "1.2300", "1E+3", "1e3", "1E-10000000", "01", "1_2", "١٢", "NaN", "Infinity"],
 )
 def test_decimal_text_rejects_alternate_or_nonfinite_spellings(value: str) -> None:
     with pytest.raises(CanonicalContractError):

@@ -3,6 +3,9 @@
 Status: **Independent Claude review of `6375401b..8c602fd1` recorded in section 79, 2026-12-30.
 All 19 commits are accepted as offline software after one P2 correction (GDR-CR79-001) and regression pins; no strategy rule changes.
 Codex counter-review of section 79 completed in section 80. The lane is not backtesting ready.
+Section 81 assembles the retained five-event input package and completes the local structural preflight.
+All 15 entry and 15 scheduled exit checkpoints pass the market-input checks.
+Historical reference, guidance history, halt, action and settlement evidence still block an executable package.
 Sections 80.2 and 80.3 record the bounded local pilot runner and the completed Alpaca exit-window audit.
 The runner passes invented order, corporate-action, settlement and matched-SPY checks.
 All 280 symbol-sessions verify. In 54,240 paired minute callbacks, 484 have a quote gap and 581 fail the combined quote and USB minute checks.
@@ -217,7 +220,7 @@ established. The original economic, empirical, account and trading gates remain
 closed; the scoped EODHD direction (40.3) and the account-metadata checks
 (46.2) are not verified entitlement, PIT evidence, processing or QC-upload
 rights, or real-data evaluation authority.**
-Current scope/evidence are sections 17 through 80. Sections 2 through 6 preserve
+Current scope/evidence are sections 17 through 81. Sections 2 through 6 preserve
 the initial GDR-0A snapshot and its then-current restrictions; section 7
 supersedes only its stop-for-review and no-push sequencing for this batch, and
 section 12 records the owner's 2026-10-07 application of the standing lane
@@ -13367,3 +13370,141 @@ The guarded end-of-round update goes to the matching lane with live base
 `ec4e8a134676bbcff7aa8b4b844deda096c9c240`. Raw provider responses,
 USB data and per-callback source records remain private and ignored. The
 monitor ends after the matching publication is verified.
+
+## 81. Five-event local input package and structural preflight, 2026-12-31 UTC
+
+The owner authorized a local input assembly and preflight of the five existing
+CRM and ADBE events with SPY, followed by one matching-lane push. The retained
+inputs are assembled and all five events were checked. **The package remains
+blocked for backtesting.** The check used retained issuer and provider evidence,
+existing Alpaca SIP and FirstRate files, and the mounted Sharadar USB archive as
+a corroborating source. Settlement and halt coverage checks used public
+clearing and exchange references. No licensed provider collection, purchase,
+QC access, strategy evaluation, signals, orders, fills, valuations, returns or
+research looks occurred.
+
+### 81.1 Package bindings and scope
+
+The package binds prior publication `2c01119af26deadf48cba43e1c1a8b36d9e430fa`,
+runner `f57578b98a474a134a36c063818144a678460f5e`, and producing-source
+SHA-256 `9c9ad060acbb81d59c3e257b6fe2bcdb8d24d0ae58a922bf26ee4b2a8b4467b9`.
+Section 79's review was consumed in section 80. The runner still awaits exact
+independent review. No code or strategy rules changed in this round.
+
+The canonical market calendar holds 752 sessions across 2023–2025. Each
+event's three entry dates, previous-session 18:00 New York cutoffs, 20-session
+time exits and 23 core plus five carry sessions reproduce the retained scope.
+The original preparation also reproduces, including all 17 profiles, three
+baselines, five supplied pairs and nine exclusions. Historical publication,
+receipt and validation clocks remain null where absent. The existing
+issuer-local date model is retained for structural checking. No fabricated
+instant is inserted. The immutable research draft and protected dates remain
+as previously recorded.
+
+### 81.2 Five-event coverage and corrections
+
+The market verifier binds all 280 terminal quote grids to the calendar and
+reprojects 108,374 FirstRate rows through the regular-minute adapter. It uses
+the previously rehashed terminal page-chain evidence and independently
+rehashes 143 selected Alpaca pages to reproduce entry quote and SPY sizing
+states. It retains the quote condition and timestamp checks, including
+conflicting quotes and three null SPY leaves from June 5, 2023.
+
+| Pilot disclosure | Paired minute clocks | Both quotes usable | Both quotes and minute bars present | Combined gaps |
+|---|---:|---:|---:|---:|
+| CRM May 31, 2023 | 10,740 | 10,598 | 10,598 | 142 |
+| CRM August 30, 2023 | 10,920 | 10,822 | 10,817 | 103 |
+| ADBE March 18, 2025 | 10,920 | 10,842 | 10,834 | 86 |
+| ADBE June 12, 2025 | 10,740 | 10,654 | 10,595 | 145 |
+| ADBE September 11, 2025 | 10,920 | 10,840 | 10,815 | 105 |
+| Total | 54,240 | 53,756 | 53,659 | 581 |
+
+The section 80.3 June 12 combined count of 10,606 is corrected to **10,595**.
+Its 86 quote gaps and 60 bar gaps overlap at one paired clock, leaving 145
+combined gaps. The overall 53,659 and 581 values in section 80.3 are correct.
+Across all five events there are 484 quote gaps and 102 bar gaps, with five
+overlaps. Both legs lack an exact opening observation at all 140 paired
+sessions within the capture fence. Five exact closes refuse on SPY
+equal-clock ambiguity, with both bars present at those closes.
+
+All 15 paired 10:00 decision spread checks pass. All 75 nominal 10:01–10:05
+stock callbacks have the structural stock inputs, same-clock SPY sizing
+quote and following-minute SPY inputs within the audited sessions. All 15
+scheduled 10:00 time exits have the first possible stock callback at 10:01
+and contingent SPY callback at 10:02. These observations cover the specified
+clocks. Eligibility, fills, partial or unscheduled exits, fees and matched-SPY
+cash reconciliation have yet to be demonstrated with these inputs.
+
+### 81.3 Remaining blockers
+
+- **Guidance.** The reference verifier rehashes 31 guidance source identities.
+  Three Adobe links reproduce as supplied structural pairs. The two CRM links
+  still lack complete content for intervening issuer events on March 7, June 7
+  and June 12, 2023. Immediate comparable predecessors and full correction or
+  withdrawal history remain unverified. Four date-only modeled comparable
+  updates remain structural. There are zero qualified historical reference
+  rows and no reconstructed historical receipt clocks.
+- **Identity and daily eligibility.** All 2,256 unadjusted FirstRate daily rows
+  reproduce across CRM, ADBE and SPY, with 140 paired target sessions. All 15
+  entry lookbacks have 20 prior stock and SPY daily bar pairs, and 60 prior
+  observed daily pairs. Coverage of the tape establishes available raw rows.
+  The dated primary listing, permanent identity, sector, and historical
+  reference and raw-bar availability clocks required by `ReferenceBook`
+  remain incomplete. The Sharadar stock master is a later snapshot and the
+  FirstRate history cannot establish listing continuity by itself. No strategy
+  eligibility or ADV threshold was evaluated.
+- **Halts and actions.** The retained data supplies no authoritative halt
+  start/resume or certified no-halt coverage for the 280 symbol-sessions.
+  Exchange public lookups cover a rolling year, outside the audited windows.
+  The dated Sharadar primary/contra scan found zero CRM or ADBE action matches
+  in the five bounded scopes. FirstRate is missing an ADBE dividend member and
+  a SPY split member. Five SPY ex-dates agree across the retained sources.
+  The existing bindings provide record and payment dates, with four payments
+  after their event tails. Historical availability and effective-time evidence
+  remain open, so the action inventory and entitlement accounting stay unbound.
+  [NYSE halt lookup](https://www.nyse.com/trade/trading-halts),
+  [Nasdaq halt lookup](https://classic.nasdaqtrader.com/Trader.aspx?id=TradingHaltSearch).
+- **Settlement.** The 2023 CRM cases use the T+2 regime and the 2025 ADBE
+  cases use T+1. October 9, 2023 and October 13, 2025 supply specific examples
+  of open market sessions with no regular settlement service. A complete
+  dated equity settlement service inventory including the post-tail dates
+  and a valid cash observation schedule are still needed to instantiate the
+  strict execution contract. No equity settlement days were inferred by
+  copying exchange sessions.
+  [SEC T+1 rule](https://www.sec.gov/files/rules/final/2023/34-96930.pdf),
+  [2023 DTC revised notice](https://www.dtcc.com/-/media/Files/pdf/2023/9/12/18992-23.pdf),
+  [2025 NSCC notice](https://www.dtcc.com/-/media/Files/pdf/2025/9/3/a9637.pdf).
+
+### 81.4 Verification and publication handoff
+
+The private files are under
+`artifacts/guidance_revision_drift/pilot-preflight-20261231/`.
+
+| Private evidence | SHA-256 |
+|---|---|
+| `input-package-v1.json` | `0f6d41f71fb23cf9906641934c6cc7d60b60e8d0223fe3656e089de4102dbe74` |
+| `preflight-report-v1.json` | `8bd3efc07807f8e9289d01b21d6cdef9a3725125d54d8a78c0757d421355662a` |
+| `calendar-input-v1.json` | `d5549c00e7467a43d9534cb76a193ae34ee73507470c15e53999ba7f895c8b22` |
+| `market-receipt-v1.json` | `1edbc7ca049479778fae3d4f24c1ece95e5a50424f8bc68011342b9df2a13ed5` |
+| `market-clocks-v1.json` | `493e655bc573831d793b63afd1cf52436691894c3108476bbf7886d8f8e06d9b` |
+| `reference-evidence-v1.json` | `ff9093a95331ec2f741d2d24b12991ec802799aa8a2a27a912602421059c8f1e` |
+| `lifecycle-v1.json` | `449a052336b6bdf4223656ef60a4e70c90edbcde40d4cb154268af3c4a5bb5a0` |
+
+The package binds the local verifier scripts and source digests. Running the
+adjacent `preflight-v1.py` with Python 3.13 from the required worktree
+reproduced the calendar, package and report byte-for-byte. The market,
+reference and lifecycle verifiers also reproduced their component bytes.
+Six probes covered digest mismatch, missing event, manufactured receipt clock,
+incorrect paired count, unsupported settlement substitution, and the
+zero-evaluation guard. Python 3.13.15 passes 19 focused tests and 35 subtests
+covering invented runner and input behavior, plus all seven import, source
+inventory and active-document boundary checks. Lane and private verifier
+sources compile in memory and Git whitespace verification passes.
+
+Publish this documentation-only result once to the matching lane branch. Raw
+data, executable inputs and private scripts stay local. The next bounded step
+is to resolve the dated evidence gaps, independently review the exact runner
+and freeze any proposed exploratory assumptions before an explicitly authorized
+evaluation. This audit certifies neither wider historical coverage nor
+processing or cloud rights. The monitor stays stopped. The original failed
+native cycle and the separate Mia recovery ledger stay closed to this work.

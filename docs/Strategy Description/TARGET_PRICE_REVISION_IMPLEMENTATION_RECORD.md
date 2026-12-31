@@ -1,5 +1,18 @@
 # Target-Price Revision ETF Strategy - implementation and session record
 
+**Current section 154 — Target Price Revision lane review and corrections**
+
+The owner resumed this lane with an offline review and correction pass. The
+corrections are committed locally at `4002121357648437d5cc950e1c150a3ae96983ac`. Section 154
+records the reviewed scope, fixes, verification and unresolved evidence.
+
+The last verified QuantConnect state is in sections 152–153. OFF attempt 2
+ended in a mark-clock refusal, the heartbeat was paused, and all five arms
+still have no accepted full-window metrics. The other four variant arms have
+no new financial jobs. The exact one-stock cash allocation and the quarantine
+of the 20 REMX rows still apply. Provider entitlements are unverified in this
+round. The last verified published lane commit is `15c165a3`.
+
 **Current section153 owner-directed push / OFF attempt2 Runtime Error; heartbeat PAUSED:**
 The sole fresh exact-job status request accepted Runtime Error, completedTRUE
 for OFF38609822/job46b3b10ca11481a9d6d8352e6602ac7b,
@@ -39041,3 +39054,140 @@ in TPR-R153-GIT-PUSH-001.result.json in that same private root; do not append
 a post-push source/handoff commit merely to repeat the external receipt.
 No other branch/worktree or push is authorized by this publication step.
 Heartbeat/Mia access blocker and next owner sign-in action remain as152.
+
+## 154. Target Price Revision lane review and corrections
+
+The owner resumed work with a full local review of the Target Price Revision
+lane and asked for verified issues to be corrected. This was a software
+review across canonical contracts and evidence gates, development data and
+synthetic simulation, QuantConnect strategy and operations, diagnostic
+delivery evidence, accounting replay, and the lane handoff. It did not renew
+past effect allowances. Existing access, capture and attempt history stays
+with the commit that produced it.
+
+Review base `d127746e` (section 119 handoff), snapshot
+`15c165a370bca7fac6d9eba5ecff3411678d52fb` (last verified published Target
+branch and local remote-tracking match at review start), correction commit
+`4002121357648437d5cc950e1c150a3ae96983ac`. The 42 incoming commits were checked for their
+role in the current tree, including receipt-only commits. Older reviewed
+history was used as the baseline for the branch review. No network lookup
+was made for remotes, subscriptions or accounts in this review.
+
+### 154.1 Review dispositions
+
+| Commit | Disposition | Basis |
+|---|---|---|
+| `29abd2030c4c31f1f8082d97bb9525a6f6471ef5` | Accepted | Historical access and preflight metadata only. |
+| `5abfdb2c3f9ddce0f4842a71da53f37a12579870` | Accepted | Retains the earlier Mia submission and contention limits. |
+| `d3e9441123288429c10fa06348f171afbe7311fc` | Accepted as history | Bounded census. The packed source was refused natively and superseded by readable source. |
+| `e805d413bcbc00f1221275d8db28a1dc3cf8a89a` | Accepted as history | Readable helper assembly. The clipped log cannot admit delivery counts. |
+| `6b5dab769a614068b66880d83a3fe75f60e13742` | Accepted | Read-only log framing and credential screening preserve the refusal of the clipped report. |
+| `8f2a0dc53edf23e8b9b9250c590d4e65acf68407` | Accepted with audit added | Chunk framing and lineage are checked. The new local audit recovers the missing repeatable count reconciliation. |
+| `041a54dbd53d54ba02a42f8740580eba7be3f298` | Accepted | Delivery evidence is scoped to the diagnostic and the financial input blocker remains. |
+| `21172cec69afcdf6d542dc65aae2f8121aacd7f1` | Accepted | Records bounded Mia work without inferring a repair. |
+| `09a82c16b31caa0884ca80f57e1e8fc8ebded7c6` | Accepted as history | Exact one-SID cash variant retained. Superseded for new financial runs after the managed inheritance error. |
+| `b834af1576e7619848ee89388d32c00425a550ed` | Accepted | Retains A1 startup failure and the actual Mia delivery limit. |
+| `5f47205aad43015f1c64981cf15200ae7482919e` | Accepted after correction | The single-base financial render stays fixed. Prospective replay now checks order totals and final custody under a distinct reader epoch. |
+| `3b19c33787c5ed2760dd2ba2edd9cb078f30510a` | Accepted | A2 launch and initially refused metadata read remain separate. |
+| `8c412146639f7620d7e58000e99ca92249a7cc8a` | Accepted | First accepted in-progress read leaves the earlier refusal unexplained. |
+| `5900885031a4ca4278d8a7cd2763b670bae0957f` | Accepted | Section 125 is an in-progress status receipt with no financial acceptance. |
+| `bcc37db8e2c730bcafa274226f85eed4ca1cabfc` | Accepted | Section 126 is an in-progress status receipt with no financial acceptance. |
+| `719dd3d276c0e4d86dfeac0feb9acbaac6133c25` | Accepted | Section 127 is an in-progress status receipt with no financial acceptance. |
+| `6cd85573f56867f52055bda22b583569a608b721` | Accepted | Section 128 is an in-progress status receipt with no financial acceptance. |
+| `4d9dec19c4c43460b5bed552945eb9ca5d396141` | Accepted | Section 129 is an in-progress status receipt with no financial acceptance. |
+| `6844e9823b7d88bd48f48b32b8938ae381f748be` | Accepted | Section 130 is an in-progress status receipt with no financial acceptance. |
+| `0c6fd21856efa356cfa3c60953ce47993323398b` | Accepted | Section 131 is an in-progress status receipt with no financial acceptance. |
+| `dcb71a41c3bcd8667d1abc880c993f27cc01096b` | Accepted | Section 132 is an in-progress status receipt with no financial acceptance. |
+| `f35d4bd79ec3a73cced3e85f0178c33f9cabf61c` | Accepted | Section 133 is an in-progress status receipt with no financial acceptance. |
+| `d661cd0580b3671a5cc2c07252cc29425c39b65f` | Accepted | Section 134 is an in-progress status receipt with no financial acceptance. |
+| `c260c866311d8218a9376009b6c6eab70c1c0945` | Accepted | Section 135 is an in-progress status receipt with no financial acceptance. |
+| `b18fff2d87e50101662b701fd2fb8172d2eed86a` | Accepted | Section 136 is an in-progress status receipt with no financial acceptance. |
+| `aafd9cdfa0841ea5870067ee5867e4d36d204d06` | Accepted | Section 137 is an in-progress status receipt with no financial acceptance. |
+| `c97bb3798b9d9aac2fae18267e6c247240e7d0b7` | Accepted | Section 138 is an in-progress status receipt with no financial acceptance. |
+| `9172f6674386b30d7075f05fc113a89b0abd8235` | Accepted | Section 139 is an in-progress status receipt with no financial acceptance. |
+| `4278d000796c8be8624f0baecf7ef5b73da08d83` | Accepted | Section 140 is an in-progress status receipt with no financial acceptance. |
+| `ecee795751c64fbbe10873666afad968341a75de` | Accepted | Section 141 is an in-progress status receipt with no financial acceptance. |
+| `f75074900297e611a436dfeeab5127d0416c0661` | Accepted | Section 142 is an in-progress status receipt with no financial acceptance. |
+| `8719d5acbdb523b543bdd0026e52f634ed3a842a` | Accepted | Section 143 is an in-progress status receipt with no financial acceptance. |
+| `d14d7335f6caa7cdbcb533be1821158cb15b305a` | Accepted | Section 144 is an in-progress status receipt with no financial acceptance. |
+| `009c2578383012ad1cb28c606e722b516ec74999` | Accepted | Section 145 is an in-progress status receipt with no financial acceptance. |
+| `cf5bb099619f635e8500855f2c4f58101024c9e8` | Accepted | Section 146 is an in-progress status receipt with no financial acceptance. |
+| `3be19de19e0dd3c341a96186c3d07beff6bc1b62` | Accepted | Section 147 is an in-progress status receipt with no financial acceptance. |
+| `1bb27ec059bd432aa9b0c2bbc7a0eaf889eb77a0` | Accepted | Section 148 is an in-progress status receipt with no financial acceptance. |
+| `52a4291a32400c07044b3d6ab6d0180d69094e99` | Accepted | Section 149 is an in-progress status receipt with no financial acceptance. |
+| `77d6eb30f559b50024436143b19b16e1da23d82d` | Accepted | Section 150 is an in-progress status receipt with no financial acceptance. |
+| `a5b3cb0ff20fa9b80f845c9b53ecb63c66656880` | Accepted | Section 151 is an in-progress status receipt with no financial acceptance. |
+| `1e5e60619928f2c36a33e9b8d29e9edc105e7e22` | Accepted | Retains A2 terminal clock refusal and the verified pause before error processing. |
+| `15c165a370bca7fac6d9eba5ecff3411678d52fb` | Accepted | Records one authorized publication at the verified baseline. |
+
+### 154.2 Findings and corrections
+
+| ID | Severity | Disposition | Cause, correction and verification |
+|---|---|---|---|
+| `TPR-REV154-001` | P2 | Fixed | Decimal normalization depended on caller precision and exponent settings, so valid exact input could round, overflow or refuse. Canonical spelling is now checked before conversion, and the alpha calculation uses exact fractions. The frozen candidate hash still matches under a restricted caller context. |
+| `TPR-REV154-002` | P3 | Fixed | A lone surrogate or deeply nested JSON could bypass the validation error contract. The canonical UTF-8 and recursion failures now reach that contract. Both malformed candidate regressions reproduced before correction. |
+| `TPR-REV154-003` | P2 | Fixed | A synthetic resumed transition could use state from an open later than its decision cutoff. Append and history replay now require a cutoff after the previous open. Tests reproduce the old behavior at equality, before the open, and with a recomputed history hash. Exact same-open replay remains idempotent. |
+| `TPR-REV154-004` | P2 | Fixed | A status request could start with less time remaining than its fixed 30-second window. The post-claim check now budgets the full request against both clocks. Boundary fixtures cover wall time and monotonic time. |
+| `TPR-REV154-005` | P2 | Fixed | Status used any locally configured authenticated principal with project access. The read now uses the existing owner-bound TLS transport and the exact registry owner. Fixtures prove a mismatched principal cannot open the connection or have a response retained. Wire, claim and receipt schemas are unchanged. |
+| `TPR-REV154-006` | P2 | Fixed | Supplied-evidence accounting could report reconciliation with different requested shares, submitted shares, or order counts. Replay now checks all three against journal rows and verifies planned and submitted amounts per session and SID. Rehashed contradictory evidence fails reconciliation. Native final delisting fills stay distinct from strategy order totals. |
+| `TPR-REV154-007` | P2 | Fixed | A replay with failed final runtime custody could still carry the completion label. The producer emits a custody refusal and retains earlier diagnostic aggregates. The receiver requires boolean end custody and a consistent completion label. Focused fixtures exercise the generated verifier and replay admission. |
+| `TPR-REV154-008` | P3 | Fixed | The framing reader correctly verifies frames but a repeatable independent delivery census audit was missing from Git. `native_cache_delivery_audit.audit_report` validates fixed coverage, bootstrap, bounds, counters, bar metadata, and totals before emitting a small aggregate. Tests distinguish measured zero from missing evidence and reject valid frames with inconsistent counts or cache observations. |
+
+The prospective QC replay observer is
+`TPR-SID-CASH-SINGLE-BASE-NATIVE-RESULTS-20261107-v3`, with versioned receipt
+roots and updated dependency digests. The financial parent epoch remains
+`TPR-SID-CASH-SINGLE-BASE-20261107-v2` and A2 still refers to source
+`5f47205aad43015f1c64981cf15200ae7482919e`. Older reader bytes are available
+at the reviewed Git snapshot and historical receipts keep their exact origin.
+Generated replay briefly exceeded the 60,000-byte source-file cap in the
+first combined fixture run. The exact schema nodes were split into the
+existing primitives helper. Replay is now 58,707 bytes and primitives 25,006
+bytes. The runnable helper set stays at three files.
+
+A two-root publication fault was also checked with a synthetic compile.
+The first root can retain its own successful receipt when the second write
+fails. The returned operation then reports uncertainty, and launch proof
+reads only the second root. No change was needed. The spent historical
+`raw_run.py` route remains preserved with its original pins. Its expiry
+check occurs before validation, so a future authorized successor would need
+to recheck the expiry immediately before reservation and read.
+
+### 154.3 Offline validation and remaining evidence
+
+Tests used Python 3.13.15 on macOS with a temporary synthetic DB, an isolated
+runtime fence established before dispatch/config imports and network, DNS,
+and real credentials denied. Selection counts overlap where a final focused
+check repeated part of a larger selection.
+
+| Selection | Result |
+|---|---|
+| Canonical preregistration and import boundary | 134 passed, 20 Windows-specific skips |
+| Synthetic checkpoint, simulation and fixture pipeline | 125 passed |
+| Status reader | 54 passed |
+| Earlier native reader status-pin integration | 6 passed, 142 deselected |
+| Active financial action workflow | 59 passed |
+| Single-base render and one-SID cash logic | 179 passed |
+| Frozen mark, accounting and multi-arm bundle checks | 381 passed |
+| Prospective native result reader | 84 passed |
+| Prospective native observer | 25 passed, 64 deselected |
+| Delivery framing, log export, packet boundary and REMX/FirstRate diagnostics | 530 passed on the first correction snapshot |
+| Final focused delivery audit | 19 passed, 105 deselected in 6.05s |
+| Lane record and policy inventory | 376 passed, 515 deselected in 12.25s |
+
+All 421 lane Python source and test files compiled in memory. Diff and path
+checks passed. The focused validation exercised local and synthetic paths.
+No complete lane or repository suite was run under the standing focused-test
+direction. No native cloud validation, Windows signer/ACL proof, QC changes,
+private evidence or provider reads occurred. Subscription status, including
+which non-QC subscriptions expired, is unverified.
+
+Disposition is accepted after correction for the reviewed offline software
+scope. OFF A1 and A2 failures remain separately retained, and the specific
+clock predicate and source condition behind A2 remain unproved. The strict
+mark gate and existing quarantine remain in force. The original study and
+the 50%, 100%, 200%, and pure arms still lack accepted full-window evidence.
+Canonical registry trust, rights and point-in-time admission remain open
+under their existing gates. The next research step, outside this review, is
+bounded native diagnosis of the OFF refusal before any further financial run.
+The heartbeat remains at its last verified paused state. This review is
+local-only.
